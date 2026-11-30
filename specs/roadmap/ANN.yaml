@@ -25,6 +25,7 @@ theory:
     depends_on: []
   - id: T1
     parent: TS1
+    note: "Evidence digest TS1_SIC_evidence_digest.md (2026-11-30), in docs/project/ts1_digest/ on main: full-text extracts of 20 papers, with check_mg_block.py"
     title: The SIC kinetic scheme driven by G_A
     summary: how the Block 12 receptor scheme turns the gliotransmitter time course into a current - continuous Hill-driven binding and opening, the Mg block, why a per-release kick cannot fit the slow rise, the calibration of k_on, tau_d and g_sic to Kovacs & Pal 2017, the dependence on G0 and Omega_e, and the Voronoi reach rule
     refs: [SPEC Block 12, De Pitta & Brunel 2016, Kovacs & Pal 2017]
@@ -35,6 +36,7 @@ theory:
     decision:
   - id: T2
     parent: TS1
+    note: "Evidence digest TS1_SIC_evidence_digest.md (2026-11-30), in docs/project/ts1_digest/ on main: full-text extracts of 20 papers, with check_mg_block.py"
     title: Biology of astrocyte-mediated SICs
     summary: astrocytic glutamate release, the extrasynaptic GluN2B/GluN2D NMDA receptors that carry SICs and where they sit on the neuron, how many neurons one astrocyte reaches and synchrony, functional roles (excitability, synchrony, plasticity) and the slice-versus-in-vivo caveats
     refs: [Pal 2024 review, Pal 2015 mini-review, Kovacs & Pal 2017, Csemer et al. 2023, Petralia et al. 2010]
