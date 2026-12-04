@@ -2530,8 +2530,16 @@ on davinci. The two files are replaced by the ones below.
     0.25 mV of 8 (a uniform on [1, 15] has mean 8 and standard error
     4.04 / sqrt(2000) = 0.09 mV; a log-uniform one has mean 5.17 mV, 31
     standard errors away); the fraction of draws with Sigma < 3 within
-    0.03 of 1/7; tauA, g_nmda and delta_gA within their boxes and the
-    medians of their natural logs within 0.15 of the box midpoints in ln;
+    0.03 of 1/7; tauA, g_nmda and delta_gA within their boxes and, for
+    each of these axes k, the sample median of ln x_k within
+    4 * W_k / (2 * sqrt(2000)) of the box midpoint in ln, with
+    W_k = ln(hi_k / lo_k): 0.291 (tauA), 0.358 (g_nmda), 0.389 (delta_gA)
+    [amendment 4, 2026-12-04, D-010 [orchestrator]: the first tolerance,
+    0.15 on every axis, was 1.5 to 2.1 standard errors of the median
+    (for ln x_k uniform on a width W_k the median of n draws has standard
+    error W_k / (2 sqrt(n))) and failed for about a quarter of the seeds;
+    a linear-uniform tauA has median ln about 6.9 against the midpoint
+    4.35, 35 standard errors away];
   - reference: `_apply_freeze(CAMPAIGN_FREEZE, group)` still leaves the 13
     free axes of Block 4;
   - launcher (stub `qsub`, a mock scan tree): the dry run on a patched
