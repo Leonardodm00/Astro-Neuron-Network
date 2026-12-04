@@ -18,8 +18,9 @@
 #   CAMPAIGN_TAG, N_TOPOLOGIES, N_PARAMS_PER_WORKER, C_MAX, SIMTIME,
 #   DENSITY, DENSITY_ASTRO, MODE, SWEEP_GROUP, CONN_RULE, CONN_PERIODIC,
 #   CONN_PROB_LO, CONN_PROB_HI, STOA_GATE_LO, STOA_GATE_HI, CONDA_ENV
-#   SIGMA_FLOOR         Sigma floor in mV (SPEC Block 18): when set, the Sigma
-#                       row of HPC_main_sweep.py is checked as the launcher does
+#   RANGES              n02 or n01 (SPEC Block 18): when set, the rows of Sigma,
+#                       tauA, g_nmda and delta_gA of HPC_main_sweep.py are
+#                       checked as the launcher does (exit 2 on a mismatch)
 # The defaults below equal the launcher's and are only used if this file
 # is submitted by hand.
 ##########################################################################
@@ -47,28 +48,58 @@ if [ "$(grep -cF "[LindaColloDUP box 2026-10-30]" "${REPO_DIR}/HPC_main_sweep.py
     echo "ERROR: ${REPO_DIR}/HPC_main_sweep.py lacks the g_ampa/g_nmda box patch (apply_box_patch.py)." >&2
     exit 2
 fi
-# Sigma box (SPEC Block 18): only when the launcher forwarded SIGMA_FLOOR.
-SIGMA_BOX=""
-if [ -n "${SIGMA_FLOOR:-}" ]; then
-    SIGMA_ROWS="$(sed -nE 's/^[[:space:]]*\(([^,]+),[[:space:]]*([^)]+)\).*#[[:space:]]*0[[:space:]]+Sigma([^A-Za-z0-9_].*)?$/\1 \2/p' \
-        "${REPO_DIR}/HPC_main_sweep.py")"
-    N_SIGMA=$(printf '%s' "$SIGMA_ROWS" | grep -c .)
-    if [ "$N_SIGMA" != "1" ]; then
-        echo "ERROR: ${REPO_DIR}/HPC_main_sweep.py has ${N_SIGMA} Sigma rows (\"# 0  Sigma\"; expected 1)." >&2
+# Ranges (SPEC Block 18): only when the launcher forwarded RANGES; the same
+# check as launch_LCDUP.sh. A hand submission without RANGES skips it.
+RANGES_LINE=""
+if [ -n "${RANGES:-}" ]; then
+    RANGES_MARK="[LindaColloDUP n02 ranges 2026-12-04]"
+    RANGES_DISCARD="LOG_PARAMS.discard(0)   # ${RANGES_MARK} Sigma stays linear on [1, 15] mV (D-009)"
+    if [ "$RANGES" != "n02" ] && [ "$RANGES" != "n01" ]; then
+        echo "ERROR: RANGES=${RANGES}: must be n02 (apply_n02_ranges_patch.py) or n01 (unpatched copy)." >&2
         exit 2
     fi
-    SIGMA_CHECK="$(printf '%s\n' "$SIGMA_ROWS" | awk -v f="$SIGMA_FLOOR" \
-        '{lo=$1+0; hi=$2+0; if (f !~ /^[0-9]+([.][0-9]*)?$/ || lo != f+0) print "floor";
-          else if (hi >= 10*lo) print "log"; else print "ok"}')"
-    SIGMA_RAW="$(printf '%s\n' "$SIGMA_ROWS" | awk '{printf "[%g, %g]", $1+0, $2+0}')"
-    if [ "$SIGMA_CHECK" != "ok" ]; then
-        echo "ERROR: ${REPO_DIR}/HPC_main_sweep.py has the Sigma box ${SIGMA_RAW} mV, but SIGMA_FLOOR=${SIGMA_FLOOR} mV" >&2
-        [ "$SIGMA_CHECK" = "log" ] && \
-            echo "       and an upper bound >= 10 times the lower: the registry would make Sigma a log axis." >&2
-        echo "       (apply_sigma_floor_patch.py; see launch_LCDUP.sh)" >&2
+    RANGES_OUT=""
+    RANGES_BAD=""
+    # index:name:n01 lo:n01 hi:n02 lo:n02 hi:unit
+    for _r in "0:Sigma:3:15:1:15:mV" "4:tauA:10:2000:3:2000:ms" \
+              "15:g_nmda:0.01:10:0.01:30:nS" "16:delta_gA:0.005:10:0.005:30:nS"; do
+        IFS=':' read -r _ri _rn _l1 _h1 _l2 _h2 _ru <<< "$_r"
+        _rows="$(sed -nE "s/^[[:space:]]*\(([^,]+),[[:space:]]*([^)]+)\).*#[[:space:]]*${_ri}[[:space:]]+${_rn}([^A-Za-z0-9_].*)?\$/\1 \2/p" \
+            "${REPO_DIR}/HPC_main_sweep.py")"
+        _n=$(printf '%s' "$_rows" | grep -c .)
+        if [ "$_n" != "1" ]; then
+            echo "ERROR: ${REPO_DIR}/HPC_main_sweep.py has ${_n} ${_rn} rows (\"# ${_ri} ${_rn}\"; expected 1)." >&2
+            echo "       (apply_n02_ranges_patch.py and this check need each of the four rows once)" >&2
+            exit 2
+        fi
+        if [ "$RANGES" = "n02" ]; then _wl="$_l2"; _wh="$_h2"; else _wl="$_l1"; _wh="$_h1"; fi
+        _box="$(printf '%s\n' "$_rows" | awk '{printf "[%g, %g]", $1+0, $2+0}')"
+        _ok="$(printf '%s\n' "$_rows" | awk -v a="$_wl" -v b="$_wh" '{print ($1+0 == a+0 && $2+0 == b+0) ? "ok" : "no"}')"
+        [ "$_ok" = "ok" ] || RANGES_BAD="${RANGES_BAD}${RANGES_BAD:+, }${_rn} ${_box} (want [${_wl}, ${_wh}])"
+        _piece="${_rn} ${_box} ${_ru}"
+        [ "$_rn" = "Sigma" ] && _piece="${_piece} (linear)"
+        RANGES_OUT="${RANGES_OUT}${RANGES_OUT:+; }${_piece}"
+    done
+    N_RMARK=$(grep -oF "$RANGES_MARK" "${REPO_DIR}/HPC_main_sweep.py" | wc -l | tr -d ' ')
+    if grep -qxF "$RANGES_DISCARD" "${REPO_DIR}/HPC_main_sweep.py"; then N_RDISC=1; else N_RDISC=0; fi
+    if [ "$RANGES" = "n02" ]; then
+        [ "$N_RMARK" = "5" ] || RANGES_BAD="${RANGES_BAD}${RANGES_BAD:+, }${N_RMARK} of 5 markers"
+        [ "$N_RDISC" = "1" ] || RANGES_BAD="${RANGES_BAD}${RANGES_BAD:+, }no LOG_PARAMS.discard(0) line"
+    else
+        [ "$N_RMARK" = "0" ] || RANGES_BAD="${RANGES_BAD}${RANGES_BAD:+, }${N_RMARK} n02 markers (expected none)"
+    fi
+    if [ -n "$RANGES_BAD" ]; then
+        echo "ERROR: ${REPO_DIR}/HPC_main_sweep.py does not hold the RANGES=${RANGES} boxes: ${RANGES_BAD}." >&2
+        if [ "$RANGES" = "n02" ]; then
+            echo "       Run  python3 apply_n02_ranges_patch.py  in this folder (campaign n02, D-009)," >&2
+            echo "       or set RANGES=n01 with a copy that apply_n02_ranges_patch.py has not patched." >&2
+        else
+            echo "       RANGES=n01 needs a copy that apply_n02_ranges_patch.py has not patched: restore" >&2
+            echo "       HPC_main_sweep.py.bak-n02ranges-* or copy the pipeline again (APPLY_LCDUP.txt step 0)." >&2
+        fi
         exit 2
     fi
-    SIGMA_BOX="${SIGMA_RAW} mV (linear)"
+    RANGES_LINE="${RANGES_OUT} (RANGES=${RANGES})"
 fi
 if [ -n "${SEED_BASE:-}" ] && ! [ "$SEED_BASE" -ge 0 ] 2>/dev/null; then
     echo "ERROR: SEED_BASE=${SEED_BASE} is not a non-negative integer." >&2
@@ -195,7 +226,7 @@ echo "MODE / SWEEP_GROUP     : $MODE / $SWEEP_GROUP"
 echo "FREEZE                 : $FREEZE"
 echo "dV/dt (model variant)  : $(grep -m1 -E '^[[:space:]]*dV/dt[[:space:]]*=' "${REPO_DIR}/ASD_fun_BD_cpp.py" | sed 's/^[[:space:]]*//')"
 echo "CONN_RULE / conn_prob  : $CONN_RULE (periodic=$CONN_PERIODIC) / U[${CONN_PROB_LO}, ${CONN_PROB_HI}]"
-[ -n "$SIGMA_BOX" ] && echo "Sigma box              : ${SIGMA_BOX}"
+[ -n "$RANGES_LINE" ] && echo "ranges         : ${RANGES_LINE}"
 echo "LAUNCH_ID              : ${LAUNCH_ID:-<not set>}"
 echo "SEED_MASTER            : ${SEED_MASTER:-<deferred>}   ($SEED_SOURCE)"
 echo "Output dir             : $OUTPUT_DIR"
