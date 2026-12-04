@@ -41,7 +41,9 @@ Checks
                          sidecars) with stub process_campaign.py,
                          eap_template_library.py and make_replay_figures.py:
                          the MEA program called once per sweep folder that
-                         holds runs, MEA_ARGS split into words; a second run
+                         holds runs, MEA_ARGS split into words; [amendment 5]
+                         a sweep_replay_task0000.partial-<UTC> folder holding
+                         runs is not passed to it, its MEA files not counted; a second run
                          calls it zero times; a failing sweep is named, d = 1,
                          exit 1; a run missing: exit 1; no ok run: exit 3; a
                          figure failure: exit 3; a missing variable or key:
@@ -557,10 +559,16 @@ def test_job():
     (rec / "recorded_windows_index.csv").write_text("well,condition,subregion,window_idx,file\n")
     post = write_env_file(camp, recordings=str(rec))
     env = job_env(tmp, folder, post)
+    # [amendment 5] a folder Block 15 renamed .partial-<UTC>, holding runs, and
+    # MEA files under that name: never processed, never counted
+    part = "sweep_replay_task0000.partial-20261204T101010Z"
+    shutil.copytree(camp / "sweep_replay_task0000", camp / part)
+    (camp / "mea" / part / "topo_00000").mkdir(parents=True)
+    (camp / "mea" / part / "topo_00000" / "mea_iter_00000.npz").write_bytes(b"stale")
 
     d = run_job(folder, env, DRYRUN="1")
     assert d.returncode == 0 and "[dry run]" in d.stdout, d.stdout + d.stderr
-    assert not calls(tmp / "mea_calls.log") and not (camp / "mea").exists()
+    assert not calls(tmp / "mea_calls.log") and not (camp / "mea" / "eap_library.npz").exists()
 
     r = run_job(folder, env)
     assert r.returncode == 0, r.stdout[-3000:] + r.stderr
@@ -571,9 +579,10 @@ def test_job():
     fig_dir = Path(m.group(5))
     assert fig_dir.parent == camp and fig_dir.name.startswith("replay_figures_"), fig_dir
     mc = calls(tmp / "mea_calls.log")
-    sweeps = sorted(p.name for p in camp.glob("sweep_replay_task*"))
+    sweeps = sorted(p.name for p in camp.glob("sweep_replay_task*") if ".partial-" not in p.name)
     assert len(mc) == 4 == len(sweeps), mc
     assert sorted(Path(x[x.index("--campaign") + 1]).name for x in mc) == sweeps
+    assert not any(".partial-" in a for x in mc for a in x), mc
     for x in mc:
         name = Path(x[x.index("--campaign") + 1]).name
         assert x[x.index("--out") + 1] == str(camp / "mea" / name), x
@@ -587,7 +596,8 @@ def test_job():
     assert fc[0] == ["--campaign", str(camp), "--mea", str(camp / "mea"), "--out", str(fig_dir),
                      "--recordings", str(rec)] + FIG_ARGS.split(), fc[0]
     assert (camp / R.INDEX_NAME).is_file() and (camp / R.REPORT_NAME).is_file()
-    assert len(list((camp / "mea").glob("sweep_replay_task*/topo_00000/mea_iter_*.npz"))) == 8
+    assert len(list((camp / "mea").glob("sweep_replay_task*/topo_00000/mea_iter_*.npz"))) == 9   # 8 + the stale one
+    assert "%s: not a sweep_replay_task<digits> folder, ignored" % part in r.stdout, r.stdout
 
     # a second run: every sweep has its MEA files -> zero MEA calls, library kept
     reset_calls(tmp)
