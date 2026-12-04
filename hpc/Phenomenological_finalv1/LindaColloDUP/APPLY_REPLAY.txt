@@ -47,10 +47,15 @@ OUTPUT (all ignored by git: /campaign_*/)
 
 ORDER OF OPERATIONS (paste one line at a time)
 
-R0. update the clone; the folder's pipeline copy must exist and carry the
-   freeze patch (expect the file name, then "1"). If the file is missing or
-   the count is 0: APPLY_LCDUP.txt steps 0, 4 and 5a first.
-cd ~/ANN/Astro-Neuron-Network && git pull && cd hpc/Phenomenological_finalv1/LindaColloDUP && ls HPC_main_sweep.py && grep -c "def _apply_freeze(" HPC_main_sweep.py
+R0. update the clone; the folder's pipeline copy must exist, be the 38-D
+   registry and carry the freeze patch (expect the file name, then "1", then
+   "38 g_sic"). If the file is missing, the count is 0, or the registry is
+   37-D ("37 O_N": the copy campaign n01 ran with, from MEAMA/), refresh the
+   copy first: APPLY_LCDUP.txt steps 0 and 4, after saving the old copy and
+   checking that no lcdup_campaign job is queued (qstat -u $USER).
+   [corrected 2026-12-04: R0 first checked only the freeze patch; on davinci
+   the dry run then stopped with "N_DIMS = 37 (this driver needs 38, D-006)"]
+cd ~/ANN/Astro-Neuron-Network && git pull && cd hpc/Phenomenological_finalv1/LindaColloDUP && ls HPC_main_sweep.py && grep -c "def _apply_freeze(" HPC_main_sweep.py && python -c "import HPC_main_sweep as S; print(S.N_DIMS, S.PARAM_NAMES[-1])" 2>/dev/null | tail -1
 
 R1. byte check of the replay and figure files (expect "0 CR 0 non-ASCII"
    fourteen times; a CR count above 0 in a .sh file: sed -i 's/\r$//' <file>):
