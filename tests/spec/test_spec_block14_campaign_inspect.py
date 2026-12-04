@@ -191,12 +191,15 @@ def test_job_dryrun_and_reindex_rules(camp, tmp_path):
 
 
 def test_job_reindex0_missing_index_exit_code(camp, tmp_path):
-    """SPEC Block 14 'Job': exit 3 'when summary.csv is still missing before
-    the inspection'. With REINDEX=0 and no summary.csv nothing can rebuild it."""
+    """SPEC Block 14 'Job' [clarified 2026-12-04, final check F1]: REINDEX=0
+    with no summary.csv is refused before the environment is activated,
+    exit 2 (exit 3 is reserved for a rebuild that left no summary.csv).
+    (Updated 2026-12-04 15:00 run: the earlier version expected 3.)"""
     c, _ = camp
     os.remove(c / 'campaign_index' / 'summary.csv')
     r = _job(c, REINDEX='0', OUT=str(tmp_path / 'o2'))
-    assert r.returncode == 3, (r.returncode, r.stderr)
+    assert r.returncode == 2, (r.returncode, r.stderr)
+    assert 'summary.csv' in r.stderr
 
 
 def test_job_bash_n():

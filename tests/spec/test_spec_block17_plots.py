@@ -172,3 +172,164 @@ def test_swappable_style(tmp_path):
     assert fig.axes[0].get_yscale() == 'symlog'
     PL.save_figure(fig, str(tmp_path / 'b.pdf'), fc)
     assert (tmp_path / 'b.pdf').stat().st_size > 0
+
+
+# ---------------------------------------------- amendment 3 (final check F7)
+# Block 17 "Parameters" [amendment 3]: every appearance constant of
+# plotting.py is a FigureConfig field; "Custom code": the common y limit of
+# rows 2 and 5 is ylim_headroom (= 1.05) times the largest value shown in the
+# span, 1 when nothing is shown. Expected values below come from the spec's
+# formula applied to the synthetic arrays (numpy), never from plotting.py.
+
+import dataclasses  # noqa: E402
+from matplotlib.colors import to_rgba  # noqa: E402
+from matplotlib.markers import MarkerStyle  # noqa: E402
+
+
+def _ifr_from(rate, d=0.01):
+    K = rate.size
+    return IFRResult(t_centers=(np.arange(K) + 0.5) * d, R=rate * d, rate_hz=rate, bin_s=d,
+                     n_channels=9)
+
+
+def _two_ifrs():
+    T, d = 10.0, 0.01
+    K = int(round(T / d))
+    a = np.full(K, 1.0); b = np.full(K, 2.0)
+    a[100] = 50.0           # t = 1.005 s: outside the span [2, 6]
+    b[400] = 7.25           # t = 4.005 s: the largest value inside the span
+    a[700] = 99.0           # t = 7.005 s: outside the span
+    return _ifr_from(a), _ifr_from(b)
+
+
+@pytest.mark.parametrize('headroom', [None, 1.5])
+def test_common_ylim_is_headroom_times_max_in_span(headroom):
+    rng = np.random.default_rng(10)
+    fc = FC if headroom is None else dataclasses.replace(FC, ylim_headroom=headroom)
+    h = 1.05 if headroom is None else headroom          # spec default 1.05
+    rec_ifr, sim_ifr = _two_ifrs()
+    rec = RecordedWindow(well=3, condition='C', subregion=1, window_idx=2, spikes=_win(rng, 9, 10.0, 50))
+    fig = PL.figure_a(rec, rec_ifr, _sim(rng, 10.0), sim_ifr, [], fc, 2.0, 6.0, 'x')
+    r2, r5 = fig.axes[1], fig.axes[4]
+    # tolerance: one float64 multiplication, rtol 1e-15 would do; 1e-12 for safety
+    np.testing.assert_allclose(r2.get_ylim(), (0.0, h * 7.25), rtol=1e-12)
+    np.testing.assert_allclose(r5.get_ylim(), (0.0, h * 7.25), rtol=1e-12)
+    plt.close(fig)
+
+
+def test_common_ylim_is_one_when_nothing_shown():
+    rng = np.random.default_rng(11)
+    zero = _ifr_from(np.zeros(1000))
+    fig = PL.figure_a(None, None, _sim(rng, 10.0, electrodes=False), None, [], FC, 2.0, 6.0, 'x')
+    assert fig.axes[1].get_ylim() == (0.0, 1.0) and fig.axes[4].get_ylim() == (0.0, 1.0)
+    plt.close(fig)
+    fig = PL.figure_a(None, zero, _sim(rng, 10.0), zero, [zero], FC, 2.0, 6.0, 'x')
+    assert fig.axes[1].get_ylim() == (0.0, 1.0) and fig.axes[4].get_ylim() == (0.0, 1.0)
+    plt.close(fig)
+
+
+def _marker_vertices(m):
+    ms = MarkerStyle(m)
+    return ms.get_path().transformed(ms.get_transform()).vertices
+
+
+def test_figure_b_markers_offsets_width_and_dot_colour():
+    rng = np.random.default_rng(12)
+    st = _stats(rng)
+    fc = dataclasses.replace(FC, marker_j='v', marker_s='D', marker_recording='P',
+                             b_group_offset=0.31, b_group_width=0.12, color_recording_dot='#123456')
+    fig = PL.figure_b(st, 'C', fc)
+    ax = fig.axes[0]
+    by_gid = {c.get_gid(): c for c in ax.collections}
+    for gid, m in (('J', 'v'), ('S', 'D'), ('recording', 'P')):
+        np.testing.assert_allclose(by_gid[gid].get_paths()[0].vertices, _marker_vertices(m))
+    np.testing.assert_allclose(by_gid['recording'].get_facecolor()[0][:3], to_rgba('#123456')[:3])
+    # x positions: well w at index i; recording at i - offset, S at i + offset,
+    # J at i; n points spread evenly over the width (one point: the centre).
+    sub = st[st.condition == 'C']
+    wells = sorted(sub.well.unique())
+    for gid, off in (('recording', -0.31), ('J', 0.0), ('S', 0.31)):
+        want = []
+        for i, w in enumerate(wells):
+            n = int(((sub.well == w) & (sub.source == gid)).sum())
+            c = i + off
+            want.append(np.full(n, c) if n <= 1 else c + np.linspace(-0.06, 0.06, n))
+        np.testing.assert_allclose(by_gid[gid].get_offsets()[:, 0], np.concatenate(want), rtol=0,
+                                   atol=1e-12)
+    plt.close(fig)
+
+
+def test_figure_a_row_ratios_linewidths_and_label_size():
+    rng = np.random.default_rng(13)
+    T = 10.0
+    ratios = (2.0, 1.0, 1.0, 3.0, 1.0)
+    fc = dataclasses.replace(FC, row_ratios_a=ratios, raster_linewidth=1.7, rate_linewidth=2.3,
+                             rate_other_linewidth=0.3, row_label_fontsize=11.0)
+    rec = RecordedWindow(well=3, condition='C', subregion=1, window_idx=2, spikes=_win(rng, 9, T, 100))
+    others = [_ifr(rng, T, 1.0)]
+    fig = PL.figure_a(rec, _ifr(rng, T, 1.0), _sim(rng, T), _ifr(rng, T, 1.0), others, fc, 0.0, T, 'x')
+    r1, r2, r3, r4, r5 = fig.axes[:5]
+    assert tuple(r1.get_subplotspec().get_gridspec().get_height_ratios()) == ratios
+    fig.canvas.draw()
+    h = np.array([a.get_position().height for a in (r1, r2, r3, r4, r5)])
+    # the drawn heights follow the ratios up to the layout's decorations: the
+    # order of the rows by height must be that of the ratios (r4 tallest)
+    assert np.argmax(h) == 3
+    for a in (r1, r3, r4):
+        np.testing.assert_allclose(a.collections[0].get_linewidths(), [1.7])
+    lws = sorted(ln.get_linewidth() for ln in r5.lines)
+    assert lws == [0.3, 2.3]
+    assert r2.lines[0].get_linewidth() == 2.3
+    for a in (r1, r2, r3, r4, r5):
+        assert a.title.get_fontsize() == 11.0 or a._left_title.get_fontsize() == 11.0
+    plt.close(fig)
+
+
+def test_raster_tick_fraction_changes_tick_size():
+    rng = np.random.default_rng(14)
+    T = 10.0
+    sim = _sim(rng, T)
+    sizes = []
+    for f in (0.8, 0.4):
+        fc = dataclasses.replace(FC, raster_tick_frac=f, raster_marker_size=0.0)
+        fig = PL.figure_a(None, None, sim, None, [], fc, 0.0, T, 'x')
+        sizes.append(float(fig.axes[3].collections[0].get_sizes()[0]))
+        plt.close(fig)
+    # marker size is in points^2: halving the fraction divides the size by 4
+    np.testing.assert_allclose(sizes[0] / sizes[1], 4.0, rtol=1e-12)
+
+
+def test_no_module_level_appearance_constant():
+    """Amendment 3 source rule: outside comments and docstrings, the module
+    assigns at module level only the two missing-side texts, Figure B's rows
+    (and non-appearance names: STATS_COLUMNS, the sources)."""
+    import ast
+    tree = ast.parse(open(os.path.join(RC, 'plotting.py')).read())
+    names = []
+    for node in tree.body:
+        if isinstance(node, (ast.Assign, ast.AnnAssign)):
+            tg = node.targets if isinstance(node, ast.Assign) else [node.target]
+            names += [t.id for t in tg if isinstance(t, ast.Name)]
+    assert set(names) <= {'STATS_COLUMNS', 'TEXT_NO_RECORDING', 'TEXT_NO_MEA', '_B_ROWS',
+                          '_B_SOURCES', '__all__'}, names
+
+
+def test_no_inline_appearance_literal():
+    """Strict reading of amendment 3, 'Every appearance constant of
+    plotting.py is a field of FigureConfig ... the module keeps no appearance
+    constant of its own': no numeric or colour literal passed as a style
+    keyword (s, alpha, linewidth(s), lw, fontsize, markersize, colour) in a
+    drawing call."""
+    import ast
+    src = open(os.path.join(RC, 'plotting.py')).read()
+    style = {'s', 'alpha', 'linewidths', 'linewidth', 'lw', 'fontsize', 'markersize',
+             'markeredgewidth', 'color', 'colors'}
+    hits = []
+    for node in ast.walk(ast.parse(src)):
+        if isinstance(node, ast.Call):
+            for kw in node.keywords:
+                if kw.arg in style and isinstance(kw.value, ast.Constant) \
+                        and isinstance(kw.value.value, (int, float, str)) \
+                        and not isinstance(kw.value.value, bool):
+                    hits.append('line %d: %s=%r' % (node.lineno, kw.arg, kw.value.value))
+    assert not hits, hits

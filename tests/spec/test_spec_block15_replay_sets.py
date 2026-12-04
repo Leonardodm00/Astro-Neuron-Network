@@ -366,29 +366,155 @@ def test_verify_exit0_when_all_ok(env, tmp_path):
     assert r.returncode == 0, r.stdout[-500:]
 
 
-def test_ok_row_with_non_finite_rate_reaches_block16(env, tmp_path):
-    """Boundary 15 -> 16: an 'ok' row must have every column filled
-    (amendment 1), and Block 16 refuses an ok row with an empty mean_FR_Hz.
-    A sidecar whose mean_FR_Hz is NaN or null (written by the worker) is
-    exact in params, so verify calls it 'ok'."""
+_ABSENT = object()
+
+
+def _side_raw(plan, k, s, drop=(), **kw):
+    """A sidecar as _side writes it, with some keys removed (drop)."""
+    v = plan['vectors'][k]
+    topo = os.path.join(plan['out_dir'], v['sweep_dir'], 'topo_00000')
+    os.makedirs(topo, exist_ok=True)
+    j = dict(params=v['params'], conn_prob=v['conn_prob'], seed_run=1000 * k + s + 1,
+             n_neuronal_spikes=100, mean_FR_Hz=5.0, frac_active=0.5)
+    j.update(kw)
+    for d in drop:
+        j.pop(d)
+    # json.dump writes NaN / Infinity tokens, which json.load reads back
+    with open(os.path.join(topo, 'iter_%05d.json' % s), 'w') as f:
+        json.dump(j, f)
+
+
+# Amendment 3 (final check F2): a sidecar lacking a finite mean_FR_Hz or
+# frac_active, or an integer n_neuronal_spikes or seed_run (key absent, null,
+# or not finite) makes the run 'mismatch'; readable cells filled, others empty.
+_A3_CASES = [
+    ('mean_FR_Hz', 'null'), ('mean_FR_Hz', 'nan'), ('mean_FR_Hz', 'absent'), ('mean_FR_Hz', 'inf'),
+    ('frac_active', 'null'), ('frac_active', 'nan'), ('frac_active', 'absent'),
+    ('n_neuronal_spikes', 'null'), ('n_neuronal_spikes', 'absent'),
+    ('seed_run', 'null'), ('seed_run', 'absent'),
+]
+
+
+@pytest.mark.parametrize('key,how', _A3_CASES, ids=['%s-%s' % c for c in _A3_CASES])
+def test_amendment3_incomplete_sidecar_is_mismatch(env, tmp_path, key, how):
     RS, plan, path = _fab(env, tmp_path)
     for k in range(len(plan['vectors'])):
         _side(plan, k, 0); _side(plan, k, 1)
-    _side(plan, 0, 1, mean_FR_Hz=None)
+    val = {'null': None, 'nan': float('nan'), 'inf': float('inf')}.get(how)
+    if how == 'absent':
+        _side_raw(plan, 0, 1, drop=(key,))
+    else:
+        _side_raw(plan, 0, 1, **{key: val})
+    r = run([sys.executable, os.path.join(env['lc'], 'replay_sets.py'), 'verify', '--plan', path],
+            cwd=env['lc'])
+    assert r.returncode == 1, r.stdout[-400:]
+    assert r.stdout.strip().splitlines()[-1].startswith('[replay] verify:')
+    df = pd.read_csv(os.path.join(plan['out_dir'], 'replay_index.csv'), dtype=str, keep_default_na=False)
+    bad = df[(df.vector_idx == '0') & (df.iter_idx == '1')]
+    assert len(bad) >= 1 and (bad.status == 'mismatch').all(), bad.status.tolist()
+    for _, row in bad.iterrows():
+        assert row[key] == '', (key, row[key])                   # the unreadable cell is empty
+        for other in ('seed_run', 'n_neuronal_spikes', 'mean_FR_Hz', 'frac_active'):
+            if other != key:
+                assert row[other] != '', other                    # readable cells filled
+        assert row['activity_class'] == '' and row['npz_relpath'] == ''
+    # every ok row is complete, and Block 16 reads the index without refusing it
+    for _, row in df[df.status == 'ok'].iterrows():
+        assert all(row[c] != '' for c in INDEX_COLUMNS), dict(row)
+    assert (df.status == 'ok').sum() == len(df) - len(bad)
+    sys.path.insert(0, RC)
+    import loading as LD
+    idx = LD.read_replay_index(plan['out_dir'])
+    assert len(idx) == len(df)
+
+
+def test_amendment3_integer_cells_written_as_integers(env, tmp_path):
+    """ok rows: seed_run and n_neuronal_spikes are integer cells (no '.0'),
+    so that Block 16 reads seed_run as Int64 exactly (seed values up to 2^31
+    and beyond 2^53 are kept exactly)."""
+    RS, plan, path = _fab(env, tmp_path)
+    for k in range(len(plan['vectors'])):
+        _side(plan, k, 0, seed_run=2 ** 53 + 1 + 2 * k); _side(plan, k, 1, seed_run=2 ** 31 + k)
+    r = run([sys.executable, os.path.join(env['lc'], 'replay_sets.py'), 'verify', '--plan', path],
+            cwd=env['lc'])
+    assert r.returncode == 0, r.stdout[-400:]
+    df = pd.read_csv(os.path.join(plan['out_dir'], 'replay_index.csv'), dtype=str, keep_default_na=False)
+    for _, row in df.iterrows():
+        k, s = int(row['vector_idx']), int(row['iter_idx'])
+        want = 2 ** 53 + 1 + 2 * k if s == 0 else 2 ** 31 + k
+        assert row['seed_run'] == str(want), (row['seed_run'], want)
+        assert row['n_neuronal_spikes'] == '100'
+
+
+def test_amendment3_float_or_bool_integers(env, tmp_path):
+    """Spec: 'an integer n_neuronal_spikes and seed_run'. A JSON float 100.0
+    or a bool is not an integer: recorded here as observed (mismatch)."""
+    RS, plan, path = _fab(env, tmp_path)
+    for k in range(len(plan['vectors'])):
+        _side(plan, k, 0); _side(plan, k, 1)
+    _side_raw(plan, 0, 1, n_neuronal_spikes=100.0)
+    _side_raw(plan, 1, 1, seed_run=True)
+    run([sys.executable, os.path.join(env['lc'], 'replay_sets.py'), 'verify', '--plan', path],
+        cwd=env['lc'])
+    df = pd.read_csv(os.path.join(plan['out_dir'], 'replay_index.csv'), dtype=str, keep_default_na=False)
+    for k in (0, 1):
+        assert set(df[(df.vector_idx == str(k)) & (df.iter_idx == '1')].status) == {'mismatch'}
+
+
+def test_amendment3_string_rate_is_not_finite_number(env, tmp_path):
+    """Spec: 'a finite mean_FR_Hz'. A JSON string "5.0" is not a number."""
+    RS, plan, path = _fab(env, tmp_path)
+    for k in range(len(plan['vectors'])):
+        _side(plan, k, 0); _side(plan, k, 1)
+    _side_raw(plan, 0, 1, mean_FR_Hz='5.0')
     r = run([sys.executable, os.path.join(env['lc'], 'replay_sets.py'), 'verify', '--plan', path],
             cwd=env['lc'])
     df = pd.read_csv(os.path.join(plan['out_dir'], 'replay_index.csv'), dtype=str, keep_default_na=False)
-    row = df[(df.vector_idx == '0') & (df.iter_idx == '1')].iloc[0]
-    sys.path.insert(0, RC)
-    import loading as LD
-    problems = []
-    if row['status'] == 'ok' and (row['mean_FR_Hz'] == '' or row['activity_class'] == ''):
-        problems.append('ok row with empty mean_FR_Hz/activity_class (verify exit %d)' % r.returncode)
-    try:
-        LD.read_replay_index(plan['out_dir'])
-    except ValueError as exc:
-        problems.append('Block 16 refuses the index: %s' % str(exc)[:120])
-    assert not problems, problems
+    st = set(df[(df.vector_idx == '0') & (df.iter_idx == '1')].status)
+    assert st == {'mismatch'}, (st, r.returncode)
+
+
+def test_amendment3_thresholds_pinned_in_smoke_test(env, tmp_path):
+    """Amendment 3 reference: the smoke test pins ReplayConfig's thresholds to
+    InspectConfig's, and is skipped with a reason when ../campaign_inspect.py
+    is absent. Run the smoke test's reference in a copy without that file."""
+    d = tmp_path / 'lonely'
+    shutil.copytree(env['lc'], d / 'LindaColloDUP')
+    r = run([sys.executable, 'smoke_test_replay.py'], cwd=str(d / 'LindaColloDUP'), timeout=900)
+    line = [ln for ln in r.stdout.splitlines() if 'test_reference_thresholds' in ln]
+    assert line and line[0].startswith('SKIP') and len(line[0].split(None, 3)) == 4, line
+    # and the values agree today (independent read of both configs)
+    sys.path.insert(0, ROOT)
+    import campaign_inspect as CI
+    a, b = env['RS'].ReplayConfig(), CI.InspectConfig()
+    assert (a.silent_frac_active, a.high_rate_hz, a.saturated_rate_hz) == (0.1, 20.0, 300.0)
+    assert (b.a_min, b.r_high_hz, b.r_sat_hz) == (0.1, 20.0, 300.0)
+
+
+def test_dryrun_reserves_seed_span_with_note(env, tmp_path):
+    """Block 15 Job [S8, 4d6ebcf]: DRYRUN writes no plan but reserves the
+    seed span in artifacts/seed_ledger.tsv with the note DRYRUN-not-submitted."""
+    reg = env['reg']
+    d = tmp_path / 'lc'
+    shutil.copytree(env['lc'], d)
+    make_sets(reg, tmp_path / 's.csv', n_wells=3)
+    stub = tmp_path / 'bin'
+    stub.mkdir()
+    (stub / 'qsub').write_text('#!/bin/bash\necho QSUB >> %s/q.log\necho 1.x\n' % tmp_path)
+    (stub / 'qsub').chmod(0o755)
+    (tmp_path / 'scan').mkdir()
+    e = {'PATH': str(stub) + os.pathsep + os.environ['PATH'], 'REFRACTORY_CLAMP': 'yes', 'DRYRUN': '1',
+         'SETS_CSV': str(tmp_path / 's.csv'), 'SEED_SCAN_TREE': str(tmp_path / 'scan'),
+         'REPLAY_TAG': 'spec_led'}
+    r = run(['bash', str(d / 'launch_replay.sh')], cwd=str(d), env=e)
+    assert r.returncode == 0, r.stderr[-800:]
+    led = d / 'artifacts' / 'seed_ledger.tsv'
+    assert led.is_file()
+    rows = [ln.split('\t') for ln in led.read_text().splitlines() if ln and not ln.startswith('#')]
+    mine = [x for x in rows if 'replay_spec_led' in x]
+    assert len(mine) == 1 and mine[0][-1] == 'DRYRUN-not-submitted', rows
+    assert int(mine[0][4]) == 5                                  # span = 5 distinct vectors
+    assert not (d / 'campaign_replay_spec_led').exists() and not (tmp_path / 'q.log').exists()
 
 
 # --------------------------------------------------------------------- run
