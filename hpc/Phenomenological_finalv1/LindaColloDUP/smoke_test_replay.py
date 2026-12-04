@@ -36,6 +36,11 @@ Checks
                         nominal; theta columns swapped; a named column off;
                         duplicate set_id; set_id vs well; conn_prob 0, > 1;
                         NaN; a missing column (the message lists the columns)
+    test_tolerances     [amendment 2] 6-digit theta and named columns accepted;
+                        a named column x 1000 and a log-axis theta holding the
+                        natural value refused; DeltaT off by 1e-12 accepted
+                        (the plan stores the nominal), by 1e-6 refused; the
+                        summary's three deviation lines
     test_run_stub       run with a stub sweep: skip when done, rename a
                         partial sweep folder and run it again
     test_job_scripts    bash -n; ASCII and zero CR bytes; the launcher's
@@ -664,7 +669,7 @@ def test_edge_cases():
                  "edge", 0, theta_check=False)          # --no_theta_check lets it through
     # a named column inconsistent
     df = good.copy()
-    df["Sigma_mV"] = df["Sigma_mV"] * 1.01
+    df["Sigma_mV"] = df["Sigma_mV"] * 1000.0
     expect_refusal(plan_of(df, "named"), "named check: column Sigma_mV", "named column")
     R.build_plan(str(_TMP / "edge_named.csv"), folder, str(_TMP / "edge_out"), "edge", 0,
                  named_check=False)
@@ -699,7 +704,7 @@ def test_edge_cases():
     assert "columns found" in msg and "theta37_20" in msg
     # the CLI refuses with exit 1 and lists the problems on stderr
     df = good.copy()
-    df["Sigma_mV"] = df["Sigma_mV"] * 1.01
+    df["Sigma_mV"] = df["Sigma_mV"] * 1000.0
     df.loc[0, "params37_12"] = 2.5
     path = write_sets(df, _TMP / "edge_cli.csv")
     err = io.StringIO()
@@ -713,6 +718,84 @@ def test_edge_cases():
     assert rc == 1 and "REFUSED" in err.getvalue()
     assert "DeltaT" in err.getvalue() and "Sigma_mV" in err.getvalue(), err.getvalue()
     assert not (_TMP / "edge_cli_out").exists()
+
+
+def test_tolerances():
+    """[amendment 2] the three checks catch a wrong column, scale or unit,
+    not the printing precision of the file."""
+    lib = library()
+    good = make_sets(lib)
+    folder = str(lib_folder())
+    out = str(_TMP / "tol_out")
+
+    def plan_of(df, name, **kw):
+        path = write_sets(df, _TMP / ("tol_%s.csv" % name))
+        return R.build_plan(str(path), folder, out, "tol", 0, **kw)
+
+    # theta37 and the named columns rounded to 6 significant digits: accepted
+    df = good.copy()
+    six = [c for c in df.columns if c.startswith("theta37_")]
+    six += [c for c in R._named_columns(list(df.columns), lib.param_names)]
+    assert "Sigma_mV" in six and len(six) == 37 + 13, len(six)
+    for c in six:
+        df[c] = [float("%.6g" % x) for x in df[c]]
+    assert not df["theta37_1"].equals(good["theta37_1"]), "rounding changed nothing"
+    plan = plan_of(df, "six")
+    ch = plan["checks"]
+    assert ch["a"]["n_columns"] == 3 and ch["b"]["n_columns"] == 37 and ch["c"]["n_columns"] == 13, ch
+    assert 0.0 < ch["b"]["max_frac"] <= 1.0 and 0.0 < ch["c"]["max_frac"] <= 1.0, ch
+    assert ch["a"]["max_frac"] == 0.0, ch
+    lines = R.plan_summary(plan)
+    chk = [x for x in lines if x.startswith("[replay] check (")]
+    assert len(chk) == 3 and all("largest deviation" in x for x in chk), chk
+    assert "3 columns" in chk[0] and "37 columns" in chk[1] and "13 columns" in chk[2], chk
+    # the vectors are the file's params, untouched by the rounding of the other columns
+    p0 = [v for v in plan["vectors"] if "w3_J" in v["set_ids"]][0]["params"]
+    assert np.array_equal(np.array(p0[:37]), good.loc[0, R.params_columns()].to_numpy(dtype=float))
+    # --dry prints the same lines through the CLI
+    rc, text = _main(["plan", "--sets", str(_TMP / "tol_six.csv"), "--lib_dir", folder, "--out", out,
+                      "--tag", "tol", "--seed_base", "0", "--dry"])
+    assert rc == 0 and text.count("[replay] check (") == 3, text
+    assert not os.path.exists(os.path.join(out, R.PLAN_NAME))
+    # a named column in another unit (x 1000): refused
+    df = good.copy()
+    df["tauA_ms"] = df["tauA_ms"] * 1000.0
+    expect_refusal(lambda: plan_of(df, "unit"), "named check: column tauA_ms", "named x 1000")
+    # a named column 0.5 % off: accepted (inside 1e-2)
+    df = good.copy()
+    df["tauA_ms"] = df["tauA_ms"] * 1.005
+    plan_of(df, "halfpct")
+    # the theta of a log axis holding the natural value: refused
+    j = lib.param_names.index("gbarA")
+    assert j in lib.log_idx
+    df = good.copy()
+    df["theta37_%d" % j] = df["params37_%d" % j]
+    expect_refusal(lambda: plan_of(df, "natural"), "theta check: theta37_%d" % j, "natural theta")
+    # DeltaT off the nominal by 1 part in 1e12: accepted, the plan stores the nominal
+    k = lib.param_names.index("DeltaT")
+    n = float(lib.nominal[k])
+    df = good.copy()
+    df["params37_%d" % k] = n * (1.0 + 1e-12)
+    df["theta37_%d" % k] = df["params37_%d" % k]
+    assert (df["params37_%d" % k] != n).all()
+    plan = plan_of(df, "dt12")
+    assert all(v["params"][k] == n for v in plan["vectors"]), "nominal not stored"
+    assert all(float(item.split("=")[1]) == v["params"][lib.param_names.index(item.split("=")[0])]
+               for v in plan["vectors"] for item in v["freeze"].split(","))
+    assert len(plan["vectors"]) == 56
+    assert 0.0 < plan["checks"]["a"]["max_frac"] <= 1.0, plan["checks"]["a"]
+    # only one of a J = S pair off by 1e-12: still one vector
+    df = good.copy()
+    shared = [v["set_ids"] for v in plan["vectors"] if len(v["set_ids"]) == 2][0]
+    i = int(df.index[df["set_id"] == shared[1]][0])
+    df.loc[i, "params37_%d" % k] = n * (1.0 + 1e-12)
+    df.loc[i, "theta37_%d" % k] = df.loc[i, "params37_%d" % k]
+    assert len(plan_of(df, "dt12one")["vectors"]) == 56
+    # by 1 part in 1e6: refused
+    df = good.copy()
+    df["params37_%d" % k] = n * (1.0 + 1e-6)
+    df["theta37_%d" % k] = df["params37_%d" % k]
+    expect_refusal(lambda: plan_of(df, "dt6"), "axis DeltaT (outside the group", "DeltaT 1e-6")
 
 
 def test_run_stub():
@@ -842,6 +925,17 @@ def test_job_scripts():
     assert not camp.exists(), "DRYRUN wrote the campaign folder"
     ledger = (folder / "artifacts" / "seed_ledger.tsv").read_text()
     assert "DRYRUN-not-submitted" in ledger and "56" in ledger, ledger
+    assert dry.stdout.count("[replay] check (") == 3, dry.stdout
+    assert "plan options" not in dry.stdout
+    off = make_sets(library())
+    off["Sigma_mV"] = off["Sigma_mV"] * 1000.0
+    off_csv = write_sets(off, tmp / "off_named.csv")
+    ref = launch(DRYRUN="1", SETS_CSV=str(off_csv))
+    assert ref.returncode == 4 and "named check: column Sigma_mV" in ref.stderr, ref.stderr
+    extra = launch(DRYRUN="1", SETS_CSV=str(off_csv), PLAN_EXTRA="--no_named_check --n_seeds 2")
+    assert extra.returncode == 0, extra.stdout + extra.stderr
+    assert "plan options    : --no_named_check --n_seeds 2" in extra.stdout, extra.stdout
+    assert "skipped (--no_named_check)" in extra.stdout, extra.stdout
     bad = launch(DRYRUN="1", REFRACTORY_CLAMP=("no" if clamp == "yes" else "yes"))
     assert bad.returncode == 4 and "REFRACTORY_CLAMP" in bad.stderr, bad.stderr
     unset = launch(DRYRUN="1", REFRACTORY_CLAMP="")

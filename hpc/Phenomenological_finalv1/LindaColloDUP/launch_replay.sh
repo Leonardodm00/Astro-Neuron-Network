@@ -19,6 +19,8 @@
 #   SETS_CSV        /davinci-1/home/ldellamea/runs/linddup/first_look/ann/ann_parameter_sets.csv
 #   QUEUE cpu, NCPUS 48, WALLTIME 12:00:00, N_SEEDS 2, CONDA_ENV brian_final
 #   SIMTIME 180 (s), C_MAX 350 (um), LIMIT (optional: the first LIMIT vectors)
+#   PLAN_EXTRA      extra options of  replay_sets.py plan, space-separated, given
+#                   to both plan calls (default empty), e.g. --no_named_check
 #   REFRACTORY_CLAMP yes|no, no default: must match ASD_fun_BD_cpp.py
 #   SEED_SCAN_TREE  /davinci-1/home/ldellamea/ANN (the seed guard, Block 7)
 #   DRYRUN=1        prints the plan summary and the qsub line; submits nothing,
@@ -51,6 +53,7 @@ CONDA_ENV="${CONDA_ENV:-brian_final}"
 LIMIT="${LIMIT:-}"
 SIMTIME="${SIMTIME:-180}"
 C_MAX="${C_MAX:-350}"
+PLAN_EXTRA="${PLAN_EXTRA:-}"
 
 for f in "${REPO_DIR}/HPC_main_sweep.py" "${REPO_DIR}/HPC_single_run.py" \
          "${REPO_DIR}/ASD_fun_BD_cpp.py" "${REPO_DIR}/synapse_pdist.csv" "$WORKER" "$DRIVER"; do
@@ -133,6 +136,10 @@ fi
 PLAN_OPTS=(--sets "$SETS_CSV" --lib_dir "$REPO_DIR" --out "$CAMPAIGN" --tag "$REPLAY_TAG"
            --n_seeds "$N_SEEDS" --simtime "$SIMTIME" --c_max "$C_MAX")
 [ -n "$LIMIT" ] && PLAN_OPTS+=(--limit "$LIMIT")
+if [ -n "$PLAN_EXTRA" ]; then
+    read -r -a _EXTRA <<< "$PLAN_EXTRA"
+    PLAN_OPTS+=("${_EXTRA[@]}")
+fi
 
 # --- 1. check the sets file against the library and count the vectors ------
 echo "------------------------------------------------------------"
@@ -200,6 +207,7 @@ echo "vectors / seeds : ${N_VEC} x ${N_SEEDS} runs, one topology per vector"
 echo "simtime / c_max : ${SIMTIME} s / ${C_MAX} um"
 echo "job             : ${QUEUE}, ${NCPUS} cores, ${JOBS} vectors at once, walltime ${WALLTIME}"
 echo "conda env       : ${CONDA_ENV}"
+[ -n "$PLAN_EXTRA" ] && echo "plan options    : ${PLAN_EXTRA}"
 echo "============================================================"
 
 if [ "$DRYRUN" = "1" ]; then
@@ -235,6 +243,7 @@ PROV="${CAMPAIGN}/PROVENANCE_${LAUNCH_ID}.txt"
     echo "dV/dt line     : ${DV_LINE}"
     echo "vectors/seeds  : ${N_VEC} x ${N_SEEDS}"
     echo "simtime / c_max: ${SIMTIME} s / ${C_MAX} um"
+    echo "plan options   : ${PLAN_EXTRA:-<none>}"
     echo "job            : ${jid} (${QUEUE}, ${NCPUS} cores, jobs ${JOBS}, ${WALLTIME})"
     echo "sha256         :"
     ( cd "$REPO_DIR" && sha256sum HPC_main_sweep.py HPC_single_run.py ASD_fun_BD_cpp.py \

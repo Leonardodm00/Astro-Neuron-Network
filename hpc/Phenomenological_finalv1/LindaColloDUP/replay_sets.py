@@ -263,14 +263,35 @@ def load_sets(csv_path: str) -> pd.DataFrame:
     return df.reset_index(drop=True)
 
 
+# Tolerances of the consistency checks (SPEC Block 15, amendment 2): each
+# check catches a wrong column, order, scale or unit (differences of order 1),
+# not the printing precision of the file.
+TOL_NOMINAL = 1e-9     # (a) |v - n| <= TOL_NOMINAL max(1, |n|)
+TOL_THETA = 1e-5       # (b) |theta - e| <= TOL_THETA max(1, |e|)
+TOL_NAMED = 1e-2       # (c) |c - p| <= TOL_NAMED |p|  (p = 0: |c| <= TOL_NAMED_ZERO)
+TOL_NAMED_ZERO = 1e-12
+
+
+def _raw_params(row: pd.Series) -> np.ndarray:
+    return np.array([float(row[c]) for c in params_columns()], dtype=np.float64)
+
+
 def vector_38(row: pd.Series, lib: Library) -> np.ndarray:
     """(38,) float64: params37_0..36 of the row in registry order, then the
-    library's nominal value of APPENDED_AXIS."""
+    library's nominal value of APPENDED_AXIS. An axis outside lib.group_idx
+    whose value is within check (a)'s bound of the nominal n
+    (|v - n| <= 1e-9 max(1, |n|)) is replaced by n itself, the value the
+    simulator uses (amendment 2); a value outside the bound is kept, and
+    check_sets_against_library refuses it."""
     p = np.empty(lib.n_dims, dtype=np.float64)
-    for j, c in enumerate(params_columns()):
-        p[j] = float(row[c])
+    p[:N_DIMS_FILE] = _raw_params(row)
     k = lib.param_names.index(APPENDED_AXIS)
     p[k] = float(lib.nominal[k])
+    group = set(lib.group_idx)
+    for j in range(lib.n_dims):
+        n = float(lib.nominal[j])
+        if j not in group and abs(p[j] - n) <= TOL_NOMINAL * max(1.0, abs(n)):
+            p[j] = n
     return p
 
 
@@ -288,69 +309,99 @@ def _named_columns(columns: Sequence[str], names: Sequence[str]) -> Dict[str, st
     return out
 
 
+def consistency_checks(sets: pd.DataFrame, lib: Library, theta_check: bool = True,
+                       named_check: bool = True):
+    """(problems, stats) of check_sets_against_library; stats[x] for x in
+    'a', 'b', 'c' = {'n_columns': int, 'max_frac': float (largest deviation
+    as a fraction of its bound; > 1 is a problem), 'skipped': str}."""
+    problems = []
+    raw = np.array([_raw_params(r) for _, r in sets.iterrows()], dtype=np.float64)
+    sids = list(sets['set_id'])
+    stats = {x: {'n_columns': 0, 'max_frac': 0.0, 'skipped': ''} for x in 'abc'}
+
+    def note(x, frac):
+        f = np.where(np.isfinite(frac), frac, np.inf)
+        if f.size:
+            stats[x]['max_frac'] = max(stats[x]['max_frac'], float(np.max(f)))
+        stats[x]['n_columns'] += 1
+        return np.where(f > 1.0)[0]
+
+    group = set(lib.group_idx)
+    for j in [j for j in range(N_DIMS_FILE) if j not in group]:
+        n = float(lib.nominal[j])
+        bad = note('a', np.abs(raw[:, j] - n) / (TOL_NOMINAL * max(1.0, abs(n))))
+        if len(bad):
+            problems.append('axis %s (outside the group, cannot be frozen by value) differs '
+                            'from the nominal %r by more than %g max(1, |n|) in %d row(s), e.g. '
+                            '%s = %r' % (lib.param_names[j], n, TOL_NOMINAL, len(bad),
+                                         sids[bad[0]], float(raw[bad[0], j])))
+    present = [c for c in theta_columns() if c in sets.columns]
+    if not theta_check:
+        stats['b']['skipped'] = '--no_theta_check'
+    elif not present:
+        stats['b']['skipped'] = 'no theta37_* columns'
+    elif len(present) != N_DIMS_FILE:
+        problems.append('theta check: %d of %d theta37_* columns present'
+                        % (len(present), N_DIMS_FILE))
+    else:
+        log_set = set(lib.log_idx)
+        for j, c in enumerate(theta_columns()):
+            th = pd.to_numeric(sets[c], errors='coerce').to_numpy(dtype=np.float64)
+            with np.errstate(divide='ignore', invalid='ignore'):
+                e = np.log(raw[:, j]) if j in log_set else raw[:, j]
+                frac = np.abs(th - e) / (TOL_THETA * np.maximum(1.0, np.abs(e)))
+            bad = note('b', frac)
+            if len(bad):
+                i = bad[0]
+                problems.append('theta check: %s (axis %d %s, %s) disagrees with %s%d by more '
+                                'than %g max(1, |e|) in %d row(s), e.g. %s: theta %r, expected %r'
+                                % (c, j, lib.param_names[j], 'log' if j in log_set else 'linear',
+                                   PARAMS_PREFIX, j, TOL_THETA, len(bad), sids[i],
+                                   float(th[i]), float(e[i])))
+    if not named_check:
+        stats['c']['skipped'] = '--no_named_check'
+    else:
+        vecs = np.array([vector_38(r, lib) for _, r in sets.iterrows()], dtype=np.float64)
+        named = _named_columns(list(sets.columns), lib.param_names)
+        if not named:
+            stats['c']['skipped'] = 'no named columns'
+        for col, n in named.items():
+            j = lib.param_names.index(n)
+            v = pd.to_numeric(sets[col], errors='coerce').to_numpy(dtype=np.float64)
+            p = vecs[:, j]
+            with np.errstate(divide='ignore', invalid='ignore'):
+                frac = np.where(p == 0.0, np.abs(v) / TOL_NAMED_ZERO,
+                                np.abs(v - p) / (TOL_NAMED * np.abs(p)))
+            bad = note('c', frac)
+            if len(bad):
+                i = bad[0]
+                problems.append('named check: column %s disagrees with axis %d %s by more than '
+                                '%g |p| in %d row(s), e.g. %s: %r vs %r'
+                                % (col, j, n, TOL_NAMED, len(bad), sids[i], float(v[i]), float(p[i])))
+    return problems, stats
+
+
 def check_sets_against_library(sets: pd.DataFrame, lib: Library,
                                theta_check: bool = True,
                                named_check: bool = True) -> List[str]:
     """Return the list of problems (empty = consistent); never raises for a
-    data problem.
+    data problem. Tolerances of amendment 2 (each check catches a wrong
+    column, order, scale or unit, not the file's printing precision):
 
     (a) Every axis outside lib.group_idx (DeltaT, VT, gL) must equal the
-        library's nominal value in every row (they cannot be frozen by value).
+        library's nominal value n in every row, |v - n| <= 1e-9 max(1, |n|)
+        (they cannot be frozen by value; vector_38 then stores n itself).
     (b) theta_check, when the columns theta37_* exist: for each axis j < 37,
-        theta37_j must equal ln(params37_j) on the library's log axes and
-        params37_j on the others, to rtol 1e-9 (atol 1e-12). This ties the
-        file's column order and scales to the library's registry.
+        theta37_j must agree with e_j = ln(params37_j) on the library's log
+        axes and params37_j on the others, |theta37_j - e_j| <= 1e-5
+        max(1, |e_j|). This ties the file's column order and scales to the
+        library's registry.
     (c) named_check: for each registry name n, a column named n or starting
-        with n + '_' (and not with 'u_', 'theta37_', 'params37_') must equal
-        params37 at the index of n to rtol 1e-6; a name with no such column
-        is skipped.
+        with n + '_' (and not with 'u_', 'theta37_', 'params37_') must agree
+        with the vector at the index of n, |c - p| <= 1e-2 |p| (p = 0:
+        |c| <= 1e-12); a name with no such column is skipped.
     """
-    problems = []
-    vecs = np.array([vector_38(r, lib) for _, r in sets.iterrows()], dtype=np.float64)
-    sids = list(sets['set_id'])
-    outside = [j for j in range(lib.n_dims) if j not in set(lib.group_idx)]
-    for j in outside:
-        bad = np.where(vecs[:, j] != lib.nominal[j])[0]
-        if len(bad):
-            problems.append('axis %s (outside the group, cannot be frozen by value) differs '
-                            'from the nominal %r in %d row(s), e.g. %s = %r'
-                            % (lib.param_names[j], float(lib.nominal[j]), len(bad),
-                               sids[bad[0]], float(vecs[bad[0], j])))
-    if theta_check:
-        present = [c for c in theta_columns() if c in sets.columns]
-        if present and len(present) != N_DIMS_FILE:
-            problems.append('theta check: %d of %d theta37_* columns present'
-                            % (len(present), N_DIMS_FILE))
-        elif present:
-            log_set = set(lib.log_idx)
-            for j, c in enumerate(theta_columns()):
-                th = pd.to_numeric(sets[c], errors='coerce').to_numpy(dtype=np.float64)
-                p = vecs[:, j]
-                if j in log_set:
-                    with np.errstate(divide='ignore', invalid='ignore'):
-                        want = np.log(p)
-                else:
-                    want = p
-                ok = np.isfinite(th) & np.isfinite(want) & np.isclose(th, want, rtol=1e-9, atol=1e-12)
-                bad = np.where(~ok)[0]
-                if len(bad):
-                    i = bad[0]
-                    problems.append('theta check: %s (axis %d %s, %s) disagrees with %s%d in %d row(s), '
-                                    'e.g. %s: theta %r, expected %r'
-                                    % (c, j, lib.param_names[j], 'log' if j in log_set else 'linear',
-                                       PARAMS_PREFIX, j, len(bad), sids[i], float(th[i]), float(want[i])))
-    if named_check:
-        for col, n in _named_columns(list(sets.columns), lib.param_names).items():
-            j = lib.param_names.index(n)
-            v = pd.to_numeric(sets[col], errors='coerce').to_numpy(dtype=np.float64)
-            ok = np.isfinite(v) & np.isclose(v, vecs[:, j], rtol=1e-6, atol=0.0)
-            bad = np.where(~ok)[0]
-            if len(bad):
-                i = bad[0]
-                problems.append('named check: column %s disagrees with axis %d %s in %d row(s), '
-                                'e.g. %s: %r vs %r'
-                                % (col, j, n, len(bad), sids[i], float(v[i]), float(vecs[i, j])))
-    return problems
+    return consistency_checks(sets, lib, theta_check, named_check)[0]
 
 
 def distinct_vectors(sets: pd.DataFrame, lib: Library) -> List[Dict]:
@@ -465,7 +516,7 @@ def build_plan(sets_csv: str, lib_dir: str, out_dir: str, tag: str, seed_base: i
         raise ValueError('limit must be >= 1 (got %r)' % limit)
     lib = load_library(lib_dir, cfg.sweep_group)
     sets = load_sets(sets_csv)
-    problems = check_sets_against_library(sets, lib, theta_check, named_check)
+    problems, stats = consistency_checks(sets, lib, theta_check, named_check)
     if problems:
         raise ValueError('plan refused: %d problem(s) between %s and the library %s:\n  %s'
                          % (len(problems), sets_csv, lib.lib_dir, '\n  '.join(problems)))
@@ -505,6 +556,7 @@ def build_plan(sets_csv: str, lib_dir: str, out_dir: str, tag: str, seed_base: i
         'seed_base': int(seed_base),
         'out_dir': out_dir,
         'n_rows_file': int(len(sets)),
+        'checks': stats,
         'vectors': vectors,
         'sets': set_rows,
     }
@@ -605,6 +657,18 @@ def plan_summary(plan: Dict) -> List[str]:
         '[replay] simulator      : %s, %s s, c_max %s um, density %s /mm^2'
         % (plan['config']['mode'], plan['config']['simtime'], plan['config']['c_max'],
            plan['config']['density']),
+    ]
+    for x, what in (('a', 'axes outside the group vs nominal'), ('b', 'theta37 vs params37'),
+                    ('c', 'named columns vs params37')):
+        st = plan.get('checks', {}).get(x)
+        if st is None:
+            continue
+        if st['skipped']:
+            lines.append('[replay] check (%s) %-34s: skipped (%s)' % (x, what, st['skipped']))
+        else:
+            lines.append('[replay] check (%s) %-34s: %d columns, largest deviation %.3g of the bound'
+                         % (x, what, st['n_columns'], st['max_frac']))
+    lines += [
         '[replay] out            : %s' % plan['out_dir'],
         '[replay] n_vectors=%d' % len(vecs),
     ]
