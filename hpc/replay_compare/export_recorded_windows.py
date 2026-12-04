@@ -17,8 +17,17 @@ stored trace are reproduced (checks r1-r4 of SPEC Block 20).
     python3 export_recorded_windows.py --replay_index <campaign>/replay_index.csv \
         --out <campaign>/recorded_windows [--workers 8] [--only_source]
 
-Last line: "[recorded] wrote <n> window(s) of <w> well(s); <r> well(s) refused".
-Exit 0 when no well is refused, 1 otherwise, 2 for a refused start.
+On many cores (amendment 1, D-013): one task per well writes a part,
+    python3 export_recorded_windows.py ... --out OUT --part --well_rank K
+(K-th well, 0-based, of the sorted wells of the replay index; writes
+OUT/w<well>/ and OUT/parts/w<well>.json), then
+    python3 export_recorded_windows.py ... --out OUT --merge
+builds the index and the report from the parts (a well without a part is
+refused: "no part").
+
+Last line: "[recorded] wrote <n> window(s) of <w> well(s); <r> well(s) refused"
+(--part: "[recorded] part: well <w> ok|REFUSED ..."). Exit 0 when no well is
+refused, 1 otherwise, 2 for a refused start.
 Pure ASCII, LF line endings.
 """
 import argparse
@@ -48,6 +57,7 @@ DEFAULT_SBIX = '/davinci-1/home/ldellamea/repos/Sbi-extractor'
 DEFAULT_SBI_HPC = '/davinci-1/home/ldellamea/SBI/hpc'   # linddup.json paths.sbi_dir + /hpc
 INDEX_NAME = 'recorded_windows_index.csv'
 REPORT_NAME = 'export_report.txt'
+PARTS_DIR = 'parts'
 CONDITION_OF_CLASS = {'control': 'control', 'pathological': 'DUP'}   # SBI first look's naming
 
 
@@ -312,14 +322,58 @@ def build_parser():
     p.add_argument('--only_source', action='store_true', help='only the replay sets\' own windows')
     p.add_argument('--wells', default=None, help='comma list of wells (default: every well of the index)')
     p.add_argument('--workers', type=int, default=1)
+    p.add_argument('--part', action='store_true',
+                   help='export one well (--well_rank) into OUT/w<well> and OUT/parts/ (amendment 1)')
+    p.add_argument('--well_rank', type=int, default=None,
+                   help='with --part: the 0-based rank of the well among the sorted wells of the index')
+    p.add_argument('--merge', action='store_true', help='build the index and report from OUT/parts/')
     return p
+
+
+def _jsonable(r):
+    """export_well's result with plain Python types (the part file)."""
+    rows = [{k: (v.item() if hasattr(v, 'item') else v) for k, v in row.items()} for row in r['rows']]
+    return {'well': int(r['well']), 'ok': bool(r['ok']), 'reason': str(r['reason']),
+            'rows': rows, 'lines': [str(x) for x in r['lines']]}
+
+
+def _finish(out, table, refused, results):
+    """The index, the report and the last line, from mapping refusals and
+    per-well results. Returns the exit status."""
+    rows, report = [], []
+    for well in sorted(refused):
+        report.append('well %d REFUSED: %s' % (well, refused[well]))
+    for r in sorted(results, key=lambda r: r['well']):
+        t = table[r['well']] if 0 <= r['well'] < len(table) else {'out_dir': '?', 'batch': -1}
+        report.append('well %d (%s, batch %d) %s' % (r['well'], t['out_dir'], t['batch'],
+                                                     'ok' if r['ok'] else 'REFUSED: ' + r['reason']))
+        report.extend(r['lines'])
+        if not r['ok']:
+            refused[r['well']] = r['reason']
+        rows.extend(r['rows'])
+    cols = ['well', 'condition', 'subregion', 'window_idx', 'file', 'batch', 'out_dir', 't0_s',
+            'electrodes', 'n_spikes', 'check_r4_maxdev', 'is_source']
+    df = pd.DataFrame(rows, columns=cols).sort_values(['well', 'subregion', 'window_idx'])
+    df.to_csv(os.path.join(out, INDEX_NAME), index=False, float_format='%.10g')
+    n_wells = len(set(df['well'])) if len(df) else 0
+    last = '[recorded] wrote %d window(s) of %d well(s); %d well(s) refused' % (len(df), n_wells, len(refused))
+    with open(os.path.join(out, REPORT_NAME), 'w') as fh:
+        fh.write('\n'.join(report + [last]) + '\n')
+    for line in report:
+        print(line)
+    print(last)
+    return 0 if not refused else 1
 
 
 def main(argv=None):
     a = build_parser().parse_args(argv)
     xcfg = ExportConfig(t_win_s=float(a.t_win_s))
     try:
-        if os.path.isdir(a.out) and os.listdir(a.out):
+        if a.part and a.merge:
+            raise Refused('--part and --merge exclude each other')
+        if a.part and a.well_rank is None:
+            raise Refused('--part needs --well_rank')
+        if not (a.part or a.merge) and os.path.isdir(a.out) and os.listdir(a.out):
             raise Refused('--out %s is not empty' % a.out)
         for path, what in ((a.replay_index, '--replay_index'), (a.manifest, '--manifest'),
                            (a.cohort_map, '--cohort_map')):
@@ -340,11 +394,33 @@ def main(argv=None):
                 raise Refused('--wells %s are not in the replay index' % unknown)
             replay = replay[replay['well'].astype(int).isin(keep)]
         extract_root = str(manifest['extract_root'])
+        if a.part:
+            ranked = sorted(set(int(w) for w in replay['well']))
+            if not 0 <= a.well_rank < len(ranked):
+                raise Refused('--well_rank %d: the index has %d well(s)' % (a.well_rank, len(ranked)))
+            replay = replay[replay['well'].astype(int) == ranked[a.well_rank]]
+            if os.path.exists(os.path.join(a.out, 'w%d' % ranked[a.well_rank])):
+                raise Refused('%s/w%d exists: remove it to export that well again' % (a.out, ranked[a.well_rank]))
+        if a.merge and not os.path.isdir(os.path.join(a.out, PARTS_DIR)):
+            raise Refused('--merge: no folder %s/%s' % (a.out, PARTS_DIR))
     except Refused as exc:
         print('ERROR: %s' % exc)
         print('[recorded] wrote 0 window(s) of 0 well(s); start refused')
         return 2
     os.makedirs(a.out, exist_ok=True)
+    if a.merge:
+        expected = sorted(set(int(w) for w in replay['well']))
+        results, refused = [], {}
+        for well in expected:
+            path = os.path.join(a.out, PARTS_DIR, 'w%d.json' % well)
+            if not os.path.isfile(path):
+                refused[well] = 'no part (its array task did not finish; see its log)'
+                continue
+            with open(path) as fh:
+                results.append(json.load(fh))
+        print('[recorded] merge: %d part(s) of %d well(s) in %s/%s'
+              % (len(results), len(expected), a.out, PARTS_DIR))
+        return _finish(a.out, table, refused, results)
     refused = check_mapping(table, replay)
     tasks = []
     for well, g in replay.groupby('well'):
@@ -362,29 +438,21 @@ def main(argv=None):
             results = list(ex.map(export_well, tasks))
     else:
         results = [export_well(t) for t in tasks]
-    rows, report = [], []
-    for well in sorted(refused):
-        report.append('well %d REFUSED: %s' % (well, refused[well]))
-    for r in sorted(results, key=lambda r: r['well']):
-        t = table[r['well']]
-        report.append('well %d (%s, batch %d) %s' % (r['well'], t['out_dir'], t['batch'],
-                                                     'ok' if r['ok'] else 'REFUSED: ' + r['reason']))
-        report.extend(r['lines'])
-        if not r['ok']:
-            refused[r['well']] = r['reason']
-        rows.extend(r['rows'])
-    cols = ['well', 'condition', 'subregion', 'window_idx', 'file', 'batch', 'out_dir', 't0_s',
-            'electrodes', 'n_spikes', 'check_r4_maxdev', 'is_source']
-    df = pd.DataFrame(rows, columns=cols).sort_values(['well', 'subregion', 'window_idx'])
-    df.to_csv(os.path.join(a.out, INDEX_NAME), index=False, float_format='%.10g')
-    n_wells = len(set(df['well'])) if len(df) else 0
-    last = '[recorded] wrote %d window(s) of %d well(s); %d well(s) refused' % (len(df), n_wells, len(refused))
-    with open(os.path.join(a.out, REPORT_NAME), 'w') as fh:
-        fh.write('\n'.join(report + [last]) + '\n')
-    for line in report:
-        print(line)
-    print(last)
-    return 0 if not refused else 1
+    if a.part:
+        os.makedirs(os.path.join(a.out, PARTS_DIR), exist_ok=True)
+        parts = [_jsonable(r) for r in results] + [
+            {'well': w, 'ok': False, 'reason': why, 'rows': [], 'lines': []} for w, why in refused.items()]
+        for r in parts:
+            tmp = os.path.join(a.out, PARTS_DIR, '.w%d.json.tmp' % r['well'])
+            with open(tmp, 'w') as fh:
+                json.dump(r, fh)
+            os.replace(tmp, os.path.join(a.out, PARTS_DIR, 'w%d.json' % r['well']))
+            for line in r['lines']:
+                print(line)
+            print('[recorded] part: well %d %s' % (r['well'], 'ok, %d window(s)' % len(r['rows'])
+                                                   if r['ok'] else 'REFUSED: ' + r['reason']))
+        return 0 if all(r['ok'] for r in parts) else 1
+    return _finish(a.out, table, refused, results)
 
 
 if __name__ == '__main__':

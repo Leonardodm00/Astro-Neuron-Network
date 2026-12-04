@@ -2817,6 +2817,30 @@ on davinci. The two files are replaced by the ones below.
   FIG_ARGS`. Last line `[recorded-job] export exit <a>, figures exit <b>,
   figures in <folder>`; exit = the export's exit when the figures succeeded,
   3 when they failed or no window was written.
+- [amendment 1, 2026-12-04, D-013 [USER]: on many cores] Module
+  `launch_recorded_windows.sh` (login node) added. `export_recorded_windows.py`
+  gains `--part --well_rank K` (export only the K-th well, 0-based, of the
+  sorted wells of the replay index, into `w<well>/` and
+  `parts/w<well>.json` = the well's result: well, ok, reason, rows, lines;
+  `--out` may be non-empty, `w<well>/` must not exist, else exit 2) and
+  `--merge` (no export: reads `parts/w<well>.json` for every well of the
+  replay index, a well without a part is refused "no part", then writes
+  the index, the report and the last line exactly as a single run).
+  `submit_recorded_windows.sh` gains MODE: all (as before), part (WELL_RANK,
+  default PBS_ARRAY_INDEX; last line `[recorded-job] part <k>: export exit
+  <a>`, exit = the export's) and merge (merge, then the figures, as all).
+  The launcher counts the replay index's wells N (N >= 2), refuses a
+  non-empty OUT or a comma in a setting, then submits
+  `qsub -q QUEUE -N rw_part -J 0-(N-1) -l select=1:ncpus=PART_NCPUS:mem=PART_MEM -l walltime=PART_WALLTIME -v ...,MODE=part,WORKERS=1`
+  (defaults 2 cores, 8gb, 00:30:00: SBI's per-well extraction job) and
+  `qsub -q QUEUE -N rw_merge -l select=1:ncpus=MERGE_NCPUS:mem=MERGE_MEM -l walltime=MERGE_WALLTIME -W depend=afterany:<array id> -v ...,MODE=merge`
+  (8, 32gb, 01:00:00); prints both ids and `stop all : qdel <array> <merge>`;
+  DRYRUN=1 prints both lines and submits nothing. Oracles added: the parts
+  of every well merged give an index byte-identical to the single run; a
+  missing part is refused "no part" (exit 1); a part on an existing well
+  folder exits 2; the launcher with a stub qsub (DRYRUN; then exactly two
+  calls, the second depending on the first's id); the job's MODE=part and
+  MODE=merge.
 - Library calls relied on: the extractor's functions named above
   (Sbi-extractor, not a package: imported from `--sbix_dir`); numpy,
   pandas; Block 16's `ifr`, `containers`, `loading`.
@@ -2858,6 +2882,8 @@ on davinci. The two files are replaced by the ones below.
   block, directive 6); no independent tester run. Not run here: the real
   manifest, archives and rasters on davinci (their record keys are read from
   the extractor's code, not from the files), the PBS job.
+  Amendment 1 smoke-tested the same day: 9 pass, 1 skip (test_parts,
+  test_launcher added).
 
 ### 5.1 Projects and where their model runs
 

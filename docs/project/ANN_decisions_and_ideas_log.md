@@ -15,6 +15,7 @@
 | 2026-12-04 (about 15:10) [corrected 2026-12-04: first logged as 16:10] | D-010 [orchestrator] added: the tolerance of one test oracle of SPEC Block 18 corrected (median of ln x, 0.15 -> 4 standard errors). Evidence: the implementer's report, the arithmetic repeated. |
 | 2026-12-04 (15:24) | D-011 added: no range calibration of the n02 box before the launch. D-009: the author confirmed the four ranges, the two conditional ones included. Evidence: the user's message of 15:24. |
 | 2026-12-04 (17:00) | D-012 added: the author asks to see the real windows the replayed vectors come from; the orchestrator's route (SPEC Block 20: the recorded windows exported from the raw rasters through the SBI extractor's own partition, checked against the stored archives). Evidence: the user's message of 17:00; SBI `LINDDUP_RECORDINGS_MAP.md`, Sbi-extractor `export_windows/bank_real.py` and `extractor/channel_subset_extraction.py` read in the chat. |
+| 2026-12-04 (17:16) | D-013 added: the recorded-window export runs as one array task per well on the cluster's cores, then a merge-and-figures job; Figure A stays the pairing of each set's real window with its simulation. D-014 added: a check of the synaptic-dynamics axes, box sweeps over all 56 vectors, activity statistics as read-out (method to be agreed). Evidence: the user's message of 17:16 and answers to four questions. |
 
 Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository; `[KB]` project knowledge or a file the user uploaded; `[SANDBOX]` run here; `[CLUSTER]` read in files the user brought back from davinci (added 2026-11-20); `[OWN]` own reasoning; `[PUBMED-FT]` PubMed, full text read (added 2026-12-04).
 
@@ -34,6 +35,8 @@ Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository
 | D-010 | 2026-12-04 | The reference oracle of SPEC Block 18 (`smoke_test_n02_ranges.py`) | Tolerance on the median of ln x_k for tauA, g_nmda, delta_gA: 4 W_k / (2 sqrt(2000)), not 0.15 | active `[orchestrator]` |
 | D-011 | 2026-12-04 | The launch of campaign lcdup15 n02; the calibration standard of 2026-10-30 | No range calibration of the n02 box before the launch | active |
 | D-012 | 2026-12-04 | The recorded side of Figures A and B (SPEC Block 20) | The recorded windows are exported from the raw rasters with the extractor's own electrode partition; all 54 windows of the 30 included wells | active |
+| D-013 | 2026-12-04 | SPEC Block 20's job (amendment 1) | The export as a PBS array, one well per task, then a merge-and-figures job; Figure A is the pairing | active |
+| D-014 | 2026-12-04 | A sensitivity check of the synaptic axes (blocks to be specified) | Box sweeps of the 7 synaptic axes at 5 levels around all 56 replayed vectors; read-out = activity statistics | active; method pending |
 
 ## Decisions
 
@@ -194,6 +197,21 @@ Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository
 - **Does not decide.** A start-up skip (`--t_skip`) for the simulated side; the bank's contamination flags (none set in the bank code read).
 - **Sources.** `[USER]`; `[SBI CODE]` as above and SBI `docs/project/LINDDUP_RECORDINGS_MAP.md`, `hpc/pipeline/projects/linddup/linddup.json`, `linddup_cohort_map.csv` (branch `sci/linddup` 52ee89f).
 - **Status.** active.
+
+### D-013 (2026-12-04) -- The recorded-window export on many cores; Figure A is the pairing
+
+- **Binds.** SPEC Block 20, amendment 1: `export_recorded_windows.py` (`--part`, `--well_rank`, `--merge`), `submit_recorded_windows.sh` (MODE), the new `launch_recorded_windows.sh`.
+- **Decision** `[USER]`, 2026-12-04 17:16: "also 400 cpus you have so that we can cut to minutes the extraction. would like paired the real windows of the inference and the relative simulated ones"; to the question whether Figure A (each set's own real window above its simulation) is the pairing wanted: "Yes, Figure A as is".
+- **Statement.** The export runs as a PBS array, one task per well of the replay index (30), each with 2 cores, 8 GB and 30 min (the resources of SBI's own per-well extraction, `extractor/run_extractor_array_mea.pbs`) `[orchestrator]`; a job that waits for the whole array (`afterany`) merges the parts and draws Figures A and B with the recordings. No change to what is exported or checked.
+- **Status.** active.
+
+### D-014 (2026-12-04) -- Do asynchronous release, depression and facilitation change the activity? Box sweeps around the replayed vectors
+
+- **Binds.** A sensitivity study of the synaptic-dynamics axes (blocks to be specified in SPEC; roadmap entry to be proposed).
+- **Decision** `[USER]`, 2026-12-04 17:16: "Can you launch a check's whether the asinchronous release, synaptic depression and facilitation have an effect on the phenotype? to run on the HPC"; answers: design "Box sweeps only"; base points "All 56 vectors"; read-out "Activity statistics".
+- **Statement.** The axes, grouped by the synapse equations of `ASD_fun_BD_cpp.py` (Neuronal branch) `[REPO]`: asynchronous release U_0_ar, U_max, Omega_f_ar, x0 (uar jumps by U_0_ar (Umax - uar) per spike, decays at Omega_f_ar; vesicles of size x0 released binomially at rate uar); depression Omega_d (recovery of x_S); facilitation of synchronous release U_0_sr, Omega_f_sr (usr jumps by U_0_sr (1 - usr), decays at Omega_f_sr). Each axis at 5 levels over its prior box, the other axes at the vector's values, around each of the 56 replayed vectors; read-out: activity statistics (mean rate, network bursts, the IFR quantiles of the 9 virtual electrodes); an effect is a change beyond the seed-to-seed spread.
+- **Does not decide.** The levels' box (n01's or the registry's for U_0_sr), the seeds, the burst detector, the effect statistic and its threshold: to be agreed before code (coding directive 3).
+- **Status.** active; method pending.
 
 ## Ideas
 

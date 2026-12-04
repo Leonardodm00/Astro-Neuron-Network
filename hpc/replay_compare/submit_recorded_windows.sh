@@ -14,6 +14,11 @@
 #
 #   qsub -v "CAMPAIGN=<campaign folder>,REPO_DIR=<clone>/hpc/replay_compare" submit_recorded_windows.sh
 #
+# On many cores (amendment 1, D-013) launch_recorded_windows.sh submits this
+# script twice: as an array with MODE=part (task k exports the k-th well,
+# k = PBS_ARRAY_INDEX), then with MODE=merge after the whole array
+# (depend=afterany): the parts are merged, then the figures are drawn.
+#
 # Variables (qsub -v, or the environment for bash):
 #     CAMPAIGN     the replay campaign folder (replay_index.csv, mea/) (required)
 #     REPO_DIR     the clone's hpc/replay_compare folder (required)
@@ -22,9 +27,12 @@
 #     EXPORT_ARGS  more options of export_recorded_windows.py (e.g. --only_source)
 #     FIG_ARGS     more options of make_replay_figures.py (e.g. --t_skip 2)
 #     CONDA_ENV    default brian_final
+#     MODE         all (default: export every well here), part (one well:
+#                  WELL_RANK, default PBS_ARRAY_INDEX) or merge
 #     DRYRUN=1     print the two commands and exit
 #     SKIP_CONDA=1 use python3 from PATH (tests outside davinci)
 # Last line: [recorded-job] export exit <a>, figures exit <b>, figures in <folder>
+# (MODE=part: [recorded-job] part <k>: export exit <a>)
 # Exit: the export's exit (0 all wells, 1 some refused) when the figures
 # succeeded; 2 a refused start; 3 the figures failed or no window was written.
 # Every value is copied into an RW_* variable before the environment is
@@ -42,12 +50,25 @@ RW_FIG_ARGS="${FIG_ARGS:-}"
 RW_CONDA_ENV="${CONDA_ENV:-brian_final}"
 RW_DRYRUN="${DRYRUN:-0}"
 RW_SKIP_CONDA="${SKIP_CONDA:-0}"
+RW_MODE="${MODE:-all}"
+RW_WELL_RANK="${WELL_RANK:-${PBS_ARRAY_INDEX:-}}"
 
 if [ -z "$RW_CAMPAIGN" ] || [ -z "$RW_REPO_DIR" ]; then
     echo "ERROR: CAMPAIGN and REPO_DIR must be set (qsub -v \"CAMPAIGN=...,REPO_DIR=...\")." >&2
     exit 2
 fi
 [ -n "$RW_OUT" ] || RW_OUT="${RW_CAMPAIGN}/recorded_windows"
+case "$RW_MODE" in
+    all|merge) RW_MODE_ARGS=() ;;
+    part)
+        if ! [ "$RW_WELL_RANK" -ge 0 ] 2>/dev/null; then
+            echo "ERROR: MODE=part needs WELL_RANK or PBS_ARRAY_INDEX (got '${RW_WELL_RANK}')." >&2
+            exit 2
+        fi
+        RW_MODE_ARGS=(--part --well_rank "$RW_WELL_RANK") ;;
+    *) echo "ERROR: MODE=${RW_MODE}: all, part or merge." >&2; exit 2 ;;
+esac
+[ "$RW_MODE" = "merge" ] && RW_MODE_ARGS=(--merge)
 RW_EXPORT="${RW_REPO_DIR}/export_recorded_windows.py"
 RW_FIGS="${RW_REPO_DIR}/make_replay_figures.py"
 RW_INDEX="${RW_CAMPAIGN}/replay_index.csv"
@@ -65,10 +86,12 @@ RW_FIG_OUT="${RW_CAMPAIGN}/replay_figures_$(date -u +%Y%m%dT%H%M%SZ)_rec"
 
 echo "recorded windows job | host $(hostname) | job ${PBS_JOBID:-none}"
 echo "campaign   : ${RW_CAMPAIGN}"
+echo "mode       : ${RW_MODE}${RW_WELL_RANK:+ (well rank ${RW_WELL_RANK})}"
 echo "export to  : ${RW_OUT} (${RW_WORKERS} workers; options: ${RW_EXPORT_ARGS:-<none>})"
 echo "figures    : ${RW_FIG_OUT} (options: ${RW_FIG_ARGS:-<none>})"
 if [ "$RW_DRYRUN" = "1" ]; then
-    echo "[recorded-job] [dry run] python ${RW_EXPORT} --replay_index ${RW_INDEX} --out ${RW_OUT} --workers ${RW_WORKERS} ${RW_EXPORT_ARGS}"
+    echo "[recorded-job] [dry run] python ${RW_EXPORT} --replay_index ${RW_INDEX} --out ${RW_OUT} --workers ${RW_WORKERS} ${RW_MODE_ARGS[*]+${RW_MODE_ARGS[*]}} ${RW_EXPORT_ARGS}"
+    [ "$RW_MODE" = "part" ] && exit 0
     echo "[recorded-job] [dry run] python ${RW_FIGS} --campaign ${RW_CAMPAIGN} --mea ${RW_CAMPAIGN}/mea --recordings ${RW_OUT} --out ${RW_FIG_OUT} ${RW_FIG_ARGS}"
     exit 0
 fi
@@ -91,8 +114,12 @@ fi
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 MPLBACKEND=Agg
 
 "$RW_PY" "$RW_EXPORT" --replay_index "$RW_INDEX" --out "$RW_OUT" --workers "$RW_WORKERS" \
-    ${RW_EXPORT_ARR[@]+"${RW_EXPORT_ARR[@]}"}
+    ${RW_MODE_ARGS[@]+"${RW_MODE_ARGS[@]}"} ${RW_EXPORT_ARR[@]+"${RW_EXPORT_ARR[@]}"}
 RW_ERC=$?
+if [ "$RW_MODE" = "part" ]; then
+    echo "[recorded-job] part ${RW_WELL_RANK}: export exit ${RW_ERC}"
+    exit "$RW_ERC"
+fi
 if [ "$RW_ERC" -ge 2 ]; then
     echo "[recorded-job] export exit ${RW_ERC}, figures exit -, figures in -"
     exit 2

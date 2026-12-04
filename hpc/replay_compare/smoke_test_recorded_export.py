@@ -30,7 +30,15 @@ Checks
                         with SKIP_CONDA=1 (export ok; the figure step fails on
                         the fixture campaign, which has no replay: exit 3 and
                         the last line's form)
-    test_bytes          pure ASCII, no CR, in the three files
+    test_parts          amendment 1 (D-013): --part for each well, then
+                        --merge, gives a byte-identical index; a missing part
+                        is refused as "no part"; a second part run on an
+                        existing well folder is a refused start
+    test_launcher       launch_recorded_windows.sh: DRYRUN, then a launch
+                        with a stub qsub (an array -J 0-1 with MODE=part,
+                        then MODE=merge with depend=afterany:<array id>); the
+                        job script's MODE=part and MODE=merge runs
+    test_bytes          pure ASCII, no CR, in the four files
 
 Needs the Sbi-extractor clone (env SBIX_DIR, default
 /davinci-1/home/ldellamea/repos/Sbi-extractor) and the SBI clone's hpc folder
@@ -62,6 +70,7 @@ SBIX = os.environ.get('SBIX_DIR', '/davinci-1/home/ldellamea/repos/Sbi-extractor
 SBI_HPC = os.environ.get('SBI_HPC_DIR', '/davinci-1/home/ldellamea/SBI/hpc')
 EXPORT = os.path.join(HERE, 'export_recorded_windows.py')
 JOB = os.path.join(HERE, 'submit_recorded_windows.sh')
+LAUNCH = os.path.join(HERE, 'launch_recorded_windows.sh')
 FS = 10110.09
 T_SEC = 6.1
 T_WIN = 2.0
@@ -322,14 +331,88 @@ def test_job():
     shutil.rmtree(os.path.join(camp, 'recorded_windows'))
 
 
+def test_parts():
+    f = _ok_run()
+    out = os.path.join(f['root'], 'out_parts')
+    for k in (0, 1):
+        rc, text = _run_export(out, f['man'], f['cmap'], f['ridx'], '--part', '--well_rank', str(k))
+        assert rc == 0, text[-500:]
+        assert text.strip().splitlines()[-1].startswith('[recorded] part: well %d ok' % k), text[-300:]
+    rc, text = _run_export(out, f['man'], f['cmap'], f['ridx'], '--part', '--well_rank', '0')
+    assert rc == 2 and 'exists' in text, (rc, text[-300:])
+    rc, text = _run_export(out, f['man'], f['cmap'], f['ridx'], '--merge')
+    assert rc == 0, text[-500:]
+    a = open(os.path.join(f['ok_out'], 'recorded_windows_index.csv'), 'rb').read()
+    b = open(os.path.join(out, 'recorded_windows_index.csv'), 'rb').read()
+    assert a == b, 'merged index differs from the single run'
+    assert text.strip().splitlines()[-1] == '[recorded] wrote 54 window(s) of 2 well(s); 0 well(s) refused'
+    out2 = os.path.join(f['root'], 'out_parts_missing')
+    rc, text = _run_export(out2, f['man'], f['cmap'], f['ridx'], '--part', '--well_rank', '0')
+    assert rc == 0, text[-300:]
+    rc, text = _run_export(out2, f['man'], f['cmap'], f['ridx'], '--merge')
+    assert rc == 1 and 'well 1 REFUSED: no part' in text, (rc, text[-400:])
+    assert text.strip().splitlines()[-1] == '[recorded] wrote 27 window(s) of 1 well(s); 1 well(s) refused'
+
+
+def _stub_qsub(bindir, log):
+    os.makedirs(bindir, exist_ok=True)
+    q = os.path.join(bindir, 'qsub')
+    with open(q, 'w') as fh:
+        fh.write('#!/bin/bash\nn=$(( $(cat "%s" 2>/dev/null | wc -l) + 1000 ))\n'
+                 'printf "%%s\\n" "$*" >> "%s"\n'
+                 'if [[ " $* " == *" -J "* ]]; then echo "${n}[].stub"; else echo "${n}.stub"; fi\n'
+                 % (log, log))
+    os.chmod(q, 0o755)
+
+
+def test_launcher():
+    f = _ok_run()
+    for path in (LAUNCH, JOB):
+        p = subprocess.run(['bash', '-n', path], capture_output=True, text=True)
+        assert p.returncode == 0, (path, p.stderr)
+    camp = os.path.join(f['root'], 'campaign')
+    bindir, log = os.path.join(f['root'], 'bin'), os.path.join(f['root'], 'qsub.log')
+    _stub_qsub(bindir, log)
+    env = dict(os.environ, CAMPAIGN=camp, OUT=os.path.join(f['root'], 'out_launch'),
+               PATH=bindir + os.pathsep + os.environ['PATH'])
+    p = subprocess.run(['bash', LAUNCH], env=dict(env, DRYRUN='1'), capture_output=True, text=True)
+    assert p.returncode == 0 and '-J 0-1' in p.stdout and 'depend=afterany:<array id>' in p.stdout, \
+        p.stdout + p.stderr
+    assert not os.path.exists(log)
+    p = subprocess.run(['bash', LAUNCH], env=env, capture_output=True, text=True)
+    assert p.returncode == 0, p.stdout + p.stderr
+    calls = open(log).read().strip().splitlines()
+    assert len(calls) == 2, calls
+    assert '-J 0-1' in calls[0] and 'MODE=part' in calls[0] and 'WORKERS=1' in calls[0], calls[0]
+    assert 'depend=afterany:1000[].stub' in calls[1] and 'MODE=merge' in calls[1], calls[1]
+    assert 'stop all : qdel 1000[].stub 1001.stub' in p.stdout, p.stdout
+    # the job script's two modes, run here as the array task 1 and the merge would be
+    out = os.path.join(f['root'], 'out_job_modes')
+    jenv = dict(os.environ, CAMPAIGN=camp, REPO_DIR=HERE, SKIP_CONDA='1', OUT=out,
+                EXPORT_ARGS='--manifest %s --cohort_map %s --sbix_dir %s --sbi_hpc_dir %s --t_win_s %r'
+                % (f['man'], f['cmap'], SBIX, SBI_HPC, T_WIN), PYTHONDONTWRITEBYTECODE='1')
+    jenv.pop('SBI_HPC_DIR', None)
+    for k in ('0', '1'):
+        p = subprocess.run(['bash', JOB], env=dict(jenv, MODE='part', PBS_ARRAY_INDEX=k),
+                           capture_output=True, text=True)
+        assert p.returncode == 0, (p.stdout[-500:], p.stderr[-500:])
+        assert p.stdout.strip().splitlines()[-1] == '[recorded-job] part %s: export exit 0' % k
+    p = subprocess.run(['bash', JOB], env=dict(jenv, MODE='merge'), capture_output=True, text=True)
+    last = p.stdout.strip().splitlines()[-1]
+    assert p.returncode == 3 and last.startswith('[recorded-job] export exit 0, figures exit '), \
+        (p.returncode, last, p.stderr[-300:])
+    a = open(os.path.join(f['ok_out'], 'recorded_windows_index.csv'), 'rb').read()
+    assert a == open(os.path.join(out, 'recorded_windows_index.csv'), 'rb').read()
+
+
 def test_bytes():
-    for path in (EXPORT, JOB, os.path.abspath(__file__)):
+    for path in (EXPORT, JOB, LAUNCH, os.path.abspath(__file__)):
         b = open(path, 'rb').read()
         assert b.count(b'\r') == 0 and max(b) < 128, path
 
 
 TESTS = [test_known_answer, test_reference, test_convergence, test_contract, test_determinism,
-         test_refusals, test_job, test_bytes]
+         test_refusals, test_job, test_parts, test_launcher, test_bytes]
 
 
 def main():
