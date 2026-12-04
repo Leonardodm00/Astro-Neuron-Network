@@ -204,3 +204,26 @@ IF SOMETHING STOPS
   verify reports "mismatch": the sweep simulated values other than the
     planned ones; do not use those runs; send replay_report.txt and the
     sweep's replay_sweep.log back.
+
+R10. THE REAL WINDOWS NEXT TO THE REPLAY (SPEC Block 20, D-012; added
+   2026-12-04; [SANDBOX] tested on a fixture built by the real extractor, not
+   yet run on davinci). From the clone's hpc/replay_compare, brian_final
+   active. C is the replay campaign folder.
+   a. the SBI side's files and code exist (expect a commit line, then three
+      paths and no "No such file"):
+C=~/ANN/Astro-Neuron-Network/hpc/Phenomenological_finalv1/LindaColloDUP/campaign_replay_lcdup15_n01_A1sets; git -C ~/repos/Sbi-extractor log --oneline -1 && ls ~/repos/Sbi-extractor/extractor/channel_subset_extraction.py ~/SBI/hpc/dsn/cohort.py "/davinci-1/home/ldellamea/Deep Summary Network/Deep_bio/extracted_v2/cohort_manifest.json"
+   b. smoke test, about 1 min (expect "-- 7 pass, 0 fail, 0 error, 0 todo, 1 skip"):
+python smoke_test_recorded_export.py | tail -1
+   c. probe on the login node, one DUP well, only its 2 source windows, a
+      few minutes (expect "well 23 (...) ok", nine "subregion" lines with r3
+      deviations near 1e-7, then "[recorded] wrote 2 window(s) of 1 well(s);
+      0 well(s) refused"), then it removes its folder:
+python export_recorded_windows.py --replay_index $C/replay_index.csv --out /tmp/rw_probe_$USER --wells 23 --only_source; rm -rf /tmp/rw_probe_$USER
+   d. the job: every window of the 30 wells, then Figures A and B with the
+      recordings (log ~/recorded_windows.o<number>; expect its last line
+      "[recorded-job] export exit 0, figures exit 0, figures in
+      $C/replay_figures_<UTC>_rec"):
+qsub -v "CAMPAIGN=$C,REPO_DIR=$PWD" submit_recorded_windows.sh
+   A well that fails a check is named in $C/recorded_windows/export_report.txt
+   with the check (m1-m4, r1-r4) and its numbers; the other wells go on.
+

@@ -2765,7 +2765,10 @@ on davinci. The two files are replaced by the ones below.
   columns out_dir, include; a well with include != yes is never exported),
   `--replay_index` (a campaign's `replay_index.csv`, Block 15: its wells,
   conditions, batches and source windows), `--sbix_dir` (default
-  `/davinci-1/home/ldellamea/repos/Sbi-extractor`), `--out` (required, a new
+  `/davinci-1/home/ldellamea/repos/Sbi-extractor`), `--sbi_hpc_dir` (default
+  `/davinci-1/home/ldellamea/SBI/hpc`; set as SBI_HPC_DIR when that is not
+  set: the extractor's `cohort_config` imports SBI's `hpc/dsn/cohort.py`
+  through it [found in check 2, 2026-12-04]), `--out` (required, a new
   or empty folder), `--t_win_s` (180), `--only_source` (export only the
   replay index's source windows), `--wells` (comma list, default every well
   of the replay index), `--workers` (default 1).
@@ -2845,7 +2848,16 @@ on davinci. The two files are replaced by the ones below.
   `replay_index.csv`; feeds Blocks 16 and 17.
 - Confirmed: yes, the request (D-012); the route, the checks and the
   export of all windows are the orchestrator's (D-012).
-- Status: drafted
+- Status: smoke-tested 2026-12-04 [SANDBOX: Python 3.13.18, numpy 2.5.3,
+  pandas 3.0.5, scipy 1.18.1; Sbi-extractor feat/real-arm-parity 78ec33a,
+  SBI main 503812b]: `smoke_test_recorded_export.py` 7 pass, 1 skip
+  (convergence); worst |window IFR - stored trace| 5.3e-08; the six
+  refusals each refuse their well only; the job's export ran and its figure
+  step failed as expected on the fixture campaign (exit 3). Blocks 16-17
+  regression: 6, 8 and 25 passed. Written inline by the orchestrator (one
+  block, directive 6); no independent tester run. Not run here: the real
+  manifest, archives and rasters on davinci (their record keys are read from
+  the extractor's code, not from the files), the PBS job.
 
 ### 5.1 Projects and where their model runs
 
