@@ -589,7 +589,9 @@ launcher's SIGMA_FLOOR check and the new default tag are Block 18.
   PATH (on davinci a module-loaded python can win on PATH after a successful
   activate; MEAMA's cluster job script resolves it the same way); exit 2
   when that file is not executable or fails the environment check.
-- Test oracles: `smoke_test_freeze.py` (41 checks: T1-T9; T4 also sets a
+- Test oracles: `smoke_test_freeze.py` (41 checks: T1-T9 [46 since
+  2026-12-04: T10, the Sigma floor of Block 18, on a copy with the three
+  patches]; T4 also sets a
   value off the nominal to prove NAME=VALUE is applied, since the campaign's
   values equal the nominals; T7 checks the g boxes in `job_args.json`; T8
   the box patch: both markers, box, log flag and theta box of each g axis;
@@ -1921,7 +1923,9 @@ launcher's SIGMA_FLOOR check and the new default tag are Block 18.
   is newer than it, or when the campaign has no manifest; REINDEX=1 always,
   REINDEX=0 never; its output goes to `<out>/aggregate_index.log`, exit 3 if
   it fails; exit 3 too when `summary.csv` is still missing before the
-  inspection. DRYRUN=1 prints the plan and runs nothing. SKIP_CONDA=1
+  inspection [clarified 2026-12-04, final check F1: that is, after a rebuild
+  that left none; REINDEX=0 with no `summary.csv` is refused before the
+  environment is activated, exit 2, like the job's other checks made there]. DRYRUN=1 prints the plan and runs nothing. SKIP_CONDA=1
   (tests outside davinci) uses `python3` on PATH. The interpreter comes from
   `CONDA_PREFIX` (as Block 6's job). Every value the job needs, the rebuild
   decision included, is copied into a `CI_*` variable before the
@@ -2084,6 +2088,12 @@ launcher's SIGMA_FLOOR check and the new default tag are Block 18.
   `n_neuronal_spikes`, `mean_FR_Hz`, `frac_active`, `activity_class` and
   `npz_relpath` empty. `missing`: those five and `seed_run` empty. An empty
   cell is an empty CSV field.
+  [amendment 3, 2026-12-04; Block 15; final check F2] A run is `ok` only
+  when its sidecar also holds a finite `mean_FR_Hz`, a finite `frac_active`
+  and an integer `n_neuronal_spikes` and `seed_run`; a sidecar that lacks
+  one of them (key absent, null, or not finite) is `mismatch`, its readable
+  cells filled and the others empty. So an `ok` row always has every column
+  filled, and Block 16 never meets an `ok` row it must refuse.
 - Status of a run slot (set by `verify`): `ok` (the sidecar exists, its
   `params` equal the planned p38 exactly and its `conn_prob` equals c
   exactly); `mismatch` (the sidecar exists and either differs, or two `ok`
@@ -2103,7 +2113,9 @@ launcher's SIGMA_FLOOR check and the new default tag are Block 18.
   QUEUE cpu, NCPUS 48, WALLTIME 12:00:00, N_SEEDS 2, CONDA_ENV brian_final,
   LIMIT (optional), SIMTIME, C_MAX, REFRACTORY_CLAMP (yes or no, no default,
   must match `ASD_fun_BD_cpp.py`, as Block 4), DRYRUN=1 (prints the plan
-  summary and the qsub line; submits nothing and writes no plan). It refuses
+  summary and the qsub line; submits nothing and writes no plan; like
+  `launch_LCDUP.sh` it still reserves the seed span in
+  `artifacts/seed_ledger.tsv`, with the note DRYRUN-not-submitted). It refuses
   when a pipeline file or the freeze patch is missing, when
   `campaign_replay_<tag>` exists, or when the active python cannot import
   numpy and brian2 (the user activates brian_final first). It allocates the
@@ -2154,7 +2166,14 @@ launcher's SIGMA_FLOOR check and the new default tag are Block 18.
     (no arithmetic is done on the values);
   - job scripts: `bash -n`; zero CR bytes; DRYRUN with a stub `qsub`
     prints one qsub line and submits nothing; the worker with
-    `SKIP_CONDA=1` and a stub sweep ends with `[replay] verify:`.
+    `SKIP_CONDA=1` and a stub sweep ends with `[replay] verify:`;
+  - [amendment 3] verify: a sidecar whose `mean_FR_Hz` is null, or NaN, or
+    absent -> `mismatch`, `verify` exits 1, and every row of the written
+    index with status `ok` has every column filled; reference: the three
+    thresholds of `ReplayConfig` equal those of `InspectConfig` in
+    `../campaign_inspect.py` (D-004 is defined in both blocks, final check
+    F3: the test pins them equal; skipped with the reason when that file
+    is not in the parent folder).
 - Data flow: consumes the sets file of the SBI side and Block 4's patched
   pipeline copy; feeds the virtual MEA (`hpc/MEA Traces/`, not specified
   here: `launch_mea_array.sh --campaign-root <campaign> --out-root <dir>`
@@ -2192,8 +2211,17 @@ launcher's SIGMA_FLOOR check and the new default tag are Block 18.
   - r[k] = R[k] / Delta, in Hz per channel; t_k = (k + 1/2) Delta.
   The handoff writes R; the figures show r, as it asks ("Hz per
   electrode"). For T = 180 s, K = 18,000.
+  [clarified 2026-12-04, D-008; final check F4] Bin edges in floating
+  point: the edges are the float64 values k T / K of `numpy.histogram`
+  (equal to k Delta within 1e-9 T). A time that is exactly a decimal
+  multiple of Delta, such as k / 100, is not in general the same float as
+  that edge and may be counted in either adjacent bin. Detection times are
+  multiples of 1 / fs stored as float32, so this concerns no real window.
   Statistics of a trace r over the kept bins (k with
-  (k + 1) Delta > t_skip, t_skip = `t_skip_s` = 0 by default): the mean,
+  (k + 1) Delta > t_skip, t_skip = `t_skip_s` = 0 by default; [D-008] a bin
+  end within 1e-9 t_skip of t_skip counts as at t_skip, so that
+  t_skip = 0.35 s leaves out exactly 35 bins although
+  35 x 0.01 = 0.35000000000000003 in float64): the mean,
   the quantiles 0.05, 0.50, 0.95 (`numpy.quantile`, method 'linear') and
   the maximum.
 - Public API: `ifr.spike_counts(t, duration_s, bin_s) -> (K,) int64`;
@@ -2307,12 +2335,20 @@ launcher's SIGMA_FLOOR check and the new default tag are Block 18.
   `max_hz`), one row per recorded window or simulated run.
 - Outputs: matplotlib Figure objects (Agg backend); `save_figure` writes
   one file and closes the figure.
-- Parameters: `FigureConfig` (appearance only).
+- Parameters: `FigureConfig` (appearance only). [amendment 3, 2026-12-04;
+  Block 17; final check F7] Every appearance constant of `plotting.py` is
+  a field of `FigureConfig` (the raster tick height and line width, the
+  line widths of the rate traces, the headroom of the common y limit, the
+  row label size, the row height ratios of Figure A, the group offset and
+  width of Figure B, the three markers, the colour of a recorded dot); the
+  module keeps no appearance constant of its own, only the two texts of a
+  missing side and the list of Figure B's rows.
 - Library calls relied on: matplotlib (subplots with sharex, scatter or
   eventplot with `rasterized`, step or plot).
 - Custom code: none. The module computes no statistic: no binning,
   smoothing, quantile or mean; only axis limits from the data it is given
-  (the common y limit of rows 2 and 5 is the largest value shown).
+  (the common y limit of rows 2 and 5 is `ylim_headroom` = 1.05 times the
+  largest value shown in the span; 1 when nothing is shown).
 - Test oracles (`smoke_test_replay_plots.py`, synthetic containers):
   - contract: Figure A has exactly 5 axes sharing x; x limits =
     (t_lo, t_hi); rows 2 and 5 have equal y limits and the limit is >= the
@@ -2323,6 +2359,11 @@ launcher's SIGMA_FLOOR check and the new default tag are Block 18.
   - edge cases: rec None -> rows 1 and 2 have no data artist and carry
     'recording not provided'; `sim.electrodes` None -> rows 4 and 5 carry
     'virtual MEA output not found'; an empty raster (no spike) draws;
+    [amendment 3] changing a `FigureConfig` field changes the figure
+    (`ylim_headroom` 1.5 -> the common limit is 1.5 times the largest
+    rate; `marker_j` 'v' -> the J markers are 'v'; `row_ratios_a` -> the
+    row heights) and no source line of `plotting.py` outside comments and
+    docstrings assigns a module-level appearance constant;
     Figure B with no row of the condition -> ValueError; Figure B without
     recording rows draws J and S only;
   - Figure B: one x position per well of the condition, in increasing
@@ -2417,7 +2458,8 @@ launcher's SIGMA_FLOOR check and the new default tag are Block 18.
 - Data flow: amends Block 4 (the launch package); the range check (Block
   6) reads the patched copy's `PARAM_BOUNDS_THETA`, so
   `SETUP=lcdup bash launch_range_check.sh` calibrates the new box with no
-  change.
+  change [final check S6: its conn_prob box stays [0.01, 0.5], a superset of
+  the campaign's [0.01, 0.4], as Block 6's lcdup setup is written].
 - Confirmed: yes, 2026-12-04 (D-007: "Put the values for the ranges as
   you consider better"; the value 2 mV and the tag are the orchestrator's).
 - Status: drafted

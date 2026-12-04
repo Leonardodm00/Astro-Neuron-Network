@@ -47,6 +47,22 @@ class FigureConfig:
     color_s: str = '#d95f02'             # Figure B, kind S
     yscale_b: str = 'linear'             # Figure B y scale: 'linear' or 'symlog'
     image_format: str = 'png'
+    # Layout and marks (SPEC Block 17, amendment 3): plotting.py reads these
+    # and keeps no appearance constant of its own.
+    raster_tick_frac: float = 0.8        # raster tick height, fraction of the channel pitch
+    raster_linewidth: float = 0.6        # points, raster ticks
+    rate_linewidth: float = 0.8          # points, the plotted rate traces
+    rate_other_linewidth: float = 0.5    # points, the other runs of the vector
+    ylim_headroom: float = 1.05          # rows 2 and 5: y limit = headroom x the largest rate shown
+    row_label_fontsize: float = 8.0      # points, the label above each row
+    row_ratios_a: Tuple[float, float, float, float, float] = (1.0, 0.9, 1.6, 1.0, 1.1)   # Figure A row heights
+    axes_height_frac_a: float = 0.7      # Figure A: share of the figure height taken by the axes (tick sizing)
+    b_group_offset: float = 0.27         # Figure B: x offset of the recording (-) and S (+) groups in a well
+    b_group_width: float = 0.18          # Figure B: width over which one group's points are spread
+    marker_recording: str = 'o'          # Figure B markers
+    marker_j: str = '^'
+    marker_s: str = 's'
+    color_recording_dot: str = '0.6'     # Figure B, one recorded window
 
 
 @dataclass(frozen=True)
