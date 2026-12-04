@@ -61,7 +61,7 @@ if [ -n "${RANGES:-}" ]; then
     RANGES_OUT=""
     RANGES_BAD=""
     # index:name:n01 lo:n01 hi:n02 lo:n02 hi:unit
-    for _r in "0:Sigma:3:15:1:15:mV" "4:tauA:10:2000:3:2000:ms" \
+    for _r in "0:Sigma:3:15:1:15:mV" "4:tauA:10:2000:3:20000:ms" "10:Omega_d:0.1:4.5:0.02:4.5:1/s" \
               "15:g_nmda:0.01:10:0.01:30:nS" "16:delta_gA:0.005:10:0.005:30:nS"; do
         IFS=':' read -r _ri _rn _l1 _h1 _l2 _h2 _ru <<< "$_r"
         _rows="$(sed -nE "s/^[[:space:]]*\(([^,]+),[[:space:]]*([^)]+)\).*#[[:space:]]*${_ri}[[:space:]]+${_rn}([^A-Za-z0-9_].*)?\$/\1 \2/p" \
@@ -83,7 +83,7 @@ if [ -n "${RANGES:-}" ]; then
     N_RMARK=$(grep -oF "$RANGES_MARK" "${REPO_DIR}/HPC_main_sweep.py" | wc -l | tr -d ' ')
     if grep -qxF "$RANGES_DISCARD" "${REPO_DIR}/HPC_main_sweep.py"; then N_RDISC=1; else N_RDISC=0; fi
     if [ "$RANGES" = "n02" ]; then
-        [ "$N_RMARK" = "5" ] || RANGES_BAD="${RANGES_BAD}${RANGES_BAD:+, }${N_RMARK} of 5 markers"
+        [ "$N_RMARK" = "6" ] || RANGES_BAD="${RANGES_BAD}${RANGES_BAD:+, }${N_RMARK} of 6 markers"
         [ "$N_RDISC" = "1" ] || RANGES_BAD="${RANGES_BAD}${RANGES_BAD:+, }no LOG_PARAMS.discard(0) line"
     else
         [ "$N_RMARK" = "0" ] || RANGES_BAD="${RANGES_BAD}${RANGES_BAD:+, }${N_RMARK} n02 markers (expected none)"

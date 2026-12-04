@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """
-apply_n02_ranges_patch.py -- the ranges of campaign lcdup15 n02 (SPEC Block 18, D-009).
+apply_n02_ranges_patch.py -- the ranges of campaign lcdup15 n02 (SPEC Block 18, D-009, D-016).
 
 Run ONCE, inside the LindaColloDUP folder, on its own copy of the pipeline,
 AFTER apply_freeze_patch.py and apply_box_patch.py. Campaign
-lcdup15_rho1300_neur_n02 draws four axes on the extended ranges of the SBI
-handoff of 2026-12-04 (section 2.2):
+lcdup15_rho1300_neur_n02 draws five axes on extended ranges (the SBI handoff
+of 2026-12-04, section 2.2, and the user's revision of 18:21, D-016):
 
     axis (index)    n01 box            n02 box            scale
     Sigma (0)       [3, 15] mV         [1, 15] mV         linear
-    tauA (4)        [10, 2000] ms      [3, 2000] ms       log
+    tauA (4)        [10, 2000] ms      [3, 20000] ms      log
+    Omega_d (10)    [0.1, 4.5] 1/s     [0.02, 4.5] 1/s    log
     g_nmda (15)     [0.01, 10] nS      [0.01, 30] nS      log
     delta_gA (16)   [0.005, 10] nS     [0.005, 30] nS     log
 
@@ -17,9 +18,9 @@ The registry makes an axis log when both bounds are positive and
 log10(hi/lo) >= 1; log10(15/1) = 1.18 would make Sigma log, but the handoff
 keeps it linear, so the patch also takes index 0 out of LOG_PARAMS.
 
-Five changes, verified together before anything is written, applied together
+Six changes, verified together before anything is written, applied together
 or not at all:
-  - in the block "PARAM_BOUNDS = np.array([ ... ])" each of the four rows is
+  - in the block "PARAM_BOUNDS = np.array([ ... ])" each of the five rows is
     found by its comment "# <index> <name>", exactly once; it must hold its
     box before the patch (the g_nmda row also the g box marker of
     apply_box_patch.py); it gets its n02 box and the marker below appended
@@ -28,7 +29,7 @@ or not at all:
     exactly once) the line
         LOG_PARAMS.discard(0)   # <marker> Sigma stays linear on [1, 15] mV (D-009)
     is inserted.
-The marker then occurs 5 times. A timestamped backup is written, the file is
+The marker then occurs 6 times. A timestamped backup is written, the file is
 written through a temporary file, re-read, re-classified and compiled, and
 the backup is restored if anything fails. A second run changes nothing.
 
@@ -51,16 +52,17 @@ import time
 
 MARKER = "[LindaColloDUP n02 ranges 2026-12-04]"
 BOX_MARKER = "[LindaColloDUP box 2026-10-30]"
-# registry index, name, box before the patch, n02 box (natural units: mV, ms, nS, nS)
+# registry index, name, box before the patch, n02 box (natural units: mV, ms, 1/s, nS, nS)
 ROWS = (
     (0, "Sigma", (3.0, 15.0), (1.0, 15.0)),
-    (4, "tauA", (10.0, 2000.0), (3.0, 2000.0)),
+    (4, "tauA", (10.0, 2000.0), (3.0, 20000.0)),      # ceiling 20000 ms: D-016
+    (10, "Omega_d", (0.1, 4.5), (0.02, 4.5)),         # D-016
     (15, "g_nmda", (0.01, 10.0), (0.01, 30.0)),
     (16, "delta_gA", (0.005, 10.0), (0.005, 30.0)),
 )
 DISCARD_LINE = ("LOG_PARAMS.discard(0)   # " + MARKER +
                 " Sigma stays linear on [1, 15] mV (D-009)")
-N_MARKERS = len(ROWS) + 1          # four rows + the discard line
+N_MARKERS = len(ROWS) + 1          # five rows + the discard line
 
 BLOCK = re.compile(r"^PARAM_BOUNDS\s*=\s*np\.array\(\[[ \t]*\n(?P<body>.*?)^\][ \t]*,[ \t]*dtype",
                    re.M | re.S)
@@ -226,7 +228,7 @@ def apply_to_file(path, check_only=False):
         print("ALREADY PATCHED: %s (%s); nothing written" % (path, describe(text)))
         return 0
     if check_only:
-        print("CHECK OK: the four rows and LOG_PARAMS found once, n01 boxes, in %s (%s); "
+        print("CHECK OK: the five rows and LOG_PARAMS found once, n01 boxes, in %s (%s); "
               "nothing written (--check)" % (path, describe(text)))
         return 0
     stamp = time.strftime("%Y%m%d_%H%M%S")
@@ -264,6 +266,7 @@ _FIXTURE = (
     "                        #                      Lowering lo to 1.0 FLIPS this axis to log.)\n"
     "    (0.01,   10.0),     # 1  gbarA      [nS]\n"
     "    (10.0,   2000.0),   # 4  tauA       [ms]   adaptation time constant tau_A          (log)\n"
+    "    (0.1,    4.5),      # 10 Omega_d    [1/s]\n"
     "    (0.01,   10.0),     # 14 g_ampa     [nS]   v1-v9 box  " + BOX_MARKER + "\n"
     "    (0.01,   10.0),     # 15 g_nmda     [nS]   v1-v9 box  " + BOX_MARKER + "\n"
     "    (0.005,   10.0),    # 16 delta_gA   [nS]   v1-v9 box  (log)\n"
@@ -307,27 +310,28 @@ def self_test():
            len(ins) == 1 and new_l[ins[0] - 1] == "}" and new_l[ins[0] - 5].startswith("LOG_PARAMS = {"))
     rest = new_l[:ins[0]] + new_l[ins[0] + 1:] if ins else new_l
     changed = [(a, b) for a, b in zip(old_l, rest) if a != b]
-    expect("exactly five lines differ (four rows changed, one inserted)",
-           len(rest) == len(old_l) and len(changed) == 4 and len(new_l) == len(old_l) + 1)
+    expect("exactly six lines differ (five rows changed, one inserted)",
+           len(rest) == len(old_l) and len(changed) == 5 and len(new_l) == len(old_l) + 1)
     _, rows = find_rows(new)
     expect("rows hold the n02 boxes, marker once on each",
            all(_same(row_box(rows[n]), b) and rows[n].group("comment").count(MARKER) == 1
                for _i, n, _o, b in ROWS))
-    expect("rows read (1.0, 15.0) (3.0, 2000.0) (0.01, 30.0) (0.005, 30.0)",
-           "    (1.0,    15.0),     # 0  Sigma" in new and "    (3.0,    2000.0),   # 4  tauA" in new
+    expect("rows read (1.0, 15.0) (3.0, 20000.0) (0.02, 4.5) (0.01, 30.0) (0.005, 30.0)",
+           "    (1.0,    15.0),     # 0  Sigma" in new and "    (3.0,   20000.0),   # 4  tauA" in new
+           and "    (0.02,   4.5),      # 10 Omega_d" in new
            and "    (0.01,   30.0),     # 15 g_nmda" in new and "    (0.005,   30.0),    # 16 delta_gA" in new)
     expect("g_nmda keeps the box marker", BOX_MARKER in rows["g_nmda"].group("comment"))
     expect("line outside the block, continuation, g_ampa, SigmaX untouched",
-           new_l[1] == old_l[1] and new_l[4] == old_l[4] and new_l[7] == old_l[7]
-           and new_l[10] == old_l[10])
+           new_l[1] == old_l[1] and new_l[4] == old_l[4] and new_l[8] == old_l[8]
+           and new_l[11] == old_l[11])
     compile(new, "<patched fixture>", "exec")
     expect("patched fixture compiles", True)
     try:
         import numpy  # noqa: F401  (only to execute the fixture; the patch needs no numpy)
         ns = {}
         exec(new, ns)
-        expect("executed: LOG_PARAMS = rows 1-6 (row 0, Sigma at [1, 15], discarded)",
-               ns["LOG_PARAMS"] == {1, 2, 3, 4, 5, 6})
+        expect("executed: LOG_PARAMS = rows 1-7 (row 0, Sigma at [1, 15], discarded)",
+               ns["LOG_PARAMS"] == {1, 2, 3, 4, 5, 6, 7})
         ns0 = {}
         exec(_FIXTURE, ns0)
         expect("executed: LOG_PARAMS equals the unpatched fixture's", ns["LOG_PARAMS"] == ns0["LOG_PARAMS"])
@@ -350,7 +354,8 @@ def self_test():
     nobox = _FIXTURE.replace("# 15 g_nmda     [nS]   v1-v9 box  " + BOX_MARKER, "# 15 g_nmda     [nS]")
     expect("g_nmda without the box marker -> refused", refused(nobox, BOX_MARKER))
     for (a, b), n in ((("(3.0,    15.0),     # 0", "(1.0,    15.0),     # 0"), "Sigma"),
-                      (("(10.0,   2000.0)", "(3.0,    2000.0)"), "tauA"),
+                      (("(10.0,   2000.0)", "(3.0,   20000.0)"), "tauA"),
+                      (("(0.1,    4.5),      # 10", "(0.02,   4.5),      # 10"), "Omega_d"),
                       (("(0.01,   10.0),     # 15", "(0.01,   30.0),     # 15"), "g_nmda"),
                       (("(0.005,   10.0)", "(0.005,   30.0)"), "delta_gA")):
         expect("%s at its n02 box without the marker -> refused" % n,

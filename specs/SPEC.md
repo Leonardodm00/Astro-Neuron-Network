@@ -2580,6 +2580,20 @@ on davinci. The two files are replaced by the ones below.
   `specs/test_reports/2026-12-04_1700_incremental.md` (PASS WITH ISSUES, no
   BLOCKER or MAJOR; settlement in its triage table).
 
+- [amendment 1, 2026-12-04, D-016 [USER]] The box gains two rows: tauA's
+  n02 box is (3.0, 20000.0) ms (was (3.0, 2000.0)) and Omega_d (index 10)
+  goes from (0.1, 4.5) to (0.02, 4.5) 1/s (log); the marker then occurs 6
+  times; the launcher's and worker's ranges line reads
+  `ranges         : Sigma [1, 15] mV (linear); tauA [3, 20000] ms; Omega_d [0.02, 4.5] 1/s; g_nmda [0.01, 30] nS; delta_gA [0.005, 30] nS (RANGES=n02)`
+  (n01: tauA [10, 2000] ms; Omega_d [0.1, 4.5] 1/s). `launch_LCDUP.sh`'s
+  QUEUES become `cfd:192:1` and `cpu:48:8` (576 cores): the dry run sizes
+  109 cfd tasks (`-J 0-108%1`) and 869 cpu tasks (`-J 0-868%8`). A copy
+  patched before (5 markers) is refused as a partial patch: copy the
+  pipeline again. Smoke-tested 2026-12-04 [SANDBOX]: `--self-test` PASS;
+  `smoke_test_n02_ranges.py` 6 pass, 1 skip (Omega_d's median-ln oracle
+  -0.025 within 0.242); `smoke_test_freeze.py` 52 passed on the patched
+  copy.
+
 ### Block 19: simulate_windows, the replay chain in one command
 
 - Modules (in `hpc/Phenomenological_finalv1/LindaColloDUP/`):
@@ -2894,6 +2908,11 @@ on davinci. The two files are replaced by the ones below.
 - Library calls relied on: scipy.stats.f_oneway, scipy.stats.false_discovery_control, burst_metrics.compute_all (Block of the root pipeline), Block 16's loading.
 - Custom code: none of numerical substance.
 - Test oracles: `smoke_test_synaptic_sweep.py`: the levels (ends, even log spacing, U_0_sr box); set_id parsing; a planted table (one axis with a 1.5-fold step per level, one null axis, 3 seeds, noise 0.1 in ln): every planted test flagged, false discoveries <= 10 % of discoveries (BH bounds the share, not the count). Convergence: not a discretisation.
+- [amendment 1, 2026-12-04, D-016] The generator takes `--bases` (set_ids),
+  `--axes`, `--box LO HI` (one axis) and `--n_levels`, for the pilot of
+  D-016 (one vector, Omega_d over [0.02, 0.05] 1/s); checked in the sandbox:
+  5 rows, a plan of 5 vectors x 3 seeds on the base seed_master, and one
+  2 s run at Omega_d = 0.02 1/s ok (the freeze notes it is outside the box).
 - Status: smoke-tested 2026-12-04 [SANDBOX]: `smoke_test_synaptic_sweep.py` 3 pass (28 discoveries, 1 on the null axis); `smoke_test_replay.py` 10 pass, 2 skip after amendment 4; the chain run for real on a scratch copy: the generator on the synthetic sets (2,100 rows, 56 base vectors), a plan of 1 base vector x 2 axes x 5 levels with checks (a)-(c) passed and every vector on the base seed_master 5000, 20 of 20 runs ok (2 s, c_max 120 um), every level with the same two run seeds, the analysis writing its five files (electrode statistics absent there: no virtual MEA run in the scratch check). Quick check by the user's word (D-015): no independent tester. Not run on davinci.
 
 ### 5.1 Projects and where their model runs

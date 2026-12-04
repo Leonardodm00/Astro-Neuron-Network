@@ -69,6 +69,15 @@ read back after the run (a mismatch stops the sweep with exit 3), and the
 pre-run draws are seeded per topology. Step 0 copies the fixed pipeline: run
 steps 0-7 again before the launch. Never repeat step 0 into the folder of a
 campaign that is running: it keeps its copies.
+[corrected 2026-12-04 18:21, D-016] The user revised the n02 box: tauA up to
+20000 ms (not 2000) and Omega_d from 0.02 1/s (not 0.1); Sigma, g_nmda and
+delta_gA as above; the rest unchanged. The patch sets the five rows (6
+markers). A copy patched before this revision (5 markers) is refused: copy
+the pipeline again (step 0) and redo step 4. ORDER (D-016): first the pilot
+(APPLY_REPLAY.txt R12: 15 runs at w27_J's vector, Omega_d 0.02-0.05 1/s,
+dense/sparse alternation over 180 s?); refresh the copy only when no job of
+the synaptic sweep (R11) or of the pilot is queued or running (they read the
+same copy); then steps 0, 4, 7, 7b, 8.
 
 ORDER OF OPERATIONS (paste one line at a time)
 
@@ -112,14 +121,16 @@ mkdir -p artifacts && LCDUP_NO_ENV=1 NODETAG=probe CAMPAIGN_TAG=probe_check SEED
    the freeze list with VA=-48 and VR=-58.2,
    "conn_prob      : U[0.01, 0.4] per topology",
    a "g boxes" line with g_ampa [0.01, 10.0] nS and g_nmda [0.01, 30.0] nS,
-   "ranges         : Sigma [1, 15] mV (linear); tauA [3, 2000] ms; g_nmda [0.01, 30] nS; delta_gA [0.005, 30] nS (RANGES=n02)",
+   "ranges         : Sigma [1, 15] mV (linear); tauA [3, 20000] ms; Omega_d [0.02, 4.5] 1/s; g_nmda [0.01, 30] nS; delta_gA [0.005, 30] nS (RANGES=n02)",
    "V clamp (t_ref): yes", a "[seed_alloc] scan of /davinci-1/home/ldellamea/ANN:
    ..." line counting the campaign folders and ledgers found under ANN,
    "Seed guard     : this folder and every launch folder under ...",
-   "cfd    :  163 tasks  (<= 1 at once, 192c)" with its qsub line
-   "-q cfd -l select=1:ncpus=192,walltime=24:00:00 ... -J 0-162%1",
-   "cpu    :  652 tasks  (<= 4 at once,  48c)" with
-   "-q cpu -l select=1:ncpus=48,walltime=24:00:00 ... -J 0-651%4", and
+   "cfd    :  109 tasks  (<= 1 at once, 192c)" with its qsub line
+   "-q cfd -l select=1:ncpus=192,walltime=24:00:00 ... -J 0-108%1",
+   "cpu    :  869 tasks  (<= 8 at once,  48c)" with
+   "-q cpu -l select=1:ncpus=48,walltime=24:00:00 ... -J 0-868%8", and
+   [corrected 2026-12-04, D-016: 576 cores, one cfd node and eight cpu nodes;
+   until then 163 cfd and 652 cpu tasks, 4 cpu nodes]
    "[dry run] nothing submitted."):
 SIZING_CONFIRMED=1 REFRACTORY_CLAMP=yes DRYRUN=1 bash launch_LCDUP.sh
    An unpatched copy stops here with "ERROR: ... does not hold the RANGES=n02
@@ -128,9 +139,9 @@ SIZING_CONFIRMED=1 REFRACTORY_CLAMP=yes DRYRUN=1 bash launch_LCDUP.sh
 7b. the 13 free axes and their boxes, as the campaign will draw them (expect
    exactly these lines; [SANDBOX 2026-12-04] on a fresh copy with the three
    patches):
-   Sigma lin [1, 15] mV | gbarA log [0.01, 10] nS | tauA log [3, 2000] ms
+   Sigma lin [1, 15] mV | gbarA log [0.01, 10] nS | tauA log [3, 20000] ms
    U_0_ar log [0.0001, 0.05] | U_max log [0.1, 1] 1/ms | U_0_sr log [0.01, 0.7]
-   Omega_f_sr, Omega_f_ar, Omega_d log [0.1, 4.5] 1/s
+   Omega_f_sr, Omega_f_ar log [0.1, 4.5] 1/s | Omega_d log [0.02, 4.5] 1/s
    g_ampa log [0.01, 10] nS | g_nmda log [0.01, 30] nS | delta_gA log [0.005, 30] nS
    x0 log [0.05, 0.5]
 python -c "import HPC_main_sweep as S; a=S._apply_freeze('Cm,I_inj,VA=-48,DeltaA,VR=-58.2,EC50_ampa,EC50_nmda,alpha_syn,O_G,Omega_G', S.resolve_sweep_group('neuron_synapse')); [print('%-11s %s [%g, %g] %s' % (S.PARAM_NAMES[k], 'log' if k in S.LOG_PARAMS else 'lin', S.PARAM_BOUNDS[k][0], S.PARAM_BOUNDS[k][1], S.PARAM_UNITS[k])) for k in a]" | grep -v freeze

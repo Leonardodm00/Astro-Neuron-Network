@@ -34,16 +34,16 @@ Checks
       a stub environment) and a stub python function on PATH, the worker and
       the manifest rebuild go to CONDA_PREFIX/bin/python and never to the
       python on PATH (on davinci a module-loaded python can win there);
-      the worker's stub file has the four rows at the n02 boxes, the 5
+      the worker's stub file has the five rows at the n02 boxes, the 6
       markers and the discard line, and RANGES=n02 is set, so the worker's
       ranges check runs and passes
-  T10 the n02 ranges patch (SPEC Block 18, 2026-12-04, D-009): the marker 5
-      times, once on each of the four rows, and the discard line;
-      PARAM_BOUNDS[0, 4, 15, 16] = (1, 15), (3, 2000), (0.01, 30),
-      (0.005, 30); index 0 not in LOG_PARAMS and LOG_PARAMS equal to the
+  T10 the n02 ranges patch (SPEC Block 18, 2026-12-04, D-009, D-016): the marker 6
+      times, once on each of the five rows, and the discard line;
+      PARAM_BOUNDS[0, 4, 10, 15, 16] = (1, 15), (3, 20000), (0.02, 4.5),
+      (0.01, 30), (0.005, 30); index 0 not in LOG_PARAMS and LOG_PARAMS equal to the
       clone's root registry's (../HPC_main_sweep.py, imported in a
-      subprocess); PARAM_BOUNDS_THETA of the four axes = (1, 15),
-      (ln 3, ln 2000), (ln 0.01, ln 30), (ln 0.005, ln 30); every other row
+      subprocess); PARAM_BOUNDS_THETA of the five axes = (1, 15),
+      (ln 3, ln 20000), (ln 0.02, ln 4.5), (ln 0.01, ln 30), (ln 0.005, ln 30); every other row
       of PARAM_BOUNDS equal to the root registry's, g_ampa's to the g box;
       theta_to_natural of sample_theta draws inside PARAM_BOUNDS on every
       axis, with Sigma equal to theta_0
@@ -65,9 +65,10 @@ CAMPAIGN_FREEZE = ('Cm,I_inj,VA=-48,DeltaA,VR=-58.2,EC50_ampa,EC50_nmda,'
 # and apply_n02_ranges_patch.py (g_nmda; keep identical to ROWS there).
 CAMPAIGN_G_BOXES = {'g_ampa': (0.01, 10.0), 'g_nmda': (0.01, 30.0)}
 BOX_MARK = '[LindaColloDUP box 2026-10-30]'
-# The four rows after apply_n02_ranges_patch.py (keep identical to ROWS there):
-# registry index -> (name, n02 box, log axis), natural units (mV, ms, nS, nS).
-N02_ROWS = {0: ('Sigma', (1.0, 15.0), False), 4: ('tauA', (3.0, 2000.0), True),
+# The five rows after apply_n02_ranges_patch.py (keep identical to ROWS there):
+# registry index -> (name, n02 box, log axis), natural units (mV, ms, 1/s, nS, nS).
+N02_ROWS = {0: ('Sigma', (1.0, 15.0), False), 4: ('tauA', (3.0, 20000.0), True),
+            10: ('Omega_d', (0.02, 4.5), True),
             15: ('g_nmda', (0.01, 30.0), True), 16: ('delta_gA', (0.005, 30.0), True)}
 N02_MARK = '[LindaColloDUP n02 ranges 2026-12-04]'
 N02_DISCARD = ('LOG_PARAMS.discard(0)   # ' + N02_MARK +
@@ -285,10 +286,11 @@ def t9_submit(here):
         shutil.copy(os.path.join(here, 'submit_LCDUP.sh'), repo)
         open(os.path.join(repo, 'HPC_main_sweep.py'), 'w').write(
             '# stub\ndef _apply_freeze(\n    (1.0, 15.0),  # 0  Sigma %s\n'
-            '    (3.0, 2000.0),  # 4  tauA %s\n'
+            '    (3.0, 20000.0),  # 4  tauA %s\n'
+            '    (0.02, 4.5),  # 10 Omega_d %s\n'
             '    (0.01, 10.0),  # 14 g_ampa %s\n    (0.01, 30.0),  # 15 g_nmda %s  %s\n'
             '    (0.005, 30.0),  # 16 delta_gA %s\nLOG_PARAMS = {\n}\n%s\n'
-            % (N02_MARK, N02_MARK, BOX_MARK, BOX_MARK, N02_MARK, N02_MARK, N02_DISCARD))
+            % (N02_MARK, N02_MARK, N02_MARK, BOX_MARK, BOX_MARK, N02_MARK, N02_MARK, N02_DISCARD))
         log = os.path.join(t9, 'calls.log')
         funcs = ('python() { printf \'PATHPY %s\\n\' "$*" >> "$STUB_LOG"; return 0; }\n'
                  'conda() { if [ "${1:-}" = info ]; then printf \'%s\\n\' "$STUB_BASE"; fi; return 0; }\n'
@@ -326,11 +328,11 @@ def t10_ranges(here, S, src):
     print('\n[T10] n02 ranges patch')
     lines = src.splitlines()
     marked = [ln for ln in lines if N02_MARK in ln]
-    check(src.count(N02_MARK) == 5 and len(marked) == 5
+    check(src.count(N02_MARK) == 6 and len(marked) == 6
           and all(sum(('# %d' % k) in ln and n in ln for ln in marked) == 1
                   for k, (n, _b, _l) in N02_ROWS.items())
           and lines.count(N02_DISCARD) == 1,
-          'HPC_main_sweep.py carries the n02 marker 5 times: once on each of the four rows '
+          'HPC_main_sweep.py carries the n02 marker 6 times: once on each of the five rows '
           'and on the discard line (got %d)' % src.count(N02_MARK))
     for k, (name, box, is_log) in sorted(N02_ROWS.items()):
         lo, hi = (float(x) for x in S.PARAM_BOUNDS[k])

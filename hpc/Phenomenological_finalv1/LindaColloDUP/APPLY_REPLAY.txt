@@ -258,3 +258,19 @@ for k in 0 1 2 3 4 5 6 7; do REFRACTORY_CLAMP=yes REPLAY_TAG=synsweep_c$k SETS_C
 qsub -q cpu -N synsweep_analysis -k eo -l select=1:ncpus=1:mem=16gb -l walltime=03:00:00 -- $CONDA_PREFIX/bin/python $PWD/synaptic_sweep_analysis.py --campaigns "$PWD/campaign_replay_synsweep_c*" --out $PWD/artifacts/synsweep_results
    f. send artifacts/synsweep_results (five small files).
 
+R12. PILOT BEFORE n02 (D-016; added 2026-12-04): one DUP well's J vector
+   (w27_J: DUP, its J and S give the same rate in the replay) with Omega_d at
+   5 levels from 0.02 to 0.05 1/s (log), 3 seeds, its replay topology: 15
+   runs of 180 s; Figures A show whether the activity alternates between
+   dense and sparse epochs. No patch needed (the freeze runs values outside
+   the box as given). From the LindaColloDUP folder, brian_final active.
+   a. the 5 sets (expect "[synsweep] wrote 5 rows (1 sets, 1 distinct base vectors, x 1 axes x 5 levels) in 1 chunk(s)"):
+python synaptic_sweep_sets.py --sets /davinci-1/home/ldellamea/runs/linddup/first_look/ann/ann_parameter_sets.csv --base_plan campaign_replay_lcdup15_n01_A1sets/replay_plan.json --lib_dir . --out_dir artifacts/pilot_omegad --bases w27_J --axes Omega_d --box 0.02 0.05 --n_chunks 1
+   b. dry run, then launch (expect "distinct vectors: 5",
+      "5 vectors x 3 seeds = 15", two qsub lines):
+REFRACTORY_CLAMP=yes DRYRUN=1 REPLAY_TAG=pilot_omegad SETS_CSV=$PWD/artifacts/pilot_omegad/synsweep_c0.csv N_SEEDS=3 bash simulate_windows.sh
+REFRACTORY_CLAMP=yes REPLAY_TAG=pilot_omegad SETS_CSV=$PWD/artifacts/pilot_omegad/synsweep_c0.csv N_SEEDS=3 bash simulate_windows.sh
+   c. when its windows_post job has ended ("[windows] done: 15 of 15 ..."),
+      send campaign_replay_pilot_omegad/replay_figures_*/ (10 Figure A
+      pages, full and zoom, and replay_ifr_stats.csv).
+

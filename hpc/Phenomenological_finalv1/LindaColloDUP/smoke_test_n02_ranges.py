@@ -1,7 +1,7 @@
 """Smoke test for the ranges of campaign lcdup15 n02 -- Block 18 in specs/SPEC.md (D-009).
 
-What is tested: apply_n02_ranges_patch.py (the rows of Sigma, tauA, g_nmda and
-delta_gA of PARAM_BOUNDS go to (1, 15), (3, 2000), (0.01, 30), (0.005, 30)
+What is tested: apply_n02_ranges_patch.py (the rows of Sigma, tauA, Omega_d, g_nmda
+and delta_gA of PARAM_BOUNDS go to (1, 15), (3, 20000), (0.02, 4.5), (0.01, 30), (0.005, 30)
 and the line LOG_PARAMS.discard(0) is inserted after the LOG_PARAMS
 statement; nothing else changes), the launcher's RANGES check
 (launch_LCDUP.sh), the worker's (submit_LCDUP.sh) and the new checks of
@@ -36,7 +36,7 @@ Checks, from the strongest oracle to the weakest
                         in the block's .py and .sh files; bash -n on both
                         scripts
     test_contract       launcher (stub qsub, mock scan tree): dry run on n02
-                        prints the ranges line, -J 0-162%1 and -J 0-651%4 and
+                        prints the ranges line, -J 0-108%1 and -J 0-868%8 and
                         forwards RANGES=n02; unpatched copy with the default
                         RANGES exits 2 and names the patch; unpatched copy
                         with RANGES=n01 passes and prints n01's boxes;
@@ -97,11 +97,11 @@ PIPELINE = ("HPC_main_sweep.py", "HPC_single_run.py", "ASD_fun_BD_cpp.py", "aggr
 SCRIPTS = ("launch_LCDUP.sh", "submit_LCDUP.sh")
 BLOCK_FILES = ("apply_n02_ranges_patch.py", "smoke_test_n02_ranges.py", "smoke_test_freeze.py",
                *SCRIPTS)
-N02_LINE = ("ranges         : Sigma [1, 15] mV (linear); tauA [3, 2000] ms; "
+N02_LINE = ("ranges         : Sigma [1, 15] mV (linear); tauA [3, 20000] ms; Omega_d [0.02, 4.5] 1/s; "
             "g_nmda [0.01, 30] nS; delta_gA [0.005, 30] nS (RANGES=n02)")
-N01_LINE = ("ranges         : Sigma [3, 15] mV (linear); tauA [10, 2000] ms; "
+N01_LINE = ("ranges         : Sigma [3, 15] mV (linear); tauA [10, 2000] ms; Omega_d [0.1, 4.5] 1/s; "
             "g_nmda [0.01, 10] nS; delta_gA [0.005, 10] nS (RANGES=n01)")
-N02_IDX = (0, 4, 15, 16)
+N02_IDX = (0, 4, 10, 15, 16)
 _STATE = {}
 
 
@@ -237,7 +237,7 @@ def test_known_answer():
     r = _run([sys.executable, str(HERE / "apply_n02_ranges_patch.py"), "--self-test"], HERE)
     assert r.returncode == 0 and r.stdout.rstrip().endswith("SELF-TEST: PASS"), r.stdout[-3000:]
     new, status = P.patch_text(P._FIXTURE)
-    assert status == "patched" and new.count(P.MARKER) == 5
+    assert status == "patched" and new.count(P.MARKER) == 6
     assert len(new.split("\n")) == len(P._FIXTURE.split("\n")) + 1
     assert P.patch_text(new) == (new, "already")
 
@@ -247,19 +247,21 @@ def test_known_answer():
     b, t = pat["bounds"], pat["theta"]
     # exact equality: both sides come from the same decimal literals parsed to float64,
     # and the theta bounds from np.log of the same float64 values
-    assert [pat["names"][k] for k in N02_IDX] == ["Sigma", "tauA", "g_nmda", "delta_gA"]
+    assert [pat["names"][k] for k in N02_IDX] == ["Sigma", "tauA", "Omega_d", "g_nmda", "delta_gA"]
     assert_array_equal(b[0], [1.0, 15.0])
-    assert_array_equal(b[4], [3.0, 2000.0])
+    assert_array_equal(b[4], [3.0, 20000.0])
+    assert_array_equal(b[10], [0.02, 4.5])
     assert_array_equal(b[15], [0.01, 30.0])
     assert_array_equal(b[16], [0.005, 30.0])
     others = [i for i in range(b.shape[0]) if i not in N02_IDX]
     assert_array_equal(b[others], ref["bounds"][others])
-    assert_array_equal(ref["bounds"][[0, 4, 15, 16]],
-                       [[3.0, 15.0], [10.0, 2000.0], [0.01, 10.0], [0.005, 10.0]])
+    assert_array_equal(ref["bounds"][[0, 4, 10, 15, 16]],
+                       [[3.0, 15.0], [10.0, 2000.0], [0.1, 4.5], [0.01, 10.0], [0.005, 10.0]])
     assert 0 not in pat["log"] and pat["log"] == ref["log"], (pat["log"], ref["log"])
-    assert {4, 15, 16} <= set(ref["log"]) and 0 not in ref["log"], ref["log"]
+    assert {4, 10, 15, 16} <= set(ref["log"]) and 0 not in ref["log"], ref["log"]
     assert_array_equal(t[0], [1.0, 15.0])
-    assert_array_equal(t[4], np.log([3.0, 2000.0]))
+    assert_array_equal(t[4], np.log([3.0, 20000.0]))
+    assert_array_equal(t[10], np.log([0.02, 4.5]))
     assert_array_equal(t[15], np.log([0.01, 30.0]))
     assert_array_equal(t[16], np.log([0.005, 30.0]))
     nat, th = pat["nat"], pat["th"]
@@ -274,7 +276,7 @@ def test_known_answer():
     assert cur[i - 1] == "}" and any(ln.startswith("LOG_PARAMS = {") for ln in cur[i - 8:i])
     rest = cur[:i] + cur[i + 1:]
     changed = [(a, c) for a, c in zip(old, rest) if a != c]
-    assert len(changed) == 4 and all(c.endswith(P.MARKER) for _a, c in changed), changed
+    assert len(changed) == 5 and all(c.endswith(P.MARKER) for _a, c in changed), changed
 
 
 def test_reference():
@@ -305,7 +307,7 @@ def test_reference():
     out.append(f"P(Sigma<3) {frac:.4f} (1/7 +- 0.03)")
     if abs(frac - 1.0 / 7.0) > 0.03:
         bad.append(f"fraction Sigma < 3 mV = {frac:.4f}, expected 1/7 +- 0.03")
-    for k, (lo, hi) in ((4, (3.0, 2000.0)), (15, (0.01, 30.0)), (16, (0.005, 30.0))):
+    for k, (lo, hi) in ((4, (3.0, 20000.0)), (10, (0.02, 4.5)), (15, (0.01, 30.0)), (16, (0.005, 30.0))):
         x = nat[:, k]
         if not (x.min() >= lo * (1 - 1e-12) and x.max() <= hi * (1 + 1e-12)):
             bad.append(f"axis {k} outside [{lo}, {hi}]: [{x.min()}, {x.max()}]")
@@ -352,8 +354,8 @@ def test_contract():
     r = launcher(s["n02"])
     assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
     for want in (N02_LINE, "LindaColloDUP campaign : lcdup15_rho1300_neur_n02",
-                 "cfd    :  163 tasks  (<= 1 at once, 192c)", "-J 0-162%1",
-                 "cpu    :  652 tasks  (<= 4 at once,  48c)", "-J 0-651%4",
+                 "cfd    :  109 tasks  (<= 1 at once, 192c)", "-J 0-108%1",
+                 "cpu    :  869 tasks  (<= 8 at once,  48c)", "-J 0-868%8",
                  ",RANGES=n02,", "[dry run] nothing submitted."):
         assert want in r.stdout, f"dry run lacks {want!r}"
     assert r.stdout.count(",RANGES=n02,") == 2
@@ -361,7 +363,7 @@ def test_contract():
     assert r.returncode == 2 and "apply_n02_ranges_patch.py" in r.stderr, \
         f"unpatched, default RANGES: exit {r.returncode}\n{r.stderr}"
     r = launcher(s["base"], RANGES="n01")
-    assert r.returncode == 0 and N01_LINE in r.stdout and "-J 0-162%1" in r.stdout \
+    assert r.returncode == 0 and N01_LINE in r.stdout and "-J 0-108%1" in r.stdout \
         and ",RANGES=n01," in r.stdout, f"unpatched, RANGES=n01: exit {r.returncode}\n{r.stderr}"
     r = launcher(s["n02"], RANGES="n01")
     assert r.returncode == 2 and "apply_n02_ranges_patch.py" in r.stderr, \
@@ -374,7 +376,7 @@ def test_contract():
     prov = list((s["n02"] / f"campaign_{tag}").glob("PROVENANCE_*.txt"))
     assert len(prov) == 1 and N02_LINE in prov[0].read_text(), prov
     qlog = (s["tmp"] / "qsub.log").read_text()
-    assert qlog.count("RANGES=n02") == 2 and "-J 0-162%1" in qlog and "-J 0-651%4" in qlog, qlog
+    assert qlog.count("RANGES=n02") == 2 and "-J 0-108%1" in qlog and "-J 0-868%8" in qlog, qlog
     # the worker: the same check when RANGES is forwarded, none when it is not
     r = worker(s["base"], RANGES="n02")
     assert r.returncode == 2 and "apply_n02_ranges_patch.py" in r.stderr, r.stderr
@@ -415,7 +417,7 @@ def _variant(name, old, new):
 
 
 def test_edge_cases():
-    row = "    (3.0,    2000.0),   # 4  tauA"
+    row = "    (3.0,   20000.0),   # 4  tauA"
     dup_dir = _variant("duprow", row, row + "  dup\n" + row)
     r = launcher(dup_dir)
     assert r.returncode == 2 and "2 tauA rows" in r.stderr, r.stderr
@@ -423,7 +425,7 @@ def test_edge_cases():
     assert r.returncode == 2 and "2 tauA rows" in r.stderr, r.stderr
     nodisc = _variant("nodiscard", P.DISCARD_LINE + "\n", "")
     r = launcher(nodisc)
-    assert r.returncode == 2 and "4 of 5 markers" in r.stderr and "discard" in r.stderr, r.stderr
+    assert r.returncode == 2 and "5 of 6 markers" in r.stderr and "discard" in r.stderr, r.stderr
     r = worker(nodisc, RANGES="n02")
     assert r.returncode == 2 and "apply_n02_ranges_patch.py" in r.stderr, r.stderr
     # the patch on a hand-edited copy (n02 boxes, no markers): refused, nothing written

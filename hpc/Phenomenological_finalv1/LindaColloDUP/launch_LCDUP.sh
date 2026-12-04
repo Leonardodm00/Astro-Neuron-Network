@@ -94,19 +94,20 @@ CONN_PROB_LO="${CONN_PROB_LO:-0.01}" # conn_prob ~ U[LO, HI], one draw per topol
 CONN_PROB_HI="${CONN_PROB_HI:-0.4}"  # 0.5 until 2026-11-02; lowered after the range check (decided 2026-11-02)
 STOA_GATE_LO="${STOA_GATE_LO:-1.0}"  # astrocyte contact gate: off (no astrocytes)
 STOA_GATE_HI="${STOA_GATE_HI:-1.0}"
-# Ranges of Sigma, tauA, g_nmda, delta_gA (SPEC Block 18; decided 2026-12-04,
-# D-009): n02 = the handoff's extended boxes, set in HPC_main_sweep.py by
+# Ranges of Sigma, tauA, Omega_d, g_nmda, delta_gA (SPEC Block 18; decided
+# 2026-12-04, D-009, D-016): n02 = the handoff's extended boxes, set in HPC_main_sweep.py by
 # apply_n02_ranges_patch.py; n01 = n01's boxes, an unpatched copy. The rows of
 # the file must hold the boxes RANGES names.
 RANGES="${RANGES:-n02}"
 
 # --- Queues: "name:ncpus:concurrency" -------------------------------------------
 # Decided 2026-11-02: one cfd node (AMD EPYC, 192 cores) and four 48-core cpu
-# nodes at once. Until then as MEAMA: intel:48:2 and cpu:48:2. The target is
+# nodes at once. [2026-12-04, D-016: about 600 cores, one of them a cfd node:
+# eight cpu nodes, 192 + 8 x 48 = 576 cores.] Until then as MEAMA: intel:48:2 and cpu:48:2. The target is
 # split by ncpus x concurrency (192 each here: half the simulations per queue).
 QUEUES=(
     "cfd:192:1"
-    "cpu:48:4"
+    "cpu:48:8"
 )
 # ===========================================================================
 
@@ -120,7 +121,7 @@ fi
 RANGES_OUT=""
 RANGES_BAD=""
 # index:name:n01 lo:n01 hi:n02 lo:n02 hi:unit
-for _r in "0:Sigma:3:15:1:15:mV" "4:tauA:10:2000:3:2000:ms" \
+for _r in "0:Sigma:3:15:1:15:mV" "4:tauA:10:2000:3:20000:ms" "10:Omega_d:0.1:4.5:0.02:4.5:1/s" \
           "15:g_nmda:0.01:10:0.01:30:nS" "16:delta_gA:0.005:10:0.005:30:nS"; do
     IFS=':' read -r _ri _rn _l1 _h1 _l2 _h2 _ru <<< "$_r"
     _rows="$(sed -nE "s/^[[:space:]]*\(([^,]+),[[:space:]]*([^)]+)\).*#[[:space:]]*${_ri}[[:space:]]+${_rn}([^A-Za-z0-9_].*)?\$/\1 \2/p" \
@@ -128,7 +129,7 @@ for _r in "0:Sigma:3:15:1:15:mV" "4:tauA:10:2000:3:2000:ms" \
     _n=$(printf '%s' "$_rows" | grep -c .)
     if [ "$_n" != "1" ]; then
         echo "ERROR: ${REPO_DIR}/HPC_main_sweep.py has ${_n} ${_rn} rows (\"# ${_ri} ${_rn}\"; expected 1)." >&2
-        echo "       (apply_n02_ranges_patch.py and this check need each of the four rows once)" >&2
+        echo "       (apply_n02_ranges_patch.py and this check need each of the five rows once)" >&2
         exit 2
     fi
     if [ "$RANGES" = "n02" ]; then _wl="$_l2"; _wh="$_h2"; else _wl="$_l1"; _wh="$_h1"; fi
@@ -142,7 +143,7 @@ done
 N_RMARK=$(grep -oF "$RANGES_MARK" "${REPO_DIR}/HPC_main_sweep.py" | wc -l | tr -d ' ')
 if grep -qxF "$RANGES_DISCARD" "${REPO_DIR}/HPC_main_sweep.py"; then N_RDISC=1; else N_RDISC=0; fi
 if [ "$RANGES" = "n02" ]; then
-    [ "$N_RMARK" = "5" ] || RANGES_BAD="${RANGES_BAD}${RANGES_BAD:+, }${N_RMARK} of 5 markers"
+    [ "$N_RMARK" = "6" ] || RANGES_BAD="${RANGES_BAD}${RANGES_BAD:+, }${N_RMARK} of 6 markers"
     [ "$N_RDISC" = "1" ] || RANGES_BAD="${RANGES_BAD}${RANGES_BAD:+, }no LOG_PARAMS.discard(0) line"
 else
     [ "$N_RMARK" = "0" ] || RANGES_BAD="${RANGES_BAD}${RANGES_BAD:+, }${N_RMARK} n02 markers (expected none)"
