@@ -807,7 +807,21 @@ def _failed_slots(topo_dir: str) -> Dict[int, Dict]:
 
 
 def _num(x):
-    return np.nan if x is None else float(x)
+    """A finite float, or NaN (absent, null, not a number, not finite)."""
+    if x is None or isinstance(x, bool):
+        return np.nan
+    try:
+        v = float(x)
+    except (TypeError, ValueError):
+        return np.nan
+    return v if np.isfinite(v) else np.nan
+
+
+def _int(x):
+    """An integer, or None (absent, null, bool, float, text)."""
+    if isinstance(x, (int, np.integer)) and not isinstance(x, (bool, np.bool_)):
+        return int(x)
+    return None
 
 
 def verify(plan: Dict) -> pd.DataFrame:
@@ -846,12 +860,19 @@ def verify(plan: Dict) -> pd.DataFrame:
                 c = j.get('conn_prob')
                 same_p = got.shape == want.shape and np.array_equal(got, want)
                 same_c = c is not None and float(c) == float(v['conn_prob'])
-                r.update(seed_run=j.get('seed_run'), n_neuronal_spikes=j.get('n_neuronal_spikes'),
+                r.update(seed_run=_int(j.get('seed_run')),
+                         n_neuronal_spikes=_int(j.get('n_neuronal_spikes')),
                          mean_FR_Hz=_num(j.get('mean_FR_Hz')), frac_active=_num(j.get('frac_active')))
-                if same_p and same_c:
+                # amendment 3 (final check F2): an ok run has every cell filled
+                unread = [k for k in ('seed_run', 'n_neuronal_spikes') if r[k] is None]
+                unread += [k for k in ('mean_FR_Hz', 'frac_active') if not np.isfinite(r[k])]
+                if same_p and same_c and not unread:
                     r['status'] = 'ok'
                 else:
                     why = []
+                    if unread:
+                        why.append('sidecar lacks a finite or integer %s (absent, null or '
+                                   'not finite)' % '/'.join(unread))
                     if not same_p:
                         bad = ([plan['param_names'][i] for i in np.where(got != want)[0]]
                                if got.shape == want.shape else ['shape %s' % (got.shape,)])
@@ -871,10 +892,7 @@ def verify(plan: Dict) -> pd.DataFrame:
         for s, r in enumerate(slots):
             if r['status'] == 'ok':
                 r['npz_relpath'] = '%s/topo_00000/iter_%05d.npz' % (v['sweep_dir'], s)
-                try:
-                    r['activity_class'] = activity_class(r['frac_active'], r['mean_FR_Hz'], cfg)
-                except ValueError:
-                    r['why'] = 'non-finite rate or frac_active: no activity class'
+                r['activity_class'] = activity_class(r['frac_active'], r['mean_FR_Hz'], cfg)
         runs[k] = slots
     rows = []
     for st in plan['sets']:
@@ -934,9 +952,6 @@ def report_lines(plan: Dict, index: pd.DataFrame) -> List[str]:
     lines += ['ok runs per activity class (D-004):']
     for c in CLASSES:
         lines.append('    %-9s %d' % (c, int((ok['activity_class'] == c).sum())))
-    n_cls = int((ok['activity_class'] == '').sum())
-    if n_cls:
-        lines.append('    %-9s %d (non-finite rate or frac_active)' % ('(none)', n_cls))
     lines.append('index rows (set_id x run): %d, status ok: %d'
                  % (len(index), int((index['status'] == 'ok').sum())))
     return lines

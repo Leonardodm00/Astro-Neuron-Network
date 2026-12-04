@@ -22,6 +22,9 @@ Checks
                         the defaults of launch_LCDUP.sh; every sweep_argv
                         option declared by the patched sweep's build_parser()
                         and parsed to the same value; option set == ARGS
+    test_reference_thresholds  [amendment 3] the D-004 thresholds of ReplayConfig
+                        == campaign_inspect.InspectConfig's (skipped when that
+                        file is not in the parent folder)
     test_convergence    skipped: not a discretisation
     test_invariants     synthetic sets: 56 distinct vectors, every set_id in
                         one vector, seed_master = seed_base + k, the plan's
@@ -448,6 +451,24 @@ def test_reference():
             assert "--conn_periodic" not in opts
 
 
+def test_reference_thresholds():
+    """[amendment 3, final check F3] D-004's thresholds are defined in
+    ReplayConfig and in campaign_inspect.InspectConfig: pinned equal."""
+    path = ROOT / "campaign_inspect.py"
+    if not path.is_file():
+        raise unittest.SkipTest("no campaign_inspect.py in the parent folder %s" % ROOT)
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("_ci_for_replay", str(path))
+    ci = importlib.util.module_from_spec(spec)
+    sys.modules["_ci_for_replay"] = ci         # dataclasses resolve the module by name
+    spec.loader.exec_module(ci)
+    ic, rc = ci.InspectConfig(), R.ReplayConfig()
+    pairs = [("a_min", "silent_frac_active"), ("r_high_hz", "high_rate_hz"),
+             ("r_sat_hz", "saturated_rate_hz")]
+    for a, b in pairs:
+        assert getattr(ic, a) == getattr(rc, b), (a, getattr(ic, a), b, getattr(rc, b))
+
+
 def test_convergence():
     raise unittest.SkipTest("not a discretisation")
 
@@ -565,6 +586,38 @@ def test_contract():
         assert r.n_sets_sharing == len(plan["vectors"][r.vector_idx]["set_ids"])
         assert r.conn_prob == plan["vectors"][r.vector_idx]["conn_prob"]
     assert sorted(idx["n_sets_sharing"].unique()) == [1, 2]
+    # [amendment 3] a sidecar whose mean_FR_Hz is null, NaN or absent -> mismatch
+    for how in ("null", "nan", "absent"):
+        o3 = _TMP / ("contract_fr_%s" % how)
+        p3 = R.build_plan(str(sets), str(lib_folder()), str(o3), "fr", 50)
+        R.write_plan(p3, str(o3))
+        _fabricate(o3, p3, {(k, s): {} for k in range(5) for s in range(2)})
+        side = o3 / p3["vectors"][2]["sweep_dir"] / "topo_00000" / "iter_00001.json"
+        d3 = json.loads(side.read_text())
+        if how == "absent":
+            del d3["mean_FR_Hz"]
+            side.write_text(json.dumps(d3))
+        else:
+            d3["mean_FR_Hz"] = None if how == "null" else float("nan")
+            side.write_text(json.dumps(d3))        # NaN: Python's json writes NaN
+        rc3, text3 = _main(["verify", "--plan", str(o3 / R.PLAN_NAME)])
+        assert rc3 == 1, (how, rc3)
+        assert text3.strip().splitlines()[-1].startswith("[replay] verify: 9 of 10"), text3[-300:]
+        c3 = pd.read_csv(o3 / R.INDEX_NAME, dtype=str, keep_default_na=False)
+        row = c3[(c3["vector_idx"] == "2") & (c3["iter_idx"] == "1")].iloc[0]
+        assert row["status"] == "mismatch", (how, row["status"])
+        assert row["mean_FR_Hz"] == "" and row["activity_class"] == "" and row["npz_relpath"] == ""
+        assert row["seed_run"] == "2001" and row["frac_active"] == "0.5" and row["n_neuronal_spikes"] == "10"
+        okr = c3[c3["status"] == "ok"]
+        assert len(okr) > 0 and (okr[list(R.INDEX_COLUMNS)] != "").all().all(), how
+        assert "mean_FR_Hz" in (o3 / R.REPORT_NAME).read_text()
+    for bad in ({"seed_run": None}, {"n_neuronal_spikes": 10.0}, {"frac_active": "x"}):
+        o4 = _TMP / ("contract_bad_%s" % list(bad)[0])
+        p4 = R.build_plan(str(sets), str(lib_folder()), str(o4), "bad", 50)
+        _fabricate(o4, p4, {(0, 0): bad})
+        i4 = R.verify(p4)
+        st4 = i4[(i4["vector_idx"] == 0) & (i4["iter_idx"] == 0)]["status"]
+        assert len(st4) > 0 and (st4 == "mismatch").all(), (bad, list(st4))
     rc, text = _main(["verify", "--plan", str(out / R.PLAN_NAME)])
     assert rc == 1, rc
     assert text.strip().splitlines()[-1].startswith("[replay] verify:"), text[-300:]
