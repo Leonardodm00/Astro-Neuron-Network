@@ -3,6 +3,7 @@
 | Date | Change |
 |---|---|
 | 2026-12-04 | v1. Written by the ANN replay chat in reply to `HANDOFF_2026-12-04_SBI_to_ANN_linddup_sets_and_ranges.md` (SBI commentary chat; uploaded by the user, not in this repository). Decisions: D-006, D-007, D-008 of `ANN_decisions_and_ideas_log.md`. Code: SPEC Blocks 15 to 18, branch `sci/linddup-replay`. Nothing has run on davinci yet. |
+| 2026-12-04 | v2. The user took the handoff's extended ranges for n02 (D-009, superseding the range values of D-007): section 5 rewritten, summary line corrected. One command for the replay chain added (`simulate_windows.sh`, SPEC Block 19). Evidence: the user's message of 14:39; SPEC Blocks 18 and 19; the patched module's printout in the sandbox. |
 
 Reader: the SBI project (the LindDUP pipeline chat and the commentary chat).
 
@@ -14,7 +15,7 @@ Tags: `[USER]` the user's decision; `[REPO]` read in the ANN repository; `[SANDB
 - It runs on the **38-D pipeline**: the 37 values of `params37_*`, then g_sic at its nominal 40.6 nS (not read in Neuronal mode) `[USER, D-006; REPO]`.
 - What comes back: the `mea_iter_*.npz` of every run, `replay_index.csv` (set_id to run), `replay_report.txt` (failed, silent, saturated vectors) and the figures (section 2).
 - **ANN needs from SBI**: the recorded windows as files in the format of section 3 (your open item O1), and the IFR settings of the bank confirmed (section 4). Until then the figures show the simulated side only.
-- **Campaign n02** changes one range: Sigma [2, 15] mV, linear. delta_gA, g_nmda and tauA stay; U_0_sr is [0.01, 0.7] (registry since 2026-11-03), not n01's [0.1, 1] (section 5).
+- **Campaign n02** takes your four extended ranges (D-009) **[corrected 2026-12-04: v1 said Sigma [2, 15] mV only]**: Sigma [1, 15] mV linear, delta_gA to 30 nS, g_nmda to 30 nS, tauA from 3 ms; U_0_sr is [0.01, 0.7] (registry since 2026-11-03), not n01's [0.1, 1] (section 5).
 
 ## 1. What the replay simulates
 
@@ -93,24 +94,24 @@ Figure B's statistics per window or run: the mean of r over time, its 5 %, 50 % 
 
 ## 5. Ranges of campaign `lcdup15_rho1300_neur_n02`
 
-`[USER, D-007]`: the user delegated the values; they are the ANN orchestrator's and can be reversed.
+`[USER, D-009]`: the user took the extended ranges of your section 2.2 as proposed, including the two you made conditional. **[corrected 2026-12-04]** v1 of this section gave the orchestrator's values under D-007 (Sigma [2, 15] mV, the other three unchanged); they are superseded.
 
-| axis | n01 | n02 | scale | why |
+| axis | n01 | n02 | scale | note |
 |---|---|---|---|---|
-| Sigma | [3, 15] mV | **[2, 15] mV** | linear | every well presses the 3 mV floor `[KB]`; below about 1.5 mV an isolated model neuron does not fire (0 spikes in 7,200 neuron-seconds at 1 mV) `[SANDBOX]`; [1, 15] would make the axis log by the registry's rule `[REPO]` |
-| delta_gA | [0.005, 10] nS | unchanged | log | the ceiling is already 8.7 g_L; D-007 |
-| g_nmda | [0.01, 10] nS | unchanged | log | D-007 |
-| tauA | [10, 2000] ms | unchanged | log | 3 ms equals t_ref; only control wells ask for it; D-007 |
+| Sigma | [3, 15] mV | **[1, 15] mV** | linear | the registry's rule would make [1, 15] a log axis (log10(15/1) = 1.18 >= 1); the n02 patch takes Sigma out of the log set explicitly, so theta_0 = Sigma / mV and the prior is uniform, as you asked `[REPO]`. An isolated model neuron does not fire below about 1.5 mV `[SANDBOX]`: expect silent networks from the strip [1, 1.5) unless recurrent drive carries them |
+| delta_gA | [0.005, 10] nS | **[0.005, 30] nS** | log | 30 nS is 26 g_L |
+| g_nmda | [0.01, 10] nS | **[0.01, 30] nS** | log | your condition (is 30 nS admissible) was not examined on the ANN side: the user took the range |
+| tauA | [10, 2000] ms | **[3, 2000] ms** | log | 3 ms equals t_ref; your condition (control wells) was not examined either |
 | U_0_sr | [0.1, 1] | **[0.01, 0.7]** | log | not chosen for n02: the registry's box since 2026-11-03 (the user's decision for every setup), which a fresh pipeline copy brings |
 | gbarA, U_0_ar, U_max, Omega_f_sr, Omega_f_ar, Omega_d, g_ampa, x0 | as n01 | unchanged | log | - |
 | conn_prob | U[0.01, 0.4] | unchanged | linear | - |
 
-The 13 free axes of n02 as the patched module prints them `[SANDBOX, 2026-12-04]`: Sigma lin [2, 15] mV; gbarA log [0.01, 10] nS; tauA log [10, 2000] ms; U_0_ar log [0.0001, 0.05]; U_max log [0.1, 1] 1/ms; U_0_sr log [0.01, 0.7]; Omega_f_sr, Omega_f_ar, Omega_d log [0.1, 4.5] 1/s; g_ampa, g_nmda log [0.01, 10] nS; delta_gA log [0.005, 10] nS; x0 log [0.05, 0.5].
+The 13 free axes of n02 as the patched module prints them `[SANDBOX, 2026-12-04]`: Sigma lin [1, 15] mV; gbarA log [0.01, 10] nS; tauA log [3, 2000] ms; U_0_ar log [0.0001, 0.05]; U_max log [0.1, 1] 1/ms; U_0_sr log [0.01, 0.7]; Omega_f_sr, Omega_f_ar, Omega_d log [0.1, 4.5] 1/s; g_ampa log [0.01, 10] nS; g_nmda log [0.01, 30] nS; delta_gA log [0.005, 30] nS; x0 log [0.05, 0.5].
 
 For the SBI side:
 
 - theta of n02 is 38 long (g_sic, column 37, constant); the free columns keep their indices (0, 1, 4-10, 14-17) and their coordinates (ln on log axes, Sigma linear). Read `_active_indices` and `param_bounds_theta` from the campaign's own `job_args.json` and `manifest.json`, as before.
-- The priors of n01 and n02 differ on Sigma and U_0_sr: their simulations are not draws from one prior. Pooling them needs the mixture accounted for `[OWN]`.
+- The priors of n01 and n02 differ on Sigma, tauA, g_nmda, delta_gA and U_0_sr; on the first four, about 53 % of n02's prior mass lies inside n01's box `[OWN, arithmetic: (12/14) x ln(200)/ln(2000/3) x ln(1000)/ln(3000) x ln(2000)/ln(6000)]`: their simulations are not draws from one prior. Pooling them needs the mixture accounted for `[OWN]`.
 - The handoff's options 2.4 (freezing the five axes the tool does not read, a lower Sigma ceiling, a DUP-only box) were not taken.
 - Not decided: whether n02 is launched before the replay is read (your section 2.3 recommends the replay first), and whether the range calibration is repeated for the new box.
 

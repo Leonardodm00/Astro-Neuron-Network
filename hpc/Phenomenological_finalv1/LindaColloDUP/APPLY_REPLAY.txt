@@ -26,6 +26,11 @@ FILES
     launch_replay.sh      launcher, login node; single source of the settings
     submit_replay.sh      the PBS job; never qsub it by hand except as in R6
     smoke_test_replay.py  its smoke test (--sim adds a compiled run)
+    simulate_windows.sh   ONE COMMAND for steps R5 to R8 (SPEC Block 19): the replay
+                          job, then a second job that waits for it
+    submit_windows_post.sh  that second job: verify, virtual MEA, figures; never
+                          qsub it by hand
+    smoke_test_simulate_windows.py  their smoke test (--sim adds the compiled chain)
   ../../replay_compare/   config.py, containers.py, ifr.py, loading.py,
                           plotting.py, make_replay_figures.py,
                           submit_replay_figures.sh and three smoke tests
@@ -93,6 +98,28 @@ R4. probe on the login node, about 1-2 min: 2 vectors x 2 seeds, 2 s, on a
    "[replay] verify: 4 of 4 planned runs ok (ok 4, mismatch 0, failed 0, missing 0); ..."),
    then it removes its folder:
 python replay_sets.py plan --sets /davinci-1/home/ldellamea/runs/linddup/first_look/ann/ann_parameter_sets.csv --lib_dir . --out campaign_replay_probe --tag probe --seed_base 1000 --limit 2 --simtime 2 --c_max 120 | tail -1 && python replay_sets.py run --plan campaign_replay_probe/replay_plan.json --all --jobs 1 --python "$(command -v python)" | tail -1 && python replay_sets.py verify --plan campaign_replay_probe/replay_plan.json | tail -1; rm -rf campaign_replay_probe
+
+R5-R8 IN ONE COMMAND (SPEC Block 19, D-009; [SANDBOX 2026-12-04] rehearsed
+   with a stub qsub and, compiled, 2 vectors x 2 seeds through both jobs; NOT
+   run on davinci). After R0 to R4, instead of R5 to R8. First the dry run
+   (expect the launcher's banner and its "[dry run] qsub ..." line, then
+   "[windows] step 2 of 2", the eight settings and a second "[dry run] qsub
+   ... -W depend=afterany:<replay job id> ..." line; nothing submitted):
+REFRACTORY_CLAMP=yes DRYRUN=1 bash simulate_windows.sh
+   then the launch (keep the "stop all: qdel <replay id> <post id>" line):
+mkdir -p artifacts && REFRACTORY_CLAMP=yes bash simulate_windows.sh 2>&1 | tee artifacts/simulate_windows_$(date -u +%Y%m%dT%H%M%SZ).log
+   With the recorded windows (R8): add RECORDINGS=<folder> in front. Options:
+   POST_QUEUE cpu, POST_NCPUS 24, POST_WALLTIME 04:00:00, MEA_ARGS (default the
+   DUP15HD preset), FIG_ARGS (e.g. FIG_ARGS="--t_skip 2"), and every setting of
+   launch_replay.sh (N_SEEDS, LIMIT, REPLAY_TAG, ...).
+   The second job starts when the replay job ends, ok or not. Its log is
+   ~/windows_post.o<number>; expect its last line
+   "[windows] done: 112 of 112 planned runs ok, 112 MEA files, 0 sweep
+   folder(s) with a failed MEA run, figures in <campaign>/replay_figures_<UTC>"
+   (exit 0; exit 1 = figures written but some run or MEA run failed; "[windows]
+   stopped: ..." = exit 3, no figures). A second pass after a partial failure:
+   qsub -q cpu -l select=1:ncpus=24,walltime=04:00:00 -v "REPO_DIR=$PWD,POST_ENV=$PWD/campaign_replay_<tag>/windows_post.env" submit_windows_post.sh
+   (MEA files that exist are kept). Then go to R9.
 
 R5. launch: writes the plan, then submits ONE job (cpu queue, 48 cores, 24
    vectors at once; each 180 s run took up to about 2,250 s per core in
