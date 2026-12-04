@@ -27,8 +27,8 @@ Checks, from the strongest oracle to the weakest
                         theta_to_natural: Sigma uniform on [1, 15] (mean
                         within 0.25 mV of 8, fraction below 3 mV within 0.03
                         of 1/7), tauA, g_nmda, delta_gA inside their boxes
-                        with the median of ln within 0.15 of the box
-                        midpoint in ln; _apply_freeze(CAMPAIGN_FREEZE, group)
+                        with the median of ln within 4 W / (2 sqrt(2000))
+                        of the box midpoint in ln (D-010); _apply_freeze(CAMPAIGN_FREEZE, group)
                         leaves the 13 free axes of Block 4;
                         smoke_test_freeze.py passes with 0 failed on n02
     test_convergence    not a discretisation (skip)
@@ -309,14 +309,18 @@ def test_reference():
         x = nat[:, k]
         if not (x.min() >= lo * (1 - 1e-12) and x.max() <= hi * (1 + 1e-12)):
             bad.append(f"axis {k} outside [{lo}, {hi}]: [{x.min()}, {x.max()}]")
-        # log-uniform: ln x uniform on [ln lo, ln hi]; the median's SE is
-        # (ln hi - ln lo) / (2 sqrt(2000)) = 0.073, 0.090, 0.097 for axes 4, 15, 16;
-        # the tolerance 0.15 is the SPEC's (2.1, 1.7, 1.5 SE)
+        # log-uniform: ln x uniform on [ln lo, ln hi] of width W = ln(hi / lo); the
+        # sample median of N_DRAWS draws has standard error W / (2 sqrt(N_DRAWS))
+        # (density 1/W at the median). Tolerance 4 SE (SPEC Block 18, D-010):
+        # 0.291, 0.358, 0.389 for axes 4, 15, 16; a linear-uniform draw would put
+        # the median ln near ln((lo + hi) / 2), e.g. 6.9 vs 4.35 for tauA.
+        w = float(np.log(hi / lo))
+        tol = 4.0 * w / (2.0 * np.sqrt(N_DRAWS))
         med, mid = float(np.median(np.log(x))), 0.5 * (np.log(lo) + np.log(hi))
-        out.append(f"axis {k} median ln - midpoint {med - mid:+.4f} (+- 0.15)")
-        if abs(med - mid) > 0.15:
+        out.append(f"axis {k} median ln - midpoint {med - mid:+.4f} (+- {tol:.3f})")
+        if abs(med - mid) > tol:
             bad.append(f"axis {k}: median ln {med:.4f}, midpoint {mid:.4f}, "
-                       f"difference {med - mid:+.4f} > 0.15")
+                       f"difference {med - mid:+.4f} > {tol:.3f}")
     print("    " + "; ".join(out))
     assert not bad, " | ".join(bad)
 
