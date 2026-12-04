@@ -199,3 +199,21 @@ implementation:
     needs_theory: []
     needs_hpc: true
     jobs: [camp_inspect, "hpc/Phenomenological_finalv1/submit_campaign_inspect.sh"]
+  - id: I15
+    title: "Replay of prescribed parameter sets"
+    summary: "Run the simulator at parameter vectors read from a file (first use: the 56 distinct LindDUP vectors of the SBI handoff of 2026-12-04, one topology each at the vector's conn_prob), with the campaign's output layout (D-006)."
+    block: 15
+    parent: S2
+    depends_on: []
+    needs_theory: []
+    needs_hpc: true
+    jobs: []
+  - id: I16
+    title: "Simulation-versus-recording figures (rasters, IFR)"
+    summary: "Rasters and instantaneous firing rate of the replayed simulations (neurons and the 9 virtual electrodes) beside the recorded 9-electrode windows, per well and per condition (D-006)."
+    block: 16
+    parent: S2
+    depends_on: [I15]
+    needs_theory: []
+    needs_hpc: true
+    jobs: []
