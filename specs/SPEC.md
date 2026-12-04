@@ -2744,7 +2744,9 @@ campaign's `job_args.json` `lib_dir`).
 | `python3 smoke_test_replay_plots.py` | Block 17 | `hpc/replay_compare`; numpy, pandas, matplotlib | seconds |
 | `python3 make_replay_figures.py --campaign <campaign> --out <dir> [--mea <dir>] [--recordings <dir>]` | Blocks 16 and 17: Figures A and B and the statistics table | a replay campaign after `verify`; `python3 smoke_test_end_to_end.py` builds a synthetic one (files in the formats of Blocks 15 and 16) and runs the entry point on it | minutes for 60 set_ids (not timed on davinci) |
 | `qsub -q cpu -v CAMPAIGN=<campaign>,MEA=<dir>,RECORDINGS=<dir> submit_replay_figures.sh` (first `DRYRUN=1` with `bash`) | the same as a job | `hpc/replay_compare` of the clone on davinci | minutes |
-| `python3 apply_sigma_floor_patch.py --self-test` and `python3 smoke_test_sigma_floor.py` | Block 18 | embedded fixture; a scratch copy of the root pipeline (numpy, Brian2 for the import) | seconds |
+| `python3 apply_n02_ranges_patch.py --self-test` and `python3 smoke_test_n02_ranges.py` | Block 18 (6 pass, 1 skip) | embedded fixture; a scratch copy of the root pipeline (numpy, Brian2 for the import) | under a minute |
+| `python3 smoke_test_simulate_windows.py` (`--sim` adds the compiled chain) | Block 19 (7 pass, 2 skip; 8 and 1 with `--sim`) | the LindaColloDUP folder of the clone (the test builds its own scratch folder); numpy, pandas, matplotlib, Brian2; `--sim` also a C++ compiler | about 35 s; about 2 min with `--sim` |
+| `REFRACTORY_CLAMP=yes DRYRUN=1 bash simulate_windows.sh`, then without `DRYRUN=1` | Block 19: the replay job and the dependent post-processing job (verify, virtual MEA, figures) | the LindaColloDUP folder on davinci after `APPLY_LCDUP.txt` steps 0-5a, brian_final active | hours (not timed on davinci) |
 | `python3 specs/roadmap/roadmap.py status --yaml specs/roadmap/ANN.yaml` | the roadmap (stages coloured from git, SPEC, reports, markers) | a clone with origin | seconds |
 
 ## 7. Not executable in the sandbox
