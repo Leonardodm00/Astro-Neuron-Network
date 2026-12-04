@@ -2625,8 +2625,11 @@ on davinci. The two files are replaced by the ones below.
   stops, exit 3. (b) Virtual MEA: the template library
   `<MEA_DIR>/eap_library.npz` is built once when absent
   (`eap_template_library.py --out`); then, for each folder
-  `sweep_replay_task*` of the campaign that holds at least one
-  `topo_*/iter_*.npz`,
+  `sweep_replay_task<kkkk>` of the campaign (the name is exactly
+  `sweep_replay_task` followed by digits: a folder Block 15 renamed
+  `<name>.partial-<UTC>` holds the runs of an interrupted attempt and is
+  never processed nor counted [amendment 5, 2026-12-04, final check F1])
+  that holds at least one `topo_*/iter_*.npz`,
   `process_campaign.py --campaign <sweep> --out <MEA_DIR>/<sweep name> --library <library> --workers 1 MEA_ARGS`,
   POST_NCPUS at a time, its output in `<MEA_DIR>/<sweep name>.log`; a
   sweep folder whose every `iter_*.npz` already has its
@@ -2667,7 +2670,8 @@ on davinci. The two files are replaced by the ones below.
     `process_campaign.py` and `make_replay_figures.py` programs (they
     record their arguments and write the expected files): the MEA program
     is called once per sweep folder that holds runs, with MEA_ARGS split
-    into words; a second run of the job calls it zero times; a sweep whose
+    into words; a folder `sweep_replay_task0000.partial-<UTC>` holding
+    runs is not passed to it and its MEA files are not counted; a second run of the job calls it zero times; a sweep whose
     stub MEA run fails is named, d = 1 and the exit status is 1; no `ok`
     run: exit 3; the last line has the stated form; the conda stand-in
     whose activation overwrites the job's variable names (Block 14's
