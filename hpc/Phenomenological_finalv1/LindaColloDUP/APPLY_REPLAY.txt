@@ -52,9 +52,9 @@ R1. byte check of the replay and figure files (expect "0 CR 0 non-ASCII"
 python3 -c "import sys;[print(p, open(p,'rb').read().count(b'\r'), 'CR', sum(b>127 for b in open(p,'rb').read()), 'non-ASCII') for p in sys.argv[1:]]" replay_sets.py launch_replay.sh submit_replay.sh smoke_test_replay.py ../../replay_compare/config.py ../../replay_compare/containers.py ../../replay_compare/ifr.py ../../replay_compare/loading.py ../../replay_compare/plotting.py ../../replay_compare/make_replay_figures.py ../../replay_compare/submit_replay_figures.sh ../../replay_compare/smoke_test_ifr.py ../../replay_compare/smoke_test_replay_plots.py ../../replay_compare/smoke_test_end_to_end.py
 
 R2. environment and smoke tests, no simulation, about 1 min (expect
-   "-- 9 pass, 0 fail, 0 error, 0 todo, 2 skip", then
+   "-- 10 pass, 0 fail, 0 error, 0 todo, 2 skip", then
    "-- 6 pass, 0 fail, 0 error, 0 todo, 2 skip",
-   "-- 7 pass, 0 fail, 0 error, 0 todo, 1 skip" and
+   "-- 8 pass, 0 fail, 0 error, 0 todo, 1 skip" and
    "RESULT: 25 passed, 0 failed"):
 conda activate brian_final && python smoke_test_replay.py | tail -1 && (cd ../../replay_compare && python smoke_test_ifr.py | tail -1 && python smoke_test_replay_plots.py | tail -1 && python smoke_test_end_to_end.py | tail -1)
 
