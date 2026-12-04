@@ -2424,97 +2424,261 @@ launcher's SIGMA_FLOOR check and the new default tag are Block 18.
   `specs/test_reports/2026-12-04_1500_incremental.md` (PASS WITH ISSUES, no
   BLOCKER or MAJOR; the findings and their settlement are in the triage tables).
 
-### Block 18: the Sigma floor of campaign lcdup15 n02 (amends Block 4)
+### Block 18: the ranges of campaign lcdup15 n02, the handoff's extended box (amends Block 4)
+
+[rewritten 2026-12-04, D-009] The first version of this block (Sigma floor
+2 mV, `apply_sigma_floor_patch.py`, `smoke_test_sigma_floor.py`, the
+launcher's SIGMA_FLOOR; D-007; branch `sci/linddup-replay` at c49de50) is
+superseded: the author took the handoff's extended ranges. It was never run
+on davinci. The two files are replaced by the ones below.
 
 - Modules (in `hpc/Phenomenological_finalv1/LindaColloDUP/`):
-  `apply_sigma_floor_patch.py` (new), `smoke_test_sigma_floor.py` (new),
-  and edits to `launch_LCDUP.sh`, `submit_LCDUP.sh` and
-  `smoke_test_freeze.py`.
-- Purpose (decided 2026-12-04, D-007: the author delegated the ranges of
-  the new campaign; the orchestrator's values): campaign
-  `lcdup15_rho1300_neur_n02` draws Sigma on [2, 15] mV, linear, instead of
-  the registry's [3, 15] mV; the freeze list, conn_prob U[0.01, 0.4] and the
-  settings are campaign n01's (Block 4), and every other box is the one a
-  fresh step 0 and the g box patch give: n01's, except U_0_sr, [0.01, 0.7]
-  in the registry since 2026-11-03 (n01 ran with [0.1, 1]). Evidence:
-  every well's pooled posterior reaches the 3 mV floor
-  (`range_evidence_per_axis.csv`), and an isolated model neuron fires at
-  0 Hz at 1 mV and at most 0.006 Hz at 1.5 mV, so a floor below 2 mV adds
-  silent networks only (D-007).
-- The patch. In the block `PARAM_BOUNDS = np.array([ ... ])` of the
-  folder's `HPC_main_sweep.py`, the row whose comment is `# 0  Sigma` must
-  appear exactly once and hold (3.0, 15.0); its lower bound becomes 2.0
-  and the marker `[LindaColloDUP Sigma floor 2026-12-04]` is appended to
-  the row's comment. Nothing else changes. The script follows
-  `apply_box_patch.py` in every respect: `--check`, `--file`,
-  `--self-test`; the row verified before anything is written; a
-  timestamped backup `.bak-sigma-<stamp>`; written through a temporary
-  file; re-read and compiled; the backup restored on failure; a second
-  run is a no-op (`ALREADY PATCHED`); CR bytes, a missing or duplicated
-  row, a box other than the registry's, a target box without the marker
-  and a partial patch are REFUSED with nothing written; exit 0 = patched
-  or already patched, 1 = refused. It also refuses a target whose upper
-  bound is >= 10 times its lower bound: the registry would then make the
-  axis log (`LOG_PARAMS`: both bounds positive and log10(hi/lo) >= 1), and
-  [2, 15] gives log10(7.5) = 0.875.
+  `apply_n02_ranges_patch.py`, `smoke_test_n02_ranges.py`, and edits to
+  `launch_LCDUP.sh`, `submit_LCDUP.sh` and `smoke_test_freeze.py`.
+- Purpose (decided by the author on 2026-12-04, D-009: "use the extended
+  ranges of the handoff"): campaign `lcdup15_rho1300_neur_n02` draws four
+  axes on the ranges of section 2.2 of the SBI handoff of 2026-12-04:
+
+  | axis (registry index) | n01 | n02 | scale |
+  |---|---|---|---|
+  | Sigma (0) | [3, 15] mV | [1, 15] mV | linear |
+  | tauA (4) | [10, 2000] ms | [3, 2000] ms | log |
+  | g_nmda (15) | [0.01, 10] nS | [0.01, 30] nS | log |
+  | delta_gA (16) | [0.005, 10] nS | [0.005, 30] nS | log |
+
+  Every other box is the one a fresh step 0 and the g box patch give (n01's,
+  except U_0_sr, [0.01, 0.7] in the registry since 2026-11-03); the freeze
+  list, conn_prob U[0.01, 0.4] and the settings are campaign n01's (Block 4).
+- Sigma stays linear. The registry makes axis k log when both bounds are
+  positive and log10(hi_k / lo_k) >= 1 (`LOG_PARAMS`), and
+  log10(15 / 1) = 1.18. The handoff asks for a linear axis ("linear",
+  "scales unchanged"), so the patch takes index 0 out of `LOG_PARAMS`
+  explicitly. theta_0 = Sigma / mV as in n01, and the prior of Sigma is
+  uniform on [1, 15] mV.
+- The patch (`apply_n02_ranges_patch.py`), on the folder's
+  `HPC_main_sweep.py` after `apply_freeze_patch.py` and `apply_box_patch.py`.
+  All five changes are verified before anything is written, and applied
+  together or not at all:
+  - in the block `PARAM_BOUNDS = np.array([ ... ])`, each of the four rows
+    is found by its comment `# <index> <name>`, exactly once, and must hold
+    its box before the patch: Sigma (3.0, 15.0); tauA (10.0, 2000.0);
+    g_nmda (0.01, 10.0) with the marker `[LindaColloDUP box 2026-10-30]`
+    of the g box patch on the row; delta_gA (0.005, 10.0). The row gets its
+    n02 box (Sigma (1.0, 15.0); tauA (3.0, 2000.0); g_nmda (0.01, 30.0);
+    delta_gA (0.005, 30.0)) and the marker
+    `[LindaColloDUP n02 ranges 2026-12-04]` appended to its comment;
+  - the statement `LOG_PARAMS = { ... }` is found exactly once (from the
+    line starting with `LOG_PARAMS = {` to the first following line that
+    is `}`), and the line
+    `LOG_PARAMS.discard(0)   # [LindaColloDUP n02 ranges 2026-12-04] Sigma stays linear on [1, 15] mV (D-009)`
+    is inserted immediately after its closing `}`.
+  Nothing else changes. The marker occurs 5 times in a patched file. The
+  script follows `apply_box_patch.py` in every other respect: `--check`,
+  `--file`, `--self-test`; a timestamped backup `.bak-n02ranges-<stamp>`;
+  written through a temporary file; re-read and compiled; the backup
+  restored on failure; a second run is a no-op (`ALREADY PATCHED`); exit
+  0 = patched or already patched, 1 = refused. REFUSED with nothing
+  written: CR bytes; a row missing or duplicated; a row holding another
+  box (a g_nmda row still at (0.01, 5.0) names `apply_box_patch.py`); a
+  target box without the marker; 1 to 4 markers (a partial patch); no or
+  several `LOG_PARAMS = {` statements; the discard line already present
+  without the marker.
 - After the patch, on import of the patched module: `PARAM_BOUNDS[0]` =
-  (2, 15); index 0 is not in `LOG_PARAMS`; `PARAM_BOUNDS_THETA[0]` =
-  (2, 15) (theta = Sigma / mV, unchanged coordinate); every other row of
-  `PARAM_BOUNDS` is unchanged.
-- Launcher and worker. `launch_LCDUP.sh`: the default CAMPAIGN_TAG becomes
-  `lcdup15_rho1300_neur_n02`; a new setting `SIGMA_FLOOR` (mV, default 2).
-  The launcher reads the Sigma row of the folder's `HPC_main_sweep.py`
-  (found exactly once, else exit 2) and refuses (exit 2), naming
-  `apply_sigma_floor_patch.py`, when its lower bound differs from
-  SIGMA_FLOOR or when its upper bound is >= 10 times its lower bound. It
-  prints `Sigma box      : [2, 15] mV (linear)` in the banner, writes the
-  same line into the provenance file, and forwards SIGMA_FLOOR to the
-  worker with qsub -v. `SIGMA_FLOOR=3` with an unpatched copy relaunches
-  with n01's box. `submit_LCDUP.sh`: its default tag follows; when
-  SIGMA_FLOOR is set it applies the same check before the run and prints
-  the Sigma box in its banner. No other line of the two scripts changes
-  behaviour.
-- `smoke_test_freeze.py` gains the checks of "After the patch" on the
-  folder's copy (run after the three patches) and keeps its others; its
-  worker stub gets a Sigma row so that the worker's new check passes.
-- Library calls relied on: re, py_compile, shutil, tempfile (as
-  `apply_box_patch.py`).
+  (1, 15), `PARAM_BOUNDS[4]` = (3, 2000), `PARAM_BOUNDS[15]` = (0.01, 30),
+  `PARAM_BOUNDS[16]` = (0.005, 30); every other row is unchanged; index 0
+  is not in `LOG_PARAMS` and `LOG_PARAMS` equals the set of the copy
+  without this patch (4, 15 and 16 were already in it, 0 was not);
+  `PARAM_BOUNDS_THETA[0]` = (1, 15); `PARAM_BOUNDS_THETA[4]` =
+  (ln 3, ln 2000); `PARAM_BOUNDS_THETA[15]` = (ln 0.01, ln 30);
+  `PARAM_BOUNDS_THETA[16]` = (ln 0.005, ln 30); `theta_to_natural` of a
+  theta drawn by `sample_theta` lies inside `PARAM_BOUNDS` on every axis,
+  and its Sigma equals its theta_0.
+- Launcher and worker. `launch_LCDUP.sh`: the default CAMPAIGN_TAG is
+  `lcdup15_rho1300_neur_n02`; the setting `RANGES` (default `n02`; `n01`)
+  replaces SIGMA_FLOOR, which is removed with its check. The launcher reads
+  the four rows of the folder's `HPC_main_sweep.py` (each found exactly
+  once, else exit 2) and refuses (exit 2), naming
+  `apply_n02_ranges_patch.py`, unless: for RANGES=n02 the rows hold the n02
+  boxes, the marker occurs 5 times and the discard line is present; for
+  RANGES=n01 the rows hold n01's boxes and the marker does not occur. Any
+  other value of RANGES exits 2. It prints, in the banner and into the
+  provenance file, the line
+  `ranges         : Sigma [1, 15] mV (linear); tauA [3, 2000] ms; g_nmda [0.01, 30] nS; delta_gA [0.005, 30] nS (RANGES=n02)`
+  (for n01: the four n01 boxes and `(RANGES=n01)`), and forwards RANGES to
+  the worker with qsub -v. `submit_LCDUP.sh`: its default tag follows;
+  when RANGES is set it applies the same check before the run and prints
+  the same line in its banner; when RANGES is not set (a hand submission)
+  its behaviour is unchanged. No other line of the two scripts changes
+  behaviour; the sizing lines of the dry run (`-J 0-162%1`, `-J 0-651%4`)
+  are unchanged.
+- `smoke_test_freeze.py`: T10 checks the statements of "After the patch" on
+  the folder's copy (run after the three patches) and its g box checks
+  expect g_ampa (0.01, 10) and g_nmda (0.01, 30); its worker stub gets the
+  four rows, the 5 markers and the discard line, with RANGES=n02 in its
+  environment.
+- Library calls relied on: re, py_compile, shutil, tempfile.
 - Custom code: none (text patching, as Block 4).
-- Test oracles (`smoke_test_sigma_floor.py` and the script's
-  `--self-test`):
-  - the embedded fixture: patched; exactly one line changed; the marker
-    once; idempotent; each refusal above;
+- Test oracles (`smoke_test_n02_ranges.py` and the script's `--self-test`):
+  - the embedded fixture: patched; exactly five lines differ (four changed,
+    one inserted); the marker 5 times; idempotent; each refusal above;
   - on a scratch copy of the root pipeline with the freeze and box
-    patches applied, then this one: the three "After the patch"
-    statements, by importing the module in a subprocess; every other row
-    of `PARAM_BOUNDS` equal to the unpatched copy's; `smoke_test_freeze.py`
-    passes with 0 failed;
+    patches, then this one: every statement of "After the patch", by
+    importing the module in a subprocess; `smoke_test_freeze.py` passes
+    with 0 failed;
+  - reference: 2,000 draws of `sample_theta` (fixed seed) mapped by
+    `theta_to_natural`: Sigma within [1, 15] with a sample mean within
+    0.25 mV of 8 (a uniform on [1, 15] has mean 8 and standard error
+    4.04 / sqrt(2000) = 0.09 mV; a log-uniform one has mean 5.17 mV, 31
+    standard errors away); the fraction of draws with Sigma < 3 within
+    0.03 of 1/7; tauA, g_nmda and delta_gA within their boxes and the
+    medians of their natural logs within 0.15 of the box midpoints in ln;
   - reference: `_apply_freeze(CAMPAIGN_FREEZE, group)` still leaves the 13
     free axes of Block 4;
-  - launcher (stub `qsub`, a mock scan tree as Block 7's test builds, a
-    patched scratch folder): the dry run prints the Sigma line and
-    `-J 0-162%1`; with an unpatched copy and the default SIGMA_FLOOR it
-    exits 2 and names the patch; with SIGMA_FLOOR=3 and an unpatched copy
-    it passes; `bash -n` on both scripts; zero CR bytes;
+  - launcher (stub `qsub`, a mock scan tree): the dry run on a patched
+    folder prints the `ranges` line for n02 and `-J 0-162%1`; an unpatched
+    folder with the default RANGES exits 2 and names the patch; an
+    unpatched folder with RANGES=n01 passes and prints n01's boxes; a
+    patched folder with RANGES=n01 exits 2; RANGES=abc exits 2; the
+    provenance file of a real launch (stub qsub) holds the `ranges` line;
+    the worker with RANGES=n02 on an unpatched copy exits 2; `bash -n` on
+    both scripts; zero CR bytes;
   - convergence: not a discretisation (skip).
 - Data flow: amends Block 4 (the launch package); the range check (Block
-  6) reads the patched copy's `PARAM_BOUNDS_THETA`, so
+  6) reads the patched copy's `PARAM_BOUNDS_THETA` and `LOG_PARAMS`, so
   `SETUP=lcdup bash launch_range_check.sh` calibrates the new box with no
-  change [final check S6: its conn_prob box stays [0.01, 0.5], a superset of
-  the campaign's [0.01, 0.4], as Block 6's lcdup setup is written].
-- Confirmed: yes, 2026-12-04 (D-007: "Put the values for the ranges as
-  you consider better"; the value 2 mV and the tag are the orchestrator's).
-- Status: smoke-tested 2026-12-04 [SANDBOX: Python 3.13.18, numpy 2.5.3,
-  brian2 2.11.0]: `apply_sigma_floor_patch.py --self-test` PASS (30
-  checks); `smoke_test_sigma_floor.py` 6 pass, 1 skip (convergence: not a
-  discretisation); `smoke_test_freeze.py` 46 passed on a copy with the
-  three patches; the launcher's dry run in the three cases of the oracles
-  (stub qsub). The 13 boxes of n02 printed from the patched module
-  (`APPLY_LCDUP.txt` step 7b). Skipped: davinci.
-  Integration-tested 2026-12-04, reports
-  `specs/test_reports/2026-12-04_1400_incremental.md` and
-  `specs/test_reports/2026-12-04_1500_incremental.md` (PASS WITH ISSUES, no
-  BLOCKER or MAJOR; the findings and their settlement are in the triage tables).
+  change (its conn_prob box stays [0.01, 0.5], a superset of the
+  campaign's, as Block 6's lcdup setup is written).
+- Confirmed: yes, 2026-12-04 (D-009, the author: "Please use the extended
+  ranges of the handoff"); taking g_nmda and tauA, which the handoff made
+  conditional, and the explicit linear exception for Sigma are the
+  orchestrator's reading of that sentence (D-009).
+- Status: drafted
+
+### Block 19: simulate_windows, the replay chain in one command
+
+- Modules (in `hpc/Phenomenological_finalv1/LindaColloDUP/`):
+  `simulate_windows.sh` (login node), `submit_windows_post.sh` (the
+  post-processing PBS job), `smoke_test_simulate_windows.py`.
+- Purpose (decided by the author on 2026-12-04, D-009: "deliver me the
+  bash code to simulate the windows"): one command that simulates the
+  parameter sets inferred from the recorded windows and brings them to the
+  figures: the replay job of Block 15, then one post-processing job that
+  runs the virtual MEA on every replayed run and draws Figures A and B
+  (Blocks 16 and 17).
+- `simulate_windows.sh`. Usage, in the brian_final environment, from
+  anywhere:
+  `REFRACTORY_CLAMP=yes DRYRUN=1 bash simulate_windows.sh` (prints
+  everything, submits nothing) and
+  `REFRACTORY_CLAMP=yes bash simulate_windows.sh` (submits the two jobs).
+  - Settings. Everything `launch_replay.sh` reads reaches it through the
+    environment, unchanged (REPLAY_TAG, SETS_CSV, QUEUE, NCPUS, WALLTIME,
+    N_SEEDS, CONDA_ENV, LIMIT, SIMTIME, C_MAX, REFRACTORY_CLAMP,
+    PLAN_EXTRA, SEED_SCAN_TREE, SEED_BASE_OVERRIDE, DRYRUN). Its own:
+    POST_QUEUE (cpu), POST_NCPUS (24), POST_WALLTIME (04:00:00),
+    RECORDINGS (optional: the recorded-windows folder of Block 16),
+    MEA_ARGS (default `--n_side 3 --pitch 60 --edge 25 --fs 10110.09`),
+    FIG_ARGS (optional: options for `make_replay_figures.py`, for example
+    `--t_skip 2`), PREPARE (0 or 1, default 0).
+  - Steps. (1) It checks that its folder holds `launch_replay.sh`,
+    `submit_windows_post.sh` and `replay_sets.py`, and that
+    `../../MEA Traces/process_campaign.py`,
+    `../../MEA Traces/eap_template_library.py` and
+    `../../replay_compare/make_replay_figures.py` exist (exit 2
+    otherwise); a RECORDINGS folder without
+    `recorded_windows_index.csv` exits 2. (2) PREPARE=1, only when the
+    folder has no `HPC_main_sweep.py`: it copies the 7 pipeline files of
+    `APPLY_LCDUP.txt` step 0 from the parent folder and runs
+    `apply_freeze_patch.py` and `apply_box_patch.py`; it never overwrites
+    an existing pipeline file (it says what it found and goes on). (3) It
+    runs `launch_replay.sh` in the same environment, shows its output,
+    and stops with the launcher's exit status when that is not 0. (4)
+    Without DRYRUN it reads the replay job id from the launcher's line
+    `stop    : qdel <job id>` (exit 4 when there is none), writes the
+    settings of the post-processing job to
+    `<campaign>/windows_post.env` and submits ONE job,
+    `qsub -q POST_QUEUE -l select=1:ncpus=POST_NCPUS,walltime=POST_WALLTIME -W depend=afterany:<replay job id> -v "REPO_DIR=<folder>,POST_ENV=<campaign>/windows_post.env" submit_windows_post.sh`
+    (`afterany`, as Block 6's analysis job: it also runs when the replay
+    job ended with some runs not ok). (5) It prints both job ids, where the
+    outputs will be, and `stop all: qdel <replay id> <post id>`.
+  - With DRYRUN=1 it runs the launcher's dry run, prints the qsub line of
+    the post-processing job with `<replay job id>` in place of the id, and
+    writes no file of its own.
+  - `<campaign>/windows_post.env`: lines `KEY=VALUE` (PLAN, CAMPAIGN,
+    CONDA_ENV, POST_NCPUS, RECORDINGS, MEA_ARGS, FIG_ARGS, MEA_DIR =
+    `<campaign>/mea`); the job reads them as text (no `source`); a value
+    may hold spaces and '='; neither qsub's ',' nor quoting is involved.
+- `submit_windows_post.sh` (`#PBS -N windows_post`, `#PBS -k eo`; the
+  environment block and the prefixed variables (WP_) of
+  `submit_campaign_inspect.sh`, Block 14; SKIP_CONDA=1 for tests; DRYRUN=1
+  prints the steps and exits). Variables: REPO_DIR and POST_ENV
+  (required). Steps, each announced on a line starting with `[windows]`:
+  (a) `replay_sets.py verify --plan PLAN` (refreshes
+  `replay_index.csv` and `replay_report.txt`); when no run is `ok` the job
+  stops, exit 3. (b) Virtual MEA: the template library
+  `<MEA_DIR>/eap_library.npz` is built once when absent
+  (`eap_template_library.py --out`); then, for each folder
+  `sweep_replay_task*` of the campaign that holds at least one
+  `topo_*/iter_*.npz`,
+  `process_campaign.py --campaign <sweep> --out <MEA_DIR>/<sweep name> --library <library> --workers 1 MEA_ARGS`,
+  POST_NCPUS at a time, its output in `<MEA_DIR>/<sweep name>.log`; a
+  sweep folder whose every `iter_*.npz` already has its
+  `mea_iter_*.npz` is skipped; a sweep whose MEA run fails is counted and
+  named, and the job goes on. (c) Figures:
+  `make_replay_figures.py --campaign <campaign> --mea <MEA_DIR> --out <campaign>/replay_figures_<UTC> [--recordings RECORDINGS] FIG_ARGS`;
+  its failure is exit 3. (d) The last line is
+  `[windows] done: <a> of <b> planned runs ok, <c> MEA files, <d> sweep folder(s) with a failed MEA run, figures in <folder>`.
+  Exit status: 0 when a = b and d = 0; 1 when the figures were written but
+  a < b or d > 0; 2 for a refused start (a missing file or variable); 3 as
+  above. Roadmap marker: stage I16, one task.
+- Outputs: `<campaign>/mea/sweep_replay_task<kkkk>/topo_00000/mea_iter_0000<s>.npz`
+  and `mea_manifest.json` (the files of `process_campaign.py`),
+  `<campaign>/mea/eap_library.npz`,
+  `<campaign>/replay_figures_<UTC>/` (the files of
+  `make_replay_figures.py`), `<campaign>/windows_post.env`.
+- Library calls relied on: none of its own (bash; the Python programs of
+  Blocks 15 to 17 and of `hpc/MEA Traces/`).
+- Custom code: none.
+- Test oracles (`smoke_test_simulate_windows.py`; `--sim` adds the
+  compiled chain):
+  - `bash -n` on both scripts; zero CR bytes; pure ASCII;
+  - with a stub `qsub` (records its arguments, prints a job id) and a
+    scratch folder built as Block 15's test builds it, on a synthetic sets
+    file: DRYRUN=1 prints the launcher's dry-run qsub line and a second
+    qsub line holding `-W depend=afterany:<replay job id>`, calls qsub
+    zero times and writes no `windows_post.env`; a real launch calls qsub
+    exactly twice, the second call holding `-W depend=afterany:` followed
+    by the id the stub returned for the first, `REPO_DIR=` and
+    `POST_ENV=`; the env file holds the eight keys, MEA_ARGS with its
+    spaces and FIG_ARGS as given; without REFRACTORY_CLAMP the script
+    exits 3 (the launcher's status) and qsub is called zero times; a
+    RECORDINGS folder without its index exits 2 before the launcher runs;
+    PREPARE=1 on a folder without pipeline files copies the 7 files and
+    applies the two patches, and on a folder that has them changes no
+    byte of them;
+  - the job with SKIP_CONDA=1 on a fabricated campaign with stub
+    `process_campaign.py` and `make_replay_figures.py` programs (they
+    record their arguments and write the expected files): the MEA program
+    is called once per sweep folder that holds runs, with MEA_ARGS split
+    into words; a second run of the job calls it zero times; a sweep whose
+    stub MEA run fails is named, d = 1 and the exit status is 1; no `ok`
+    run: exit 3; the last line has the stated form; the conda stand-in
+    whose activation overwrites the job's variable names (Block 14's
+    check) does not change the result;
+  - `--sim` (Brian2 and a C++ compiler): a real replay of 2 vectors x 2
+    seeds (C_MAX 120, SIMTIME 2) run through `submit_replay.sh` with
+    SKIP_CONDA=1, then `submit_windows_post.sh` with SKIP_CONDA=1 and the
+    real programs: 4 `mea_iter_*.npz`, the Figure A and B files and
+    `replay_ifr_stats.csv` exist, the last line reports 4 of 4 runs ok and
+    0 failed MEA runs, exit 0;
+  - convergence: not a discretisation (skip).
+- Data flow: consumes Block 15 (`launch_replay.sh`, `replay_sets.py
+  verify`, the campaign layout), `hpc/MEA Traces/` (not specified here)
+  and Blocks 16 and 17 (`make_replay_figures.py`); feeds the author and
+  the SBI side.
+- Confirmed: yes, 2026-12-04 (D-009); reading "the bash code to simulate
+  the windows" as this chain, the two-job design and every default are the
+  orchestrator's.
+- Status: drafted
 
 ### 5.1 Projects and where their model runs
 
