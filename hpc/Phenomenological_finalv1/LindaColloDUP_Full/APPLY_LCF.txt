@@ -1,0 +1,99 @@
+APPLY_LCF.txt -- the combined LindaColloDUP x GiuliaGate campaign, full model
+(SPEC Block 22; decision log D-017; prepared 2026-12-04, NOT yet run on davinci)
+
+| Date | Change |
+|---|---|
+| 2026-12-04 | v1. Package copied from GiuliaGate/ and set to the author's spec of 18:18-19:24 (D-017). Sandbox: smoke_test_lcf.py 38 passed, 1 skipped; with --sim 41 passed (2 tiny Full runs, no NaN). |
+
+What the campaign is
+  lcdup15_rho1700_full_f01: MODE Full (neurons and astrocytes), the 38-D root
+  pipeline, the LindaColloDUP culture: 350 um square, 180 s, 1700 cells/mm^2
+  shared 50/50 (850 neurons + 850 astrocytes per mm^2: Nn = Na = 104),
+  refractory clamp, I_inj 4 pA. 22 free axes (prior_config.tsv: GiuliaGate's
+  16 plus gbarA, tauA, delta_gA, U_0_ar, U_max, Omega_f_ar), conn_prob
+  U[0.01, 0.4] and the contact gate stoa_gate_p U[0.2, 1] per network.
+  Changed from the registry boxes: Sigma [1, 15] mV (kept LINEAR: the table's
+  scale column overrides the rule, which would make it log), delta_gA
+  [0.005, 30] nS, tauA [3, 20000] ms, U_0_sr [0.01, 1], Omega_d [0.02, 4.5]
+  1/s, g_ampa and g_nmda [0.01, 20] nS. The other free boxes are the
+  registry's; every axis's scale (log or linear) is written into each
+  task's job_args.json (_axis_declaration) and the campaign manifest.
+  Fixed: VA -48 mV, DeltaA 5, VR -58.2 mV, I_inj 4 pA, Cm 17.25 pF, EC50_ampa
+  8.6, EC50_nmda 3, O_beta 1, O_3K 4.5, Omega_5P 0.1, C_Theta 0.5 (and
+  DeltaT, VT, gL, I_Theta, omega_I at the registry).
+  Budget: 600,000 simulations on 528 cores at once: one cfd node (192 cores,
+  48 tasks of 9,216 runs) and seven cpu nodes (48 cores, 332 tasks of 2,304
+  runs), 48 topologies per task (an estimate: GiuliaGate's ~16 min per
+  topology; the pilot measures it). At ~16 core-min per run, 600,000 runs are
+  about 160,000 core-hours, about 13 days on 528 cores.
+  Virtual MEA: the simulations are written as for n01; the DUP15HD preset
+  (hpc/MEA Traces/process_campaign.py --n_side 3 --pitch 60 --edge 25
+  --fs 10110.09, its defaults) is applied afterwards, as for n01.
+
+Files (this folder; the pipeline copies and the campaign output are
+git-ignored, never run "git clean -x" here)
+  prior_config.tsv       the prior: one row per axis, free/fixed, box, scale
+  apply_prior_patch.py   patches the TSV into ./HPC_main_sweep.py; the freeze
+                         list; --check-applied (the launchers call it)
+  apply_freeze_patch.py  the --freeze option (as GiuliaGate's)
+  launch_LCF.sh          launcher, login node; PILOT=1 for the pilot
+  submit_LCF.sh          the PBS worker (never qsub by hand)
+  pilot_report.py        the pilot's shares of silent / active / high /
+                         saturated runs (D-004 classes), rate quantiles, the
+                         time per topology
+  seed_alloc.py          disjoint seeds against every campaign under ~/ANN
+  smoke_test_lcf.py      the package's checks (--sim: 2 tiny Full runs)
+
+Each command below is one line; run them from the folder
+~/ANN/Astro-Neuron-Network/hpc/Phenomenological_finalv1/LindaColloDUP_Full
+with brian_final active (conda activate brian_final).
+
+0. update the clone and copy the pipeline from the clone's root folder
+   (expect the copied files in the listing and NO output from git status):
+cd ~/ANN/Astro-Neuron-Network && git pull && cd hpc/Phenomenological_finalv1/LindaColloDUP_Full && cp ../{HPC_main_sweep.py,HPC_single_run.py,ASD_fun_BD_cpp.py,aggregate_sweep.py,burst_metrics.py,burst_plots.py,synapse_pdist.csv} . && ls && git status --short .
+
+1. byte check (expect "0 CR 0 non-ASCII" eight times):
+python3 -c "import sys;[print(p, open(p,'rb').read().count(b'\r'), 'CR', sum(b>127 for b in open(p,'rb').read()), 'non-ASCII') for p in sys.argv[1:]]" launch_LCF.sh submit_LCF.sh apply_prior_patch.py apply_freeze_patch.py seed_alloc.py prior_config.tsv smoke_test_lcf.py pilot_report.py
+
+2. the patches (expect "PATCHED" twice, the second ending "...; Sigma
+   linear; backup ...", then "BOXES OK: 22 free axes as in prior_config.tsv;
+   linear against the rule: Sigma; changed from the registry: Omega_d
+   [0.02, 4.5]; Sigma [1, 15]; U_0_sr [0.01, 1]; delta_gA [0.005, 30];
+   g_ampa [0.01, 20]; g_nmda [0.01, 20]; tauA [3, 20000]"):
+python apply_freeze_patch.py && python apply_prior_patch.py && python apply_prior_patch.py --check-applied
+
+3. smoke test of the package, about 30 s (expect "RESULT: 38 passed, 0 failed, 1 skipped"):
+python smoke_test_lcf.py | tail -1
+
+4. dry run of the campaign (expect "LindaColloDUP_Full campaign :
+   lcdup15_rho1700_full_f01", "kept linear    : Sigma", "conn_prob      :
+   U[0.01, 0.4]", "contact gate   : U[0.2, 1]", "Nn=104, Na=104",
+   "target         : 600000 sims", "cfd    :   48 tasks  (<= 1 at once,
+   192c)", "cpu    :  332 tasks  (<= 7 at once,  48c)", two "[dry run] qsub"
+   lines, nothing submitted):
+SIZING_CONFIRMED=1 REFRACTORY_CLAMP=yes DRYRUN=1 bash launch_LCF.sh
+
+5. THE PILOT (D-017: before the launch): 192 draws of the prior, one cpu job
+   of 48 cores, 4 topologies (a few hours). Dry run (expect one qsub line,
+   "-q cpu", no -J, "N_TOPOLOGIES=4", campaign ..._pilot), then the launch:
+PILOT=1 SIZING_CONFIRMED=1 REFRACTORY_CLAMP=yes DRYRUN=1 bash launch_LCF.sh
+mkdir -p artifacts && PILOT=1 SIZING_CONFIRMED=1 REFRACTORY_CLAMP=yes bash launch_LCF.sh 2>&1 | tee artifacts/launch_pilot_$(date -u +%Y%m%dT%H%M%SZ).log
+
+6. when the pilot job has ended: the report (expect, last, "[pilot] 192
+   runs: silent ... %, active ... %, high ... %, saturated ... %; 0 failed";
+   send its output):
+python pilot_report.py campaign_lcdup15_rho1700_full_f01_pilot --csv artifacts/pilot_runs.csv
+   Its "wall time per topology" line re-sizes the campaign: if 48 topologies
+   would take more than about 20 h, lower N_TOPOLOGIES_WORKER in step 7.
+
+7. the campaign, once the pilot has been discussed (keep the "stop all"
+   line; the launch also writes artifacts/PROVENANCE_*):
+mkdir -p artifacts && SIZING_CONFIRMED=1 REFRACTORY_CLAMP=yes bash launch_LCF.sh 2>&1 | tee artifacts/launch_lcdup15_rho1700_full_f01_$(date -u +%Y%m%dT%H%M%SZ).log
+
+8. once the first task has started: free axes, freeze list, population and
+   the scales (expect 22 free axes, Nn 104, Na 104, mode Full, and Sigma
+   linear in _axis_declaration):
+python -c "import json,glob; f=sorted(glob.glob('campaign_lcdup15_rho1700_full_f01/sweep_*/job_args.json'))[0]; d=json.load(open(f)); print(f); print('free', len(d['_active_param_names']), d['_active_param_names']); print('Nn', d['Nn'], 'Na', d['Na'], 'mode', d['mode'], 'simtime', d['simtime']); ad=d.get('_axis_declaration'); print('axis declaration:', str(ad)[:600])"
+
+9. progress:
+python aggregate_sweep.py campaign_lcdup15_rho1700_full_f01 --target 600000 | tail -3
