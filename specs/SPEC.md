@@ -2716,6 +2716,13 @@ on davinci. The two files are replaced by the ones below.
   files, Figures A and B). Skipped: davinci (qsub and its `afterany`
   dependency, module and conda, the roadmap marker), the real sets file,
   180 s runs, recorded windows.
+  Run on davinci 2026-12-04 (main b369983, the folder's pipeline copy
+  refreshed to the 38-D root): 112 of 112 runs ok (4 silent, 95 active, 13
+  high, 0 saturated), 120 Figure A files, 2 Figure B files,
+  `replay_ifr_stats.csv`, without RECORDINGS [USER: the report and the
+  outputs uploaded, inspected in the chat]. The dry run first refused the
+  folder's 37-D copy (D-006), as the driver should; APPLY_REPLAY R0 now checks
+  it.
   Integration-tested 2026-12-04, report
   `specs/test_reports/2026-12-04_1700_incremental.md` (PASS WITH ISSUES; its
   one MINOR finding, F1, fixed by amendment 5 and re-run by the implementer

@@ -105,8 +105,9 @@ R4. probe on the login node, about 1-2 min: 2 vectors x 2 seeds, 2 s, on a
 python replay_sets.py plan --sets /davinci-1/home/ldellamea/runs/linddup/first_look/ann/ann_parameter_sets.csv --lib_dir . --out campaign_replay_probe --tag probe --seed_base 1000 --limit 2 --simtime 2 --c_max 120 | tail -1 && python replay_sets.py run --plan campaign_replay_probe/replay_plan.json --all --jobs 1 --python "$(command -v python)" | tail -1 && python replay_sets.py verify --plan campaign_replay_probe/replay_plan.json | tail -1; rm -rf campaign_replay_probe
 
 R5-R8 IN ONE COMMAND (SPEC Block 19, D-009; [SANDBOX 2026-12-04] rehearsed
-   with a stub qsub and, compiled, 2 vectors x 2 seeds through both jobs; NOT
-   run on davinci). After R0 to R4, instead of R5 to R8. First the dry run
+   with a stub qsub and, compiled, 2 vectors x 2 seeds through both jobs; run
+   on davinci 2026-12-04: 112 of 112 runs ok, figures written, no recordings
+   [corrected 2026-12-04: "NOT run on davinci"]). After R0 to R4, instead of R5 to R8. First the dry run
    (expect the launcher's banner and its "[dry run] qsub ..." line, then
    "[windows] step 2 of 2", the eight settings and a second "[dry run] qsub
    ... -W depend=afterany:<replay job id> ..." line; nothing submitted):

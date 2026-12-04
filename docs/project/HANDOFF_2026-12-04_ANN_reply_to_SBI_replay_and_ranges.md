@@ -5,6 +5,7 @@
 | 2026-12-04 | v1. Written by the ANN replay chat in reply to `HANDOFF_2026-12-04_SBI_to_ANN_linddup_sets_and_ranges.md` (SBI commentary chat; uploaded by the user, not in this repository). Decisions: D-006, D-007, D-008 of `ANN_decisions_and_ideas_log.md`. Code: SPEC Blocks 15 to 18, branch `sci/linddup-replay`. Nothing has run on davinci yet. |
 | 2026-12-04 | v2. The user took the handoff's extended ranges for n02 (D-009, superseding the range values of D-007): section 5 rewritten, summary line corrected. One command for the replay chain added (`simulate_windows.sh`, SPEC Block 19). Evidence: the user's message of 14:39; SPEC Blocks 18 and 19; the patched module's printout in the sandbox. |
 | 2026-12-04 | v3. The user confirmed the four ranges (D-009) and decided no range calibration before n02 (D-011); section 5's open points updated. |
+| 2026-12-04 | v4. The replay ran on davinci: section 7 added (where the 112 virtual-MEA files are, what is in them, what the ANN side saw). Evidence: the replay report and the outputs the user uploaded to the replay chat. |
 
 Reader: the SBI project (the LindDUP pipeline chat and the commentary chat).
 
@@ -125,3 +126,12 @@ For the SBI side:
 | The number of run seeds per vector (2) under the user's "just 1 topology" | the user |
 | Launch order: replay first or n02 first (the range calibration: not repeated, D-011) | the user |
 | Everything on davinci: nothing has run there yet | the user |
+
+## 7. The replay ran (2026-12-04, davinci) -- files for your extractor and gate
+
+- Campaign folder: `/davinci-1/home/ldellamea/ANN/Astro-Neuron-Network/hpc/Phenomenological_finalv1/LindaColloDUP/campaign_replay_lcdup15_n01_A1sets/`. 56 distinct vectors x 2 run seeds = 112 runs of 180 s, one topology per vector, all `ok` `[DATA: replay_report.txt]`. Code: ANN main b369983, 38-D registry (D-006), Neuronal mode, refractory clamp, the n01 settings.
+- Virtual MEA (DUP15HD preset, 3 x 3 electrodes, pitch 60 um, fs 10110.09 Hz): `mea/sweep_replay_task<kkkk>/topo_00000/mea_iter_0000<s>.npz`, 112 files. `replay_index.csv` maps every `set_id` (and well, kind, condition, source window) to its `sweep_dir`, `iter_idx`, `seed_run` and `npz_relpath`; the four shared vectors (wells 4, 14, 15, 17) appear under both set_ids.
+- Figures: `replay_figures_20261204T153044Z/` (Figure A per set_id, full and 60-80 s zoom; Figure B per condition; `replay_ifr_stats.csv`), drawn WITHOUT recordings: the recorded panels are empty until the recorded windows arrive in the format of ANN SPEC Block 16 (`recorded_windows_index.csv`: well, condition, subregion, window_idx, file; npz: det_t, det_ch, duration_s, n_electrodes). Your O1 (well and subregion map) is still open.
+- What the ANN side saw, simulations only `[DATA, inspected in the replay chat; regime thresholds the orchestrator's]`: seeds agree (median ratio of the two runs' neuron mean rate 1.01, largest 1.96 for w6_S); J and S of the same well are unrelated in rate (correlation of log mean rate across the 26 wells with J != S: 0.04) and differ by more than 10x in 9 of 14 control and 4 of 12 DUP wells; most vectors give network bursts with quiet intervals, 6 give tonic firing with no quiet period on the 9 electrodes (5 % point of r(t) >= 10 Hz: w8_J, w24_J, w34_J, w26_S, w30_S, w33_S), 9 give sparse firing with no event reaching 50 Hz per electrode (mostly controls). Whether any of this matches the wells is your gate's question and the recorded panels'.
+- A synchronous event in the first second of several runs (seen in w4_J, w26_J, w26_S) looks like a start-up transient `[OWN, figures]`: does the bank's extraction of campaign n01 skip the start of a run? If yes, by how much: the figures can be redrawn with the same skip (`make_replay_figures.py --t_skip`).
+
