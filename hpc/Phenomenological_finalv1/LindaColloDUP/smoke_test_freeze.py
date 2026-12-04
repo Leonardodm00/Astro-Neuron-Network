@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
-smoke_test_freeze.py -- checks the --freeze patch, the g box patch, the Sigma
-floor patch and the LindaColloDUP axis set.
+smoke_test_freeze.py -- checks the --freeze patch, the g box patch, the n02
+ranges patch and the LindaColloDUP axis set.
 
 Run inside the LindaColloDUP folder, after apply_freeze_patch.py,
-apply_box_patch.py and apply_sigma_floor_patch.py, with the campaign
+apply_box_patch.py and apply_n02_ranges_patch.py, with the campaign
 environment active (numpy + matplotlib; no brian2, no compilation):
 
     conda activate brian_final
@@ -24,22 +24,29 @@ Checks
       fixed at the right values, no gliotransmission axis swept
   T7  main() end to end with --n_topologies 0: job_args.json records the
       13 free axes, the freeze list, the frozen values and the g boxes
-      (no simulation)
-  T8  the g box patch (decided 2026-10-30): g_ampa and g_nmda span
-      [0.01, 10] nS, both log-uniform, theta box [ln 0.01, ln 10]; the file
-      carries both markers
+      (g_ampa [0.01, 10] nS, g_nmda [0.01, 30] nS since campaign n02; no
+      simulation)
+  T8  the g boxes (box patch 2026-10-30, n02 ranges patch 2026-12-04):
+      g_ampa spans [0.01, 10] nS and g_nmda [0.01, 30] nS, both log-uniform,
+      theta box [ln lo, ln hi]; the file carries both box markers
   T9  submit_LCDUP.sh (2026-10-31) takes its interpreter from CONDA_PREFIX:
       run with stub module and conda (whose activate points CONDA_PREFIX at
       a stub environment) and a stub python function on PATH, the worker and
       the manifest rebuild go to CONDA_PREFIX/bin/python and never to the
       python on PATH (on davinci a module-loaded python can win there);
-      the worker's stub file has a Sigma row at the campaign box and
-      SIGMA_FLOOR is set, so the worker's Sigma check runs and passes
-  T10 the Sigma floor patch (SPEC Block 18, 2026-12-04): the marker once, on
-      the Sigma row; PARAM_BOUNDS[0] = (2, 15) mV; index 0 not in LOG_PARAMS;
-      PARAM_BOUNDS_THETA[0] = (2, 15); every other row of PARAM_BOUNDS equal
-      to the clone's root registry (../HPC_main_sweep.py, imported in a
-      subprocess), the g rows to the g box
+      the worker's stub file has the four rows at the n02 boxes, the 5
+      markers and the discard line, and RANGES=n02 is set, so the worker's
+      ranges check runs and passes
+  T10 the n02 ranges patch (SPEC Block 18, 2026-12-04, D-009): the marker 5
+      times, once on each of the four rows, and the discard line;
+      PARAM_BOUNDS[0, 4, 15, 16] = (1, 15), (3, 2000), (0.01, 30),
+      (0.005, 30); index 0 not in LOG_PARAMS and LOG_PARAMS equal to the
+      clone's root registry's (../HPC_main_sweep.py, imported in a
+      subprocess); PARAM_BOUNDS_THETA of the four axes = (1, 15),
+      (ln 3, ln 2000), (ln 0.01, ln 30), (ln 0.005, ln 30); every other row
+      of PARAM_BOUNDS equal to the root registry's, g_ampa's to the g box;
+      theta_to_natural of sample_theta draws inside PARAM_BOUNDS on every
+      axis, with Sigma equal to theta_0
 """
 import argparse
 import json
@@ -54,12 +61,17 @@ import numpy as np
 # The campaign's freeze list (keep identical to FREEZE in launch_LCDUP.sh).
 CAMPAIGN_FREEZE = ('Cm,I_inj,VA=-48,DeltaA,VR=-58.2,EC50_ampa,EC50_nmda,'
                    'alpha_syn,O_G,Omega_G')
-# The g boxes after apply_box_patch.py (keep identical to BOXES there).
-CAMPAIGN_G_BOX = (0.01, 10.0)
+# The g boxes after apply_box_patch.py (g_ampa; keep identical to BOXES there)
+# and apply_n02_ranges_patch.py (g_nmda; keep identical to ROWS there).
+CAMPAIGN_G_BOXES = {'g_ampa': (0.01, 10.0), 'g_nmda': (0.01, 30.0)}
 BOX_MARK = '[LindaColloDUP box 2026-10-30]'
-# The Sigma box after apply_sigma_floor_patch.py (keep identical to TARGET_BOX there).
-CAMPAIGN_SIGMA_BOX = (2.0, 15.0)
-SIGMA_MARK = '[LindaColloDUP Sigma floor 2026-12-04]'
+# The four rows after apply_n02_ranges_patch.py (keep identical to ROWS there):
+# registry index -> (name, n02 box, log axis), natural units (mV, ms, nS, nS).
+N02_ROWS = {0: ('Sigma', (1.0, 15.0), False), 4: ('tauA', (3.0, 2000.0), True),
+            15: ('g_nmda', (0.01, 30.0), True), 16: ('delta_gA', (0.005, 30.0), True)}
+N02_MARK = '[LindaColloDUP n02 ranges 2026-12-04]'
+N02_DISCARD = ('LOG_PARAMS.discard(0)   # ' + N02_MARK +
+               ' Sigma stays linear on [1, 15] mV (D-009)')
 EXPECTED_FREE = {'Sigma', 'gbarA', 'delta_gA', 'tauA',
                  'U_0_ar', 'U_max', 'U_0_sr', 'Omega_f_sr', 'Omega_f_ar', 'Omega_d',
                  'g_ampa', 'g_nmda', 'x0'}
@@ -218,28 +230,29 @@ def main():
                 check(abs(fx.get(name, float('nan')) - v) < 1e-12,
                       'job_args fixed_axes %s == %g' % (name, v))
         sw = ja.get('_axis_declaration', {}).get('swept_axes', {})
-        check(all(abs(sw.get(g, {}).get('low', -1) - CAMPAIGN_G_BOX[0]) < 1e-12
-                  and abs(sw.get(g, {}).get('high', -1) - CAMPAIGN_G_BOX[1]) < 1e-12
-                  and sw.get(g, {}).get('log') is True for g in ('g_ampa', 'g_nmda')),
-              'job_args swept_axes g_ampa, g_nmda == [%g, %g] nS, log' % CAMPAIGN_G_BOX)
+        check(all(abs(sw.get(g, {}).get('low', -1) - b[0]) < 1e-12
+                  and abs(sw.get(g, {}).get('high', -1) - b[1]) < 1e-12
+                  and sw.get(g, {}).get('log') is True for g, b in CAMPAIGN_G_BOXES.items()),
+              'job_args swept_axes g_ampa == [%g, %g] nS, g_nmda == [%g, %g] nS, log'
+              % (CAMPAIGN_G_BOXES['g_ampa'] + CAMPAIGN_G_BOXES['g_nmda']))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
         reset()
 
-    print('\n[T8] g box patch')
+    print('\n[T8] g boxes (box patch, n02 ranges patch)')
     src = open(os.path.join(here, 'HPC_main_sweep.py'), encoding='utf-8').read()
     check(src.count(BOX_MARK) == 2, 'HPC_main_sweep.py carries both box markers (got %d)' % src.count(BOX_MARK))
-    for g in ('g_ampa', 'g_nmda'):
+    for g, gb in CAMPAIGN_G_BOXES.items():
         k = S.PARAM_NAMES.index(g)
         lo, hi = (float(x) for x in S.PARAM_BOUNDS[k])
         tlo, thi = (float(x) for x in S.PARAM_BOUNDS_THETA[k])
-        check(abs(lo - CAMPAIGN_G_BOX[0]) < 1e-12 and abs(hi - CAMPAIGN_G_BOX[1]) < 1e-12
+        check(abs(lo - gb[0]) < 1e-12 and abs(hi - gb[1]) < 1e-12
               and k in S.LOG_PARAMS
-              and abs(tlo - np.log(CAMPAIGN_G_BOX[0])) < 1e-12 and abs(thi - np.log(CAMPAIGN_G_BOX[1])) < 1e-12,
+              and abs(tlo - np.log(gb[0])) < 1e-12 and abs(thi - np.log(gb[1])) < 1e-12,
               '%s box [%g, %g] nS, log, theta [%.4f, %.4f]' % (g, lo, hi, tlo, thi))
 
     t9_submit(here)
-    t10_sigma(here, S, src)
+    t10_ranges(here, S, src)
 
     print('\n' + '=' * 72)
     print('RESULT: %d passed, %d failed' % (_n_pass, _n_fail))
@@ -271,9 +284,11 @@ def t9_submit(here):
         os.makedirs(repo)
         shutil.copy(os.path.join(here, 'submit_LCDUP.sh'), repo)
         open(os.path.join(repo, 'HPC_main_sweep.py'), 'w').write(
-            '# stub\ndef _apply_freeze(\n    (%.1f, %.1f),  # 0  Sigma %s\n'
-            '    (0.01, 10.0),  # 14 g_ampa %s\n    (0.01, 10.0),  # 15 g_nmda %s\n'
-            % (CAMPAIGN_SIGMA_BOX + (SIGMA_MARK, BOX_MARK, BOX_MARK)))
+            '# stub\ndef _apply_freeze(\n    (1.0, 15.0),  # 0  Sigma %s\n'
+            '    (3.0, 2000.0),  # 4  tauA %s\n'
+            '    (0.01, 10.0),  # 14 g_ampa %s\n    (0.01, 30.0),  # 15 g_nmda %s  %s\n'
+            '    (0.005, 30.0),  # 16 delta_gA %s\nLOG_PARAMS = {\n}\n%s\n'
+            % (N02_MARK, N02_MARK, BOX_MARK, BOX_MARK, N02_MARK, N02_MARK, N02_DISCARD))
         log = os.path.join(t9, 'calls.log')
         funcs = ('python() { printf \'PATHPY %s\\n\' "$*" >> "$STUB_LOG"; return 0; }\n'
                  'conda() { if [ "${1:-}" = info ]; then printf \'%s\\n\' "$STUB_BASE"; fi; return 0; }\n'
@@ -284,7 +299,7 @@ def t9_submit(here):
                    STUB_LOG=log, STUB_BASE=base, NODETAG='t9', PBS_ARRAY_INDEX='0',
                    FREEZE_ENC='Cm:I_inj:VA@-48:DeltaA:VR@-58.2:EC50_ampa:EC50_nmda:alpha_syn:O_G:Omega_G',
                    REPO_DIR=repo, PBS_O_WORKDIR=repo, PBS_NCPUS='2', SEED_BASE='1000', CAMPAIGN_TAG='t9',
-                   SIGMA_FLOOR='%g' % CAMPAIGN_SIGMA_BOX[0])
+                   RANGES='n02')
         bash = shutil.which('bash') or '/bin/bash'
         try:
             r = subprocess.run([bash, '-c', funcs, 't9', os.path.join(repo, 'submit_LCDUP.sh')],
@@ -306,43 +321,64 @@ def t9_submit(here):
         shutil.rmtree(t9, ignore_errors=True)
 
 
-def t10_sigma(here, S, src):
-    """T10: the Sigma floor patch, read through the imported module (SPEC Block 18)."""
-    print('\n[T10] Sigma floor patch')
-    lines = [ln for ln in src.splitlines() if SIGMA_MARK in ln]
-    check(src.count(SIGMA_MARK) == 1 and len(lines) == 1 and '# 0  Sigma' in lines[0],
-          'HPC_main_sweep.py carries the Sigma marker once, on the Sigma row (got %d)'
-          % src.count(SIGMA_MARK))
-    k = S.PARAM_NAMES.index('Sigma')
-    lo, hi = (float(x) for x in S.PARAM_BOUNDS[k])
-    check(k == 0 and lo == CAMPAIGN_SIGMA_BOX[0] and hi == CAMPAIGN_SIGMA_BOX[1],
-          'PARAM_BOUNDS[0] == Sigma [%g, %g] mV (got index %d, [%g, %g])'
-          % (CAMPAIGN_SIGMA_BOX + (k, lo, hi)))
+def t10_ranges(here, S, src):
+    """T10: the n02 ranges patch, read through the imported module (SPEC Block 18)."""
+    print('\n[T10] n02 ranges patch')
+    lines = src.splitlines()
+    marked = [ln for ln in lines if N02_MARK in ln]
+    check(src.count(N02_MARK) == 5 and len(marked) == 5
+          and all(sum(('# %d' % k) in ln and n in ln for ln in marked) == 1
+                  for k, (n, _b, _l) in N02_ROWS.items())
+          and lines.count(N02_DISCARD) == 1,
+          'HPC_main_sweep.py carries the n02 marker 5 times: once on each of the four rows '
+          'and on the discard line (got %d)' % src.count(N02_MARK))
+    for k, (name, box, is_log) in sorted(N02_ROWS.items()):
+        lo, hi = (float(x) for x in S.PARAM_BOUNDS[k])
+        tlo, thi = (float(x) for x in S.PARAM_BOUNDS_THETA[k])
+        want_t = (np.log(box[0]), np.log(box[1])) if is_log else box
+        # exact: the module computes the same float64 literals and np.log of them
+        check(S.PARAM_NAMES[k] == name and lo == box[0] and hi == box[1]
+              and (k in S.LOG_PARAMS) == is_log and tlo == want_t[0] and thi == want_t[1],
+              'PARAM_BOUNDS[%d] == %s [%g, %g] (%s), theta [%.4f, %.4f] (got [%g, %g], theta [%.4f, %.4f])'
+              % (k, name, box[0], box[1], 'log' if is_log else 'linear', want_t[0], want_t[1],
+                 lo, hi, tlo, thi))
     check(0 not in S.LOG_PARAMS, 'index 0 (Sigma) not in LOG_PARAMS: the axis stays linear')
-    tlo, thi = (float(x) for x in S.PARAM_BOUNDS_THETA[0])
-    check(tlo == CAMPAIGN_SIGMA_BOX[0] and thi == CAMPAIGN_SIGMA_BOX[1],
-          'PARAM_BOUNDS_THETA[0] == [%g, %g] (theta = Sigma / mV; got [%g, %g])'
-          % (CAMPAIGN_SIGMA_BOX + (tlo, thi)))
     root = os.path.dirname(here)
     code = ('import json, sys; sys.path.insert(0, %r); import HPC_main_sweep as R; '
-            'print(json.dumps([list(R.PARAM_NAMES), R.PARAM_BOUNDS.tolist()]))' % root)
+            'print(json.dumps([list(R.PARAM_NAMES), R.PARAM_BOUNDS.tolist(), '
+            'sorted(int(k) for k in R.LOG_PARAMS)]))' % root)
     try:
         r = subprocess.run([sys.executable, '-c', code], cwd=root, capture_output=True,
                            text=True, timeout=300)
-        names, rows = json.loads(r.stdout.strip().splitlines()[-1])
+        names, rows, root_log = json.loads(r.stdout.strip().splitlines()[-1])
     except Exception as exc:   # reported as a failed check, never hidden
-        check(False, 'other PARAM_BOUNDS rows equal the root registry (%s: %s)'
+        check(False, 'other PARAM_BOUNDS rows and LOG_PARAMS equal the root registry (%s: %s)'
               % (os.path.join(root, 'HPC_main_sweep.py'), exc))
         return
-    g_rows = {S.PARAM_NAMES.index(g) for g in ('g_ampa', 'g_nmda')}
+    check(sorted(int(k) for k in S.LOG_PARAMS) == root_log,
+          'LOG_PARAMS equals the root registry\'s (the set without this patch; %d axes)'
+          % len(root_log))
     want = np.array(rows, dtype=np.float64)
-    for i in g_rows:
-        want[i] = CAMPAIGN_G_BOX
-    others = [i for i in range(S.N_DIMS) if i != 0]
+    ka = S.PARAM_NAMES.index('g_ampa')
+    want[ka] = CAMPAIGN_G_BOXES['g_ampa']
+    others = [i for i in range(S.N_DIMS) if i not in N02_ROWS]
     check(list(names) == list(S.PARAM_NAMES) and want.shape == S.PARAM_BOUNDS.shape
           and np.array_equal(S.PARAM_BOUNDS[others], want[others]),
-          'the other %d rows of PARAM_BOUNDS equal the root registry\'s (g rows: the g box)'
+          'the other %d rows of PARAM_BOUNDS equal the root registry\'s (g_ampa: the g box)'
           % len(others))
+    # 500 draws: any draw outside the box or a Sigma != theta_0 is a failure;
+    # the 1e-12 relative slack covers exp(log(x)) roundoff at the bounds only.
+    rng = np.random.default_rng(20261204)
+    inside, sigma_eq = True, True
+    for _ in range(500):
+        th = S.sample_theta(rng)
+        nat = S.theta_to_natural(th)
+        lo, hi = S.PARAM_BOUNDS[:, 0], S.PARAM_BOUNDS[:, 1]
+        tol = 1e-12 * np.maximum(1.0, np.abs(S.PARAM_BOUNDS).max(axis=1))
+        inside = inside and bool(np.all(nat >= lo - tol) and np.all(nat <= hi + tol))
+        sigma_eq = sigma_eq and nat[0] == th[0]
+    check(inside, 'theta_to_natural(sample_theta) inside PARAM_BOUNDS on every axis (500 draws)')
+    check(sigma_eq, 'Sigma == theta_0 on every draw (linear axis)')
 
 
 if __name__ == '__main__':

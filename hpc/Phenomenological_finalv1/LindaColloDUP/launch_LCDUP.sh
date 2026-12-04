@@ -23,7 +23,7 @@
 # earlier of the cluster's
 # MEAMA/ folder, patched with
 # apply_freeze_patch.py and apply_box_patch.py, and for campaign n02
-# apply_sigma_floor_patch.py), the seed ledger and the
+# apply_n02_ranges_patch.py), the seed ledger and the
 # campaign output all live in the folder that holds this script. Since
 # 2026-10-30 that folder is hpc/Phenomenological_finalv1/LindaColloDUP/ of the
 # git clone on davinci; .gitignore keeps the pipeline copies and the output
@@ -94,10 +94,11 @@ CONN_PROB_LO="${CONN_PROB_LO:-0.01}" # conn_prob ~ U[LO, HI], one draw per topol
 CONN_PROB_HI="${CONN_PROB_HI:-0.4}"  # 0.5 until 2026-11-02; lowered after the range check (decided 2026-11-02)
 STOA_GATE_LO="${STOA_GATE_LO:-1.0}"  # astrocyte contact gate: off (no astrocytes)
 STOA_GATE_HI="${STOA_GATE_HI:-1.0}"
-# Sigma floor (mV): the lower bound of the Sigma row of HPC_main_sweep.py must
-# equal it. 2 for campaign n02 (apply_sigma_floor_patch.py; decided 2026-12-04,
-# D-007); SIGMA_FLOOR=3 with an unpatched copy relaunches with n01's box.
-SIGMA_FLOOR="${SIGMA_FLOOR:-2}"
+# Ranges of Sigma, tauA, g_nmda, delta_gA (SPEC Block 18; decided 2026-12-04,
+# D-009): n02 = the handoff's extended boxes, set in HPC_main_sweep.py by
+# apply_n02_ranges_patch.py; n01 = n01's boxes, an unpatched copy. The rows of
+# the file must hold the boxes RANGES names.
+RANGES="${RANGES:-n02}"
 
 # --- Queues: "name:ncpus:concurrency" -------------------------------------------
 # Decided 2026-11-02: one cfd node (AMD EPYC, 192 cores) and four 48-core cpu
@@ -109,28 +110,55 @@ QUEUES=(
 )
 # ===========================================================================
 
-# --- Sigma box: read from the folder's HPC_main_sweep.py (SPEC Block 18) ------
-SIGMA_ROWS="$(sed -nE 's/^[[:space:]]*\(([^,]+),[[:space:]]*([^)]+)\).*#[[:space:]]*0[[:space:]]+Sigma([^A-Za-z0-9_].*)?$/\1 \2/p' \
-    "${REPO_DIR}/HPC_main_sweep.py")"
-N_SIGMA=$(printf '%s' "$SIGMA_ROWS" | grep -c .)
-if [ "$N_SIGMA" != "1" ]; then
-    echo "ERROR: ${REPO_DIR}/HPC_main_sweep.py has ${N_SIGMA} Sigma rows (\"# 0  Sigma\"; expected 1)." >&2
+# --- ranges: read from the folder's HPC_main_sweep.py (SPEC Block 18) ---------
+RANGES_MARK="[LindaColloDUP n02 ranges 2026-12-04]"
+RANGES_DISCARD="LOG_PARAMS.discard(0)   # ${RANGES_MARK} Sigma stays linear on [1, 15] mV (D-009)"
+if [ "$RANGES" != "n02" ] && [ "$RANGES" != "n01" ]; then
+    echo "ERROR: RANGES=${RANGES}: must be n02 (apply_n02_ranges_patch.py) or n01 (unpatched copy)." >&2
     exit 2
 fi
-SIGMA_CHECK="$(printf '%s\n' "$SIGMA_ROWS" | awk -v f="$SIGMA_FLOOR" \
-    '{lo=$1+0; hi=$2+0; if (f !~ /^[0-9]+([.][0-9]*)?$/ || lo != f+0) print "floor";
-      else if (hi >= 10*lo) print "log"; else print "ok"}')"
-SIGMA_RAW="$(printf '%s\n' "$SIGMA_ROWS" | awk '{printf "[%g, %g]", $1+0, $2+0}')"
-SIGMA_BOX="${SIGMA_RAW} mV (linear)"
-if [ "$SIGMA_CHECK" != "ok" ]; then
-    echo "ERROR: ${REPO_DIR}/HPC_main_sweep.py has the Sigma box ${SIGMA_RAW} mV, but SIGMA_FLOOR=${SIGMA_FLOOR} mV" >&2
-    if [ "$SIGMA_CHECK" = "log" ]; then
-        echo "       and an upper bound >= 10 times the lower: the registry would make Sigma a log axis." >&2
+RANGES_OUT=""
+RANGES_BAD=""
+# index:name:n01 lo:n01 hi:n02 lo:n02 hi:unit
+for _r in "0:Sigma:3:15:1:15:mV" "4:tauA:10:2000:3:2000:ms" \
+          "15:g_nmda:0.01:10:0.01:30:nS" "16:delta_gA:0.005:10:0.005:30:nS"; do
+    IFS=':' read -r _ri _rn _l1 _h1 _l2 _h2 _ru <<< "$_r"
+    _rows="$(sed -nE "s/^[[:space:]]*\(([^,]+),[[:space:]]*([^)]+)\).*#[[:space:]]*${_ri}[[:space:]]+${_rn}([^A-Za-z0-9_].*)?\$/\1 \2/p" \
+        "${REPO_DIR}/HPC_main_sweep.py")"
+    _n=$(printf '%s' "$_rows" | grep -c .)
+    if [ "$_n" != "1" ]; then
+        echo "ERROR: ${REPO_DIR}/HPC_main_sweep.py has ${_n} ${_rn} rows (\"# ${_ri} ${_rn}\"; expected 1)." >&2
+        echo "       (apply_n02_ranges_patch.py and this check need each of the four rows once)" >&2
+        exit 2
     fi
-    echo "       Run  python3 apply_sigma_floor_patch.py  in this folder (Sigma floor 2 mV, campaign n02)," >&2
-    echo "       or set SIGMA_FLOOR to the file's lower bound (SIGMA_FLOOR=3: n01's box, unpatched copy)." >&2
+    if [ "$RANGES" = "n02" ]; then _wl="$_l2"; _wh="$_h2"; else _wl="$_l1"; _wh="$_h1"; fi
+    _box="$(printf '%s\n' "$_rows" | awk '{printf "[%g, %g]", $1+0, $2+0}')"
+    _ok="$(printf '%s\n' "$_rows" | awk -v a="$_wl" -v b="$_wh" '{print ($1+0 == a+0 && $2+0 == b+0) ? "ok" : "no"}')"
+    [ "$_ok" = "ok" ] || RANGES_BAD="${RANGES_BAD}${RANGES_BAD:+, }${_rn} ${_box} (want [${_wl}, ${_wh}])"
+    _piece="${_rn} ${_box} ${_ru}"
+    [ "$_rn" = "Sigma" ] && _piece="${_piece} (linear)"
+    RANGES_OUT="${RANGES_OUT}${RANGES_OUT:+; }${_piece}"
+done
+N_RMARK=$(grep -oF "$RANGES_MARK" "${REPO_DIR}/HPC_main_sweep.py" | wc -l | tr -d ' ')
+if grep -qxF "$RANGES_DISCARD" "${REPO_DIR}/HPC_main_sweep.py"; then N_RDISC=1; else N_RDISC=0; fi
+if [ "$RANGES" = "n02" ]; then
+    [ "$N_RMARK" = "5" ] || RANGES_BAD="${RANGES_BAD}${RANGES_BAD:+, }${N_RMARK} of 5 markers"
+    [ "$N_RDISC" = "1" ] || RANGES_BAD="${RANGES_BAD}${RANGES_BAD:+, }no LOG_PARAMS.discard(0) line"
+else
+    [ "$N_RMARK" = "0" ] || RANGES_BAD="${RANGES_BAD}${RANGES_BAD:+, }${N_RMARK} n02 markers (expected none)"
+fi
+if [ -n "$RANGES_BAD" ]; then
+    echo "ERROR: ${REPO_DIR}/HPC_main_sweep.py does not hold the RANGES=${RANGES} boxes: ${RANGES_BAD}." >&2
+    if [ "$RANGES" = "n02" ]; then
+        echo "       Run  python3 apply_n02_ranges_patch.py  in this folder (campaign n02, D-009)," >&2
+        echo "       or set RANGES=n01 with a copy that apply_n02_ranges_patch.py has not patched." >&2
+    else
+        echo "       RANGES=n01 needs a copy that apply_n02_ranges_patch.py has not patched: restore" >&2
+        echo "       HPC_main_sweep.py.bak-n02ranges-* or copy the pipeline again (APPLY_LCDUP.txt step 0)." >&2
+    fi
     exit 2
 fi
+RANGES_LINE="${RANGES_OUT} (RANGES=${RANGES})"
 
 # --- guards -----------------------------------------------------------------
 if [ "$SIZING_CONFIRMED" != "1" ]; then
@@ -264,7 +292,7 @@ echo "freeze         : ${FREEZE}"
 echo "V clamp (t_ref): ${CLAMP_STATE}   [${DV_LINE}]"
 echo "conn_prob      : U[${CONN_PROB_LO}, ${CONN_PROB_HI}] per topology"
 echo "g boxes        : ${G_BOXES}"
-echo "Sigma box      : ${SIGMA_BOX}"
+echo "ranges         : ${RANGES_LINE}"
 echo "well / simtime : ${C_MAX} um / ${SIMTIME} s"
 echo "density        : ${DENSITY} neurons/mm^2, no astrocytes -> Nn=${NN_EXP}"
 echo "sizing         : N_TOPOLOGIES=${N_TOPOLOGIES_WORKER}  k=${K_PARAMS}  walltime ${WALLTIME}"
@@ -301,7 +329,7 @@ for q in "${QUEUES[@]}"; do
     VARS="${VARS},CONN_RULE=${CONN_RULE},CONN_PERIODIC=${CONN_PERIODIC}"
     VARS="${VARS},CONN_PROB_LO=${CONN_PROB_LO},CONN_PROB_HI=${CONN_PROB_HI}"
     VARS="${VARS},STOA_GATE_LO=${STOA_GATE_LO},STOA_GATE_HI=${STOA_GATE_HI}"
-    VARS="${VARS},SIGMA_FLOOR=${SIGMA_FLOOR}"
+    VARS="${VARS},RANGES=${RANGES}"
     VARS="${VARS},ROADMAP_N_TASKS=${ntasks}"     # array size, for the roadmap marker
 
     if [ "$DRYRUN" = "1" ]; then
@@ -353,7 +381,7 @@ mkdir -p "${REPO_DIR}/campaign_${CAMPAIGN_TAG}"
     echo "simtime        : ${SIMTIME} s"
     echo "conn_prob      : U[${CONN_PROB_LO}, ${CONN_PROB_HI}] (${CONN_RULE})"
     echo "g boxes        : ${G_BOXES}"
-    echo "Sigma box      : ${SIGMA_BOX}"
+    echo "ranges         : ${RANGES_LINE}"
     echo "sizing         : N_TOPOLOGIES=${N_TOPOLOGIES_WORKER} k=${K_PARAMS} walltime ${WALLTIME}"
     echo "queues         : ${QUEUES[*]}"
     echo "jobs           :${QDEL_IDS}"
