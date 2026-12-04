@@ -36,7 +36,9 @@ candidates (2026-11-02) added on top of 4430a47; U_0_sr's box [0.01, 0.7]
 choices (2026-11-03) added on top of 004ed7b; Block 11 (seeds) on top of
 2bf3857; Block 12 (the SIC) on top of 6c50aed; the author's decisions on
 its results, the g_sic axis (38-D registry), the uncapped pairs and Block 13
-(astrocyte initial conditions) on top of 916bf61)
+(astrocyte initial conditions) on top of 916bf61;
+Blocks 15 to 18 (the replay of prescribed parameter vectors, its comparison
+figures and the Sigma floor of campaign n02) on top of 58be1e6, 2026-12-04)
 
 ## 0. Coverage
 
@@ -79,6 +81,16 @@ its results, the g_sic axis (38-D registry), the uncapped pairs and Block 13
   `campaign_inspect_plots.py`, `submit_campaign_inspect.sh` and
   `smoke_test_campaign_inspect.py` -- not `aggregate_sweep.py`, whose
   index it reads
+- the replay of prescribed parameter vectors (Block 15):
+  `hpc/Phenomenological_finalv1/LindaColloDUP/replay_sets.py`,
+  `launch_replay.sh`, `submit_replay.sh` and `smoke_test_replay.py`
+- the replay comparison (Blocks 16 and 17): `hpc/replay_compare/`
+  (`config.py`, `containers.py`, `ifr.py`, `loading.py`, `plotting.py`,
+  `make_replay_figures.py`, `submit_replay_figures.sh` and the two smoke
+  tests) -- not `hpc/MEA Traces/`, whose output it reads
+- the Sigma floor of campaign lcdup15 n02 (Block 18):
+  `LindaColloDUP/apply_sigma_floor_patch.py`, `smoke_test_sigma_floor.py`
+  and the Sigma lines of `launch_LCDUP.sh` and `submit_LCDUP.sh`
 
 Everything else in the repository is not specified yet and is out of scope
 for the tester.
@@ -503,6 +515,9 @@ calibrated rule) and "fully silenced early" when every spiking neuron is early.
   without PBS_JOBID, no marker.
 
 ### Block 4: LindaColloDUP launch package
+
+[amended 2026-12-04] Campaign n02 draws Sigma on [2, 15] mV: the patch, the
+launcher's SIGMA_FLOOR check and the new default tag are Block 18.
 
 - Module: `hpc/Phenomenological_finalv1/LindaColloDUP/`: `launch_LCDUP.sh`,
   `submit_LCDUP.sh`, `apply_freeze_patch.py`, `apply_box_patch.py`,
@@ -1963,6 +1978,412 @@ calibrated rule) and "fully silenced early" when every spiking neuron is early.
   about 11.5 min, report as specified; its counts showed the flaw corrected
   under "Topology states" (D-005), after which 8 pass, 1 skip [SANDBOX].
 
+### Block 15: replay_sets, the simulation of prescribed parameter vectors
+
+- Modules (all in `hpc/Phenomenological_finalv1/LindaColloDUP/`):
+  `replay_sets.py` (configuration, loading of the sets file, plan, run,
+  read-back; CLI `plan`, `run`, `verify`), `launch_replay.sh` (launcher,
+  login node), `submit_replay.sh` (the PBS job; never submitted by hand),
+  `smoke_test_replay.py`.
+- Purpose (decided by the author, D-006 and D-007): run the simulator at
+  the parameter vectors the SBI side sent (the handoff of 2026-12-04:
+  `ann_parameter_sets.csv`, 60 rows = 30 wells x kind J, S; 56 distinct
+  vectors), one topology per vector and n_s = 2 run seeds, so that the
+  simulated activity can be put next to the recordings (Blocks 16, 17).
+- Method (checked in the sandbox on 2026-12-04, 19 neurons, 2 s: the
+  sidecars' `params` equal the prescribed vector exactly, `conn_prob`
+  exactly, two different `seed_run` on one topology). A replay is a sweep
+  whose prior is a point. For vector k the driver runs this folder's own
+  freeze-patched `HPC_main_sweep.py` (Block 4) once, as a subprocess, with
+  the options `submit_LCDUP.sh` passes and:
+  - `--sweep_group all` and `--freeze "NAME=VALUE,..."` over every axis of
+    the group `all` (35 of the 38 axes), VALUE = `repr(float(v))`, so that
+    `_apply_freeze` puts the exact float64 v into the parameter matrix and
+    no axis is drawn;
+  - `--conn_prob_lo` = `--conn_prob_hi` = the vector's conn_prob (the
+    sweep's `master_rng.uniform(c, c)` returns c exactly);
+  - `--n_topologies 1`, `--n_workers n_s`, `--n_params_per_worker 1`: n_s
+    runs of the same vector on one topology, each with its own run seed
+    (Block 11);
+  - `--seed_master` = seed_base + k, seed_base allocated by `seed_alloc.py`
+    (Block 7) with span = the number of vectors.
+  The three axes outside `all` (DeltaT, VT, gL; degenerate boxes) cannot be
+  frozen by value: the driver refuses unless the vector's values equal the
+  library's nominal ones.
+- Notation. Sets file: one row per set_id = `w<well>_<kind>`, kind in
+  {J, S}. p37 in R^37: the row's `params37_0..36`, natural units, registry
+  order (indices 0..36 of `PARAM_NAMES`). c = `conn_prob_1` in (0, 1]. The
+  simulated vector is p38 = (p37, g_sic nominal) (D-006: the 38-D pipeline;
+  g_sic, index 37, is not read in Neuronal mode). Two rows are the same
+  vector when their (p38, c) are equal exactly; vector_idx k numbers the
+  distinct vectors in order of first appearance.
+- Public API: as the stub's signatures and docstrings (`ReplayConfig`,
+  `Library`, `load_library`, `load_sets`, `vector_38`,
+  `check_sets_against_library`, `distinct_vectors`, `freeze_spec`,
+  `sweep_argv`, `build_plan`, `write_plan`, `read_plan`, `vector_state`,
+  `run_vector`, `run_all`, `activity_class`, `verify`, `write_outputs`).
+- CLI.
+  - `plan --sets CSV --lib_dir DIR --out DIR --tag TAG --seed_base N
+    [--n_seeds 2] [--simtime S] [--c_max UM] [--density D] [--limit N]
+    [--dry] [--no_theta_check] [--no_named_check]`: prints the summary
+    (rows, distinct vectors, the set_ids sharing a vector, wells per
+    condition) and writes `<out>/replay_plan.json`; `--dry` writes nothing.
+    A problem found by `check_sets_against_library` refuses the plan and
+    lists every problem.
+  - `run --plan PATH (--index K | --all) [--jobs J] [--python EXE]
+    [--scratch_root DIR]`: runs the vectors; a vector already done is
+    skipped; a partial sweep folder is renamed
+    `<name>.partial-<UTC stamp>` (never deleted) and run again.
+  - `verify --plan PATH`: writes `replay_index.csv` and
+    `replay_report.txt`; exit 0 only when every planned run is `ok`; its
+    last line starts with `[replay] verify:`.
+- Inputs: the sets file (CSV; columns `SETS_REQUIRED`, `conn_prob_1`,
+  `params37_0..36`; `theta37_0..36` and the named physical columns are
+  used for the consistency checks when present); the pipeline copy in
+  `--lib_dir` (N_DIMS = 38, last axis g_sic, `_apply_freeze` defined:
+  refused otherwise).
+- Outputs: `<out>/replay_plan.json` (schema 1: `tag`, `created_utc`,
+  `sets_csv`, `sets_csv_sha256`, `lib_dir`, `lib_sha256` of
+  HPC_main_sweep.py, HPC_single_run.py and ASD_fun_BD_cpp.py, `n_dims`,
+  `param_names`, `config` = the `ReplayConfig` fields, `n_seeds`,
+  `seed_base`, `vectors` = [{`vector_idx`, `set_ids`, `params` (38),
+  `conn_prob`, `seed_master`, `sweep_dir`, `freeze`}], `sets` = [{`set_id`,
+  `well`, `condition`, `kind`, `batch`, `reliability`,
+  `source_subregion`, `source_window_idx`, `vector_idx`}]);
+  `<out>/sweep_replay_task<kkkk>/` = the sweep's own output for vector k
+  (`job_args.json`, `manifest.json`, `topo_00000/topology.npz`,
+  `topology_meta.json`, `iter_0000<s>.npz` and `.json`, s = 0..n_s-1) plus
+  `replay_sweep.log`; `<out>/replay_index.csv`: one row per (set_id, s),
+  columns `INDEX_COLUMNS` in that order: `set_id`, `well`, `condition`,
+  `kind`, `batch`, `reliability`, `source_subregion`, `source_window_idx`,
+  `vector_idx`, `n_sets_sharing` (how many set_ids the vector serves),
+  `sweep_dir` (folder name), `topo_idx` (0), `iter_idx` (= s), `status`,
+  `seed_run`, `conn_prob`, `n_neuronal_spikes`, `mean_FR_Hz`,
+  `frac_active`, `activity_class`, `npz_relpath` (relative to the campaign
+  folder; empty unless `ok`); `<out>/replay_report.txt`.
+- Status of a run slot (set by `verify`): `ok` (the sidecar exists, its
+  `params` equal the planned p38 exactly and its `conn_prob` equals c
+  exactly); `mismatch` (the sidecar exists and either differs, or two `ok`
+  runs of a vector share a `seed_run`); `failed` (a record of the slot in
+  `topo_00000/_failures.jsonl`); `missing` (neither). `activity_class`
+  (D-004, `ok` rows only): silent when `frac_active` < 0.1; else saturated
+  when `mean_FR_Hz` >= 300; else high when > 20; else active.
+- Parameters: `ReplayConfig` (defaults = campaign n01's settings read in
+  `launch_LCDUP.sh` and `submit_LCDUP.sh`: MODE Neuronal, flat rule, 180 s,
+  c_max 350 um, 1300 neurons/mm^2 so Nn = 159, displ_bias 20, the seeds
+  71/50/39/35/60; one topology); n_seeds = 2 (the handoff's value; the
+  author asked for one topology per vector and did not change it).
+- Job (`launch_replay.sh`, `submit_replay.sh`). The launcher is the single
+  source of settings (as `launch_LCDUP.sh`): REPLAY_TAG (default
+  `lcdup15_n01_A1sets`), SETS_CSV (default
+  `/davinci-1/home/ldellamea/runs/linddup/first_look/ann/ann_parameter_sets.csv`),
+  QUEUE cpu, NCPUS 48, WALLTIME 12:00:00, N_SEEDS 2, CONDA_ENV brian_final,
+  LIMIT (optional), SIMTIME, C_MAX, REFRACTORY_CLAMP (yes or no, no default,
+  must match `ASD_fun_BD_cpp.py`, as Block 4), DRYRUN=1 (prints the plan
+  summary and the qsub line; submits nothing and writes no plan). It refuses
+  when a pipeline file or the freeze patch is missing, when
+  `campaign_replay_<tag>` exists, or when the active python cannot import
+  numpy and brian2 (the user activates brian_final first). It allocates the
+  seed range with `seed_alloc.py` exactly as `launch_LCDUP.sh` does, writes
+  the plan, then submits ONE job. The job runs
+  `replay_sets.py run --all --jobs NCPUS/N_SEEDS`, then `verify`, and exits
+  with verify's status. Its environment block is the one of
+  `submit_campaign_inspect.sh` (Block 14): job variables copied into
+  prefixed variables before the activation and only those read after it;
+  python from CONDA_PREFIX; `SKIP_CONDA=1` for tests. Roadmap marker: stage
+  I15, one task.
+- Library calls relied on: pandas.read_csv, numpy.array_equal,
+  subprocess.run, concurrent.futures.ThreadPoolExecutor, hashlib.sha256.
+- Custom code: none (no numerical algorithm).
+- Test oracles (`smoke_test_replay.py`; `--sim` adds the compiled run):
+  - round trip: for 1,000 random float64 values, float(repr(v)) == v
+    exactly, and `freeze_spec` parsed back gives the vector exactly;
+  - reference: `ReplayConfig` defaults equal the constants parsed from
+    `submit_LCDUP.sh` (NN, NA, DISPL_BIAS, TOPOLOGY_MODE, GJ_DIST,
+    GJ_MAX_DIST, STOA_CUTOFF, STOA_SIGMA, the five seeds, DPI) and the
+    defaults parsed from `launch_LCDUP.sh` (C_MAX, SIMTIME, RHO_TOTAL, MODE,
+    CONN_RULE), exact equality;
+  - reference: every option of `sweep_argv` is declared by the patched
+    sweep's `build_parser()` and parses; the option set equals the one in
+    `submit_LCDUP.sh`'s ARGS;
+  - invariants on a synthetic sets file built as the handoff describes
+    (60 rows, J = S in 4 wells): 56 distinct vectors; every set_id in
+    exactly one vector; seed_master = seed_base + k; plan JSON round trip
+    exact (params bit for bit);
+  - refusals: a 37-D or unpatched library; a DeltaT/VT/gL value off the
+    nominal; a theta37 column inconsistent with params37 (swap two
+    columns); a named column inconsistent; a duplicate set_id; a set_id
+    not matching its well; conn_prob 0 or > 1; NaN;
+  - verify on a fabricated tree: ok / mismatch (one parameter changed in
+    the last bit) / failed / missing each detected; equal seed_run in a
+    vector -> mismatch; the activity classes at the thresholds;
+  - run: a stub sweep script (writes the sidecars it is asked for) checks
+    skip-when-done and rename-when-partial;
+  - `--sim` (Brian2 and a C++ compiler; C_MAX 120, SIMTIME 2, 2 vectors x
+    2 seeds): `verify` exits 0, every row `ok`, `params` exact, the two
+    runs of a vector have different `seed_run`; tolerance: exact equality
+    (no arithmetic is done on the values);
+  - job scripts: `bash -n`; zero CR bytes; DRYRUN with a stub `qsub`
+    prints one qsub line and submits nothing; the worker with
+    `SKIP_CONDA=1` and a stub sweep ends with `[replay] verify:`.
+- Data flow: consumes the sets file of the SBI side and Block 4's patched
+  pipeline copy; feeds the virtual MEA (`hpc/MEA Traces/`, not specified
+  here: `launch_mea_array.sh --campaign-root <campaign> --out-root <dir>`
+  writes `<dir>/<campaign name>/sweep_replay_task<kkkk>/topo_00000/mea_iter_0000<s>.npz`)
+  and Block 16 (`replay_index.csv`, the iter npz files).
+- Confirmed: yes, 2026-12-04 (D-006: all 56 distinct vectors, one topology
+  each, the 38-D pipeline; D-007: "Deliver me the codes"); n_seeds = 2 and
+  the freeze-by-value method are the orchestrator's (D-007).
+- Status: drafted
+
+### Block 16: replay_compare, the instantaneous firing rate and the loaders
+
+- Modules (in `hpc/replay_compare/`): `ifr.py` (analysis), `loading.py`
+  (reading and validation), `smoke_test_ifr.py`; they use `config.py`
+  (`IFRConfig`, `CompareConfig`) and `containers.py` (`SpikeWindow`,
+  `IFRResult`, `SimRun`, `RecordedWindow`), which belong to the contract.
+- Purpose: one definition of the instantaneous firing rate (IFR), applied
+  identically to a recorded window and to a simulated one (the handoff of
+  2026-12-04, section 1.4), and the loaders of the two sides.
+- Mathematics. A window is a finite set of spikes {(t_m, c_m)}, m = 1..M,
+  with t_m in [0, T) seconds from the window start and c_m in
+  {0, ..., n_e - 1} the channel (electrode slot), observed on n_e >= 1
+  channels for T seconds. With bin width Delta = `bin_s` = 0.01 s and
+  K = round(T / Delta) bins (T must be a whole number of bins:
+  |K Delta - T| <= 1e-9 T), for each k in {0, ..., K - 1}:
+  - C[k] = #{m : k Delta <= t_m < (k + 1) Delta}, all channels pooled;
+  - S[k] = sum over j of w[j] C~[k - j], the discrete Gaussian smoothing
+    `scipy.ndimage.gaussian_filter1d(C, sigma = sigma_b, mode, truncate)`
+    with sigma_b = `sigma_bins` = 2 bins (0.02 s), where w is the
+    normalised kernel w[j] proportional to exp(-j^2 / (2 sigma_b^2)) for
+    |j| <= int(truncate * sigma_b + 0.5) = 8 and C~ is C extended beyond
+    its ends by `mode` ('reflect': (d c b a | a b c d | d c b a));
+  - R[k] = max(S[k], 0) / n_e, the smoothed count per bin per channel
+    (dimensionless);
+  - r[k] = R[k] / Delta, in Hz per channel; t_k = (k + 1/2) Delta.
+  The handoff writes R; the figures show r, as it asks ("Hz per
+  electrode"). For T = 180 s, K = 18,000.
+  Statistics of a trace r over the kept bins (k with
+  (k + 1) Delta > t_skip, t_skip = `t_skip_s` = 0 by default): the mean,
+  the quantiles 0.05, 0.50, 0.95 (`numpy.quantile`, method 'linear') and
+  the maximum.
+- Public API: `ifr.spike_counts(t, duration_s, bin_s) -> (K,) int64`;
+  `ifr.ifr(window: SpikeWindow, cfg: IFRConfig) -> IFRResult`;
+  `ifr.ifr_stats(rate_hz, bin_s, t_skip_s=0.0, quantiles=(0.05, 0.5, 0.95))
+  -> dict` with keys `mean_hz`, `q05_hz`, `q50_hz`, `q95_hz`, `max_hz`;
+  `loading.read_replay_index`, `loading.mea_path`, `loading.load_sim_run`,
+  `loading.load_sim_runs`, `loading.read_recorded_index`,
+  `loading.load_recorded_window` (signatures and rules in the stubs).
+- Inputs.
+  - Simulated run: a row of `replay_index.csv` with status `ok` (Block
+    15); `<campaign>/<npz_relpath>` with `spk_N_t` float32 [s] and
+    `spk_N_i` int32; `topology_meta.json` beside it (`Nn`, `simtime_s`);
+    the virtual-MEA file
+    `<mea>/<sweep_dir>/topo_%05d/mea_iter_%05d.npz` with `det_t` float32
+    [s], `det_ch` int32, `electrode_centers` (n_e, 2), `seed_run`. The
+    window length is `simtime_s` of `topology_meta.json`, never the MEA
+    file's `simtime` (the last spike time rounded up).
+  - Recorded windows (a contract for the SBI side; no such file exists
+    yet): a folder with `recorded_windows_index.csv` (columns `well`,
+    `condition`, `subregion`, `window_idx`, `file`; (well, subregion,
+    window_idx) unique; `well` is the bank's well index, as in the sets
+    file) and one npz per window with `det_t` (M,) [s from the window
+    start, 0 <= det_t < duration_s], `det_ch` (M,) integer slot in
+    [0, n_electrodes), and the scalars `duration_s` and `n_electrodes`.
+- Outputs: `SpikeWindow` (t float64, ch int64), `IFRResult`, `SimRun`,
+  `RecordedWindow` as `containers.py` defines them; times float64.
+- Parameters: `IFRConfig` (bin_s 0.01 s, sigma_bins 2, mode 'reflect',
+  truncate 4.0); `CompareConfig` (duration_s 180, n_electrodes 9,
+  t_skip_s 0, quantiles). The boundary mode and the truncation are scipy's
+  defaults, assumed: the bank's own values are to be confirmed (section 8).
+- Library calls relied on: numpy.histogram (uniform bins on [0, T]),
+  scipy.ndimage.gaussian_filter1d, numpy.quantile, pandas.read_csv,
+  numpy.load.
+- Custom code: none.
+- Test oracles (`smoke_test_ifr.py`):
+  - known answer: a single spike at the centre of bin k0, 8 < k0 < K - 9,
+    n_e = 1: S[k] = w[k - k0] with w the normalised kernel computed in the
+    test from its formula; tolerance rtol 1e-12 (float64 roundoff);
+  - known answer: c spikes in every bin (at bin centres): R[k] = c / n_e
+    for every k, also at the ends ('reflect' preserves a constant);
+    tolerance rtol 1e-12;
+  - reference: S against a brute-force convolution of the explicitly
+    reflected array with the explicit kernel (numpy only) on a random
+    count vector; tolerance rtol 1e-10, atol 1e-12;
+  - invariant: sum over k of R[k] n_e = M (mode 'reflect' conserves the
+    total), hence mean(r) = M / (n_e T), rtol 1e-12; R >= 0; scaling:
+    doubling n_e halves R;
+  - contract: shapes (K,), dtypes float64, t_centers = (k + 1/2) Delta;
+    K = 18,000 for T = 180;
+  - edge cases: empty window -> zeros and all statistics 0; a spike at
+    t = 0 is in bin 0; a spike at t = T, a negative or NaN time ->
+    ValueError; T not a whole number of bins -> ValueError; t_skip
+    removes exactly the bins that end at or before it; no kept bin ->
+    ValueError;
+  - loaders on files written by the test in the two formats (keys and
+    dtypes as above, taken from a real run of the sweep and of
+    `process_campaign.py`, 2026-12-04): round trip of the spikes; the MEA
+    file absent -> `electrodes` None; duration from `topology_meta.json`
+    while the MEA file's `simtime` differs; a `seed_run` mismatch, a
+    missing index column, a duplicated recorded window, an out-of-range
+    slot or time -> ValueError; a non-ok row -> ValueError;
+  - convergence: not a discretisation (skip); determinism: no randomness
+    in the code under test (skip).
+- Data flow: consumes Block 15's `replay_index.csv` and iter files, the
+  virtual MEA's files and the recorded-window files; feeds Block 17 and
+  `make_replay_figures.py`.
+- Confirmed: yes for the definition (the handoff of 2026-12-04, section
+  1.4, sent at the author's request, D-255 of the SBI log); inferred for
+  the boundary mode, the truncation and t_skip_s = 0 (orchestrator, D-007).
+- Status: drafted
+
+### Block 17: replay_compare, Figures A and B
+
+- Modules (in `hpc/replay_compare/`): `plotting.py` (figures only),
+  `smoke_test_replay_plots.py`. The entry point `make_replay_figures.py`
+  and its job `submit_replay_figures.sh` wire Blocks 16 and 17 (section 6).
+- Purpose (the handoff of 2026-12-04, section 1.4; the author's request,
+  D-255 of the SBI log: "a comparison of the ifr and rasters (across
+  electrodes for the real data and across the neurons and electrodes
+  across the simulated data)").
+- Public API: `figure_a(rec, rec_ifr, sim, sim_ifr, other_ifrs, cfg, t_lo,
+  t_hi, title) -> Figure`; `figure_b(stats, condition, cfg) -> Figure`;
+  `save_figure(fig, path, cfg)`; `STATS_COLUMNS` (docstrings in the stub).
+- Figure A, one per set_id, on [0, T] and on the zoom
+  [`zoom_start_s`, `zoom_start_s` + `zoom_len_s`] = [60, 80] s: five rows
+  on one shared time axis: (1) recording, raster over the 9 electrodes of
+  the vector's own window (`source_subregion`, `source_window_idx`);
+  (2) recording, r[k] (Block 16); (3) simulation, raster over the Nn
+  neurons of the first `ok` run; (4) simulation, raster over the 9 virtual
+  electrodes of that run; (5) simulation, r[k] of that run from its 9
+  virtual electrodes, the other runs of the vector as thin lines. Rows 2
+  and 5 have the same y limits (Hz per electrode). A missing side is an
+  empty row carrying the text of the stub.
+- Figure B, one per condition: five rows (mean, 5 %, 50 %, 95 % and
+  maximum of r over time), x = the wells of the condition; per well the
+  recorded windows (one dot each and their median) next to the simulated
+  runs of its J and of its S vector.
+- Inputs: the containers of Block 16; `stats`: a pandas DataFrame with
+  `STATS_COLUMNS` (`condition`, `well`, `source` in {'recording', 'J',
+  'S'}, `unit`, `reliability`, `mean_hz`, `q05_hz`, `q50_hz`, `q95_hz`,
+  `max_hz`), one row per recorded window or simulated run.
+- Outputs: matplotlib Figure objects (Agg backend); `save_figure` writes
+  one file and closes the figure.
+- Parameters: `FigureConfig` (appearance only).
+- Library calls relied on: matplotlib (subplots with sharex, scatter or
+  eventplot with `rasterized`, step or plot).
+- Custom code: none. The module computes no statistic: no binning,
+  smoothing, quantile or mean; only axis limits from the data it is given
+  (the common y limit of rows 2 and 5 is the largest value shown).
+- Test oracles (`smoke_test_replay_plots.py`, synthetic containers):
+  - contract: Figure A has exactly 5 axes sharing x; x limits =
+    (t_lo, t_hi); rows 2 and 5 have equal y limits and the limit is >= the
+    largest rate drawn; row 5 holds 1 + len(other_ifrs) lines; row 3's y
+    range covers [0, Nn) and rows 1 and 4 cover [0, n_e);
+  - known answer: the offsets of the raster artists equal the (t, ch)
+    pairs passed in, within [t_lo, t_hi] (exact, float64);
+  - edge cases: rec None -> rows 1 and 2 have no data artist and carry
+    'recording not provided'; `sim.electrodes` None -> rows 4 and 5 carry
+    'virtual MEA output not found'; an empty raster (no spike) draws;
+    Figure B with no row of the condition -> ValueError; Figure B without
+    recording rows draws J and S only;
+  - Figure B: one x position per well of the condition, in increasing
+    well order; the number of recording dots equals the number of
+    recording rows; the median bar's height equals `numpy.median` of the
+    values passed (computed in the test), rtol 1e-12;
+  - output: `save_figure` writes a non-empty file and leaves no open
+    figure (`matplotlib.pyplot.get_fignums()` empty);
+  - determinism: the same inputs give the same artist data;
+  - no-computation rule: the module's source does not import scipy and
+    does not call numpy.histogram, numpy.quantile or numpy.percentile
+    (the median bar uses numpy.median only).
+- Data flow: consumes Block 16; feeds the author and the SBI side.
+- Confirmed: yes for the content of the two figures (the handoff's section
+  1.4, [pick] items included, delivered at the author's request, D-007);
+  the zoom start and the appearance are the orchestrator's (D-007).
+- Status: drafted
+
+### Block 18: the Sigma floor of campaign lcdup15 n02 (amends Block 4)
+
+- Modules (in `hpc/Phenomenological_finalv1/LindaColloDUP/`):
+  `apply_sigma_floor_patch.py` (new), `smoke_test_sigma_floor.py` (new),
+  and edits to `launch_LCDUP.sh`, `submit_LCDUP.sh` and
+  `smoke_test_freeze.py`.
+- Purpose (decided 2026-12-04, D-007: the author delegated the ranges of
+  the new campaign; the orchestrator's values): campaign
+  `lcdup15_rho1300_neur_n02` draws Sigma on [2, 15] mV, linear, instead of
+  the registry's [3, 15] mV; the freeze list, conn_prob U[0.01, 0.4] and the
+  settings are campaign n01's (Block 4), and every other box is the one a
+  fresh step 0 and the g box patch give: n01's, except U_0_sr, [0.01, 0.7]
+  in the registry since 2026-11-03 (n01 ran with [0.1, 1]). Evidence:
+  every well's pooled posterior reaches the 3 mV floor
+  (`range_evidence_per_axis.csv`), and an isolated model neuron fires at
+  0 Hz at 1 mV and at most 0.006 Hz at 1.5 mV, so a floor below 2 mV adds
+  silent networks only (D-007).
+- The patch. In the block `PARAM_BOUNDS = np.array([ ... ])` of the
+  folder's `HPC_main_sweep.py`, the row whose comment is `# 0  Sigma` must
+  appear exactly once and hold (3.0, 15.0); its lower bound becomes 2.0
+  and the marker `[LindaColloDUP Sigma floor 2026-12-04]` is appended to
+  the row's comment. Nothing else changes. The script follows
+  `apply_box_patch.py` in every respect: `--check`, `--file`,
+  `--self-test`; the row verified before anything is written; a
+  timestamped backup `.bak-sigma-<stamp>`; written through a temporary
+  file; re-read and compiled; the backup restored on failure; a second
+  run is a no-op (`ALREADY PATCHED`); CR bytes, a missing or duplicated
+  row, a box other than the registry's, a target box without the marker
+  and a partial patch are REFUSED with nothing written; exit 0 = patched
+  or already patched, 1 = refused. It also refuses a target whose upper
+  bound is >= 10 times its lower bound: the registry would then make the
+  axis log (`LOG_PARAMS`: both bounds positive and log10(hi/lo) >= 1), and
+  [2, 15] gives log10(7.5) = 0.875.
+- After the patch, on import of the patched module: `PARAM_BOUNDS[0]` =
+  (2, 15); index 0 is not in `LOG_PARAMS`; `PARAM_BOUNDS_THETA[0]` =
+  (2, 15) (theta = Sigma / mV, unchanged coordinate); every other row of
+  `PARAM_BOUNDS` is unchanged.
+- Launcher and worker. `launch_LCDUP.sh`: the default CAMPAIGN_TAG becomes
+  `lcdup15_rho1300_neur_n02`; a new setting `SIGMA_FLOOR` (mV, default 2).
+  The launcher reads the Sigma row of the folder's `HPC_main_sweep.py`
+  (found exactly once, else exit 2) and refuses (exit 2), naming
+  `apply_sigma_floor_patch.py`, when its lower bound differs from
+  SIGMA_FLOOR or when its upper bound is >= 10 times its lower bound. It
+  prints `Sigma box      : [2, 15] mV (linear)` in the banner, writes the
+  same line into the provenance file, and forwards SIGMA_FLOOR to the
+  worker with qsub -v. `SIGMA_FLOOR=3` with an unpatched copy relaunches
+  with n01's box. `submit_LCDUP.sh`: its default tag follows; when
+  SIGMA_FLOOR is set it applies the same check before the run and prints
+  the Sigma box in its banner. No other line of the two scripts changes
+  behaviour.
+- `smoke_test_freeze.py` gains the checks of "After the patch" on the
+  folder's copy (run after the three patches) and keeps its others; its
+  worker stub gets a Sigma row so that the worker's new check passes.
+- Library calls relied on: re, py_compile, shutil, tempfile (as
+  `apply_box_patch.py`).
+- Custom code: none (text patching, as Block 4).
+- Test oracles (`smoke_test_sigma_floor.py` and the script's
+  `--self-test`):
+  - the embedded fixture: patched; exactly one line changed; the marker
+    once; idempotent; each refusal above;
+  - on a scratch copy of the root pipeline with the freeze and box
+    patches applied, then this one: the three "After the patch"
+    statements, by importing the module in a subprocess; every other row
+    of `PARAM_BOUNDS` equal to the unpatched copy's; `smoke_test_freeze.py`
+    passes with 0 failed;
+  - reference: `_apply_freeze(CAMPAIGN_FREEZE, group)` still leaves the 13
+    free axes of Block 4;
+  - launcher (stub `qsub`, a mock scan tree as Block 7's test builds, a
+    patched scratch folder): the dry run prints the Sigma line and
+    `-J 0-162%1`; with an unpatched copy and the default SIGMA_FLOOR it
+    exits 2 and names the patch; with SIGMA_FLOOR=3 and an unpatched copy
+    it passes; `bash -n` on both scripts; zero CR bytes;
+  - convergence: not a discretisation (skip).
+- Data flow: amends Block 4 (the launch package); the range check (Block
+  6) reads the patched copy's `PARAM_BOUNDS_THETA`, so
+  `SETUP=lcdup bash launch_range_check.sh` calibrates the new box with no
+  change.
+- Confirmed: yes, 2026-12-04 (D-007: "Put the values for the ranges as
+  you consider better"; the value 2 mV and the tag are the orchestrator's).
+- Status: drafted
+
 ### 5.1 Projects and where their model runs
 
 The tester can check only what is in the repository. The cluster folders
@@ -2012,6 +2433,14 @@ campaign's `job_args.json` `lib_dir`).
 | `python3 smoke_test_astro_ic.py` (`--no-sim` skips A7) | Block 13 (32 checks) | the root folder; Brian2; A7 also a C++ compiler | about 15 s with `--no-sim`; about 2-3 min with A7 |
 | `python3 smoke_test_campaign_inspect.py` | Block 14 | the root folder; numpy, pandas, matplotlib | seconds |
 | `qsub -q cpu -v CAMPAIGN=<campaign folder> submit_campaign_inspect.sh` (first with `DRYRUN=1` given to `bash`) | Block 14 on a campaign: index refresh when stale, then the inspection | the root folder of the clone on davinci | minutes to tens of minutes for about 4.4e5 sidecars (not timed on davinci) |
+| `python3 smoke_test_replay.py` (`--sim` adds the compiled run) | Block 15 | the LindaColloDUP folder of a scratch copy after the freeze patch (the test builds it); numpy, pandas; `--sim` needs Brian2 and a C++ compiler | seconds; about 1-2 min with `--sim` |
+| `REFRACTORY_CLAMP=yes DRYRUN=1 bash launch_replay.sh` | Block 15 dry run: the plan summary and the qsub line | the LindaColloDUP folder on davinci after `APPLY_LCDUP.txt` steps 0-5a, brian_final active | seconds |
+| `python3 replay_sets.py verify --plan <campaign>/replay_plan.json` | Block 15: read every run back, write the index and the report | a replay campaign | seconds |
+| `python3 smoke_test_ifr.py` | Block 16 | `hpc/replay_compare`; numpy, scipy, pandas | seconds |
+| `python3 smoke_test_replay_plots.py` | Block 17 | `hpc/replay_compare`; numpy, pandas, matplotlib | seconds |
+| `python3 make_replay_figures.py --campaign <campaign> --out <dir> [--mea <dir>] [--recordings <dir>]` | Blocks 16 and 17: Figures A and B and the statistics table | a replay campaign after `verify`; `python3 smoke_test_end_to_end.py` builds a synthetic one (files in the formats of Blocks 15 and 16) and runs the entry point on it | minutes for 60 set_ids (not timed on davinci) |
+| `qsub -q cpu -v CAMPAIGN=<campaign>,MEA=<dir>,RECORDINGS=<dir> submit_replay_figures.sh` (first `DRYRUN=1` with `bash`) | the same as a job | `hpc/replay_compare` of the clone on davinci | minutes |
+| `python3 apply_sigma_floor_patch.py --self-test` and `python3 smoke_test_sigma_floor.py` | Block 18 | embedded fixture; a scratch copy of the root pipeline (numpy, Brian2 for the import) | seconds |
 | `python3 specs/roadmap/roadmap.py status --yaml specs/roadmap/ANN.yaml` | the roadmap (stages coloured from git, SPEC, reports, markers) | a clone with origin | seconds |
 
 ## 7. Not executable in the sandbox
@@ -2025,6 +2454,13 @@ campaign's `job_args.json` `lib_dir`).
   the cluster's own files.
 - Runs at the campaigns' length (180-200 s); the checks used 5 s, and 30 s
   for false positives.
+
+- Blocks 15 to 17 on davinci: the real sets file
+  (`ann_parameter_sets.csv`, never read here: its columns are known from
+  the handoff's description only), the 180 s runs at Nn = 159, the virtual
+  MEA on them, the recorded windows (no file in that format exists yet).
+  Substitutes: a synthetic sets file built as the handoff describes; a
+  compiled replay at C_MAX 120 um and 2 s; synthetic window files.
 
 ## 8. Open questions
 
@@ -2402,3 +2838,15 @@ campaign's `job_args.json` `lib_dir`).
   wherever it exists. Open: whether runs should start from the quiet state
   (Block 13 as implemented), from a perturbation that can reach both, or be
   long enough for noise to choose (raised 2026-11-04, for the author).
+- Block 16: the SBI bank's boundary mode and kernel truncation for the IFR
+  smoothing, and its two widths (0.01 s, 0.02 s), are to be confirmed from
+  the real bank's sidecar (raised 2026-12-04; the handoff's section 1.4).
+- Block 16: whether the first seconds of a simulation (the start-up
+  transient the range check skips, 2 s) are left out of Figure B's
+  statistics; default t_skip_s = 0, as the handoff's definition (raised
+  2026-12-04).
+- Block 16: the recorded windows in the format of its entry (the handoff's
+  open item O1: bank well and batch to recording well_id, subregion to its
+  9 electrodes) are to be exported by the SBI side (raised 2026-12-04).
+- Block 15: the number of run seeds per vector, 2, is the handoff's value
+  under the author's "just 1 topology"; to be confirmed (raised 2026-12-04).
