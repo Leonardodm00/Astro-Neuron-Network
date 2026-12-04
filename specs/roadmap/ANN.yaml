@@ -207,13 +207,13 @@ implementation:
     depends_on: []
     needs_theory: []
     needs_hpc: true
-    jobs: []
+    jobs: [replay_sets, "hpc/Phenomenological_finalv1/LindaColloDUP/submit_replay.sh"]
   - id: I16
     title: "Simulation-versus-recording figures (rasters, IFR)"
     summary: "Rasters and instantaneous firing rate of the replayed simulations (neurons and the 9 virtual electrodes) beside the recorded 9-electrode windows, per well and per condition (D-006)."
-    block: 16
+    blocks: [16, 17]
     parent: S2
     depends_on: [I15]
     needs_theory: []
     needs_hpc: true
-    jobs: []
+    jobs: [replay_figures, "hpc/replay_compare/submit_replay_figures.sh"]
