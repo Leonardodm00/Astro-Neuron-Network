@@ -30,6 +30,17 @@ Pure ASCII, LF line endings (hpc-python-compat).
 from __future__ import annotations
 
 import argparse
+import dataclasses
+import datetime
+import hashlib
+import importlib
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from typing import Dict, List, Optional, Sequence
 
@@ -109,11 +120,74 @@ class Library:
     has_freeze: bool                  # the module defines _apply_freeze
 
 
+# --------------------------------------------------------------- library ---
+
+# Modules of the pipeline copy that HPC_main_sweep imports from its own folder;
+# dropped from sys.modules before an import so that a second library (another
+# folder) is never served from the cache of the first.
+_LIB_MODULES = ('HPC_main_sweep', 'HPC_single_run', 'ASD_fun_BD_cpp')
+LIB_HASHED = ('HPC_main_sweep.py', 'HPC_single_run.py', 'ASD_fun_BD_cpp.py')
+
+
 def load_library(lib_dir: str, sweep_group: str = 'all') -> Library:
     """Import HPC_main_sweep from lib_dir (prepended to sys.path) and read the
     registry. Refuses (ValueError) unless N_DIMS == N_DIMS_LIB, the last axis
     is APPENDED_AXIS and the module defines _apply_freeze."""
-    raise NotImplementedError
+    lib_dir = os.path.realpath(lib_dir)
+    path = os.path.join(lib_dir, 'HPC_main_sweep.py')
+    if not os.path.isfile(path):
+        raise ValueError('library: no HPC_main_sweep.py in %s' % lib_dir)
+    for name in _LIB_MODULES:
+        sys.modules.pop(name, None)
+    sys.path.insert(0, lib_dir)
+    mod = importlib.import_module('HPC_main_sweep')
+    got = os.path.dirname(os.path.realpath(getattr(mod, '__file__', '') or ''))
+    if got != lib_dir:
+        raise ValueError('library: HPC_main_sweep was imported from %s, not from %s'
+                         % (got, lib_dir))
+    problems = []
+    n_dims = getattr(mod, 'N_DIMS', None)
+    names = list(getattr(mod, 'PARAM_NAMES', []) or [])
+    if n_dims != N_DIMS_LIB:
+        problems.append('N_DIMS = %r (this driver needs %d, D-006)' % (n_dims, N_DIMS_LIB))
+    if not names or names[-1] != APPENDED_AXIS:
+        problems.append('last registry axis is %r, not %r'
+                        % (names[-1] if names else None, APPENDED_AXIS))
+    has_freeze = callable(getattr(mod, '_apply_freeze', None))
+    if not has_freeze:
+        problems.append('no _apply_freeze: run  python3 apply_freeze_patch.py  in %s' % lib_dir)
+    if problems:
+        raise ValueError('library %s refused: %s' % (path, '; '.join(problems)))
+    nominal = np.array(mod.NOMINAL_PARAMS, dtype=np.float64).copy()
+    if nominal.shape != (N_DIMS_LIB,) or len(names) != N_DIMS_LIB:
+        raise ValueError('library %s refused: %d names, nominal shape %s'
+                         % (path, len(names), nominal.shape))
+    group_idx = sorted(int(i) for i in mod.resolve_sweep_group(sweep_group))
+    return Library(lib_dir=lib_dir, n_dims=int(n_dims), param_names=names,
+                   nominal=nominal, log_idx=sorted(int(i) for i in mod.LOG_PARAMS),
+                   group_idx=group_idx, has_freeze=has_freeze)
+
+
+# ------------------------------------------------------------------ sets ---
+
+_SET_ID_RX = re.compile(r'^w(\d+)_(J|S)$')
+_TEXT_COLUMNS = ('set_id', 'well', 'condition', 'batch', 'reliability',
+                 'source_subregion', 'source_window_idx', 'kind')
+
+
+def params_columns() -> List[str]:
+    return ['%s%d' % (PARAMS_PREFIX, j) for j in range(N_DIMS_FILE)]
+
+
+def theta_columns() -> List[str]:
+    return ['%s%d' % (THETA_PREFIX, j) for j in range(N_DIMS_FILE)]
+
+
+def _int_or_text(s: str):
+    try:
+        return int(s)
+    except ValueError:
+        return s
 
 
 def load_sets(csv_path: str) -> pd.DataFrame:
@@ -122,46 +196,240 @@ def load_sets(csv_path: str) -> pd.DataFrame:
     ^w(\\d+)_(J|S)$ with the digits equal to the row's `well`; adds the
     column `kind`. Non-finite parameters or conn_prob outside (0, 1] refuse
     (ValueError naming the set_id). Returns one row per set_id, file order."""
-    raise NotImplementedError
+    # float_precision='round_trip': pandas' default float parser is not exact
+    # (checked 2026-12-04, pandas 3.0.5), and the vectors must reach the
+    # simulator bit for bit.
+    df = pd.read_csv(csv_path, float_precision='round_trip',
+                     dtype={c: str for c in _TEXT_COLUMNS})
+    found = list(df.columns)
+    need = list(SETS_REQUIRED) + [CONN_PROB_COLUMN] + params_columns()
+    missing = [c for c in need if c not in found]
+    if missing:
+        raise ValueError('sets file %s: missing columns %s; columns found (%d): %s'
+                         % (csv_path, missing, len(found), found))
+    if len(df) == 0:
+        raise ValueError('sets file %s: no rows' % csv_path)
+    for c in ('condition', 'batch', 'reliability', 'source_subregion', 'source_window_idx'):
+        df[c] = df[c].fillna('').astype(str)
+    problems = []
+    sid = df['set_id'].fillna('').astype(str)
+    dup = sorted(set(sid[sid.duplicated(keep=False)]))
+    if dup:
+        problems.append('duplicate set_id: %s' % dup)
+    wells, kinds = [], []
+    for i, (s, w) in enumerate(zip(sid, df['well'])):
+        m = _SET_ID_RX.match(s)
+        try:
+            w_int = int(str(w).strip())
+        except ValueError:
+            problems.append('%s (row %d): well %r is not an integer' % (s, i, w))
+            w_int = None
+        if m is None:
+            problems.append('row %d: set_id %r does not match w<well>_<J|S>' % (i, s))
+            kinds.append('')
+        else:
+            kinds.append(m.group(2))
+            if w_int is not None and int(m.group(1)) != w_int:
+                problems.append('%s (row %d): set_id names well %s, column well is %d'
+                                % (s, i, m.group(1), w_int))
+        wells.append(w_int)
+    if 'kind' in df.columns:
+        for i, (s, k_file, k) in enumerate(zip(sid, df['kind'].fillna(''), kinds)):
+            if k and str(k_file) != k:
+                problems.append('%s (row %d): column kind is %r, set_id says %r' % (s, i, k_file, k))
+    num_cols = [CONN_PROB_COLUMN] + params_columns()
+    for c in num_cols:
+        if not pd.api.types.is_numeric_dtype(df[c]):
+            bad = [sid.iloc[i] for i, v in enumerate(pd.to_numeric(df[c], errors='coerce'))
+                   if not np.isfinite(v)]
+            problems.append('column %s is not numeric (non-numbers in %s)' % (c, bad))
+    if not problems:
+        p = df[params_columns()].to_numpy(dtype=np.float64)
+        for i in np.where(~np.isfinite(p).all(axis=1))[0]:
+            cols = [params_columns()[j] for j in np.where(~np.isfinite(p[i]))[0]]
+            problems.append('%s: non-finite parameter(s) %s' % (sid.iloc[i], cols))
+        c = df[CONN_PROB_COLUMN].to_numpy(dtype=np.float64)
+        for i in np.where(~(np.isfinite(c) & (c > 0.0) & (c <= 1.0)))[0]:
+            problems.append('%s: %s = %r is not in (0, 1]' % (sid.iloc[i], CONN_PROB_COLUMN, c[i]))
+    if problems:
+        raise ValueError('sets file %s refused (%d problem(s)):\n  %s'
+                         % (csv_path, len(problems), '\n  '.join(problems)))
+    df = df.copy()
+    df['set_id'] = sid
+    df['well'] = pd.Series(wells, index=df.index, dtype='int64')
+    df['kind'] = kinds
+    for c in ('source_subregion', 'source_window_idx'):
+        df[c] = [_int_or_text(s) for s in df[c]]
+    return df.reset_index(drop=True)
+
+
+# Tolerances of the consistency checks (SPEC Block 15, amendment 2): each
+# check catches a wrong column, order, scale or unit (differences of order 1),
+# not the printing precision of the file.
+TOL_NOMINAL = 1e-9     # (a) |v - n| <= TOL_NOMINAL max(1, |n|)
+TOL_THETA = 1e-5       # (b) |theta - e| <= TOL_THETA max(1, |e|)
+TOL_NAMED = 1e-2       # (c) |c - p| <= TOL_NAMED |p|  (p = 0: |c| <= TOL_NAMED_ZERO)
+TOL_NAMED_ZERO = 1e-12
+
+
+def _raw_params(row: pd.Series) -> np.ndarray:
+    return np.array([float(row[c]) for c in params_columns()], dtype=np.float64)
 
 
 def vector_38(row: pd.Series, lib: Library) -> np.ndarray:
     """(38,) float64: params37_0..36 of the row in registry order, then the
-    library's nominal value of APPENDED_AXIS."""
-    raise NotImplementedError
+    library's nominal value of APPENDED_AXIS. An axis outside lib.group_idx
+    whose value is within check (a)'s bound of the nominal n
+    (|v - n| <= 1e-9 max(1, |n|)) is replaced by n itself, the value the
+    simulator uses (amendment 2); a value outside the bound is kept, and
+    check_sets_against_library refuses it."""
+    p = np.empty(lib.n_dims, dtype=np.float64)
+    p[:N_DIMS_FILE] = _raw_params(row)
+    k = lib.param_names.index(APPENDED_AXIS)
+    p[k] = float(lib.nominal[k])
+    group = set(lib.group_idx)
+    for j in range(lib.n_dims):
+        n = float(lib.nominal[j])
+        if j not in group and abs(p[j] - n) <= TOL_NOMINAL * max(1.0, abs(n)):
+            p[j] = n
+    return p
+
+
+def _named_columns(columns: Sequence[str], names: Sequence[str]) -> Dict[str, str]:
+    """{column: registry name} for the physical columns: a column named n or
+    starting with n + '_' (and not with 'u_', 'theta37_', 'params37_'); a
+    column that several names match goes to the longest."""
+    out = {}
+    for col in columns:
+        if col.startswith(('u_', THETA_PREFIX, PARAMS_PREFIX)):
+            continue
+        hits = [n for n in names if col == n or col.startswith(n + '_')]
+        if hits:
+            out[col] = max(hits, key=len)
+    return out
+
+
+def consistency_checks(sets: pd.DataFrame, lib: Library, theta_check: bool = True,
+                       named_check: bool = True):
+    """(problems, stats) of check_sets_against_library; stats[x] for x in
+    'a', 'b', 'c' = {'n_columns': int, 'max_frac': float (largest deviation
+    as a fraction of its bound; > 1 is a problem), 'skipped': str}."""
+    problems = []
+    raw = np.array([_raw_params(r) for _, r in sets.iterrows()], dtype=np.float64)
+    sids = list(sets['set_id'])
+    stats = {x: {'n_columns': 0, 'max_frac': 0.0, 'skipped': ''} for x in 'abc'}
+
+    def note(x, frac):
+        f = np.where(np.isfinite(frac), frac, np.inf)
+        if f.size:
+            stats[x]['max_frac'] = max(stats[x]['max_frac'], float(np.max(f)))
+        stats[x]['n_columns'] += 1
+        return np.where(f > 1.0)[0]
+
+    group = set(lib.group_idx)
+    for j in [j for j in range(N_DIMS_FILE) if j not in group]:
+        n = float(lib.nominal[j])
+        bad = note('a', np.abs(raw[:, j] - n) / (TOL_NOMINAL * max(1.0, abs(n))))
+        if len(bad):
+            problems.append('axis %s (outside the group, cannot be frozen by value) differs '
+                            'from the nominal %r by more than %g max(1, |n|) in %d row(s), e.g. '
+                            '%s = %r' % (lib.param_names[j], n, TOL_NOMINAL, len(bad),
+                                         sids[bad[0]], float(raw[bad[0], j])))
+    present = [c for c in theta_columns() if c in sets.columns]
+    if not theta_check:
+        stats['b']['skipped'] = '--no_theta_check'
+    elif not present:
+        stats['b']['skipped'] = 'no theta37_* columns'
+    elif len(present) != N_DIMS_FILE:
+        problems.append('theta check: %d of %d theta37_* columns present'
+                        % (len(present), N_DIMS_FILE))
+    else:
+        log_set = set(lib.log_idx)
+        for j, c in enumerate(theta_columns()):
+            th = pd.to_numeric(sets[c], errors='coerce').to_numpy(dtype=np.float64)
+            with np.errstate(divide='ignore', invalid='ignore'):
+                e = np.log(raw[:, j]) if j in log_set else raw[:, j]
+                frac = np.abs(th - e) / (TOL_THETA * np.maximum(1.0, np.abs(e)))
+            bad = note('b', frac)
+            if len(bad):
+                i = bad[0]
+                problems.append('theta check: %s (axis %d %s, %s) disagrees with %s%d by more '
+                                'than %g max(1, |e|) in %d row(s), e.g. %s: theta %r, expected %r'
+                                % (c, j, lib.param_names[j], 'log' if j in log_set else 'linear',
+                                   PARAMS_PREFIX, j, TOL_THETA, len(bad), sids[i],
+                                   float(th[i]), float(e[i])))
+    if not named_check:
+        stats['c']['skipped'] = '--no_named_check'
+    else:
+        vecs = np.array([vector_38(r, lib) for _, r in sets.iterrows()], dtype=np.float64)
+        named = _named_columns(list(sets.columns), lib.param_names)
+        if not named:
+            stats['c']['skipped'] = 'no named columns'
+        for col, n in named.items():
+            j = lib.param_names.index(n)
+            v = pd.to_numeric(sets[col], errors='coerce').to_numpy(dtype=np.float64)
+            p = vecs[:, j]
+            with np.errstate(divide='ignore', invalid='ignore'):
+                frac = np.where(p == 0.0, np.abs(v) / TOL_NAMED_ZERO,
+                                np.abs(v - p) / (TOL_NAMED * np.abs(p)))
+            bad = note('c', frac)
+            if len(bad):
+                i = bad[0]
+                problems.append('named check: column %s disagrees with axis %d %s by more than '
+                                '%g |p| in %d row(s), e.g. %s: %r vs %r'
+                                % (col, j, n, TOL_NAMED, len(bad), sids[i], float(v[i]), float(p[i])))
+    return problems, stats
 
 
 def check_sets_against_library(sets: pd.DataFrame, lib: Library,
                                theta_check: bool = True,
                                named_check: bool = True) -> List[str]:
     """Return the list of problems (empty = consistent); never raises for a
-    data problem.
+    data problem. Tolerances of amendment 2 (each check catches a wrong
+    column, order, scale or unit, not the file's printing precision):
 
     (a) Every axis outside lib.group_idx (DeltaT, VT, gL) must equal the
-        library's nominal value in every row (they cannot be frozen by value).
+        library's nominal value n in every row, |v - n| <= 1e-9 max(1, |n|)
+        (they cannot be frozen by value; vector_38 then stores n itself).
     (b) theta_check, when the columns theta37_* exist: for each axis j < 37,
-        theta37_j must equal ln(params37_j) on the library's log axes and
-        params37_j on the others, to rtol 1e-9 (atol 1e-12). This ties the
-        file's column order and scales to the library's registry.
+        theta37_j must agree with e_j = ln(params37_j) on the library's log
+        axes and params37_j on the others, |theta37_j - e_j| <= 1e-5
+        max(1, |e_j|). This ties the file's column order and scales to the
+        library's registry.
     (c) named_check: for each registry name n, a column named n or starting
-        with n + '_' (and not with 'u_', 'theta37_', 'params37_') must equal
-        params37 at the index of n to rtol 1e-6; a name with no such column
-        is skipped.
+        with n + '_' (and not with 'u_', 'theta37_', 'params37_') must agree
+        with the vector at the index of n, |c - p| <= 1e-2 |p| (p = 0:
+        |c| <= 1e-12); a name with no such column is skipped.
     """
-    raise NotImplementedError
+    return consistency_checks(sets, lib, theta_check, named_check)[0]
 
 
 def distinct_vectors(sets: pd.DataFrame, lib: Library) -> List[Dict]:
     """Group the sets by (vector_38, conn_prob), exact equality, in order of
     first appearance. Each item: {'vector_idx': k, 'set_ids': [...],
     'params': [38 floats], 'conn_prob': float}."""
-    raise NotImplementedError
+    out: List[Dict] = []
+    by_key: Dict[tuple, int] = {}
+    for _, row in sets.iterrows():
+        p = vector_38(row, lib)
+        c = float(row[CONN_PROB_COLUMN])
+        key = tuple(float(x) for x in p) + (c,)
+        if key not in by_key:
+            by_key[key] = len(out)
+            out.append({'vector_idx': len(out), 'set_ids': [],
+                        'params': [float(x) for x in p], 'conn_prob': c})
+        out[by_key[key]]['set_ids'].append(str(row['set_id']))
+    return out
 
 
 def freeze_spec(params: Sequence[float], lib: Library) -> str:
     """'NAME=VALUE,...' over lib.group_idx in increasing index, VALUE written
     with repr(float(v)) so that float(VALUE) == v exactly."""
-    raise NotImplementedError
+    p = list(params)
+    if len(p) != lib.n_dims:
+        raise ValueError('freeze_spec: %d values for a %d-D registry' % (len(p), lib.n_dims))
+    return ','.join('%s=%s' % (lib.param_names[j], repr(float(p[j])))
+                    for j in sorted(lib.group_idx))
 
 
 def sweep_argv(cfg: ReplayConfig, lib_dir: str, out_dir: str, scratch_root: str,
@@ -173,7 +441,62 @@ def sweep_argv(cfg: ReplayConfig, lib_dir: str, out_dir: str, scratch_root: str,
     --conn_prob_lo = --conn_prob_hi = repr(conn_prob), --sweep_group
     cfg.sweep_group, --freeze freeze, --seed_master seed_master, and
     --conn_periodic only when cfg.conn_periodic."""
-    raise NotImplementedError
+    c = repr(float(conn_prob))
+    argv = [
+        '--out_dir', str(out_dir),
+        '--lib_dir', str(lib_dir),
+        '--scratch_root', str(scratch_root),
+        '--n_workers', str(int(n_seeds)),
+        '--n_topologies', str(int(cfg.n_topologies)),
+        '--n_params_per_worker', str(int(cfg.n_params_per_worker)),
+        '--conn_prob_lo', c,
+        '--conn_prob_hi', c,
+        '--conn_rule', cfg.conn_rule,
+        '--simtime', repr(float(cfg.simtime)),
+        '--mode', cfg.mode,
+        '--sweep_group', cfg.sweep_group,
+        '--freeze', freeze,
+        '--Nn', str(int(cfg.Nn)),
+        '--Na', str(int(cfg.Na)),
+        '--density', repr(float(cfg.density)),
+        '--density_astro', repr(float(cfg.density_astro)),
+        '--c_max', repr(float(cfg.c_max)),
+        '--displ_bias', repr(float(cfg.displ_bias)),
+        '--topology_mode', cfg.topology_mode,
+        '--gj_dist', repr(float(cfg.gj_dist)),
+        '--gj_max_dist', repr(float(cfg.gj_max_dist)),
+        '--stoa_cutoff', repr(float(cfg.stoa_cutoff)),
+        '--stoa_gate_lo', repr(float(cfg.stoa_gate_lo)),
+        '--stoa_gate_hi', repr(float(cfg.stoa_gate_hi)),
+        '--seed_stoa_gate', str(int(cfg.seed_stoa_gate)),
+        '--stoa_sigma', repr(float(cfg.stoa_sigma)),
+        '--seed_device', str(int(cfg.seed_device)),
+        '--seed_neuron', str(int(cfg.seed_neuron)),
+        '--seed_synapse', str(int(cfg.seed_synapse)),
+        '--seed_astro', str(int(cfg.seed_astro)),
+        '--dpi', str(int(cfg.dpi)),
+        '--seed_master', str(int(seed_master)),
+    ]
+    if cfg.conn_periodic:
+        argv.append('--conn_periodic')
+    return argv
+
+
+# ------------------------------------------------------------------ plan ---
+
+def _sha256(path: str) -> str:
+    h = hashlib.sha256()
+    with open(path, 'rb') as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b''):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _native(v):
+    """numpy scalars -> Python scalars, for JSON."""
+    if isinstance(v, np.generic):
+        return v.item()
+    return v
 
 
 def build_plan(sets_csv: str, lib_dir: str, out_dir: str, tag: str, seed_base: int,
@@ -184,25 +507,196 @@ def build_plan(sets_csv: str, lib_dir: str, out_dir: str, tag: str, seed_base: i
     Vector k gets seed_master = seed_base + k and sweep_dir = SWEEP_DIR_FMT % k.
     A non-empty check_sets_against_library() result raises ValueError with
     every problem listed. limit keeps the first `limit` vectors."""
-    raise NotImplementedError
+    cfg = cfg or ReplayConfig()
+    if int(n_seeds) < 1:
+        raise ValueError('n_seeds must be >= 1 (got %r)' % n_seeds)
+    if int(seed_base) < 0:
+        raise ValueError('seed_base must be >= 0 (got %r)' % seed_base)
+    if limit is not None and int(limit) < 1:
+        raise ValueError('limit must be >= 1 (got %r)' % limit)
+    lib = load_library(lib_dir, cfg.sweep_group)
+    sets = load_sets(sets_csv)
+    problems, stats = consistency_checks(sets, lib, theta_check, named_check)
+    if problems:
+        raise ValueError('plan refused: %d problem(s) between %s and the library %s:\n  %s'
+                         % (len(problems), sets_csv, lib.lib_dir, '\n  '.join(problems)))
+    vectors = distinct_vectors(sets, lib)
+    if limit is not None:
+        vectors = vectors[:int(limit)]
+    vec_of = {s: v['vector_idx'] for v in vectors for s in v['set_ids']}
+    out_dir = os.path.realpath(out_dir)
+    for v in vectors:
+        k = v['vector_idx']
+        v['seed_master'] = int(seed_base) + k
+        v['sweep_dir'] = SWEEP_DIR_FMT % k
+        v['freeze'] = freeze_spec(v['params'], lib)
+    set_rows = []
+    for _, r in sets.iterrows():
+        sid = str(r['set_id'])
+        if sid not in vec_of:
+            continue
+        set_rows.append({'set_id': sid, 'well': int(r['well']), 'condition': str(r['condition']),
+                         'kind': str(r['kind']), 'batch': str(r['batch']),
+                         'reliability': str(r['reliability']),
+                         'source_subregion': _native(r['source_subregion']),
+                         'source_window_idx': _native(r['source_window_idx']),
+                         'vector_idx': int(vec_of[sid])})
+    return {
+        'schema': PLAN_SCHEMA,
+        'tag': str(tag),
+        'created_utc': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
+        'sets_csv': os.path.realpath(sets_csv),
+        'sets_csv_sha256': _sha256(sets_csv),
+        'lib_dir': lib.lib_dir,
+        'lib_sha256': {f: _sha256(os.path.join(lib.lib_dir, f)) for f in LIB_HASHED},
+        'n_dims': lib.n_dims,
+        'param_names': list(lib.param_names),
+        'config': dataclasses.asdict(cfg),
+        'n_seeds': int(n_seeds),
+        'seed_base': int(seed_base),
+        'out_dir': out_dir,
+        'n_rows_file': int(len(sets)),
+        'checks': stats,
+        'vectors': vectors,
+        'sets': set_rows,
+    }
+
+
+_PLAN_KEYS = ('schema', 'tag', 'created_utc', 'sets_csv', 'sets_csv_sha256', 'lib_dir',
+              'lib_sha256', 'n_dims', 'param_names', 'config', 'n_seeds', 'seed_base',
+              'out_dir', 'vectors', 'sets')
+_VECTOR_KEYS = ('vector_idx', 'set_ids', 'params', 'conn_prob', 'seed_master', 'sweep_dir', 'freeze')
+_SET_KEYS = ('set_id', 'well', 'condition', 'kind', 'batch', 'reliability',
+             'source_subregion', 'source_window_idx', 'vector_idx')
 
 
 def write_plan(plan: Dict, out_dir: str) -> str:
     """Write <out_dir>/replay_plan.json atomically; refuses to overwrite a
     plan that differs. Returns the path."""
-    raise NotImplementedError
+    os.makedirs(out_dir, exist_ok=True)
+    path = os.path.join(out_dir, PLAN_NAME)
+    if os.path.exists(path):
+        with open(path) as fh:
+            old = json.load(fh)
+        strip = lambda d: {k: v for k, v in d.items() if k != 'created_utc'}  # noqa: E731
+        if strip(old) != strip(json.loads(json.dumps(plan))):
+            raise ValueError('%s exists and differs from the new plan: refusing to overwrite '
+                             '(choose a new tag or move the old campaign)' % path)
+        return path
+    tmp = path + '.tmp-%d' % os.getpid()
+    with open(tmp, 'w') as fh:
+        json.dump(plan, fh, indent=1, allow_nan=False)
+        fh.write('\n')
+        fh.flush()
+        os.fsync(fh.fileno())
+    os.replace(tmp, path)
+    return path
 
 
 def read_plan(path: str) -> Dict:
     """Read and validate a plan (schema, required keys)."""
-    raise NotImplementedError
+    with open(path) as fh:
+        plan = json.load(fh)
+    problems = []
+    if plan.get('schema') != PLAN_SCHEMA:
+        problems.append('schema %r (expected %d)' % (plan.get('schema'), PLAN_SCHEMA))
+    problems += ['missing key %r' % k for k in _PLAN_KEYS if k not in plan]
+    if not problems:
+        n = plan['n_dims']
+        if len(plan['param_names']) != n:
+            problems.append('%d param_names for n_dims %d' % (len(plan['param_names']), n))
+        for i, v in enumerate(plan['vectors']):
+            miss = [k for k in _VECTOR_KEYS if k not in v]
+            if miss:
+                problems.append('vector %d: missing %s' % (i, miss))
+                continue
+            if v['vector_idx'] != i:
+                problems.append('vector %d has vector_idx %r' % (i, v['vector_idx']))
+            if len(v['params']) != n:
+                problems.append('vector %d: %d params' % (i, len(v['params'])))
+        nv = len(plan['vectors'])
+        for s in plan['sets']:
+            miss = [k for k in _SET_KEYS if k not in s]
+            if miss:
+                problems.append('set %r: missing %s' % (s.get('set_id'), miss))
+            elif not 0 <= s['vector_idx'] < nv:
+                problems.append('set %r: vector_idx %r out of range' % (s['set_id'], s['vector_idx']))
+        if int(plan['n_seeds']) < 1:
+            problems.append('n_seeds %r' % plan['n_seeds'])
+    if problems:
+        raise ValueError('plan %s invalid: %s' % (path, '; '.join(problems)))
+    here = os.path.dirname(os.path.realpath(path))
+    if os.path.realpath(plan['out_dir']) != here:
+        print('[replay] note: plan written for %s, read from %s: using %s'
+              % (plan['out_dir'], here, here))
+        plan['out_dir'] = here
+    return plan
+
+
+def plan_summary(plan: Dict) -> List[str]:
+    """The lines `plan` prints."""
+    vecs = plan['vectors']
+    shared = [v['set_ids'] for v in vecs if len(v['set_ids']) > 1]
+    wells: Dict[str, set] = {}
+    for s in plan['sets']:
+        wells.setdefault(s['condition'], set()).add(s['well'])
+    lines = [
+        '[replay] tag            : %s' % plan['tag'],
+        '[replay] sets file      : %s (%d rows; sha256 %s)'
+        % (plan['sets_csv'], plan.get('n_rows_file', len(plan['sets'])), plan['sets_csv_sha256'][:12]),
+        '[replay] library        : %s (N_DIMS %d)' % (plan['lib_dir'], plan['n_dims']),
+        '[replay] set_ids planned: %d' % len(plan['sets']),
+        '[replay] distinct vectors: %d' % len(vecs),
+        '[replay] shared vectors : %d %s' % (len(shared), ' '.join('+'.join(s) for s in shared)),
+        '[replay] wells per condition: %s'
+        % ', '.join('%s %d' % (c, len(w)) for c, w in sorted(wells.items())),
+        '[replay] runs           : %d vectors x %d seeds = %d (one topology per vector)'
+        % (len(vecs), plan['n_seeds'], len(vecs) * plan['n_seeds']),
+        '[replay] seed_master    : %d .. %d'
+        % (plan['seed_base'], plan['seed_base'] + max(len(vecs) - 1, 0)),
+        '[replay] simulator      : %s, %s s, c_max %s um, density %s /mm^2'
+        % (plan['config']['mode'], plan['config']['simtime'], plan['config']['c_max'],
+           plan['config']['density']),
+    ]
+    for x, what in (('a', 'axes outside the group vs nominal'), ('b', 'theta37 vs params37'),
+                    ('c', 'named columns vs params37')):
+        st = plan.get('checks', {}).get(x)
+        if st is None:
+            continue
+        if st['skipped']:
+            lines.append('[replay] check (%s) %-34s: skipped (%s)' % (x, what, st['skipped']))
+        else:
+            lines.append('[replay] check (%s) %-34s: %d columns, largest deviation %.3g of the bound'
+                         % (x, what, st['n_columns'], st['max_frac']))
+    lines += [
+        '[replay] out            : %s' % plan['out_dir'],
+        '[replay] n_vectors=%d' % len(vecs),
+    ]
+    return lines
+
+
+# ------------------------------------------------------------------- run ---
+
+def _sweep_path(plan: Dict, k: int) -> str:
+    return os.path.join(plan['out_dir'], plan['vectors'][k]['sweep_dir'])
 
 
 def vector_state(plan: Dict, k: int) -> str:
     """'done' when the vector's topo_00000 holds n_seeds sidecars
     iter_*.json; 'absent' when its sweep dir does not exist; 'partial'
     otherwise."""
-    raise NotImplementedError
+    d = _sweep_path(plan, k)
+    if not os.path.isdir(d):
+        return 'absent'
+    topo = os.path.join(d, 'topo_00000')
+    n = 0
+    if os.path.isdir(topo):
+        n = sum(1 for f in os.listdir(topo) if f.startswith('iter_') and f.endswith('.json'))
+    return 'done' if n == int(plan['n_seeds']) else 'partial'
+
+
+def _utc_stamp() -> str:
+    return datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ')
 
 
 def run_vector(plan: Dict, k: int, python: str, scratch_root: Optional[str] = None) -> int:
@@ -211,19 +705,109 @@ def run_vector(plan: Dict, k: int, python: str, scratch_root: Optional[str] = No
     [python, <lib_dir>/HPC_main_sweep.py] + sweep_argv(...) with stdout and
     stderr in <sweep dir>/replay_sweep.log, then the same script with
     --rebuild_manifest_only. Returns the sweep's exit status."""
-    raise NotImplementedError
+    v = plan['vectors'][k]
+    d = _sweep_path(plan, k)
+    state = vector_state(plan, k)
+    if state == 'done':
+        print('[replay] vector %d (%s): done, skipped' % (k, v['sweep_dir']), flush=True)
+        return 0
+    if state == 'partial':
+        dest = '%s.partial-%s' % (d, _utc_stamp())
+        n = 1
+        while os.path.exists(dest):
+            n += 1
+            dest = '%s.partial-%s-%d' % (d, _utc_stamp(), n)
+        os.rename(d, dest)
+        print('[replay] vector %d: partial sweep dir renamed to %s' % (k, os.path.basename(dest)),
+              flush=True)
+    os.makedirs(d)
+    scratch = (os.path.join(scratch_root, v['sweep_dir']) if scratch_root
+               else os.path.join(d, '_scratch'))
+    os.makedirs(scratch, exist_ok=True)
+    cfg = ReplayConfig(**plan['config'])
+    script = os.path.join(plan['lib_dir'], 'HPC_main_sweep.py')
+    argv = sweep_argv(cfg, plan['lib_dir'], d, scratch, v['conn_prob'], v['freeze'],
+                      v['seed_master'], plan['n_seeds'])
+    env = dict(os.environ)
+    env.setdefault('OMP_NUM_THREADS', '1')
+    log = os.path.join(d, 'replay_sweep.log')
+    t0 = time.time()
+    print('[replay] vector %d (%s): sets %s, conn_prob %r, seed_master %d: started'
+          % (k, v['sweep_dir'], '+'.join(v['set_ids']), v['conn_prob'], v['seed_master']), flush=True)
+    with open(log, 'w') as fh:
+        fh.write('# %s %s\n' % (python, ' '.join([script] + argv)))
+        fh.flush()
+        rc = subprocess.run([python, script] + argv, stdout=fh, stderr=subprocess.STDOUT,
+                            cwd=plan['lib_dir'], env=env).returncode
+        fh.write('# exit %d\n# %s %s --rebuild_manifest_only --out_dir %s\n' % (rc, python, script, d))
+        fh.flush()
+        rc2 = subprocess.run([python, script, '--rebuild_manifest_only', '--out_dir', d],
+                             stdout=fh, stderr=subprocess.STDOUT, cwd=plan['lib_dir'],
+                             env=env).returncode
+        fh.write('# rebuild exit %d\n' % rc2)
+    print('[replay] vector %d (%s): exit %d, manifest rebuild exit %d, %.0f s, state %s'
+          % (k, v['sweep_dir'], rc, rc2, time.time() - t0, vector_state(plan, k)), flush=True)
+    return rc
 
 
 def run_all(plan: Dict, jobs: int, python: str, scratch_root: Optional[str] = None) -> Dict[int, int]:
     """run_vector for every vector, `jobs` at a time (each uses n_seeds
     processes). Returns {vector_idx: exit status}."""
-    raise NotImplementedError
+    jobs = max(1, int(jobs))
+    out: Dict[int, int] = {}
+    with ThreadPoolExecutor(max_workers=jobs) as pool:
+        futs = {pool.submit(run_vector, plan, v['vector_idx'], python, scratch_root): v['vector_idx']
+                for v in plan['vectors']}
+        for f in as_completed(futs):
+            k = futs[f]
+            try:
+                out[k] = f.result()
+            except OSError as exc:    # a file-system error of one vector: the others go on
+                print('[replay] vector %d: %s: %s' % (k, type(exc).__name__, exc), flush=True)
+                out[k] = 1
+    return dict(sorted(out.items()))
 
+
+# ---------------------------------------------------------------- verify ---
 
 def activity_class(frac_active: float, mean_fr_hz: float, cfg: ReplayConfig) -> str:
     """D-004, in this order: 'silent' (frac_active < 0.1), 'saturated'
     (mean rate >= 300 Hz), 'high' (> 20 Hz), 'active'."""
-    raise NotImplementedError
+    fa, fr = float(frac_active), float(mean_fr_hz)
+    if not (np.isfinite(fa) and np.isfinite(fr)):
+        raise ValueError('activity_class: non-finite frac_active %r or mean rate %r' % (fa, fr))
+    if fa < cfg.silent_frac_active:
+        return 'silent'
+    if fr >= cfg.saturated_rate_hz:
+        return 'saturated'
+    if fr > cfg.high_rate_hz:
+        return 'high'
+    return 'active'
+
+
+def _failed_slots(topo_dir: str) -> Dict[int, Dict]:
+    """{iter_idx: the slot's last record} from topo_00000/_failures.jsonl."""
+    path = os.path.join(topo_dir, '_failures.jsonl')
+    out: Dict[int, Dict] = {}
+    if not os.path.isfile(path):
+        return out
+    with open(path) as fh:
+        for line in fh:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                rec = json.loads(line)
+            except json.JSONDecodeError:
+                print('[replay] warning: unreadable line in %s' % path)
+                continue
+            if int(rec.get('topo_idx', 0)) == 0 and 'iter_idx' in rec:
+                out[int(rec['iter_idx'])] = rec
+    return out
+
+
+def _num(x):
+    return np.nan if x is None else float(x)
 
 
 def verify(plan: Dict) -> pd.DataFrame:
@@ -236,22 +820,233 @@ def verify(plan: Dict) -> pd.DataFrame:
     'failed' when the slot has a record in _failures.jsonl; 'missing'
     otherwise. Also checks that the run seeds of a vector's 'ok' runs are
     distinct (else 'mismatch')."""
-    raise NotImplementedError
+    cfg = ReplayConfig(**plan['config'])
+    n_s = int(plan['n_seeds'])
+    runs: Dict[int, List[Dict]] = {}
+    for v in plan['vectors']:
+        k = v['vector_idx']
+        topo = os.path.join(plan['out_dir'], v['sweep_dir'], 'topo_00000')
+        want = np.asarray(v['params'], dtype=np.float64)
+        failed = _failed_slots(topo)
+        slots = []
+        for s in range(n_s):
+            r = {'status': 'missing', 'seed_run': None, 'n_neuronal_spikes': None,
+                 'mean_FR_Hz': np.nan, 'frac_active': np.nan, 'activity_class': '',
+                 'npz_relpath': '', 'why': ''}
+            side = os.path.join(topo, 'iter_%05d.json' % s)
+            if os.path.isfile(side):
+                try:
+                    with open(side) as fh:
+                        j = json.load(fh)
+                except (OSError, json.JSONDecodeError) as exc:
+                    r.update(status='mismatch', why='unreadable sidecar (%s)' % exc)
+                    slots.append(r)
+                    continue
+                got = np.asarray(j.get('params', []), dtype=np.float64)
+                c = j.get('conn_prob')
+                same_p = got.shape == want.shape and np.array_equal(got, want)
+                same_c = c is not None and float(c) == float(v['conn_prob'])
+                r.update(seed_run=j.get('seed_run'), n_neuronal_spikes=j.get('n_neuronal_spikes'),
+                         mean_FR_Hz=_num(j.get('mean_FR_Hz')), frac_active=_num(j.get('frac_active')))
+                if same_p and same_c:
+                    r['status'] = 'ok'
+                else:
+                    why = []
+                    if not same_p:
+                        bad = ([plan['param_names'][i] for i in np.where(got != want)[0]]
+                               if got.shape == want.shape else ['shape %s' % (got.shape,)])
+                        why.append('params differ: %s' % bad)
+                    if not same_c:
+                        why.append('conn_prob %r != %r' % (c, v['conn_prob']))
+                    r.update(status='mismatch', why='; '.join(why))
+            elif s in failed:
+                r.update(status='failed', seed_run=failed[s].get('seed_run'),
+                         why='record in _failures.jsonl (%s)' % failed[s].get('error_type', '?'))
+            slots.append(r)
+        seeds = [r['seed_run'] for r in slots if r['status'] == 'ok']
+        dup = {x for x in seeds if seeds.count(x) > 1}
+        for r in slots:
+            if r['status'] == 'ok' and r['seed_run'] in dup:
+                r.update(status='mismatch', why='seed_run %r shared by two runs' % r['seed_run'])
+        for s, r in enumerate(slots):
+            if r['status'] == 'ok':
+                r['npz_relpath'] = '%s/topo_00000/iter_%05d.npz' % (v['sweep_dir'], s)
+                try:
+                    r['activity_class'] = activity_class(r['frac_active'], r['mean_FR_Hz'], cfg)
+                except ValueError:
+                    r['why'] = 'non-finite rate or frac_active: no activity class'
+        runs[k] = slots
+    rows = []
+    for st in plan['sets']:
+        v = plan['vectors'][st['vector_idx']]
+        for s, r in enumerate(runs[v['vector_idx']]):
+            rows.append({
+                'set_id': st['set_id'], 'well': st['well'], 'condition': st['condition'],
+                'kind': st['kind'], 'batch': st['batch'], 'reliability': st['reliability'],
+                'source_subregion': st['source_subregion'],
+                'source_window_idx': st['source_window_idx'],
+                'vector_idx': v['vector_idx'], 'n_sets_sharing': len(v['set_ids']),
+                'sweep_dir': v['sweep_dir'], 'topo_idx': 0, 'iter_idx': s,
+                'status': r['status'], 'seed_run': r['seed_run'], 'conn_prob': v['conn_prob'],
+                'n_neuronal_spikes': r['n_neuronal_spikes'], 'mean_FR_Hz': r['mean_FR_Hz'],
+                'frac_active': r['frac_active'], 'activity_class': r['activity_class'],
+                'npz_relpath': r['npz_relpath'], '_why': r['why']})
+    df = pd.DataFrame(rows, columns=list(INDEX_COLUMNS) + ['_why'])
+    for c in ('seed_run', 'n_neuronal_spikes'):
+        df[c] = pd.array([None if x is None or pd.isna(x) else int(x) for x in df[c]], dtype='Int64')
+    for c in ('well', 'vector_idx', 'n_sets_sharing', 'topo_idx', 'iter_idx'):
+        df[c] = df[c].astype('int64')
+    for c in ('conn_prob', 'mean_FR_Hz', 'frac_active'):
+        df[c] = df[c].astype('float64')
+    df.attrs['why'] = list(df.pop('_why'))
+    return df
+
+
+STATUSES = ('ok', 'mismatch', 'failed', 'missing')
+CLASSES = ('silent', 'active', 'high', 'saturated')
+
+
+def report_lines(plan: Dict, index: pd.DataFrame) -> List[str]:
+    why = index.attrs.get('why', [''] * len(index))
+    lines = ['replay report: %s' % plan['tag'],
+             'plan    : %s' % os.path.join(plan['out_dir'], PLAN_NAME),
+             'written : %s' % _utc_stamp(),
+             '%d set_ids, %d vectors, %d seeds per vector' % (len(plan['sets']), len(plan['vectors']),
+                                                               plan['n_seeds']),
+             '']
+    for v in plan['vectors']:
+        k = v['vector_idx']
+        sub = index[index['vector_idx'] == k].drop_duplicates('iter_idx')
+        lines.append('vector %d  %s  conn_prob %r  seed_master %d  sets %s'
+                     % (k, v['sweep_dir'], v['conn_prob'], v['seed_master'], ' '.join(v['set_ids'])))
+        for i, r in sub.iterrows():
+            fr = '' if pd.isna(r['mean_FR_Hz']) else '%.4g Hz' % r['mean_FR_Hz']
+            fa = '' if pd.isna(r['frac_active']) else '%.3f' % r['frac_active']
+            lines.append('    run %d  %-8s  seed_run %-11s  mean_FR %-11s  frac_active %-6s  %s%s'
+                         % (r['iter_idx'], r['status'],
+                            '' if pd.isna(r['seed_run']) else str(int(r['seed_run'])),
+                            fr, fa, r['activity_class'], ('  (%s)' % why[i]) if why[i] else ''))
+    runs = index.drop_duplicates(['vector_idx', 'iter_idx'])
+    lines += ['', 'runs per status (%d planned runs):' % len(runs)]
+    for st in STATUSES:
+        lines.append('    %-9s %d' % (st, int((runs['status'] == st).sum())))
+    ok = runs[runs['status'] == 'ok']
+    lines += ['ok runs per activity class (D-004):']
+    for c in CLASSES:
+        lines.append('    %-9s %d' % (c, int((ok['activity_class'] == c).sum())))
+    n_cls = int((ok['activity_class'] == '').sum())
+    if n_cls:
+        lines.append('    %-9s %d (non-finite rate or frac_active)' % ('(none)', n_cls))
+    lines.append('index rows (set_id x run): %d, status ok: %d'
+                 % (len(index), int((index['status'] == 'ok').sum())))
+    return lines
 
 
 def write_outputs(plan: Dict, index: pd.DataFrame) -> None:
     """Write replay_index.csv and replay_report.txt (per vector: set_ids,
     status of each run, mean_FR_Hz, frac_active, activity class; then the
     counts per status and per class) in the plan's out_dir."""
-    raise NotImplementedError
+    out = plan['out_dir']
+    tmp = os.path.join(out, INDEX_NAME + '.tmp')
+    index[list(INDEX_COLUMNS)].to_csv(tmp, index=False)
+    os.replace(tmp, os.path.join(out, INDEX_NAME))
+    tmp = os.path.join(out, REPORT_NAME + '.tmp')
+    with open(tmp, 'w') as fh:
+        fh.write('\n'.join(report_lines(plan, index)) + '\n')
+    os.replace(tmp, os.path.join(out, REPORT_NAME))
 
+
+# ------------------------------------------------------------------- CLI ---
 
 def build_parser() -> argparse.ArgumentParser:
-    raise NotImplementedError
+    p = argparse.ArgumentParser(prog='replay_sets.py',
+                                description='Simulate prescribed parameter vectors (SPEC Block 15).')
+    sub = p.add_subparsers(dest='cmd', required=True)
+    d = ReplayConfig()
+    a = sub.add_parser('plan', help='check the sets file against the library and write the plan')
+    a.add_argument('--sets', required=True, help='the sets file (CSV)')
+    a.add_argument('--lib_dir', required=True, help='the freeze-patched 38-D pipeline copy')
+    a.add_argument('--out', required=True, help='campaign folder (gets replay_plan.json)')
+    a.add_argument('--tag', required=True)
+    a.add_argument('--seed_base', type=int, required=True,
+                   help='vector k runs with --seed_master seed_base + k (from seed_alloc.py)')
+    a.add_argument('--n_seeds', type=int, default=2, help='runs per vector, one topology (default 2)')
+    a.add_argument('--simtime', type=float, default=d.simtime, help='s (default %(default)s)')
+    a.add_argument('--c_max', type=float, default=d.c_max, help='um (default %(default)s)')
+    a.add_argument('--density', type=float, default=d.density,
+                   help='neurons/mm^2 (default %(default)s)')
+    a.add_argument('--limit', type=int, default=None, help='keep the first N vectors')
+    a.add_argument('--dry', action='store_true', help='print the summary, write nothing')
+    a.add_argument('--no_theta_check', action='store_true')
+    a.add_argument('--no_named_check', action='store_true')
+    r = sub.add_parser('run', help='run the planned vectors (a vector already done is skipped)')
+    r.add_argument('--plan', required=True)
+    g = r.add_mutually_exclusive_group(required=True)
+    g.add_argument('--index', type=int, help='run vector K only')
+    g.add_argument('--all', action='store_true', help='run every vector')
+    r.add_argument('--jobs', type=int, default=1, help='vectors at once (each uses n_seeds cores)')
+    r.add_argument('--python', default=sys.executable, help='interpreter for the sweep')
+    r.add_argument('--scratch_root', default=None, help='Brian2 build folders (default: per sweep dir)')
+    v = sub.add_parser('verify', help='read every run back; write the index and the report')
+    v.add_argument('--plan', required=True)
+    return p
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    raise NotImplementedError
+    args = build_parser().parse_args(argv)
+    if args.cmd == 'plan':
+        cfg = dataclasses.replace(ReplayConfig(), simtime=float(args.simtime),
+                                  c_max=float(args.c_max), density=float(args.density))
+        try:
+            plan = build_plan(args.sets, args.lib_dir, args.out, args.tag, args.seed_base,
+                              n_seeds=args.n_seeds, cfg=cfg,
+                              theta_check=not args.no_theta_check,
+                              named_check=not args.no_named_check, limit=args.limit)
+        except ValueError as exc:
+            print('[replay] plan REFUSED: %s' % exc, file=sys.stderr)
+            return 1
+        for line in plan_summary(plan):
+            print(line)
+        if args.dry:
+            print('[replay] --dry: nothing written')
+            return 0
+        try:
+            path = write_plan(plan, args.out)
+        except ValueError as exc:
+            print('[replay] plan REFUSED: %s' % exc, file=sys.stderr)
+            return 1
+        print('[replay] plan written: %s' % path)
+        return 0
+    try:
+        plan = read_plan(args.plan)
+    except (OSError, ValueError) as exc:
+        print('[replay] cannot read the plan: %s' % exc, file=sys.stderr)
+        return 1
+    if args.cmd == 'run':
+        if args.all:
+            res = run_all(plan, args.jobs, args.python, args.scratch_root)
+        else:
+            if not 0 <= args.index < len(plan['vectors']):
+                print('[replay] --index %d out of range (0..%d)'
+                      % (args.index, len(plan['vectors']) - 1), file=sys.stderr)
+                return 1
+            res = {args.index: run_vector(plan, args.index, args.python, args.scratch_root)}
+        bad = {k: rc for k, rc in res.items() if rc != 0}
+        print('[replay] run: %d vector(s), %d with a non-zero sweep exit %s'
+              % (len(res), len(bad), sorted(bad.items()) if bad else ''))
+        return 1 if bad else 0
+    index = verify(plan)
+    write_outputs(plan, index)
+    runs = index.drop_duplicates(['vector_idx', 'iter_idx'])
+    counts = {st: int((runs['status'] == st).sum()) for st in STATUSES}
+    lines = report_lines(plan, index)
+    for line in lines[-12:]:
+        print(line)
+    n_ok = counts['ok']
+    print('[replay] verify: %d of %d planned runs ok (%s); %s, %s'
+          % (n_ok, len(runs), ', '.join('%s %d' % kv for kv in counts.items()),
+             os.path.join(plan['out_dir'], INDEX_NAME), REPORT_NAME))
+    return 0 if n_ok == len(runs) and len(runs) > 0 else 1
 
 
 if __name__ == '__main__':
