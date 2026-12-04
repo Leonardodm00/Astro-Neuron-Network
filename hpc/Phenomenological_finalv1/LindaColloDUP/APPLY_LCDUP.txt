@@ -150,8 +150,8 @@ cd ~/ANN/Astro-Neuron-Network/hpc/range_check && SETUP=lcdup bash launch_range_c
    [2026-12-04, campaign n02] That calibration covered n01's box: Sigma from
    3 mV, tauA from 10 ms, g_nmda and delta_gA to 10 nS, U_0_sr [0.1, 1]. The standard asks for it again when a box changes: the
    same two commands calibrate the new box (the design is read from this
-   folder's patched copy). Not run yet; whether to run it before the launch
-   is the author's decision (D-009, "Does not decide").
+   folder's patched copy). DECIDED 2026-12-04 (D-011): not run for n02; go
+   from step 7b to step 8.
 
 8. launch (keep the "stop all: qdel ..." line; the launch also writes
    campaign_<tag>/PROVENANCE_<launch id>.txt):

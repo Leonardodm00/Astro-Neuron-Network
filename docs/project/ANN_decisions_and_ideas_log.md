@@ -12,7 +12,8 @@
 | 2026-12-04 (later) | D-007 added: the author delegated the ranges of the next lcdup campaign and asked for the code; the orchestrator's values (Sigma [2, 15] mV, linear; every other range as the registry gives it, which is campaign n01's except U_0_sr [0.01, 0.7]; tag `lcdup15_rho1300_neur_n02`) and its choices for the replay and the figures (SPEC Blocks 15 to 18). Tag `[PUBMED-FT]` added. Evidence: the user's message of 13:12, the range discussion of the same chat. |
 | 2026-12-04 (evening) | D-008 added [orchestrator]: what the orchestrator settled while Blocks 15 to 18 were implemented and checked (tolerances of the sets-file checks, the status rule of a replayed run, two floating-point conventions of the IFR). Evidence: the implementers' reports and the two final checks, `specs/test_reports/2026-12-04_1400_incremental.md` and `2026-12-04_1500_incremental.md`. |
 | 2026-12-04 (14:39) | D-009 added: the author takes the handoff's extended ranges for campaign n02 (Sigma [1, 15] mV, delta_gA up to 30 nS, g_nmda up to 30 nS, tauA down to 3 ms) and asks for the bash code that simulates the windows. D-007's range values marked superseded. Evidence: the user's message of 14:39. |
-| 2026-12-04 (16:10) | D-010 [orchestrator] added: the tolerance of one test oracle of SPEC Block 18 corrected (median of ln x, 0.15 -> 4 standard errors). Evidence: the implementer's report, the arithmetic repeated. |
+| 2026-12-04 (about 15:10) [corrected 2026-12-04: first logged as 16:10] | D-010 [orchestrator] added: the tolerance of one test oracle of SPEC Block 18 corrected (median of ln x, 0.15 -> 4 standard errors). Evidence: the implementer's report, the arithmetic repeated. |
+| 2026-12-04 (15:24) | D-011 added: no range calibration of the n02 box before the launch. D-009: the author confirmed the four ranges, the two conditional ones included. Evidence: the user's message of 15:24. |
 
 Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository; `[KB]` project knowledge or a file the user uploaded; `[SANDBOX]` run here; `[CLUSTER]` read in files the user brought back from davinci (added 2026-11-20); `[OWN]` own reasoning; `[PUBMED-FT]` PubMed, full text read (added 2026-12-04).
 
@@ -30,6 +31,7 @@ Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository
 | D-008 | 2026-12-04 | SPEC Blocks 15 to 17 (`replay_sets.py`, `hpc/replay_compare/`) | [orchestrator] Tolerances of the sets-file checks; a replayed run is `ok` only with finite rates; bin edges and the t_skip rule in floating point | active (the author can reverse any) |
 | D-009 | 2026-12-04 | The ranges of campaign lcdup15 n02 (SPEC Block 18, rewritten); the one-command replay chain (SPEC Block 19) | The handoff's extended ranges: Sigma [1, 15] mV linear, delta_gA [0.005, 30] nS, g_nmda [0.01, 30] nS, tauA [3, 2000] ms; `simulate_windows.sh` | active; supersedes the range values of D-007 |
 | D-010 | 2026-12-04 | The reference oracle of SPEC Block 18 (`smoke_test_n02_ranges.py`) | Tolerance on the median of ln x_k for tauA, g_nmda, delta_gA: 4 W_k / (2 sqrt(2000)), not 0.15 | active `[orchestrator]` |
+| D-011 | 2026-12-04 | The launch of campaign lcdup15 n02; the calibration standard of 2026-10-30 | No range calibration of the n02 box before the launch | active |
 
 ## Decisions
 
@@ -148,7 +150,7 @@ Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository
 - **Binds.** The prior box of campaign `lcdup15_rho1300_neur_n02` (SPEC Block 18, rewritten: `apply_n02_ranges_patch.py`, the RANGES check of `launch_LCDUP.sh`); the replay chain `simulate_windows.sh` (SPEC Block 19). Supersedes the range values of D-007 (Sigma [2, 15] mV, the other three unchanged).
 - **Decision** `[USER]`, 2026-12-04 14:39, after reading the delivery of D-007's values: "Please use the extended ranges of the handoff, and deliver me the bash code to simulate the windows".
 - **Statement.**
-  - Ranges of n02, as section 2.2 of the SBI handoff of 2026-12-04 proposes them: Sigma on [1, 15] mV, linear (n01: [3, 15] mV); delta_gA on [0.005, 30] nS, log (n01: up to 10 nS); g_nmda on [0.01, 30] nS, log (n01: up to 10 nS); tauA on [3, 2000] ms, log (n01: from 10 ms). The handoff made g_nmda conditional on 30 nS being admissible and tauA conditional on covering the control wells; the author takes both `[OWN]` reading of "the extended ranges", to be corrected if only Sigma and delta_gA were meant. The other free axes, conn_prob U[0.01, 0.4], the freeze list and the settings are unchanged; U_0_sr stays the registry's [0.01, 0.7] (the author's decision of 2026-11-03).
+  - Ranges of n02, as section 2.2 of the SBI handoff of 2026-12-04 proposes them: Sigma on [1, 15] mV, linear (n01: [3, 15] mV); delta_gA on [0.005, 30] nS, log (n01: up to 10 nS); g_nmda on [0.01, 30] nS, log (n01: up to 10 nS); tauA on [3, 2000] ms, log (n01: from 10 ms). The handoff made g_nmda conditional on 30 nS being admissible and tauA conditional on covering the control wells; the author takes both `[OWN]` reading of "the extended ranges", to be corrected if only Sigma and delta_gA were meant. **[confirmed 2026-12-04 15:24]** The author confirmed the table of the four ranges: "This is ok as ranges for n02" `[USER]`. The other free axes, conn_prob U[0.01, 0.4], the freeze list and the settings are unchanged; U_0_sr stays the registry's [0.01, 0.7] (the author's decision of 2026-11-03).
   - Sigma stays a linear axis, as the handoff states ("linear", "scales unchanged"). The registry makes an axis log when both bounds are positive and log10(hi/lo) >= 1, and log10(15/1) = 1.18: the patch therefore takes index 0 out of `LOG_PARAMS` explicitly `[REPO: HPC_main_sweep.py, LOG_PARAMS]`. theta of Sigma remains Sigma / mV and its prior uniform on [1, 15].
   - "The bash code to simulate the windows" is read `[OWN]` as one command for part 1 of the handoff: it runs the replay of the parameter sets inferred from the recorded windows (Block 15), then the virtual MEA on every replayed run and the figures (Blocks 16, 17), as two chained jobs.
 - **Why.** `[USER]`. For the record, what the orchestrator had found against the extensions (D-007, "Why") still describes the new box: an isolated model neuron does not fire below about 1.5 mV `[SANDBOX]`, so the strip [1, 1.5) mV adds silent networks; delta_gA = 30 nS is 26 g_L and g_nmda = 30 nS is 30 times the ceiling of Doorn et al. 2025; tauA = 3 ms equals t_ref. With the four extensions and Sigma linear, about 53 % of n02's prior draws fall inside n01's box on these four axes `[OWN, arithmetic]`.
@@ -164,6 +166,17 @@ Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository
 - **Statement.** For each axis k in {tauA, g_nmda, delta_gA}, with W_k = ln(hi_k / lo_k) and n = 2000 draws of the prior, the sample median of ln x_k must lie within 4 W_k / (2 sqrt(n)) of the box midpoint in ln: 0.291, 0.358, 0.389. Was: 0.15 on every axis.
 - **Why.** For ln x_k uniform on a width W_k the sample median of n draws has standard error W_k / (2 sqrt(n)) (density 1/W_k at the median): 0.0727, 0.0895, 0.0973. The tolerance 0.15 was 2.1, 1.7 and 1.5 standard errors; the implementer measured false failures for 4.5 %, 8.7 % and 12.9 % of 4,000 seeds `[SANDBOX, implementer]`, arithmetic repeated by the orchestrator. At 4 standard errors the oracle still separates the alternatives it exists for: a linear-uniform tauA has median ln near 6.9 against 4.35.
 - **Does not decide.** Anything about the ranges (D-009).
+- **Status.** active.
+
+### D-011 (2026-12-04) -- No range calibration of the n02 box before the launch
+
+- **Binds.** The launch of campaign `lcdup15_rho1300_neur_n02` (`APPLY_LCDUP.txt`, the paragraph "BEFORE STEP 8"); the prior range calibration standard of 2026-10-30 for this box change.
+- **Decision** `[USER]`, 2026-12-04 15:24, answering the orchestrator's question whether the calibration should be rerun on the new box: "no calibration".
+- **Statement.** Campaign n02 is launched on the box of D-009 without running `launch_range_check.sh` (SETUP=lcdup) on it. The calibration of 2026-10-31 (n01's box) stays the last one run for LindaColloDUP.
+- **Why.** `[USER]`. For the record: four corner runs of the new box in the sandbox (10 s, full culture, one seed) gave no NaN; the two Sigma = 1 mV corners were silent and the two Sigma 15 mV / g_nmda 30 nS / tauA 3 ms corners fired at about 300 Hz `[SANDBOX, SPEC Block 18 status]`. They are not a calibration.
+- **Implies.** `APPLY_LCDUP.txt` step 8 follows step 7b directly for n02. The share of silent or saturated runs in n02 is learned from the campaign itself.
+- **Does not decide.** Whether n02 is launched before the replay is read.
+- **Sources.** `[USER]` the replay chat, 2026-12-04 15:24.
 - **Status.** active.
 
 ## Ideas

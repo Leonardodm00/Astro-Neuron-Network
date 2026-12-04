@@ -4,6 +4,7 @@
 |---|---|
 | 2026-12-04 | v1. Written by the ANN replay chat in reply to `HANDOFF_2026-12-04_SBI_to_ANN_linddup_sets_and_ranges.md` (SBI commentary chat; uploaded by the user, not in this repository). Decisions: D-006, D-007, D-008 of `ANN_decisions_and_ideas_log.md`. Code: SPEC Blocks 15 to 18, branch `sci/linddup-replay`. Nothing has run on davinci yet. |
 | 2026-12-04 | v2. The user took the handoff's extended ranges for n02 (D-009, superseding the range values of D-007): section 5 rewritten, summary line corrected. One command for the replay chain added (`simulate_windows.sh`, SPEC Block 19). Evidence: the user's message of 14:39; SPEC Blocks 18 and 19; the patched module's printout in the sandbox. |
+| 2026-12-04 | v3. The user confirmed the four ranges (D-009) and decided no range calibration before n02 (D-011); section 5's open points updated. |
 
 Reader: the SBI project (the LindDUP pipeline chat and the commentary chat).
 
@@ -113,7 +114,7 @@ For the SBI side:
 - theta of n02 is 38 long (g_sic, column 37, constant); the free columns keep their indices (0, 1, 4-10, 14-17) and their coordinates (ln on log axes, Sigma linear). Read `_active_indices` and `param_bounds_theta` from the campaign's own `job_args.json` and `manifest.json`, as before.
 - The priors of n01 and n02 differ on Sigma, tauA, g_nmda, delta_gA and U_0_sr; on the first four, about 53 % of n02's prior mass lies inside n01's box `[OWN, arithmetic: (12/14) x ln(200)/ln(2000/3) x ln(1000)/ln(3000) x ln(2000)/ln(6000)]`: their simulations are not draws from one prior. Pooling them needs the mixture accounted for `[OWN]`.
 - The handoff's options 2.4 (freezing the five axes the tool does not read, a lower Sigma ceiling, a DUP-only box) were not taken.
-- Not decided: whether n02 is launched before the replay is read (your section 2.3 recommends the replay first), and whether the range calibration is repeated for the new box.
+- Not decided: whether n02 is launched before the replay is read (your section 2.3 recommends the replay first). The range calibration is not repeated for the new box (D-011, the user, 2026-12-04) **[corrected 2026-12-04: v2 listed it as not decided]**.
 
 ## 6. Open items
 
@@ -122,5 +123,5 @@ For the SBI side:
 | The recorded windows in the format of section 3 | SBI |
 | The bank's IFR settings and whether its extractor skips a leading span on simulations (section 4) | SBI |
 | The number of run seeds per vector (2) under the user's "just 1 topology" | the user |
-| Launch order: replay first or n02 first; the range calibration for the new box | the user |
+| Launch order: replay first or n02 first (the range calibration: not repeated, D-011) | the user |
 | Everything on davinci: nothing has run there yet | the user |
