@@ -2010,6 +2010,20 @@ launcher's SIGMA_FLOOR check and the new default tag are Block 18.
   The three axes outside `all` (DeltaT, VT, gL; degenerate boxes) cannot be
   frozen by value: the driver refuses unless the vector's values equal the
   library's nominal ones.
+  [amendment 2, 2026-12-04; Block 15] Tolerances of the three consistency
+  checks of `check_sets_against_library` (the sets file was never read
+  here and the number of digits it prints is not known; each check exists
+  to catch a wrong column, order, scale or unit, which differ at order 1):
+  (a) an axis outside the group equals the nominal n when
+  |v - n| <= 1e-9 max(1, |n|); the plan then stores n itself for that axis
+  (the value the simulator uses), so that `verify`'s exact comparison is
+  against what was simulated; (b) theta37_j agrees with e_j (= ln p_j on a
+  log axis, p_j on a linear one) when |theta37_j - e_j| <= 1e-5 max(1, |e_j|);
+  (c) a named column c agrees with p_j when |c - p_j| <= 1e-2 |p_j| (for
+  p_j = 0: |c| <= 1e-12). The plan summary prints, for (a), (b) and (c),
+  the number of columns compared and the largest deviation as a fraction
+  of its bound. The launcher forwards PLAN_EXTRA (space-separated options,
+  for example `--no_named_check`) to both of its `plan` calls.
 - Notation. Sets file: one row per set_id = `w<well>_<kind>`, kind in
   {J, S}. p37 in R^37: the row's `params37_0..36`, natural units, registry
   order (indices 0..36 of `PARAM_NAMES`). c = `conn_prob_1` in (0, 1]. The
@@ -2123,6 +2137,12 @@ launcher's SIGMA_FLOOR check and the new default tag are Block 18.
     nominal; a theta37 column inconsistent with params37 (swap two
     columns); a named column inconsistent; a duplicate set_id; a set_id
     not matching its well; conn_prob 0 or > 1; NaN;
+  - [amendment 2] tolerances: a sets file whose theta37 and named columns
+    are rounded to 6 significant digits is accepted, one whose named
+    column is in another unit (x 1000) or whose theta of a log axis holds
+    the natural value is refused; a DeltaT differing from the nominal by
+    1 part in 1e12 is accepted and the plan stores the nominal, by 1 part
+    in 1e6 is refused; the summary prints the three largest deviations;
   - verify on a fabricated tree: ok / mismatch (one parameter changed in
     the last bit) / failed / missing each detected; equal seed_run in a
     vector -> mismatch; the activity classes at the thresholds;
