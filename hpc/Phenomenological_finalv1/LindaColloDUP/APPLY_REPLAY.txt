@@ -11,7 +11,7 @@ Folder: this folder of the git clone on davinci, as the campaign,
 The replay runs this folder's own pipeline copy (HPC_main_sweep.py etc.,
 APPLY_LCDUP.txt steps 0-5a): each vector is one sweep with every axis frozen
 at the vector's value (--sweep_group all --freeze NAME=VALUE,...) and
-conn_prob_lo = conn_prob_hi. The g box patch and the Sigma floor patch change
+conn_prob_lo = conn_prob_hi. The g box patch and the n02 ranges patch change
 nothing for a replay (no axis is drawn); the freeze patch is required.
 
 [SANDBOX 2026-12-04] Rehearsed here on a scratch copy of the clone with a
