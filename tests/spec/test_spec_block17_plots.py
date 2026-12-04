@@ -1,0 +1,174 @@
+"""Spec-derived tests of SPEC Block 17 (Figures A and B), on synthetic
+containers. Oracles: Block 17 "Figure A", "Figure B", "Test oracles"."""
+import os
+import re
+import sys
+
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt  # noqa: E402
+import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
+import pytest  # noqa: E402
+
+sys.path.insert(0, os.path.dirname(__file__))
+from _spec_helpers import RC  # noqa: E402
+
+sys.path.insert(0, RC)
+import plotting as PL  # noqa: E402
+from config import FigureConfig  # noqa: E402
+from containers import IFRResult, RecordedWindow, SimRun, SpikeWindow  # noqa: E402
+
+FC = FigureConfig()
+
+
+def _win(rng, n, T, M):
+    t = rng.uniform(0, T, M)
+    return SpikeWindow(t=t, ch=rng.integers(0, n, M).astype(np.int64), n_channels=n, duration_s=T)
+
+
+def _ifr(rng, T, scale):
+    K = int(round(T / 0.01))
+    R = rng.uniform(0, scale, K)
+    return IFRResult(t_centers=(np.arange(K) + 0.5) * 0.01, R=R, rate_hz=R / 0.01, bin_s=0.01,
+                     n_channels=9)
+
+
+def _sim(rng, T, electrodes=True):
+    return SimRun(set_id='w3_J', well=3, condition='C', kind='J', reliability='r',
+                  source_subregion=1, source_window_idx=2, vector_idx=0,
+                  sweep_dir='sweep_replay_task0000', topo_idx=0, iter_idx=0, seed_run=11,
+                  conn_prob=0.1, mean_FR_Hz=1.0, frac_active=0.5,
+                  neurons=_win(rng, 40, T, 500), electrodes=_win(rng, 9, T, 200) if electrodes else None)
+
+
+def _texts(ax):
+    return [t.get_text() for t in ax.texts]
+
+
+def test_figure_a_contract():
+    rng = np.random.default_rng(0)
+    T = 10.0
+    rec = RecordedWindow(well=3, condition='C', subregion=1, window_idx=2, spikes=_win(rng, 9, T, 300))
+    rec_ifr, sim_ifr = _ifr(rng, T, 1.0), _ifr(rng, T, 2.0)
+    others = [_ifr(rng, T, 3.0), _ifr(rng, T, 0.5)]
+    sim = _sim(rng, T)
+    t_lo, t_hi = 2.0, 6.0
+    fig = PL.figure_a(rec, rec_ifr, sim, sim_ifr, others, FC, t_lo, t_hi, 'x')
+    axes = fig.axes
+    data_axes = [a for a in axes if a.get_label() != '<colorbar>']
+    assert len(data_axes) == 5
+    for a in data_axes:
+        assert a.get_xlim() == (t_lo, t_hi)
+        assert a.get_shared_x_axes().joined(a, data_axes[0])
+    r1, r2, r3, r4, r5 = data_axes
+    assert r2.get_ylim() == r5.get_ylim()
+    drawn = []
+    for res in [rec_ifr, sim_ifr] + others:
+        keep = (res.t_centers >= t_lo) & (res.t_centers <= t_hi)
+        drawn.append(res.rate_hz[keep].max())
+    assert r2.get_ylim()[1] >= max(drawn)
+    assert len(r5.lines) == 1 + len(others)
+    # rows 1/4 cover [0, n_e), row 3 [0, Nn)
+    for a, n in ((r1, 9), (r4, 9), (r3, 40)):
+        lo, hi = a.get_ylim()
+        assert lo <= 0 and hi >= n - 1
+    # raster offsets = the (t, ch) pairs passed in, within [t_lo, t_hi]
+    for a, w in ((r1, rec.spikes), (r3, sim.neurons), (r4, sim.electrodes)):
+        offs = np.vstack([c.get_offsets() for c in a.collections])
+        keep = (w.t >= t_lo) & (w.t <= t_hi)
+        want = np.column_stack([w.t[keep], w.ch[keep].astype(np.float64)])
+        np.testing.assert_array_equal(np.asarray(offs, dtype=np.float64), want)
+    plt.close(fig)
+
+
+def test_figure_a_missing_sides():
+    rng = np.random.default_rng(1)
+    sim = _sim(rng, 5.0, electrodes=False)
+    fig = PL.figure_a(None, None, sim, None, [], FC, 0.0, 5.0, 'x')
+    r1, r2, r3, r4, r5 = fig.axes[:5]
+    assert 'recording not provided' in _texts(r1) and 'recording not provided' in _texts(r2)
+    assert not r1.collections and not r2.lines
+    assert 'virtual MEA output not found' in _texts(r4)
+    assert 'virtual MEA output not found' in _texts(r5)
+    plt.close(fig)
+    empty = SpikeWindow(t=np.array([]), ch=np.array([], np.int64), n_channels=9, duration_s=5.0)
+    sim2 = SimRun(**{**sim.__dict__, 'electrodes': empty})
+    fig = PL.figure_a(None, None, sim2, _ifr(rng, 5.0, 0.0), [], FC, 0.0, 5.0, 'x')   # empty raster draws
+    plt.close(fig)
+
+
+def _stats(rng):
+    rows = []
+    for w in (7, 2, 5):
+        for k in range(1 + w % 3):
+            rows.append(dict(condition='C', well=w, source='recording', unit='u', reliability='r',
+                             **{c: rng.uniform(0, 5) for c in ('mean_hz', 'q05_hz', 'q50_hz', 'q95_hz', 'max_hz')}))
+        for s in ('J', 'S'):
+            for k in range(2):
+                rows.append(dict(condition='C', well=w, source=s, unit='u', reliability='r',
+                                 **{c: rng.uniform(0, 5) for c in ('mean_hz', 'q05_hz', 'q50_hz', 'q95_hz', 'max_hz')}))
+    rows.append(dict(condition='D', well=1, source='J', unit='u', reliability='r',
+                     mean_hz=1, q05_hz=1, q50_hz=1, q95_hz=1, max_hz=1))
+    return pd.DataFrame(rows, columns=list(PL.STATS_COLUMNS))
+
+
+def test_figure_b():
+    rng = np.random.default_rng(2)
+    st = _stats(rng)
+    fig = PL.figure_b(st, 'C', FC)
+    axes = fig.axes[:5]
+    assert [t.get_text() for t in axes[-1].get_xticklabels()] == ['2', '5', '7']
+    np.testing.assert_array_equal(axes[-1].get_xticks(), [0, 1, 2])
+    sub = st[st.condition == 'C']
+    for ax, col in zip(axes, ('mean_hz', 'q05_hz', 'q50_hz', 'q95_hz', 'max_hz')):
+        rec = [c for c in ax.collections if c.get_gid() == 'recording']
+        assert sum(len(c.get_offsets()) for c in rec) == int((sub.source == 'recording').sum())
+        bars = [c for c in ax.collections if c.get_gid() == 'median_bar']
+        segs = bars[0].get_segments()
+        for w, seg in zip(sorted(sub.well.unique()), segs):
+            want = np.median(sub[(sub.well == w) & (sub.source == 'recording')][col].to_numpy())
+            np.testing.assert_allclose(seg[0][1], want, rtol=1e-12)
+    plt.close(fig)
+    with pytest.raises(ValueError):
+        PL.figure_b(st, 'nope', FC)
+    fig = PL.figure_b(st[st.source != 'recording'], 'C', FC)     # J and S only
+    plt.close(fig)
+
+
+def test_save_and_close(tmp_path):
+    rng = np.random.default_rng(3)
+    fig = PL.figure_b(_stats(rng), 'C', FC)
+    p = tmp_path / 'sub' / 'b.png'
+    PL.save_figure(fig, str(p), FC)
+    assert p.stat().st_size > 0 and plt.get_fignums() == []
+
+
+def test_determinism():
+    def data():
+        rng = np.random.default_rng(4)
+        fig = PL.figure_b(_stats(rng), 'C', FC)
+        out = [np.asarray(c.get_offsets()).copy() for ax in fig.axes for c in ax.collections
+               if hasattr(c, 'get_offsets')]
+        plt.close(fig)
+        return out
+    a, b = data(), data()
+    assert len(a) == len(b) and all(np.array_equal(x, y) for x, y in zip(a, b))
+
+
+def test_no_computation_rule():
+    src = open(os.path.join(RC, 'plotting.py')).read()
+    code = '\n'.join(ln.split('#')[0] for ln in src.splitlines())
+    assert not re.search(r'^\s*(import|from)\s+scipy', code, re.M)
+    for f in ('histogram', 'quantile', 'percentile', 'gaussian_filter'):
+        assert not re.search(r'np\.%s\s*\(' % f, code), f
+
+
+def test_swappable_style(tmp_path):
+    import dataclasses
+    rng = np.random.default_rng(5)
+    fc = dataclasses.replace(FC, yscale_b='symlog', image_format='pdf', dpi=50)
+    fig = PL.figure_b(_stats(rng), 'C', fc)
+    assert fig.axes[0].get_yscale() == 'symlog'
+    PL.save_figure(fig, str(tmp_path / 'b.pdf'), fc)
+    assert (tmp_path / 'b.pdf').stat().st_size > 0
