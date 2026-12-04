@@ -2728,6 +2728,125 @@ on davinci. The two files are replaced by the ones below.
   one MINOR finding, F1, fixed by amendment 5 and re-run by the implementer
   and the orchestrator, not by a second tester).
 
+### Block 20: export_recorded_windows, the real windows of the LindDUP wells
+
+- Modules (in `hpc/replay_compare/`): `export_recorded_windows.py`,
+  `submit_recorded_windows.sh` (PBS job: export, then the figures),
+  `smoke_test_recorded_export.py`.
+- Purpose (D-012, the author 2026-12-04: "I need to see the real windows on
+  which these simulated recordings are taken from"): write the recorded
+  windows of SBI's LindDUP real bank in the format Block 16 reads
+  (`recorded_windows_index.csv`, one npz per window), from the raw rasters,
+  so that Figures A and B show the recording next to the replay.
+- Identity of a window [SBI CODE, Sbi-extractor `export_windows/bank_real.py`]:
+  (well, subregion, window_idx), with well = the position of the well in the
+  cohort manifest's `wells` list (all 35 wells, the excluded ones included);
+  batch = the index of the well's plate folder (the second component of its
+  `out_dir`, `<class>/<plate folder>/<well>`) among the sorted set of plate
+  folders of every manifest well; subregion s = the archive
+  `<extract_root>/<out_dir>/trace_subregion_<ss>.npz`; window j = samples
+  [j W, (j + 1) W) of that archive's stored trace, W = round(t_win_s /
+  w_size), for every j with (j + 1) W <= K (K the trace's length): the times
+  [j t_win_s, (j + 1) t_win_s) of the recording.
+- Electrodes of subregion s: the members of the s-th subregion returned by
+  the extractor's `partition_subregions` (imported from `--sbix_dir`,
+  `extractor/channel_subset_extraction.py`, with `load_ptrain_folder`,
+  `validate_grid`, `_rowcol`, `mean_firing_rates`), called as
+  `extract_channel_subsets` calls it, with the well's `traces_meta.json`
+  values (n_subsets, electrodes_per_subset, mfr_threshold, mfr_max when
+  recorded, fs_raw, index_base, grid_width, ptrain_format, ptrain_varname,
+  ptrain_name_pattern when recorded) on the raw folder `source_folder`.
+  Slot c in [0, 9) of a window is the c-th member (centre first).
+- Inputs (options): `--manifest` (default
+  `/davinci-1/home/ldellamea/Deep Summary Network/Deep_bio/extracted_v2/cohort_manifest.json`,
+  read with the extractor's `cohort_manifest.read_manifest`, which checks its
+  `.sha256`), `--cohort_map` (default
+  `/davinci-1/home/ldellamea/SBI/hpc/pipeline/projects/linddup/linddup_cohort_map.csv`;
+  columns out_dir, include; a well with include != yes is never exported),
+  `--replay_index` (a campaign's `replay_index.csv`, Block 15: its wells,
+  conditions, batches and source windows), `--sbix_dir` (default
+  `/davinci-1/home/ldellamea/repos/Sbi-extractor`), `--out` (required, a new
+  or empty folder), `--t_win_s` (180), `--only_source` (export only the
+  replay index's source windows), `--wells` (comma list, default every well
+  of the replay index), `--workers` (default 1).
+- Checks, per well, all before anything of the well is written; a failing
+  well is REFUSED (named, with the check and the numbers), nothing of it is
+  written, the others go on:
+  (m1) the well's manifest class is `control` and the replay index says
+  `control`, or it is `pathological` and the index says `DUP`; (m2) the
+  replay index's batch equals the computed batch; (m3) the cohort map
+  includes the well; (r1) the raw folder's n_samples equals the record's
+  `n_samples_raw`, its electrode count equals `n_present`; (r2) the
+  recomputed discarded set equals the record's `discarded` and the
+  recomputed centres equal the record's `centers`, in order; (r3) for every
+  subregion s, the IFR of its members over [0, K w_size), computed with
+  Block 16's `ifr.ifr` (bin w_size, sigma gaussian_window / w_size bins,
+  mode reflect, truncate 4, per-electrode mean, before division by the bin),
+  matches the archive's stored trace: |ours - stored| <= 1e-4 max(stored)
+  + 1e-6 at every sample [the stored trace is float32 (relative spacing
+  1.2e-7) and both are sums of the same terms; 1e-4 leaves room for the
+  summation order and the histogram's closed last bin]; (r4) for every
+  exported window, the window's own IFR (from its exported spikes) matches
+  the stored samples [j W + b, (j + 1) W - b) with b = ceil(4 sigma) bins
+  (the kernel's reach: the window's edges are smoothed without their
+  neighbours), same tolerance. A replay-index window outside the archive's
+  windows is refused (m4).
+- Outputs, in `--out`: `w<well>/s<ss>_win<j>.npz` with det_t (float64, s
+  from the window start, in [0, t_win_s)), det_ch (int16, slot 0-8),
+  duration_s = t_win_s, n_electrodes = 9, electrodes (int64 (9,), the
+  members' linear indices), t0_s = j t_win_s; `recorded_windows_index.csv`
+  with Block 16's columns (well, condition, subregion, window_idx, file) and
+  batch, out_dir, t0_s, electrodes (space-separated), n_spikes,
+  check_r4_maxdev, is_source (1 when a replay set names the window);
+  `export_report.txt`. Last line:
+  `[recorded] wrote <n> window(s) of <w> well(s); <r> well(s) refused` ;
+  exit 0 when r = 0, 1 otherwise (the windows of the accepted wells are
+  written in both cases), 2 for a refused start (a missing input, a
+  non-empty `--out`).
+- `submit_recorded_windows.sh` (`#PBS -N recorded_windows`, `#PBS -k eo`,
+  the environment block of `submit_windows_post.sh`, prefix RW_, SKIP_CONDA,
+  DRYRUN): variables CAMPAIGN (required), REPO_DIR (required: the clone's
+  `hpc/replay_compare`), OUT (default `<CAMPAIGN>/recorded_windows`),
+  WORKERS (default the job's cores), EXPORT_ARGS, FIG_ARGS. Runs the export
+  (`--replay_index <CAMPAIGN>/replay_index.csv`), then, when at least one
+  window was written, `make_replay_figures.py --campaign <CAMPAIGN> --mea
+  <CAMPAIGN>/mea --recordings <OUT> --out <CAMPAIGN>/replay_figures_<UTC>_rec
+  FIG_ARGS`. Last line `[recorded-job] export exit <a>, figures exit <b>,
+  figures in <folder>`; exit = the export's exit when the figures succeeded,
+  3 when they failed or no window was written.
+- Library calls relied on: the extractor's functions named above
+  (Sbi-extractor, not a package: imported from `--sbix_dir`); numpy,
+  pandas; Block 16's `ifr`, `containers`, `loading`.
+- Custom code: none of numerical substance (slicing of spike times; the IFR
+  is Block 16's, the partition the extractor's).
+- Test oracles (`smoke_test_recorded_export.py`; needs the Sbi-extractor
+  and SBI clones for the fixture, skipped with the reason otherwise):
+  - fixture: 2 raw wells (one per class, index_base 1, 48-wide grid, 100
+    electrodes, Poisson spikes with distinct rates, 1 of them below 0.1 Hz)
+    written as `ptrain_<k>.mat` rasters; the archives written by the REAL
+    `run_channel_subset_extraction.py --mode per_region_single`; a manifest
+    with its `.sha256`; a cohort map; a replay index naming 3 source
+    windows; t_win_s 2 on 6.1 s recordings (3 windows per subregion);
+  - known answer: every exported spike equals a planted spike of the
+    member electrode (sample index / fs_raw - t0) and every planted spike
+    of a member inside the window is exported;
+  - contract: Block 16's `read_recorded_index` and `load_recorded_window`
+    read every row; 2 wells x 9 subregions x 3 windows = 54 rows; the
+    replay's 3 source windows have is_source 1;
+  - refusals: an archive whose centres are permuted (r2), a stored trace
+    rolled by one bin (r3), a replay index with a wrong batch (m2) or a
+    wrong condition (m1), a well left out by the cohort map (m3), a source
+    window past the archive (m4): each refuses that well only, exit 1;
+    a non-empty `--out`: exit 2;
+  - determinism: two runs give byte-identical index files;
+  - the job script with SKIP_CONDA=1 and stub programs; `bash -n`; bytes.
+- Data flow: consumes the SBI side's files on davinci (manifest, archives,
+  raw rasters, cohort map), the extractor's code, Block 15's
+  `replay_index.csv`; feeds Blocks 16 and 17.
+- Confirmed: yes, the request (D-012); the route, the checks and the
+  export of all windows are the orchestrator's (D-012).
+- Status: drafted
+
 ### 5.1 Projects and where their model runs
 
 The tester can check only what is in the repository. The cluster folders

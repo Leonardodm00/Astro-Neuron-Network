@@ -14,6 +14,7 @@
 | 2026-12-04 (14:39) | D-009 added: the author takes the handoff's extended ranges for campaign n02 (Sigma [1, 15] mV, delta_gA up to 30 nS, g_nmda up to 30 nS, tauA down to 3 ms) and asks for the bash code that simulates the windows. D-007's range values marked superseded. Evidence: the user's message of 14:39. |
 | 2026-12-04 (about 15:10) [corrected 2026-12-04: first logged as 16:10] | D-010 [orchestrator] added: the tolerance of one test oracle of SPEC Block 18 corrected (median of ln x, 0.15 -> 4 standard errors). Evidence: the implementer's report, the arithmetic repeated. |
 | 2026-12-04 (15:24) | D-011 added: no range calibration of the n02 box before the launch. D-009: the author confirmed the four ranges, the two conditional ones included. Evidence: the user's message of 15:24. |
+| 2026-12-04 (17:00) | D-012 added: the author asks to see the real windows the replayed vectors come from; the orchestrator's route (SPEC Block 20: the recorded windows exported from the raw rasters through the SBI extractor's own partition, checked against the stored archives). Evidence: the user's message of 17:00; SBI `LINDDUP_RECORDINGS_MAP.md`, Sbi-extractor `export_windows/bank_real.py` and `extractor/channel_subset_extraction.py` read in the chat. |
 
 Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository; `[KB]` project knowledge or a file the user uploaded; `[SANDBOX]` run here; `[CLUSTER]` read in files the user brought back from davinci (added 2026-11-20); `[OWN]` own reasoning; `[PUBMED-FT]` PubMed, full text read (added 2026-12-04).
 
@@ -32,6 +33,7 @@ Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository
 | D-009 | 2026-12-04 | The ranges of campaign lcdup15 n02 (SPEC Block 18, rewritten); the one-command replay chain (SPEC Block 19) | The handoff's extended ranges: Sigma [1, 15] mV linear, delta_gA [0.005, 30] nS, g_nmda [0.01, 30] nS, tauA [3, 2000] ms; `simulate_windows.sh` | active; supersedes the range values of D-007 |
 | D-010 | 2026-12-04 | The reference oracle of SPEC Block 18 (`smoke_test_n02_ranges.py`) | Tolerance on the median of ln x_k for tauA, g_nmda, delta_gA: 4 W_k / (2 sqrt(2000)), not 0.15 | active `[orchestrator]` |
 | D-011 | 2026-12-04 | The launch of campaign lcdup15 n02; the calibration standard of 2026-10-30 | No range calibration of the n02 box before the launch | active |
+| D-012 | 2026-12-04 | The recorded side of Figures A and B (SPEC Block 20) | The recorded windows are exported from the raw rasters with the extractor's own electrode partition; all 54 windows of the 30 included wells | active |
 
 ## Decisions
 
@@ -177,6 +179,20 @@ Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository
 - **Implies.** `APPLY_LCDUP.txt` step 8 follows step 7b directly for n02. The share of silent or saturated runs in n02 is learned from the campaign itself.
 - **Does not decide.** Whether n02 is launched before the replay is read.
 - **Sources.** `[USER]` the replay chat, 2026-12-04 15:24.
+- **Status.** active.
+
+### D-012 (2026-12-04) -- The real windows next to the replay: exported from the raw rasters (SPEC Block 20)
+
+- **Binds.** SPEC Block 20 (`hpc/replay_compare/export_recorded_windows.py`, `submit_recorded_windows.sh`); the recorded panels of Figures A and B (Blocks 16, 17).
+- **Decision** `[USER]`, 2026-12-04 17:00, after the replay's first reading: "I need to see the real windows on which these simulated recordings are taken from". The route and its choices below are the orchestrator's `[orchestrator]`, from the SBI code read in the chat.
+- **Statement.**
+  - A recorded window is a row of SBI's LindDUP real bank, identified by (well, subregion, window_idx) `[SBI CODE: Sbi-extractor feat/real-arm-parity 78ec33a, export_windows/bank_real.py]`: `well` is the well's position in the cohort manifest `extracted_v2/cohort_manifest.json`; `batch` is the index of the well's plate folder among the manifest's sorted plate folders; `subregion` s is the archive `trace_subregion_<s>.npz`; window j covers [180 j, 180 (j + 1)) s of the recording, back to back from 0 (D-056 of SBI).
+  - Its 9 electrodes are the members of subregion s in the extractor's deterministic partition (valid set by the 0.1 Hz rate threshold, greedy disjoint centres by rate, 8 nearest unassigned neighbours) `[SBI CODE: extractor/channel_subset_extraction.py, partition_subregions]`; the archives store only the centres. The exporter recomputes the partition with the extractor's own functions from the raw `ptrain_<k>.mat` files, and accepts a well only if the centres, the discarded set and every subregion's full stored IFR trace are reproduced.
+  - Exported: every window of the 30 wells the cohort map includes (54 per well), so Figure B's recorded side covers each well's 54 windows as the handoff specifies; Figure A uses each set's own window (`source_subregion`, `source_window_idx`).
+  - The recorded IFR in the figures is computed by Block 16 from the exported spikes, the same code as the simulated side; the bank's stored trace is the check, not the source.
+- **Why.** The handoff's Figure A asks for the raster across the 9 electrodes of the vector's own window and its IFR `[KB: SBI handoff 2026-12-04, sec. 1.3]`; its open item O1 (the well and subregion map) is answered by the SBI code itself, with checks that fail if the map is wrong.
+- **Does not decide.** A start-up skip (`--t_skip`) for the simulated side; the bank's contamination flags (none set in the bank code read).
+- **Sources.** `[USER]`; `[SBI CODE]` as above and SBI `docs/project/LINDDUP_RECORDINGS_MAP.md`, `hpc/pipeline/projects/linddup/linddup.json`, `linddup_cohort_map.csv` (branch `sci/linddup` 52ee89f).
 - **Status.** active.
 
 ## Ideas
