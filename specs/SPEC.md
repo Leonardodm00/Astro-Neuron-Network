@@ -2061,6 +2061,15 @@ launcher's SIGMA_FLOOR check and the new default tag are Block 18.
   `seed_run`, `conn_prob`, `n_neuronal_spikes`, `mean_FR_Hz`,
   `frac_active`, `activity_class`, `npz_relpath` (relative to the campaign
   folder; empty unless `ok`); `<out>/replay_report.txt`.
+  [amendment 1, 2026-12-04; Blocks 15 and 16] Cells of a row by status.
+  Always filled, whatever the status: `set_id` to `iter_idx`, `status`, and
+  `conn_prob` (the planned value c). `ok`: every column filled, the run's
+  values from its sidecar. `mismatch`: `seed_run`, `n_neuronal_spikes`,
+  `mean_FR_Hz` and `frac_active` from the sidecar; `activity_class` and
+  `npz_relpath` empty. `failed`: `seed_run` from the failure record;
+  `n_neuronal_spikes`, `mean_FR_Hz`, `frac_active`, `activity_class` and
+  `npz_relpath` empty. `missing`: those five and `seed_run` empty. An empty
+  cell is an empty CSV field.
 - Status of a run slot (set by `verify`): `ok` (the sidecar exists, its
   `params` equal the planned p38 exactly and its `conn_prob` equals c
   exactly); `mismatch` (the sidecar exists and either differs, or two `ok`
@@ -2175,6 +2184,15 @@ launcher's SIGMA_FLOOR check and the new default tag are Block 18.
   `loading.load_sim_runs`, `loading.read_recorded_index`,
   `loading.load_recorded_window` (signatures and rules in the stubs).
 - Inputs.
+  - The replay index [amendment 1, 2026-12-04; Blocks 15 and 16]:
+    `read_replay_index` returns `well`, `source_subregion`,
+    `source_window_idx`, `vector_idx`, `topo_idx` and `iter_idx` as int64
+    (always filled); `seed_run` as the pandas nullable `Int64` (`pd.NA`
+    where the cell is empty); `conn_prob`, `mean_FR_Hz` and `frac_active`
+    as float64 (NaN where empty). A row with status `ok` must have
+    `seed_run`, `mean_FR_Hz`, `frac_active` and `npz_relpath` filled
+    (ValueError naming the rows otherwise); rows of any other status may
+    have them empty and are returned as they are.
   - Simulated run: a row of `replay_index.csv` with status `ok` (Block
     15); `<campaign>/<npz_relpath>` with `spk_N_t` float32 [s] and
     `spk_N_i` int32; `topology_meta.json` beside it (`Nn`, `simtime_s`);
