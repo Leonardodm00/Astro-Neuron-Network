@@ -15,7 +15,11 @@ THIS FOLDER (repository path hpc/Phenomenological_finalv1/LindaColloDUP/)
   submit_LCDUP.sh            PBS worker; never qsub it directly
   apply_freeze_patch.py      adds --freeze to the folder's own HPC_main_sweep.py copy
   apply_box_patch.py         widens the g_ampa and g_nmda boxes to [0.01, 10] nS
-  smoke_test_freeze.py       checks both patches and the 13 free axes (no simulation)
+  apply_sigma_floor_patch.py lowers the Sigma floor from 3 to 2 mV (campaign n02, 2026-12-04)
+  smoke_test_freeze.py       checks the three patches and the 13 free axes (no simulation)
+  smoke_test_sigma_floor.py  checks the Sigma patch and the launcher's Sigma check (not needed on davinci)
+  replay_sets.py, launch_replay.sh, submit_replay.sh, smoke_test_replay.py
+                             the replay of prescribed parameter vectors: APPLY_REPLAY.txt
   apply_refractory_clamp.py  holds V at VR during t_ref (step 5a)
   APPLY_LCDUP.txt            this file
   .gitignore                 keeps the pipeline copies, campaign_*/ and artifacts/ out of git
@@ -39,6 +43,15 @@ registry values), I_inj 4.0 pA, conn_prob U[0.01, 0.5], g_ampa and g_nmda
 [0.01, 10] nS, and the clamp (step 5a, then REFRACTORY_CLAMP=yes in steps 7-8).
 DECIDED 2026-11-02, after the range check: conn_prob U[0.01, 0.4], and the
 queues one cfd node (192 cores) and four 48-core cpu nodes at once.
+DECIDED 2026-12-04 (decision log D-007; specs/SPEC.md Block 18): the next
+campaign is lcdup15_rho1300_neur_n02, the launcher's default tag. It draws
+Sigma on [2, 15] mV, linear (n01: [3, 15] mV): step 4 applies
+apply_sigma_floor_patch.py, and the launcher refuses a copy whose Sigma floor
+differs from SIGMA_FLOOR (default 2). Every other setting is n01's. One more
+box differs from n01's without being chosen for n02: U_0_sr is [0.01, 0.7] in
+the registry since 2026-11-03 (n01 ran with [0.1, 1]); step 7b prints the 13
+boxes. To relaunch with n01's Sigma box: skip the Sigma patch in step 4 and add
+SIGMA_FLOOR=3 CAMPAIGN_TAG=<new tag> to steps 7 and 8.
 Without the clamp, a neuron driven above VT during its refractory period runs
 away to NaN and never spikes again (operations doc, section 3).
 The launch (step 8) waits for the range check, which needs steps 0-5a done
@@ -63,16 +76,18 @@ cd ~/ANN/Astro-Neuron-Network && git pull && cd hpc/Phenomenological_finalv1/Lin
 
 1. nothing to unpack: the package files arrived with git pull in step 0.
 
-2. byte check of the package files (expect "0 CR 0 non-ASCII" seven times):
-python3 -c "import sys;[print(p, open(p,'rb').read().count(b'\r'), 'CR', sum(b>127 for b in open(p,'rb').read()), 'non-ASCII') for p in sys.argv[1:]]" launch_LCDUP.sh submit_LCDUP.sh apply_freeze_patch.py apply_box_patch.py smoke_test_freeze.py apply_refractory_clamp.py seed_alloc.py
+2. byte check of the package files (expect "0 CR 0 non-ASCII" twelve times):
+python3 -c "import sys;[print(p, open(p,'rb').read().count(b'\r'), 'CR', sum(b>127 for b in open(p,'rb').read()), 'non-ASCII') for p in sys.argv[1:]]" launch_LCDUP.sh submit_LCDUP.sh apply_freeze_patch.py apply_box_patch.py apply_sigma_floor_patch.py smoke_test_freeze.py apply_refractory_clamp.py seed_alloc.py replay_sets.py launch_replay.sh submit_replay.sh smoke_test_replay.py
 
 3. environment and registry (expect "38"; a folder copied before 2026-11-04
    prints "37"):
 conda activate brian_final && python -c "import HPC_main_sweep as S; print(S.N_DIMS)"
 
-4. freeze patch, box patch, then the smoke test (expect "CHECK OK" and
-   "PATCHED" for each patch, then "RESULT: 41 passed, 0 failed"):
-python apply_freeze_patch.py --check && python apply_freeze_patch.py && python apply_box_patch.py --check && python apply_box_patch.py && python smoke_test_freeze.py | tail -3
+4. freeze patch, box patch, Sigma floor patch, then the smoke test (expect
+   "CHECK OK" and "PATCHED" for each patch, the last one
+   "PATCHED: HPC_main_sweep.py  (Sigma [2, 15] mV; backup ...)", then
+   "RESULT: 46 passed, 0 failed"; 41 until 2026-12-04, before the Sigma checks):
+python apply_freeze_patch.py --check && python apply_freeze_patch.py && python apply_box_patch.py --check && python apply_box_patch.py && python apply_sigma_floor_patch.py --check && python apply_sigma_floor_patch.py && python smoke_test_freeze.py | tail -3
 
 5a. CLAMP. The copy from step 0 is the clone's root file, already clamped, so
     expect "SELF-TEST: PASS", then "ALREADY CLAMPED ... nothing written" twice,
@@ -88,9 +103,11 @@ python apply_refractory_clamp.py --self-test | tail -1 && python apply_refractor
    "topo_00000 done: 2 ok" and NaN count 0), then clean up:
 mkdir -p artifacts && LCDUP_NO_ENV=1 NODETAG=probe CAMPAIGN_TAG=probe_check SEED_BASE=1000 N_TOPOLOGIES=1 C_MAX=120 SIMTIME=2 PBS_NCPUS=2 FREEZE_ENC=Cm:I_inj:VA@-48:DeltaA:VR@-58.2:EC50_ampa:EC50_nmda:alpha_syn:O_G:Omega_G bash submit_LCDUP.sh > artifacts/probe_check.log 2>&1; grep -E "dV/dt \(model|run seeds, each applied|topo_00000 done" artifacts/probe_check.log; echo "NaN warnings: $(grep -c 'has NaN' artifacts/probe_check.log)"; rm -rf campaign_probe_check
 
-7. dry run (expect Nn=159, the freeze list with VA=-48 and VR=-58.2,
+7. dry run (expect "LindaColloDUP campaign : lcdup15_rho1300_neur_n02", Nn=159,
+   the freeze list with VA=-48 and VR=-58.2,
    "conn_prob      : U[0.01, 0.4] per topology",
    "g boxes        : g_ampa [0.01, 10.0] nS; g_nmda [0.01, 10.0] nS",
+   "Sigma box      : [2, 15] mV (linear)",
    "V clamp (t_ref): yes", a "[seed_alloc] scan of /davinci-1/home/ldellamea/ANN:
    ..." line counting the campaign folders and ledgers found under ANN,
    "Seed guard     : this folder and every launch folder under ...",
@@ -100,6 +117,17 @@ mkdir -p artifacts && LCDUP_NO_ENV=1 NODETAG=probe CAMPAIGN_TAG=probe_check SEED
    "-q cpu -l select=1:ncpus=48,walltime=24:00:00 ... -J 0-651%4", and
    "[dry run] nothing submitted."):
 SIZING_CONFIRMED=1 REFRACTORY_CLAMP=yes DRYRUN=1 bash launch_LCDUP.sh
+   An unpatched copy stops here with "ERROR: ... has the Sigma box [3, 15] mV,
+   but SIGMA_FLOOR=2 mV" and names apply_sigma_floor_patch.py (exit 2).
+
+7b. the 13 free axes and their boxes, as the campaign will draw them (expect
+   exactly these lines; [SANDBOX 2026-12-04] on a fresh copy with the three
+   patches):
+   Sigma lin [2, 15] mV | gbarA log [0.01, 10] nS | tauA log [10, 2000] ms
+   U_0_ar log [0.0001, 0.05] | U_max log [0.1, 1] 1/ms | U_0_sr log [0.01, 0.7]
+   Omega_f_sr, Omega_f_ar, Omega_d log [0.1, 4.5] 1/s
+   g_ampa, g_nmda log [0.01, 10] nS | delta_gA log [0.005, 10] nS | x0 log [0.05, 0.5]
+python -c "import HPC_main_sweep as S; a=S._apply_freeze('Cm,I_inj,VA=-48,DeltaA,VR=-58.2,EC50_ampa,EC50_nmda,alpha_syn,O_G,Omega_G', S.resolve_sweep_group('neuron_synapse')); [print('%-11s %s [%g, %g] %s' % (S.PARAM_NAMES[k], 'log' if k in S.LOG_PARAMS else 'lin', S.PARAM_BOUNDS[k][0], S.PARAM_BOUNDS[k][1], S.PARAM_UNITS[k])) for k in a]" | grep -v freeze
 
    BEFORE STEP 8 (decided 2026-10-30): the prior range calibration on two
    nodes, from the range_check folder of the clone (README_RANGE_CHECK.txt
@@ -113,14 +141,19 @@ cd ~/ANN/Astro-Neuron-Network/hpc/range_check && SETUP=lcdup bash launch_range_c
    Launch the campaign once its results have been discussed.
    [done] ~/ANN/range_check/lcdup_20261031T053658Z (submitted 2026-10-31),
    discussed on 2026-11-02: conn_prob lowered to 0.4 (DECIDED above).
+   [2026-12-04, campaign n02] That calibration covered Sigma [3, 15] mV and
+   U_0_sr [0.1, 1]. The standard asks for it again when a box changes: the
+   same two commands calibrate the new box (the design is read from this
+   folder's patched copy). Not run yet; whether to run it before the launch
+   is the author's decision (D-007, "Does not decide").
 
 8. launch (keep the "stop all: qdel ..." line; the launch also writes
    campaign_<tag>/PROVENANCE_<launch id>.txt):
-mkdir -p artifacts && SIZING_CONFIRMED=1 REFRACTORY_CLAMP=yes bash launch_LCDUP.sh 2>&1 | tee artifacts/launch_lcdup15_rho1300_neur_n01_$(date -u +%Y%m%dT%H%M%SZ).log
+mkdir -p artifacts && SIZING_CONFIRMED=1 REFRACTORY_CLAMP=yes bash launch_LCDUP.sh 2>&1 | tee artifacts/launch_lcdup15_rho1300_neur_n02_$(date -u +%Y%m%dT%H%M%SZ).log
 
 9. once the first task has started: free axes, freeze list, population
    (expect "free 13", the freeze list, "Nn 159 Na 0 mode Neuronal simtime 180.0"):
-python -c "import json,glob; f=sorted(glob.glob('campaign_lcdup15_rho1300_neur_n01/sweep_*/job_args.json'))[0]; d=json.load(open(f)); print(f); print('free', len(d['_active_param_names']), d['_active_param_names']); print('freeze', d['freeze']); print('Nn', d['Nn'], 'Na', d['Na'], 'mode', d['mode'], 'simtime', d['simtime'])"
+python -c "import json,glob; f=sorted(glob.glob('campaign_lcdup15_rho1300_neur_n02/sweep_*/job_args.json'))[0]; d=json.load(open(f)); print(f); print('free', len(d['_active_param_names']), d['_active_param_names']); print('freeze', d['freeze']); print('Nn', d['Nn'], 'Na', d['Na'], 'mode', d['mode'], 'simtime', d['simtime'])"
 
 10. after 2-3 h, the real wall time per topology (sizing check, operations
     doc section 5): 32 topologies fit 20 h below ~2,250 s each and 24 h below
@@ -131,7 +164,7 @@ grep -h "topo_.* done:" ~/lcdup_campaign.o* | tail -5
 grep -l "variable 'V' has NaN" ~/lcdup_campaign.e* 2>/dev/null | wc -l
 
 11. progress:
-python aggregate_sweep.py campaign_lcdup15_rho1300_neur_n01 --target 1000000 | tail -3
+python aggregate_sweep.py campaign_lcdup15_rho1300_neur_n02 --target 1000000 | tail -3
 
 If step 4 or 5a prints REFUSED, nothing was written: send the printed lines
 (and, if asked, the file named in them) back in the chat.
