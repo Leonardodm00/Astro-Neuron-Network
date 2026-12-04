@@ -8,6 +8,7 @@
 | 2026-11-13 | Moved into the repository as `docs/project/ANN_decisions_and_ideas_log.md` (branch `main`), copied unchanged from project knowledge (`claude/SBI_decisions_and_ideas_log.md`, which stays there as a frozen snapshot); from now on only this copy is written. Evidence: the project instructions, DOCUMENT UPKEEP v2 (2026-11-12). |
 | 2026-11-19 | D-004 added: the behaviour inspection of the stopped lcdup15 n01 campaign (activity classes from the sidecars, their thresholds, how the job runs, roadmap block I14). Evidence: the user's answers in the inspection chat, 2026-11-19. |
 | 2026-11-20 | D-005 added [orchestrator]: a topology counts as complete only when all its runs left a sidecar; failure records no longer count. Tag `[CLUSTER]` added. Evidence: the inspection of lcdup15 n01 of 2026-11-20 (`inspect_summary.json` and `aggregate_index.log` of the user's zip). |
+| 2026-12-04 | D-006 added: the replay of the LindDUP parameter sets of the SBI handoff of 2026-12-04 (all 56 distinct vectors, one topology per vector; the current 38-D pipeline; the proposed ranges discussed before any new campaign; roadmap blocks I15 and I16). Evidence: the user's four answers in the replay chat, 2026-12-04. |
 
 Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository; `[KB]` project knowledge or a file the user uploaded; `[SANDBOX]` run here; `[CLUSTER]` read in files the user brought back from davinci (added 2026-11-20); `[OWN]` own reasoning.
 
@@ -20,6 +21,7 @@ Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository
 | D-003 | 2026-11-10 | The Methods text; the model geometry it describes | "Same detection" clause dropped from the Methods; model cell numbers kept (108 + 108 on 300 um) | active (reading of "these numbers" to be confirmed) |
 | D-004 | 2026-11-19 | The inspection of lcdup15 n01 and the defaults of `campaign_inspect.py` (SPEC Block 14, roadmap I14) | Activity classes from the sidecars only: silent frac_active < 0.1, high mean rate > 20 Hz, saturated >= 300 Hz (0.9/t_ref); a PBS job on the cpu queue, 48 cores, 1 h; partial topologies excluded; on the roadmap as I14 | active |
 | D-005 | 2026-11-20 | The topology states of `campaign_inspect.py` (SPEC Block 14); the partial-topology rule and audit of the reply to the SBI request | [orchestrator] A topology is complete only when all its runs left a sidecar; failure records no longer count (fixes what D-004's "partial topologies excluded" means) | active; to revisit when the failure records' cause is read |
+| D-006 | 2026-12-04 | The replay of the LindDUP parameter sets (SPEC Blocks 15 and 16, roadmap I15 and I16); the ranges of a new lcdup campaign | All 56 distinct vectors, one topology each; current 38-D pipeline; ranges discussed before any new campaign; I15 and I16 on the roadmap | active (number of run seeds per vector to be confirmed) |
 
 ## Decisions
 
@@ -81,6 +83,21 @@ Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository
 - **Does not decide.** The cause of the records (their `error_type`, `error_msg` and `timestamp` settle it); whether these runs are re-simulated. If theta is the cause, the first rule was right for those topologies and this entry is revisited.
 - **Sources.** `[CLUSTER]` the two files above; `[REPO]` `HPC_main_sweep.py` at f216b00; `[SANDBOX]` `smoke_test_campaign_inspect.py`: 8 pass, 1 skip, its new check failing on the first rule; the corrected audit of the handoff run on a fake campaign.
 - **Status.** active; to revisit when the records' cause is read.
+
+### D-006 (2026-12-04) -- Replay of the LindDUP parameter sets: scope, code state, ranges first
+
+- **Binds.** The replay of the parameter vectors of `HANDOFF_2026-12-04_SBI_to_ANN_linddup_sets_and_ranges.md` (written by the SBI commentary chat; uploaded by the user, not in this repository) and its comparison figures (SPEC Blocks 15 and 16, to be written; roadmap blocks I15 and I16); the ranges of any campaign that follows lcdup15 n01.
+- **Decision** `[USER]`, answers of 2026-12-04 to four questions:
+  - scope: "Option 1 with just 1 topology", option 1 being all 56 distinct vectors (the handoff proposed 3 topologies x 2 run seeds per vector, 336 runs);
+  - code state: "Current 38-D pipeline";
+  - new campaign: "Discuss the ranges now" (the physical admissibility of each proposed bound, with the literature, before any code for a campaign);
+  - roadmap: "Yes, add I15 and I16".
+- **Statement.** The replay simulates the 56 distinct vectors of `ann_parameter_sets.csv` (60 rows, kinds J and S of 30 wells; J = S in 4 wells), the 17 control wells' vectors included and labelled unreliable as in the file. Each vector gets one topology, built at the vector's own `conn_prob_1` under the flat rule. Read as `[OWN]`, to be confirmed: 2 run seeds per vector as in the handoff, so 112 runs of 180 s. The runs use the repository's current 38-D pipeline: the 37 values of `params37_*` in registry order, with g_sic (index 37) appended at its nominal value; g_sic is not read in Neuronal mode `[REPO: APPLY_LCDUP.txt]`. The other settings are campaign n01's (MODE=Neuronal, the refractory clamp, I_inj 4.0 pA, 159 neurons, c_max 350 um, 180 s, dt 0.05 ms).
+- **Why.** `[USER]`. Context: `HPC_main_sweep.py` at 58be1e6 only draws theta and conn_prob from the prior and has no option that takes vectors from a file `[REPO]`, so the replay is a new block.
+- **Implies.** The replay driver refuses a registry whose N_DIMS is not 38, and records `set_id` with every run. With one topology per vector, the figures cannot separate the spread over topologies from the spread over run seeds `[OWN]`. No launch package for a new campaign is written until the ranges are settled.
+- **Does not decide.** The number of run seeds per vector (reading above); the new ranges themselves; the well and electrode map of the recordings (the handoff's open item O1, with the SBI side); the two IFR widths (to be confirmed from the real bank's sidecar, SBI side).
+- **Sources.** `[USER]` the replay chat, 2026-12-04; `[KB]` the handoff named above and `range_evidence_per_axis.csv` (uploaded 2026-12-04); `[REPO]` main 58be1e6: `HPC_main_sweep.py`, `LindaColloDUP/APPLY_LCDUP.txt`.
+- **Status.** active; the run-seed count is to be confirmed.
 
 ## Ideas
 
