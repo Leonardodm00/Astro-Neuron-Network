@@ -447,6 +447,62 @@ def test_realistic_size():
     assert plt.get_fignums() == []
 
 
+def test_config_fields():
+    # [amendment 3] Changing a FigureConfig field changes the figure, and
+    # plotting.py keeps no module-level appearance constant.
+    import dataclasses
+    close_all()
+    base = FigureConfig()
+    rec, rec_ifr, sim, sim_ifr, others = full_case()
+    # ylim_headroom 1.5 -> the common limit is 1.5 x the largest rate shown
+    # (rtol 1e-12: one float64 product).
+    cfg = dataclasses.replace(base, ylim_headroom=1.5)
+    fig = plotting.figure_a(rec, rec_ifr, sim, sim_ifr, others, cfg, 2.0, 12.0, "headroom")
+    top = max(float(np.max(l.get_ydata())) for r in (1, 4) for l in fig.axes[r].get_lines())
+    for r in (1, 4):
+        lo, hi = fig.axes[r].get_ylim()
+        assert lo == 0.0, lo
+        check_close("headroom_row%d" % (r + 1), hi, 1.5 * top, rtol=1e-12)
+    close_all()
+    # marker_j 'v' -> the J markers are 'v' (path compared with matplotlib's).
+    from matplotlib.markers import MarkerStyle
+    cfg = dataclasses.replace(base, marker_j="v")
+    fig = plotting.figure_b(stats_table(), "ctrl", cfg)
+    want = MarkerStyle("v").get_path().transformed(MarkerStyle("v").get_transform())
+    for ax in fig.axes:
+        got = by_gid(ax, "J")[0].get_paths()[0]
+        assert_array_equal(got.vertices, want.vertices)
+    fig_d = plotting.figure_b(stats_table(), "ctrl", base)
+    got_d = by_gid(fig_d.axes[0], "J")[0].get_paths()[0]
+    assert not np.array_equal(got_d.vertices, want.vertices), "default J marker is already 'v'"
+    close_all()
+    # row_ratios_a -> the row heights (after layout) follow the new ratios;
+    # tolerance 2 % for the pixel rounding of the layout.
+    ratios = (1.0, 1.0, 3.0, 1.0, 1.0)
+    for rr in (ratios, base.row_ratios_a):
+        cfg = dataclasses.replace(base, row_ratios_a=rr)
+        fig = plotting.figure_a(rec, rec_ifr, sim, sim_ifr, others, cfg, 0.0, T_S, "ratios")
+        fig.canvas.draw()
+        h = np.array([a.get_position().height for a in fig.axes])
+        check_close("row_ratios_%s" % (rr,), h / h[0], np.asarray(rr) / rr[0], rtol=0.02)
+        close_all()
+    # Source check: the only module-level assignments of plotting.py are
+    # STATS_COLUMNS, the two texts and Figure B's row and source lists; no
+    # other module-level name is bound to a number, a tuple of numbers, a
+    # colour or a marker (any other assignment fails, whatever its value).
+    tree = ast.parse((HERE / "plotting.py").read_text())
+    allowed = {"STATS_COLUMNS", "TEXT_NO_RECORDING", "TEXT_NO_MEA", "_B_ROWS", "_B_SOURCES"}
+    names = []
+    for node in tree.body:
+        if isinstance(node, ast.Assign):
+            names += [t.id for t in node.targets if isinstance(t, ast.Name)]
+            assert all(isinstance(t, ast.Name) for t in node.targets), ast.dump(node)
+        elif isinstance(node, (ast.AnnAssign, ast.AugAssign)):
+            names.append(getattr(node.target, "id", ast.dump(node.target)))
+    extra = sorted(set(names) - allowed)
+    assert not extra, "module-level names outside the allowed set: %s" % extra
+
+
 def test_determinism():
     close_all()  # a figure left open by an earlier failed check must not fail this one
     # The same inputs give the same artist data (no randomness in plotting;

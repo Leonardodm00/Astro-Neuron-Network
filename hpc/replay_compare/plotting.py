@@ -3,9 +3,9 @@ number drawn arrives already computed; nothing scientific is computed here.
 
 What this module does with the numbers it is given, and nothing more:
 selecting the spikes and rate bins that fall inside the time span drawn,
-grouping spikes by channel for the raster, axis limits from the values
-drawn, and numpy.median of the recorded values of a well (the median bar of
-Figure B, SPEC Block 17).
+axis limits from the values drawn, and numpy.median of the recorded values of a well (the median bar of
+Figure B, SPEC Block 17). Every appearance setting is a field of
+FigureConfig (SPEC Block 17, amendment 3); the module keeps none of its own.
 
 Pure ASCII, LF line endings (hpc-python-compat).
 """
@@ -42,19 +42,6 @@ _B_ROWS = (('mean_hz', 'mean'),
            ('max_hz', 'maximum'))
 _B_SOURCES = ('recording', 'J', 'S')
 
-# Appearance constants (layout only; nothing here changes a number drawn).
-_RASTER_TICK = 0.8          # raster tick height, in channel units
-_RASTER_LW = 0.6            # raster tick line width, points
-_RATE_LW = 0.8              # line width of the plotted rate traces, points
-_RATE_OTHER_LW = 0.5        # line width of the other runs, points
-_YPAD = 1.05                # headroom above the largest rate drawn
-_ROW_FONT = 8               # font size of the row labels
-_A_RATIOS = (1.0, 0.9, 1.6, 1.0, 1.1)   # Figure A, relative row heights
-_A_AXES_FRAC = 0.7          # Figure A, approximate share of the height taken by the axes
-_B_OFFSET = {'recording': -0.27, 'J': 0.0, 'S': 0.27}   # x offset of a group within a well
-_B_GROUP_W = 0.18           # width over which the points of one group are spread
-_B_MARKER = {'recording': 'o', 'J': '^', 'S': 's'}
-
 
 # ------------------------------------------------------------- helpers ---
 
@@ -75,8 +62,8 @@ def _raster(ax, win: SpikeWindow, t_lo: float, t_hi: float, color: str,
     # Tick height: a fraction of the channel pitch, in points (marker size
     # is in points^2); never smaller than the configured dot.
     pitch_pt = row_height_in * 72.0 / max(n, 1)
-    size = max((_RASTER_TICK * pitch_pt) ** 2, float(cfg.raster_marker_size))
-    ax.scatter(t[keep], ch[keep], s=size, marker='|', linewidths=_RASTER_LW,
+    size = max((cfg.raster_tick_frac * pitch_pt) ** 2, float(cfg.raster_marker_size))
+    ax.scatter(t[keep], ch[keep], s=size, marker='|', linewidths=cfg.raster_linewidth,
                c=color, rasterized=cfg.rasterized)
     ax.set_ylim(-0.5, n - 0.5)
 
@@ -103,8 +90,8 @@ def _missing(ax, text: str) -> None:
             fontsize=10, color='0.35', style='italic')
 
 
-def _row_label(ax, text: str) -> None:
-    ax.set_title(text, loc='left', fontsize=_ROW_FONT, pad=3)
+def _row_label(ax, text: str, cfg: FigureConfig) -> None:
+    ax.set_title(text, loc='left', fontsize=cfg.row_label_fontsize, pad=3)
 
 
 # ------------------------------------------------------------ figure A ---
@@ -134,10 +121,14 @@ def figure_a(rec: Optional[RecordedWindow], rec_ifr: Optional[IFRResult],
 
     fig, axes = plt.subplots(5, 1, sharex=True, figsize=(cfg.width_in, cfg.height_a_in),
                              layout='constrained',
-                             gridspec_kw={'height_ratios': _A_RATIOS})
+                             gridspec_kw={'height_ratios': tuple(cfg.row_ratios_a)})
     ax_rr, ax_ri, ax_sn, ax_se, ax_si = axes
-    row_h = [cfg.height_a_in * _A_AXES_FRAC * r / sum(_A_RATIOS) for r in _A_RATIOS]
+    ratios = tuple(cfg.row_ratios_a)
+    row_h = [cfg.height_a_in * cfg.axes_height_frac_a * r / sum(ratios) for r in ratios]
     fig.suptitle(title, fontsize=9)
+
+    def row_label(ax, text: str) -> None:
+        _row_label(ax, text, cfg)
 
     n_e_rec = int(rec.spikes.n_channels) if rec is not None else None
     n_e_sim = int(sim.electrodes.n_channels) if sim.electrodes is not None else None
@@ -147,30 +138,30 @@ def figure_a(rec: Optional[RecordedWindow], rec_ifr: Optional[IFRResult],
     # Row 1: recording raster.
     if rec is not None:
         _raster(ax_rr, rec.spikes, t_lo, t_hi, cfg.color_recording, cfg, row_h[0])
-        _row_label(ax_rr, 'recording: raster, %d electrodes (well %d, subregion %d, window %d)'
+        row_label(ax_rr, 'recording: raster, %d electrodes (well %d, subregion %d, window %d)'
                    % (n_e_rec, rec.well, rec.subregion, rec.window_idx))
         _channel_axis(ax_rr, n_e_rec, 'electrode')
     else:
         _missing(ax_rr, TEXT_NO_RECORDING)
-        _row_label(ax_rr, 'recording: raster over the electrodes')
+        row_label(ax_rr, 'recording: raster over the electrodes')
         _channel_axis(ax_rr, n_e_fallback, 'electrode')
         ax_rr.set_yticks([])
 
     # Row 2: recording rate.
     if rec_ifr is not None:
-        drawn.append(_rate(ax_ri, rec_ifr, t_lo, t_hi, cfg.color_recording, _RATE_LW,
+        drawn.append(_rate(ax_ri, rec_ifr, t_lo, t_hi, cfg.color_recording, cfg.rate_linewidth,
                            None, 3))
-        _row_label(ax_ri, 'recording: instantaneous firing rate r(t), %d electrodes pooled'
+        row_label(ax_ri, 'recording: instantaneous firing rate r(t), %d electrodes pooled'
                    % int(rec_ifr.n_channels))
     else:
         _missing(ax_ri, TEXT_NO_RECORDING)
-        _row_label(ax_ri, 'recording: instantaneous firing rate r(t)')
+        row_label(ax_ri, 'recording: instantaneous firing rate r(t)')
     ax_ri.set_ylabel('rate\n(Hz per electrode)')
 
     # Row 3: simulated neurons.
     nn = int(sim.neurons.n_channels)
     _raster(ax_sn, sim.neurons, t_lo, t_hi, cfg.color_sim, cfg, row_h[2])
-    _row_label(ax_sn, 'simulation: raster, %d neurons (plotted run: %s, iter %05d)'
+    row_label(ax_sn, 'simulation: raster, %d neurons (plotted run: %s, iter %05d)'
                % (nn, sim.sweep_dir, sim.iter_idx))
     ax_sn.set_ylim(-0.5, nn - 0.5)
     ax_sn.yaxis.set_major_locator(MaxNLocator(nbins=6, integer=True))
@@ -179,34 +170,34 @@ def figure_a(rec: Optional[RecordedWindow], rec_ifr: Optional[IFRResult],
     # Row 4: simulated virtual electrodes.
     if sim.electrodes is not None:
         _raster(ax_se, sim.electrodes, t_lo, t_hi, cfg.color_sim, cfg, row_h[3])
-        _row_label(ax_se, 'simulation: raster, %d virtual electrodes (plotted run)' % n_e_sim)
+        row_label(ax_se, 'simulation: raster, %d virtual electrodes (plotted run)' % n_e_sim)
         _channel_axis(ax_se, n_e_sim, 'electrode')
     else:
         _missing(ax_se, TEXT_NO_MEA)
-        _row_label(ax_se, 'simulation: raster over the virtual electrodes')
+        row_label(ax_se, 'simulation: raster over the virtual electrodes')
         _channel_axis(ax_se, n_e_fallback, 'electrode')
         ax_se.set_yticks([])
 
     # Row 5: simulated rate, the other runs behind the plotted one.
     handles = []
     for res in other_ifrs:
-        drawn.append(_rate(ax_si, res, t_lo, t_hi, cfg.color_sim_other, _RATE_OTHER_LW,
+        drawn.append(_rate(ax_si, res, t_lo, t_hi, cfg.color_sim_other, cfg.rate_other_linewidth,
                            None, 1))
     if len(other_ifrs):
-        handles.append(Line2D([], [], color=cfg.color_sim_other, lw=_RATE_OTHER_LW * 2,
+        handles.append(Line2D([], [], color=cfg.color_sim_other, lw=cfg.rate_other_linewidth * 2,
                               label='other runs of this vector (%d)' % len(other_ifrs)))
     if sim_ifr is not None:
-        drawn.append(_rate(ax_si, sim_ifr, t_lo, t_hi, cfg.color_sim, _RATE_LW, None, 3))
-        handles.insert(0, Line2D([], [], color=cfg.color_sim, lw=_RATE_LW * 2,
+        drawn.append(_rate(ax_si, sim_ifr, t_lo, t_hi, cfg.color_sim, cfg.rate_linewidth, None, 3))
+        handles.insert(0, Line2D([], [], color=cfg.color_sim, lw=cfg.rate_linewidth * 2,
                                  label='plotted run (iter %05d)' % sim.iter_idx))
-        _row_label(ax_si, 'simulation: instantaneous firing rate r(t), %d virtual electrodes '
+        row_label(ax_si, 'simulation: instantaneous firing rate r(t), %d virtual electrodes '
                    'pooled' % int(sim_ifr.n_channels))
     else:
         _missing(ax_si, TEXT_NO_MEA)
-        _row_label(ax_si, 'simulation: instantaneous firing rate r(t)')
+        row_label(ax_si, 'simulation: instantaneous firing rate r(t)')
     if handles:
         ax_si.legend(handles=handles, loc='lower right', bbox_to_anchor=(1.0, 1.0),
-                     ncol=len(handles), fontsize=_ROW_FONT, frameon=False,
+                     ncol=len(handles), fontsize=cfg.row_label_fontsize, frameon=False,
                      borderaxespad=0.1, handlelength=1.5)
     ax_si.set_ylabel('rate\n(Hz per electrode)')
 
@@ -214,7 +205,7 @@ def figure_a(rec: Optional[RecordedWindow], rec_ifr: Optional[IFRResult],
     vals = [v[np.isfinite(v)] for v in drawn]
     vals = [v for v in vals if v.size]
     top = max(float(np.max(v)) for v in vals) if vals else 0.0
-    ylim = (0.0, top * _YPAD if top > 0.0 else 1.0)
+    ylim = (0.0, top * cfg.ylim_headroom if top > 0.0 else 1.0)
     ax_ri.set_ylim(*ylim)
     ax_si.set_ylim(*ylim)
 
@@ -226,11 +217,12 @@ def figure_a(rec: Optional[RecordedWindow], rec_ifr: Optional[IFRResult],
 
 # ------------------------------------------------------------ figure B ---
 
-def _spread(n: int, centre: float) -> np.ndarray:
-    """x positions of n points of one group, evenly spread around centre."""
+def _spread(n: int, centre: float, width: float) -> np.ndarray:
+    """x positions of n points of one group, evenly spread over width
+    around centre."""
     if n <= 1:
         return np.full(n, centre, dtype=np.float64)
-    return centre + np.linspace(-_B_GROUP_W / 2.0, _B_GROUP_W / 2.0, n)
+    return centre + np.linspace(-width / 2.0, width / 2.0, n)
 
 
 def figure_b(stats: pd.DataFrame, condition: str,
@@ -256,7 +248,10 @@ def figure_b(stats: pd.DataFrame, condition: str,
 
     wells = sorted(int(w) for w in sub['well'].unique())
     xpos = {w: float(i) for i, w in enumerate(wells)}
-    color = {'recording': '0.6', 'J': cfg.color_j, 'S': cfg.color_s}
+    color = {'recording': cfg.color_recording_dot, 'J': cfg.color_j, 'S': cfg.color_s}
+    marker = {'recording': cfg.marker_recording, 'J': cfg.marker_j, 'S': cfg.marker_s}
+    offset = {'recording': -cfg.b_group_offset, 'J': 0.0, 'S': cfg.b_group_offset}
+    gw = cfg.b_group_width
     present = [s for s in _B_SOURCES if (sub['source'].astype(str) == s).any()]
 
     fig, axes = plt.subplots(len(_B_ROWS), 1, sharex=True,
@@ -277,22 +272,22 @@ def figure_b(stats: pd.DataFrame, condition: str,
                 y = y_all[sel]
                 if y.size == 0:
                     continue
-                c = xpos[w] + _B_OFFSET[s]
-                xs.append(_spread(y.size, c))
+                c = xpos[w] + offset[s]
+                xs.append(_spread(y.size, c, gw))
                 ys.append(y)
                 if s == 'recording':
-                    med_x0.append(c - _B_GROUP_W / 2.0 - 0.04)
-                    med_x1.append(c + _B_GROUP_W / 2.0 + 0.04)
+                    med_x0.append(c - gw / 2.0 - 0.04)
+                    med_x1.append(c + gw / 2.0 + 0.04)
                     med_y.append(float(np.median(y)))
             if not xs:
                 continue
             x = np.concatenate(xs)
             y = np.concatenate(ys)
             if s == 'recording':
-                ax.scatter(x, y, s=14, marker=_B_MARKER[s], facecolors=color[s],
+                ax.scatter(x, y, s=14, marker=marker[s], facecolors=color[s],
                            edgecolors='none', alpha=0.7, zorder=2, gid='recording')
             else:
-                ax.scatter(x, y, s=26, marker=_B_MARKER[s], facecolors=color[s],
+                ax.scatter(x, y, s=26, marker=marker[s], facecolors=color[s],
                            edgecolors='k', linewidths=0.4, zorder=3, gid=s)
         if med_y:
             ax.hlines(med_y, med_x0, med_x1, colors=cfg.color_recording, linewidths=2.0,
@@ -312,7 +307,7 @@ def figure_b(stats: pd.DataFrame, condition: str,
 
     handles = []
     if 'recording' in present:
-        handles.append(Line2D([], [], ls='none', marker='o', markerfacecolor=color['recording'],
+        handles.append(Line2D([], [], ls='none', marker=marker['recording'], markerfacecolor=color['recording'],
                               markeredgecolor='none', markersize=5,
                               label='recording: one recorded window'))
         handles.append(Line2D([], [], color=cfg.color_recording, lw=2.0,
@@ -320,7 +315,7 @@ def figure_b(stats: pd.DataFrame, condition: str,
     for s, lab in (('J', 'simulation: runs of the J vector'),
                    ('S', 'simulation: runs of the S vector')):
         if s in present:
-            handles.append(Line2D([], [], ls='none', marker=_B_MARKER[s],
+            handles.append(Line2D([], [], ls='none', marker=marker[s],
                                   markerfacecolor=color[s], markeredgecolor='k',
                                   markeredgewidth=0.4, markersize=6, label=lab))
     axes[0].legend(handles=handles, loc='lower right', bbox_to_anchor=(1.0, 1.0),
