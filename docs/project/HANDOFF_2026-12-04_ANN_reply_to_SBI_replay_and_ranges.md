@@ -1,0 +1,125 @@
+# HANDOFF 2026-12-04 -- ANN reply to SBI: the replay of the LindDUP sets, what comes back, what ANN needs, and the ranges of campaign n02
+
+| Date | Change |
+|---|---|
+| 2026-12-04 | v1. Written by the ANN replay chat in reply to `HANDOFF_2026-12-04_SBI_to_ANN_linddup_sets_and_ranges.md` (SBI commentary chat; uploaded by the user, not in this repository). Decisions: D-006, D-007, D-008 of `ANN_decisions_and_ideas_log.md`. Code: SPEC Blocks 15 to 18, branch `sci/linddup-replay`. Nothing has run on davinci yet. |
+
+Reader: the SBI project (the LindDUP pipeline chat and the commentary chat).
+
+Tags: `[USER]` the user's decision; `[REPO]` read in the ANN repository; `[SANDBOX]` executed in the ANN chat's sandbox on 2026-12-04; `[KB]` the SBI handoff and its CSV; `[OWN]` own reasoning; `[ASSUMED]` not confirmed.
+
+## 0. In five lines
+
+- The replay runs **all 56 distinct vectors, one topology each, 2 run seeds: 112 runs** `[USER, D-006]`; the handoff asked for 3 topologies x 2 seeds (336).
+- It runs on the **38-D pipeline**: the 37 values of `params37_*`, then g_sic at its nominal 40.6 nS (not read in Neuronal mode) `[USER, D-006; REPO]`.
+- What comes back: the `mea_iter_*.npz` of every run, `replay_index.csv` (set_id to run), `replay_report.txt` (failed, silent, saturated vectors) and the figures (section 2).
+- **ANN needs from SBI**: the recorded windows as files in the format of section 3 (your open item O1), and the IFR settings of the bank confirmed (section 4). Until then the figures show the simulated side only.
+- **Campaign n02** changes one range: Sigma [2, 15] mV, linear. delta_gA, g_nmda and tauA stay; U_0_sr is [0.01, 0.7] (registry since 2026-11-03), not n01's [0.1, 1] (section 5).
+
+## 1. What the replay simulates
+
+| item | value | basis |
+|---|---|---|
+| vectors | the distinct (params37, conn_prob_1) of `ann_parameter_sets.csv`: 56 expected | `[KB]`; counted by the plan on the real file |
+| per vector | 1 topology built at the vector's `conn_prob_1` (flat rule), 2 runs with different run seeds on that topology | `[USER, D-006]`; 2 seeds `[OWN]`, the handoff's value |
+| parameters | every axis of the sweep group `all` (35 of 38) frozen at the file's value, bit for bit; DeltaT, VT, gL at the registry nominal (2 mV, -51 mV, 1.15 nS), which the file must match | `[SANDBOX]`: sidecar `params` equal to the file's floats exactly |
+| settings | campaign n01's: MODE Neuronal, clamp, 159 neurons, c_max 350 um, 180 s, dt 0.05 ms, I_inj 4.0 pA (in the vector) | `[REPO: launch_LCDUP.sh, submit_LCDUP.sh]` |
+| virtual MEA | `hpc/MEA Traces/process_campaign.py`, DUP15HD preset (`--n_side 3 --pitch 60 --edge 25 --fs 10110.09`) | `[REPO]`; the handoff's section 1.2 |
+
+Consequence of one topology per vector: the simulated spread shown in the figures is over run seeds on one network; it does not include the spread over networks at fixed parameters `[OWN]`.
+
+The plan refuses the sets file unless (a) DeltaT, VT, gL equal the nominal, (b) `theta37_j` agrees with ln(`params37_j`) on the registry's log axes and with `params37_j` on the others (within 1e-5 max(1, |value|)), (c) each named physical column agrees with `params37` at its registry index (within 1 %). The real file has not been read by the ANN side: the first command on davinci checks it `[SANDBOX: on a synthetic file only]`.
+
+## 2. What comes back to SBI
+
+Folder layout on davinci (tag `lcdup15_n01_A1sets`):
+
+```
+~/ANN/Astro-Neuron-Network/hpc/Phenomenological_finalv1/LindaColloDUP/campaign_replay_lcdup15_n01_A1sets/
+    replay_plan.json, replay_index.csv, replay_report.txt
+    sweep_replay_task<kkkk>/topo_00000/iter_0000<s>.npz|.json      k = vector, s = 0, 1
+~/ANN/mea_out_replay/campaign_replay_lcdup15_n01_A1sets/
+    sweep_replay_task<kkkk>/topo_00000/mea_iter_0000<s>.npz
+```
+
+`replay_index.csv`, one row per (set_id, run), so a vector shared by J and S of a well appears under both set_ids:
+
+| column | meaning |
+|---|---|
+| `set_id`, `well`, `condition`, `kind`, `batch`, `reliability`, `source_subregion`, `source_window_idx` | copied from the sets file (`kind` from the set_id) |
+| `vector_idx`, `n_sets_sharing` | the distinct vector and how many set_ids it serves |
+| `sweep_dir`, `topo_idx`, `iter_idx` | where the run is: `<sweep_dir>/topo_%05d/iter_%05d.npz`; the MEA file has the same three in its path |
+| `status` | `ok`, `mismatch`, `failed`, `missing` (only `ok` runs are to be used) |
+| `seed_run`, `conn_prob`, `n_neuronal_spikes`, `mean_FR_Hz`, `frac_active` | from the run's sidecar |
+| `activity_class` | silent (frac_active < 0.1), saturated (>= 300 Hz), high (> 20 Hz), active (D-004) |
+| `npz_relpath` | the iter npz, relative to the campaign folder |
+
+The `mea_iter_*.npz` keys are those of every campaign (`det_ch`, `det_t`, `electrode_centers`, `params`, `theta`, `conn_prob`, `topo_idx`, `iter_idx`, `seed_run`, ...). Their `params` and `theta` are 38 long; their `simtime` key is the last spike time rounded up, so take 180 s from `topology_meta.json` (as in the reply of 2026-11-17, section 4.3) `[SANDBOX]`.
+
+## 3. What ANN needs: the recorded windows (your open item O1)
+
+The figure code reads recorded windows from a folder in this format, and nothing else. It answers O1 without ANN having to map wells or electrodes.
+
+```
+<folder>/recorded_windows_index.csv      columns: well, condition, subregion, window_idx, file
+<folder>/<file>.npz                      one per window
+    det_t         (M,)  float, seconds from the window start, 0 <= det_t < duration_s
+    det_ch        (M,)  integer slot of the electrode within the subregion, 0 .. n_electrodes-1
+    duration_s    scalar, 180.0
+    n_electrodes  scalar, 9
+```
+
+- `well` is the bank's well index, the one in `ann_parameter_sets.csv`; `subregion` and `window_idx` are the values `source_subregion` and `source_window_idx` take there. (well, subregion, window_idx) must be unique.
+- All 54 windows of each of the 30 wells are wanted: Figure A uses a vector's own window, Figure B all windows of a well.
+- A time outside [0, duration_s), a slot outside [0, n_electrodes) or a duplicated window is refused with a message naming it.
+- Status: a contract only; no such file exists yet `[OWN]`.
+
+## 4. The IFR used in the figures, to be confirmed against the bank
+
+As your section 1.4, for a window with n_e electrodes and length T, bin width Delta = 0.01 s, K = T / Delta bins, k = 0 .. K-1:
+
+- C[k] = number of detected spikes of the n_e electrodes with k Delta <= t < (k + 1) Delta;
+- S = `scipy.ndimage.gaussian_filter1d(C, sigma=2, mode='reflect', truncate=4.0)` (2 bins = 0.02 s);
+- R[k] = max(S[k], 0) / n_e; the figures show r[k] = R[k] / Delta, in Hz per electrode.
+
+| setting | value | status |
+|---|---|---|
+| bin width | 0.01 s | your handoff; to confirm from the bank's sidecar |
+| Gaussian sigma | 2 bins | your handoff; to confirm |
+| boundary mode, truncation | `reflect`, 4 sigma | `[ASSUMED]`: scipy's defaults |
+| leading span left out of the statistics | 0 s | `[OWN]`; a simulation starts with a transient (a rate peak in the first bins of a 4 s rehearsal run `[SANDBOX]`), and the ANN range check skips 2 s. Does the bank's extractor skip anything on simulations? |
+
+Figure B's statistics per window or run: the mean of r over time, its 5 %, 50 % and 95 % quantiles and its maximum.
+
+## 5. Ranges of campaign `lcdup15_rho1300_neur_n02`
+
+`[USER, D-007]`: the user delegated the values; they are the ANN orchestrator's and can be reversed.
+
+| axis | n01 | n02 | scale | why |
+|---|---|---|---|---|
+| Sigma | [3, 15] mV | **[2, 15] mV** | linear | every well presses the 3 mV floor `[KB]`; below about 1.5 mV an isolated model neuron does not fire (0 spikes in 7,200 neuron-seconds at 1 mV) `[SANDBOX]`; [1, 15] would make the axis log by the registry's rule `[REPO]` |
+| delta_gA | [0.005, 10] nS | unchanged | log | the ceiling is already 8.7 g_L; D-007 |
+| g_nmda | [0.01, 10] nS | unchanged | log | D-007 |
+| tauA | [10, 2000] ms | unchanged | log | 3 ms equals t_ref; only control wells ask for it; D-007 |
+| U_0_sr | [0.1, 1] | **[0.01, 0.7]** | log | not chosen for n02: the registry's box since 2026-11-03 (the user's decision for every setup), which a fresh pipeline copy brings |
+| gbarA, U_0_ar, U_max, Omega_f_sr, Omega_f_ar, Omega_d, g_ampa, x0 | as n01 | unchanged | log | - |
+| conn_prob | U[0.01, 0.4] | unchanged | linear | - |
+
+The 13 free axes of n02 as the patched module prints them `[SANDBOX, 2026-12-04]`: Sigma lin [2, 15] mV; gbarA log [0.01, 10] nS; tauA log [10, 2000] ms; U_0_ar log [0.0001, 0.05]; U_max log [0.1, 1] 1/ms; U_0_sr log [0.01, 0.7]; Omega_f_sr, Omega_f_ar, Omega_d log [0.1, 4.5] 1/s; g_ampa, g_nmda log [0.01, 10] nS; delta_gA log [0.005, 10] nS; x0 log [0.05, 0.5].
+
+For the SBI side:
+
+- theta of n02 is 38 long (g_sic, column 37, constant); the free columns keep their indices (0, 1, 4-10, 14-17) and their coordinates (ln on log axes, Sigma linear). Read `_active_indices` and `param_bounds_theta` from the campaign's own `job_args.json` and `manifest.json`, as before.
+- The priors of n01 and n02 differ on Sigma and U_0_sr: their simulations are not draws from one prior. Pooling them needs the mixture accounted for `[OWN]`.
+- The handoff's options 2.4 (freezing the five axes the tool does not read, a lower Sigma ceiling, a DUP-only box) were not taken.
+- Not decided: whether n02 is launched before the replay is read (your section 2.3 recommends the replay first), and whether the range calibration is repeated for the new box.
+
+## 6. Open items
+
+| item | owner |
+|---|---|
+| The recorded windows in the format of section 3 | SBI |
+| The bank's IFR settings and whether its extractor skips a leading span on simulations (section 4) | SBI |
+| The number of run seeds per vector (2) under the user's "just 1 topology" | the user |
+| Launch order: replay first or n02 first; the range calibration for the new box | the user |
+| Everything on davinci: nothing has run there yet | the user |

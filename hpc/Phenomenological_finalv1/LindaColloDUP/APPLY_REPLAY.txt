@@ -1,0 +1,173 @@
+LindaColloDUP -- replay of the parameter sets of the SBI handoff of 2026-12-04
+===============================================================================
+What it does (specs/SPEC.md Blocks 15-17; decision log D-006, D-007): runs the
+simulator at the 56 distinct parameter vectors of ann_parameter_sets.csv (one
+topology per vector, 2 run seeds: 112 runs of 180 s), passes the runs through
+the virtual MEA, and draws rasters and the instantaneous firing rate next to
+the recordings.
+
+Folder: this folder of the git clone on davinci, as the campaign,
+  /davinci-1/home/ldellamea/ANN/Astro-Neuron-Network/hpc/Phenomenological_finalv1/LindaColloDUP/
+The replay runs this folder's own pipeline copy (HPC_main_sweep.py etc.,
+APPLY_LCDUP.txt steps 0-5a): each vector is one sweep with every axis frozen
+at the vector's value (--sweep_group all --freeze NAME=VALUE,...) and
+conn_prob_lo = conn_prob_hi. The g box patch and the Sigma floor patch change
+nothing for a replay (no axis is drawn); the freeze patch is required.
+
+[SANDBOX 2026-12-04] Rehearsed here on a scratch copy of the clone with a
+synthetic sets file built from the handoff's description: every step below
+except qsub, module/conda and the real files. The expected lines are copied
+from that rehearsal. NOT checked: the real ann_parameter_sets.csv (never
+read: step R3 checks it), 180 s runs at Nn = 159, davinci itself.
+
+FILES
+  this folder
+    replay_sets.py        the driver: plan, run, verify
+    launch_replay.sh      launcher, login node; single source of the settings
+    submit_replay.sh      the PBS job; never qsub it by hand except as in R6
+    smoke_test_replay.py  its smoke test (--sim adds a compiled run)
+  ../../replay_compare/   config.py, containers.py, ifr.py, loading.py,
+                          plotting.py, make_replay_figures.py,
+                          submit_replay_figures.sh and three smoke tests
+  ../../MEA Traces/       the virtual MEA (existing, unchanged)
+
+OUTPUT (all ignored by git: /campaign_*/)
+  campaign_replay_<tag>/replay_plan.json      what was planned
+  campaign_replay_<tag>/sweep_replay_task<kkkk>/topo_00000/iter_0000<s>.npz|.json
+                                              vector k, run seed s (campaign layout)
+  campaign_replay_<tag>/replay_index.csv      one row per set_id and run: status,
+                                              seed_run, mean_FR_Hz, frac_active,
+                                              activity_class, npz_relpath
+  campaign_replay_<tag>/replay_report.txt     the same, for reading
+
+ORDER OF OPERATIONS (paste one line at a time)
+
+R0. update the clone; the folder's pipeline copy must exist and carry the
+   freeze patch (expect the file name, then "1"). If the file is missing or
+   the count is 0: APPLY_LCDUP.txt steps 0, 4 and 5a first.
+cd ~/ANN/Astro-Neuron-Network && git pull && cd hpc/Phenomenological_finalv1/LindaColloDUP && ls HPC_main_sweep.py && grep -c "def _apply_freeze(" HPC_main_sweep.py
+
+R1. byte check of the replay and figure files (expect "0 CR 0 non-ASCII"
+   fourteen times; a CR count above 0 in a .sh file: sed -i 's/\r$//' <file>):
+python3 -c "import sys;[print(p, open(p,'rb').read().count(b'\r'), 'CR', sum(b>127 for b in open(p,'rb').read()), 'non-ASCII') for p in sys.argv[1:]]" replay_sets.py launch_replay.sh submit_replay.sh smoke_test_replay.py ../../replay_compare/config.py ../../replay_compare/containers.py ../../replay_compare/ifr.py ../../replay_compare/loading.py ../../replay_compare/plotting.py ../../replay_compare/make_replay_figures.py ../../replay_compare/submit_replay_figures.sh ../../replay_compare/smoke_test_ifr.py ../../replay_compare/smoke_test_replay_plots.py ../../replay_compare/smoke_test_end_to_end.py
+
+R2. environment and smoke tests, no simulation, about 1 min (expect
+   "-- 9 pass, 0 fail, 0 error, 0 todo, 2 skip", then
+   "-- 6 pass, 0 fail, 0 error, 0 todo, 2 skip",
+   "-- 7 pass, 0 fail, 0 error, 0 todo, 1 skip" and
+   "RESULT: 25 passed, 0 failed"):
+conda activate brian_final && python smoke_test_replay.py | tail -1 && (cd ../../replay_compare && python smoke_test_ifr.py | tail -1 && python smoke_test_replay_plots.py | tail -1 && python smoke_test_end_to_end.py | tail -1)
+
+R3. dry run: checks the real sets file against the registry and prints the
+   plan and the qsub line; submits nothing and writes no plan. Expect
+   "[replay] sets file      : ... (60 rows; sha256 ...)",
+   "[replay] distinct vectors: 56",
+   "[replay] shared vectors : 4 ..." (the handoff: wells 4, 14, 15 and 17),
+   "[replay] wells per condition: DUP 13, control 17",
+   "[replay] runs           : 56 vectors x 2 seeds = 112 (one topology per vector)",
+   "[replay] simulator      : Neuronal, 180.0 s, c_max 350.0 um, density 1300.0 /mm^2",
+   three lines "[replay] check (a|b|c) ... largest deviation <x> of the bound"
+   with every <x> below 1,
+   "[replay] n_vectors=56", a line "[seed_alloc] allocated [..., ...) ...",
+   "V clamp (t_ref) : yes ...",
+   "job             : cpu, 48 cores, 24 vectors at once, walltime 12:00:00",
+   one line "    [dry run] qsub -q cpu -l select=1:ncpus=48,walltime=12:00:00 -v ..."
+   and "[dry run] nothing submitted, no plan written.":
+REFRACTORY_CLAMP=yes DRYRUN=1 bash launch_replay.sh
+   The sets file is read from
+   /davinci-1/home/ldellamea/runs/linddup/first_look/ann/ann_parameter_sets.csv
+   (SETS_CSV=<path> for another one).
+   If it stops with "ERROR: the plan was refused": the lines above it name
+   every problem (a missing column prints the columns found). Send them back
+   in the chat. The three checks compare the file with the registry:
+   (a) DeltaT, VT, gL equal to the nominal; (b) theta37 against params37
+   (column order and log/linear scales); (c) the named columns (Sigma_mV, ...)
+   against params37. If only (c) fails because a named column is in another
+   unit or rounded to fewer than 3 digits, the vectors themselves
+   (params37_*) are unaffected: PLAN_EXTRA="--no_named_check" in R3 and R5.
+
+R4. probe on the login node, about 1-2 min: 2 vectors x 2 seeds, 2 s, on a
+   120 um culture (19 neurons), through the real sweep (expect
+   "[replay] plan written: campaign_replay_probe/replay_plan.json",
+   "[replay] run: 2 vector(s), 0 with a non-zero sweep exit" and
+   "[replay] verify: 4 of 4 planned runs ok (ok 4, mismatch 0, failed 0, missing 0); ..."),
+   then it removes its folder:
+python replay_sets.py plan --sets /davinci-1/home/ldellamea/runs/linddup/first_look/ann/ann_parameter_sets.csv --lib_dir . --out campaign_replay_probe --tag probe --seed_base 1000 --limit 2 --simtime 2 --c_max 120 | tail -1 && python replay_sets.py run --plan campaign_replay_probe/replay_plan.json --all --jobs 1 --python "$(command -v python)" | tail -1 && python replay_sets.py verify --plan campaign_replay_probe/replay_plan.json | tail -1; rm -rf campaign_replay_probe
+
+R5. launch: writes the plan, then submits ONE job (cpu queue, 48 cores, 24
+   vectors at once; each 180 s run took up to about 2,250 s per core in
+   campaign n01's sizing, so about 2 h for the three rounds, an estimate;
+   walltime 12 h). Keep the line
+   "stop    : qdel ...". Expect the banner of R3, then
+   "plan            : .../campaign_replay_lcdup15_n01_A1sets/replay_plan.json",
+   "            -> <job id>", "provenance: ...":
+mkdir -p artifacts && REFRACTORY_CLAMP=yes bash launch_replay.sh 2>&1 | tee artifacts/launch_replay_lcdup15_n01_A1sets_$(date -u +%Y%m%dT%H%M%SZ).log
+   Other queue or node size: QUEUE=cfd NCPUS=192 (96 vectors at once: all 56
+   in one round). The job log is ~/replay_sets.o<job number>.
+
+R6. when the job has ended (expect its last line
+   "[replay] verify: 112 of 112 planned runs ok (ok 112, mismatch 0, failed 0, missing 0); ..."),
+   then read the report: per vector the set_ids, each run's status, mean
+   rate, frac_active and activity class (silent / active / high / saturated,
+   D-004), then the counts:
+tail -2 ~/replay_sets.o* | tail -1; cat campaign_replay_lcdup15_n01_A1sets/replay_report.txt
+   Fewer than 112 ok (a walltime kill, failed runs): submit the job again
+   with the same plan; vectors already done are skipped, a half-written
+   sweep folder is renamed <name>.partial-<UTC> (never deleted) and run again:
+qsub -q cpu -l select=1:ncpus=48,walltime=12:00:00 -v "REPO_DIR=$PWD,PLAN=$PWD/campaign_replay_lcdup15_n01_A1sets/replay_plan.json,JOBS=24,CONDA_ENV=brian_final,REPLAY_TAG=lcdup15_n01_A1sets" submit_replay.sh
+   A run that fails again is in the report as "failed" (its record:
+   sweep_replay_task<kkkk>/topo_00000/_failures.jsonl): that vector is one of
+   the things to send back to the SBI side.
+   To refresh the index and the report by hand at any time:
+python replay_sets.py verify --plan campaign_replay_lcdup15_n01_A1sets/replay_plan.json | tail -1
+
+R7. virtual MEA on the replayed runs, DUP15HD preset (the defaults of
+   process_campaign.py, written out). First the dry run (expect
+   "[manifest] 56 work unit(s) written ...", "[manifest] array range for qsub: -J \"0-55\""
+   and "[launch] --dry-run: not submitting"; the first call also builds the
+   template library once, "[eap] saved 30 templates -> ..."), then the same
+   line without --dry-run:
+mkdir -p ~/ANN/mea_out_replay && cd "../../MEA Traces" && bash launch_mea_array.sh --campaign-root ~/ANN/Astro-Neuron-Network/hpc/Phenomenological_finalv1/LindaColloDUP/campaign_replay_lcdup15_n01_A1sets --out-root ~/ANN/mea_out_replay --lib ~/ANN/mea_out_replay/eap_library.npz --manifest ~/ANN/mea_out_replay/mea_manifest_replay.tsv --queue cpu --ncpus 2 --walltime 01:00:00 --concurrency 20 --conda-env brian_final --extra-args "--n_side 3 --pitch 60 --edge 25 --fs 10110.09" --dry-run
+   Output: ~/ANN/mea_out_replay/campaign_replay_lcdup15_n01_A1sets/sweep_replay_task<kkkk>/topo_00000/mea_iter_0000<s>.npz
+   The template library is generated with a fixed seed, so a new one equals
+   the one campaign n01's MEA run built with the same code. To be sure the
+   replay and n01 went through the same virtual MEA, compare the "config"
+   block of a mea_manifest.json of each (same keys and values expected).
+   NOT rehearsed here: the array job itself (only its dry run and
+   process_campaign.py on each sweep folder).
+
+R8. figures. First the dry run (expect the four lines "campaign", "mea",
+   "recordings", "output" and one "[dry run] python ... make_replay_figures.py ..."),
+   then the job (cpu queue, 4 cores, 2 h; log ~/replay_figures.o<job number>;
+   expect its last line
+   "[figures] wrote 120 Figure A files, 2 Figure B files and replay_ifr_stats.csv with <n> rows in ..."):
+cd ../replay_compare && DRYRUN=1 CAMPAIGN=../Phenomenological_finalv1/LindaColloDUP/campaign_replay_lcdup15_n01_A1sets MEA=~/ANN/mea_out_replay/campaign_replay_lcdup15_n01_A1sets bash submit_replay_figures.sh
+qsub -q cpu -v CAMPAIGN=../Phenomenological_finalv1/LindaColloDUP/campaign_replay_lcdup15_n01_A1sets,MEA=$HOME/ANN/mea_out_replay/campaign_replay_lcdup15_n01_A1sets submit_replay_figures.sh
+   Output: <campaign>/replay_figures_<UTC>/figA_<set_id>_full.png and
+   _zoom.png (60-80 s), figB_control.png, figB_DUP.png, replay_ifr_stats.csv.
+   Without RECORDINGS the two recording rows of Figure A say "recording not
+   provided" and Figure B shows the simulated runs only. With the recorded
+   windows (format: SPEC Block 16; asked of the SBI side in
+   docs/project/HANDOFF_2026-12-04_ANN_reply_to_SBI_replay_and_ranges.md)
+   add ,RECORDINGS=<folder> to the qsub -v list.
+   Options for make_replay_figures.py go in EXTRA_ARGS, for example
+   EXTRA_ARGS="--t_skip 2" to leave the first 2 s (the start-up transient of
+   a simulation) out of Figure B's statistics, or "--zoom_start 100".
+
+R9. what goes back to the SBI side (the handoff's section 1.5):
+   ~/ANN/mea_out_replay/campaign_replay_lcdup15_n01_A1sets/ (the mea_iter files),
+   campaign_replay_lcdup15_n01_A1sets/replay_index.csv (set_id -> sweep_dir,
+   topo_idx, iter_idx, seed_run) and replay_report.txt, and the figures.
+
+IF SOMETHING STOPS
+  launch_replay.sh exit 2: a pipeline file, the freeze patch or the sets file
+    is missing, or the active python lacks numpy, pandas or brian2
+    (conda activate brian_final).
+  exit 3 / 4: REFRACTORY_CLAMP unset / disagrees with ASD_fun_BD_cpp.py;
+    campaign_replay_<tag> exists (choose REPLAY_TAG=<new>); the plan refused.
+  exit 5: seed allocation (as APPLY_LCDUP.txt; seed_alloc.py --report).
+  the job ends at once with a one-line log: send the whole ~/replay_sets.o*
+    and ~/replay_sets.e* back.
+  verify reports "mismatch": the sweep simulated values other than the
+    planned ones; do not use those runs; send replay_report.txt and the
+    sweep's replay_sweep.log back.
