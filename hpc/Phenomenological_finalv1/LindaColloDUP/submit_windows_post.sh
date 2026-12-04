@@ -12,7 +12,8 @@
 #       replay_report.txt); no run ok -> exit 3
 #   (b) virtual MEA: MEA_DIR/eap_library.npz built once when absent; then
 #       process_campaign.py on each sweep_replay_task* folder that holds
-#       topo_*/iter_*.npz, POST_NCPUS at a time, log MEA_DIR/<sweep>.log; a
+#       topo_*/iter_*.npz (name exactly sweep_replay_task<digits>: a
+#       <name>.partial-<UTC> folder is never processed nor counted), POST_NCPUS at a time, log MEA_DIR/<sweep>.log; a
 #       sweep whose every iter_*.npz has its mea_iter_*.npz is skipped; a
 #       failed MEA run is counted and named, and the job goes on
 #   (c) make_replay_figures.py -> CAMPAIGN/replay_figures_<UTC>; failure -> exit 3
@@ -209,11 +210,24 @@ else
     fi
 fi
 
+wp_is_sweep() {                          # $1 folder name: exactly sweep_replay_task<digits>
+    case "$1" in
+        sweep_replay_task*) ;;
+        *) return 1 ;;
+    esac
+    case "${1#sweep_replay_task}" in
+        ''|*[!0-9]*) return 1 ;;
+    esac
+    return 0
+}
 WP_TODO=()
 WP_N_SKIP=0
 for WP_SW in "$WP_CAMPAIGN"/sweep_replay_task*; do
     [ -d "$WP_SW" ] || continue
     WP_NAME="$(basename "$WP_SW")"
+    # only sweep_replay_task<digits>: a <name>.partial-<UTC> folder (Block 15)
+    # holds the runs of an interrupted attempt and is never processed (amendment 5)
+    wp_is_sweep "$WP_NAME" || { echo "[windows] (b) ${WP_NAME}: not a sweep_replay_task<digits> folder, ignored"; continue; }
     WP_N_IT=0
     WP_N_MISS=0
     for WP_IT in "$WP_SW"/topo_*/iter_*.npz; do
@@ -261,7 +275,8 @@ for WP_SW in ${WP_TODO[@]+"${WP_TODO[@]}"}; do
 done
 WP_C=0
 for WP_F in "$WP_MEA_DIR"/sweep_replay_task*/topo_*/mea_iter_*.npz; do
-    [ -f "$WP_F" ] && WP_C=$((WP_C + 1))
+    [ -f "$WP_F" ] || continue
+    wp_is_sweep "$(basename "$(dirname "$(dirname "$WP_F")")")" && WP_C=$((WP_C + 1))
 done
 WP_D=${#WP_FAILED[@]}
 echo "[windows] (b) ${WP_C} MEA file(s); ${WP_D} sweep folder(s) with a failed MEA run${WP_FAILED[@]+: ${WP_FAILED[*]}}"
