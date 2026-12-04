@@ -40,7 +40,10 @@ its results, the g_sic axis (38-D registry), the uncapped pairs and Block 13
 Blocks 15 to 18 (the replay of prescribed parameter vectors, its comparison
 figures and the Sigma floor of campaign n02) on top of 58be1e6, 2026-12-04,
 with contract amendments 1 to 3 and the clarifications of the two final
-checks of that day)
+checks of that day; Block 18 rewritten for the handoff's extended ranges
+and Block 19 (the replay chain in one command) on top of c49de50,
+2026-12-04, D-009, with contract amendments 4 and 5 and the third final
+check of that day)
 
 ## 0. Coverage
 
@@ -90,9 +93,12 @@ checks of that day)
   (`config.py`, `containers.py`, `ifr.py`, `loading.py`, `plotting.py`,
   `make_replay_figures.py`, `submit_replay_figures.sh` and the two smoke
   tests) -- not `hpc/MEA Traces/`, whose output it reads
-- the Sigma floor of campaign lcdup15 n02 (Block 18):
-  `LindaColloDUP/apply_sigma_floor_patch.py`, `smoke_test_sigma_floor.py`
-  and the Sigma lines of `launch_LCDUP.sh` and `submit_LCDUP.sh`
+- the ranges of campaign lcdup15 n02 (Block 18):
+  `LindaColloDUP/apply_n02_ranges_patch.py`, `smoke_test_n02_ranges.py`
+  and the RANGES lines of `launch_LCDUP.sh` and `submit_LCDUP.sh`
+- the replay chain in one command (Block 19):
+  `LindaColloDUP/simulate_windows.sh`, `submit_windows_post.sh`,
+  `smoke_test_simulate_windows.py`
 
 Everything else in the repository is not specified yet and is out of scope
 for the tester.
@@ -518,8 +524,10 @@ calibrated rule) and "fully silenced early" when every spiking neuron is early.
 
 ### Block 4: LindaColloDUP launch package
 
-[amended 2026-12-04] Campaign n02 draws Sigma on [2, 15] mV: the patch, the
-launcher's SIGMA_FLOOR check and the new default tag are Block 18.
+[amended 2026-12-04, D-009] Campaign n02 draws Sigma, tauA, g_nmda and
+delta_gA on the extended ranges of Block 18: the patch, the launcher's RANGES
+check and the new default tag are Block 18. [corrected 2026-12-04: this note
+first said Sigma on [2, 15] mV with a SIGMA_FLOOR check, D-007, superseded]
 
 - Module: `hpc/Phenomenological_finalv1/LindaColloDUP/`: `launch_LCDUP.sh`,
   `submit_LCDUP.sh`, `apply_freeze_patch.py`, `apply_box_patch.py`,
@@ -591,9 +599,9 @@ launcher's SIGMA_FLOOR check and the new default tag are Block 18.
   PATH (on davinci a module-loaded python can win on PATH after a successful
   activate; MEAMA's cluster job script resolves it the same way); exit 2
   when that file is not executable or fails the environment check.
-- Test oracles: `smoke_test_freeze.py` (41 checks: T1-T9 [46 since
-  2026-12-04: T10, the Sigma floor of Block 18, on a copy with the three
-  patches]; T4 also sets a
+- Test oracles: `smoke_test_freeze.py` (41 checks: T1-T9 [51 since
+  2026-12-04: T10, the n02 ranges of Block 18, on a copy with the three
+  patches; valid on an n02-patched copy only]; T4 also sets a
   value off the nominal to prove NAME=VALUE is applied, since the campaign's
   values equal the nominals; T7 checks the g boxes in `job_args.json`; T8
   the box patch: both markers, box, log flag and theta box of each g axis;
@@ -2584,7 +2592,8 @@ on davinci. The two files are replaced by the ones below.
     PLAN_EXTRA, SEED_SCAN_TREE, SEED_BASE_OVERRIDE, DRYRUN). Its own:
     POST_QUEUE (cpu), POST_NCPUS (24), POST_WALLTIME (04:00:00),
     RECORDINGS (optional: the recorded-windows folder of Block 16),
-    MEA_ARGS (default `--n_side 3 --pitch 60 --edge 25 --fs 10110.09`),
+    MEA_ARGS (default `--n_side 3 --pitch 60 --edge 25 --fs 10110.09`; an
+    empty value also gives this default [final check F3]),
     FIG_ARGS (optional: options for `make_replay_figures.py`, for example
     `--t_skip 2`), PREPARE (0 or 1, default 0).
   - Steps. (1) It checks that its folder holds `launch_replay.sh`,
