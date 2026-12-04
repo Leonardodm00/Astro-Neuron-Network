@@ -194,15 +194,15 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         for r in rec_index.itertuples(index=False):
             if int(r.well) not in wells:
                 continue
+            if str(r.condition) != condition_of_well.get(int(r.well), str(r.condition)):
+                raise ValueError('well %d is %r in the recorded index and %r in the replay index'
+                                 % (int(r.well), str(r.condition), condition_of_well[int(r.well)]))
             win = loading.load_recorded_window(r._asdict(), args.recordings)
             _warn_window(win.spikes, 'recorded', cfg, seen_notes)
             res = ifr_mod.ifr(win.spikes, cfg.ifr)
             stats_rows.append(_stats_row(str(r.condition), int(r.well), 'recording',
                                          'sub%d_win%d' % (int(r.subregion), int(r.window_idx)),
                                          reliability_of_well.get(int(r.well), ''), res, cfg))
-            if str(r.condition) != condition_of_well.get(int(r.well), str(r.condition)):
-                raise ValueError('well %d is %r in the recorded index and %r in the replay index'
-                                 % (int(r.well), str(r.condition), condition_of_well[int(r.well)]))
 
     stats = pd.DataFrame(stats_rows, columns=list(plotting.STATS_COLUMNS))
     stats_path = os.path.join(args.out, STATS_NAME)
