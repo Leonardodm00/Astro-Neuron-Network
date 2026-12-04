@@ -1,51 +1,65 @@
-"""Smoke test for <ALGORITHM> -- Block <N> in specs/SPEC.md.
+"""Smoke test for the Sigma floor of campaign lcdup15 n02 -- Block 18 in specs/SPEC.md.
 
-Adapt this file for one algorithm: replace every EDIT marker and every
-NotImplementedError. A check that does not apply is not deleted; make it
-raise unittest.SkipTest("<reason>") so the summary shows why it was skipped.
-Until a check is adapted it is reported as TODO and the run fails, so an
-unadapted copy can never pass.
+What is tested: apply_sigma_floor_patch.py (the Sigma row of PARAM_BOUNDS goes
+from (3.0, 15.0) to (2.0, 15.0) mV, nothing else changes), the launcher's
+SIGMA_FLOOR check (launch_LCDUP.sh), the worker's (submit_LCDUP.sh) and the
+new checks of smoke_test_freeze.py.
+
+The test builds, under a temporary directory, a scratch copy laid out as the
+clone: the root pipeline files of hpc/Phenomenological_finalv1/ next to two
+copies of this folder's package files, each with the 7 pipeline files copied
+in (APPLY_LCDUP.txt step 0):
+    base/  after apply_freeze_patch.py and apply_box_patch.py (n01's Sigma box)
+    n02/   the same, then apply_sigma_floor_patch.py
+and a mock scan tree for the seed guard (as Block 7's test) and a stub qsub.
+Nothing is written into the repository.
 
 Checks, from the strongest oracle to the weakest
-    test_known_answer   analytic or tabulated solution
-    test_reference      independent implementation (library function, or
-                        brute force on a tiny input)
-    test_convergence    discretisations only: observed order p in
-                        e(h) ~ C * h**p, where e(h) is the error at step h
-    test_invariants     conservation laws, symmetries, bounds, normalisation
-    test_contract       output shapes, dtypes and finiteness
-    test_determinism    identical output for an identical seed
-    test_edge_cases     degenerate or boundary inputs named in the spec
+    test_known_answer   the embedded fixture (--self-test and patch_text);
+                        on the scratch copy, the three "After the patch"
+                        statements by importing the module in a subprocess,
+                        every other row equal to the unpatched copy's, one
+                        line of the file changed
+    test_reference      _apply_freeze(CAMPAIGN_FREEZE, group) still leaves
+                        the 13 free axes of Block 4; smoke_test_freeze.py
+                        passes with 0 failed on the n02 copy
+    test_convergence    not a discretisation (skip)
+    test_invariants     idempotence on the file; pure ASCII .py and .sh, zero
+                        CR bytes in the .sh; bash -n on both scripts
+    test_contract       launcher: dry run on n02 prints the Sigma line,
+                        -J 0-162%1 and -J 0-651%4 and forwards SIGMA_FLOOR;
+                        unpatched copy with the default SIGMA_FLOOR exits 2
+                        and names the patch; SIGMA_FLOOR=3 with the
+                        unpatched copy passes; a launch with the stub qsub
+                        writes the Sigma line into the provenance file
+    test_determinism    two fresh copies patched give byte-identical files
+    test_edge_cases     launcher and worker refuse (exit 2): a log box
+                        (hi >= 10 lo), a duplicated Sigma row, a floor that
+                        differs from the file; the patch refuses a second
+                        application on a hand-edited copy
 
-Run
-    python tests/smoke/test_smoke_<algorithm>.py
+Run (inside hpc/Phenomenological_finalv1/LindaColloDUP/ of a clone; numpy and
+brian2 for the import of HPC_main_sweep; bash, sed, awk)
+    python3 smoke_test_sigma_floor.py
         Prints the environment and a PASS / FAIL / ERROR / TODO / SKIP table,
         then the full message of every failure. Exit code 1 if any check
         failed, errored or is still TODO.
-    python -m pytest tests/smoke -q
-        The same checks through pytest (TODO checks show up as failures).
+    python3 -m pytest smoke_test_sigma_floor.py -q
+        The same checks through pytest.
 
-Debug
-    A failed check_close() saves both arrays to
-        tests/smoke/artifacts/<check name>.npz
-    Inspect it with
-        d = np.load("tests/smoke/artifacts/<check name>.npz")
-        diff = d["actual"] - d["expected"]
-        np.unravel_index(np.argmax(np.abs(diff)), diff.shape)
-
-Add a check
-    Define a function test_<something>() with no arguments that raises
-    AssertionError on failure; the runner below and pytest both pick it up.
-
-Keep this file pure ASCII (no Greek letters, dashes or arrows outside ASCII)
-so it survives transfer to the cluster.
+Keep this file pure ASCII so it survives transfer to the cluster.
 """
 from __future__ import annotations
 
 import importlib.metadata
+import json
+import os
 import platform
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 import time
 import traceback
 import unittest
@@ -54,29 +68,33 @@ from pathlib import Path
 import numpy as np
 from numpy.testing import assert_allclose, assert_array_equal  # noqa: F401
 
-# EDIT: import the code under test, for example
-# from mypackage.model.integrators import trapezoid
+HERE = Path(__file__).resolve().parent            # .../LindaColloDUP (package files)
+ROOT = HERE.parent                                # .../hpc/Phenomenological_finalv1 (root pipeline)
+sys.path.insert(0, str(HERE))
+import apply_sigma_floor_patch as P               # noqa: E402  the code under test
+import smoke_test_freeze as F                     # noqa: E402  CAMPAIGN_FREEZE, EXPECTED_FREE (numpy only)
 
-SEED = 12345  # EDIT if SPEC.md fixes a seed
-REPORT_PACKAGES = ("numpy", "scipy")  # EDIT: packages whose versions matter
-ARTIFACT_DIR = Path(__file__).resolve().parent / "artifacts"
+SEED = 12345  # not used: nothing here is random
+REPORT_PACKAGES = ("numpy", "brian2")
+ARTIFACT_DIR = Path(tempfile.gettempdir()) / "smoke_test_sigma_floor_artifacts"
 _SAVED_ARTIFACTS = []  # files written by check_close during this run
+
+PIPELINE = ("HPC_main_sweep.py", "HPC_single_run.py", "ASD_fun_BD_cpp.py", "aggregate_sweep.py",
+            "burst_metrics.py", "burst_plots.py", "synapse_pdist.csv")
+SCRIPTS = ("launch_LCDUP.sh", "submit_LCDUP.sh")
+SIGMA_LINE = "Sigma box      : [2, 15] mV (linear)"
+_STATE = {}
 
 
 # --------------------------------------------------------------- helpers ---
 
 def make_rng(seed: int = SEED) -> np.random.Generator:
-    """Fresh generator, to be passed explicitly to the code under test."""
+    """Fresh generator (unused: the patch is deterministic text editing)."""
     return np.random.default_rng(seed)
 
 
 def check_close(name, actual, expected, rtol=1e-12, atol=0.0):
-    """numpy.testing.assert_allclose that keeps the evidence on failure.
-
-    On failure both arrays are saved to ARTIFACT_DIR/<name>.npz before the
-    AssertionError propagates. Justify rtol and atol at the call site
-    (float64 roundoff, discretisation-error estimate, statistical spread).
-    """
+    """numpy.testing.assert_allclose that keeps the evidence on failure."""
     actual = np.asarray(actual)
     expected = np.asarray(expected)
     try:
@@ -91,10 +109,7 @@ def check_close(name, actual, expected, rtol=1e-12, atol=0.0):
 
 
 def observed_order(h, err):
-    """Least-squares slope p of log e(h) = log C + p * log h.
-
-    h: step sizes (any order); err: positive errors e(h) at those steps.
-    """
+    """Least-squares slope p of log e(h) = log C + p * log h (kept from the template)."""
     h = np.asarray(h, dtype=float)
     err = np.asarray(err, dtype=float)
     if np.any(err <= 0.0):
@@ -103,59 +118,229 @@ def observed_order(h, err):
     return float(slope)
 
 
+def _run(cmd, cwd, env=None, timeout=600):
+    return subprocess.run(cmd, cwd=str(cwd), env=env, capture_output=True, text=True,
+                          timeout=timeout)
+
+
+def _copy_package(dst):
+    """Copy this folder's package files (no pipeline copies, campaigns or backups) to dst,
+    then the 7 pipeline files from the root folder (APPLY_LCDUP.txt step 0)."""
+    skip = shutil.ignore_patterns("__pycache__", "campaign_*", "artifacts", "*.bak-*",
+                                  "*.crlf_bak", *PIPELINE)
+    shutil.copytree(HERE, dst, ignore=skip)
+    for name in PIPELINE:
+        shutil.copy2(ROOT / name, dst / name)
+
+
+def _patch(folder, script, *args):
+    r = _run([sys.executable, script, *args], folder)
+    assert r.returncode == 0, f"{script} {args} in {folder}: exit {r.returncode}\n{r.stdout}{r.stderr}"
+    return r.stdout
+
+
+def scratch():
+    """Build (once) the scratch layout described in the module docstring."""
+    if _STATE:
+        return _STATE
+    tmp = Path(tempfile.mkdtemp(prefix="sigma_floor_smoke_"))
+    top = tmp / "Phenomenological_finalv1"
+    top.mkdir()
+    for f in ROOT.iterdir():                       # the root pipeline, as in the clone
+        if f.is_file() and (f.suffix in (".py", ".csv")):
+            shutil.copy2(f, top / f.name)
+    base = top / "base"
+    _copy_package(base)
+    _patch(base, "apply_freeze_patch.py")
+    _patch(base, "apply_box_patch.py")
+    n02 = top / "n02"
+    shutil.copytree(base, n02)
+    out_check = _patch(n02, "apply_sigma_floor_patch.py", "--check")
+    out_patch = _patch(n02, "apply_sigma_floor_patch.py")
+    tree = tmp / "ANN"                             # mock scan tree (Block 7)
+    job = tree / "OtherFolder" / "campaign_other" / "sweep_x_task0"
+    job.mkdir(parents=True)
+    (job / "job_args.json").write_text(json.dumps({"_resolved_seed_master": 4242}))
+    stub = tmp / "bin"
+    stub.mkdir()
+    (stub / "qsub").write_text('#!/bin/sh\nprintf \'%%s\\n\' "$*" >> %s\necho "$$.stub"\n'
+                               % (tmp / "qsub.log"))
+    os.chmod(stub / "qsub", 0o755)
+    _STATE.update(tmp=tmp, top=top, base=base, n02=n02, tree=tree, stub=stub,
+                  out_check=out_check, out_patch=out_patch)
+    return _STATE
+
+
+def launcher(folder, **extra):
+    """Run launch_LCDUP.sh of folder with the stub qsub and the mock scan tree."""
+    s = scratch()
+    env = dict(os.environ)
+    env.update(PATH=str(s["stub"]) + os.pathsep + env.get("PATH", "/usr/bin:/bin"),
+               SEED_SCAN_TREE=str(s["tree"]), SIZING_CONFIRMED="1", REFRACTORY_CLAMP="yes",
+               DRYRUN="1")
+    env.pop("SIGMA_FLOOR", None)
+    env.pop("CAMPAIGN_TAG", None)
+    env.update({k: str(v) for k, v in extra.items()})
+    return _run(["bash", str(folder / "launch_LCDUP.sh")], folder, env=env)
+
+
+def import_registry(folder):
+    """PARAM_NAMES, PARAM_BOUNDS, LOG_PARAMS, PARAM_BOUNDS_THETA and the free axes of the
+    campaign freeze list, from the HPC_main_sweep.py of folder, in a fresh interpreter."""
+    code = ("import json, sys; sys.path.insert(0, %r); import HPC_main_sweep as S\n"
+            "g = S.resolve_sweep_group('neuron_synapse')\n"
+            "act = S._apply_freeze(%r, g)\n"
+            "print(json.dumps(dict(names=list(S.PARAM_NAMES), bounds=S.PARAM_BOUNDS.tolist(),"
+            " log=sorted(int(k) for k in S.LOG_PARAMS), theta=S.PARAM_BOUNDS_THETA.tolist(),"
+            " free=[S.PARAM_NAMES[i] for i in act])))" % (str(folder), F.CAMPAIGN_FREEZE))
+    r = _run([sys.executable, "-c", code], folder)
+    assert r.returncode == 0, f"import of {folder}/HPC_main_sweep.py failed:\n{r.stderr[-2000:]}"
+    return json.loads(r.stdout.strip().splitlines()[-1])
+
+
 # ---------------------------------------------------------------- checks ---
 
 def test_known_answer():
-    # EDIT: an input whose exact output is known analytically or tabulated,
-    # e.g. check_close("known_answer", algorithm(x), exact, rtol=...)
-    raise NotImplementedError("EDIT: known-answer check")
+    r = _run([sys.executable, str(HERE / "apply_sigma_floor_patch.py"), "--self-test"], HERE)
+    assert r.returncode == 0 and r.stdout.rstrip().endswith("SELF-TEST: PASS"), r.stdout[-2000:]
+    new, status, problems = P.patch_text(P._FIXTURE)
+    assert status == "patched" and not problems, problems
+    diff = [(a, b) for a, b in zip(P._FIXTURE.splitlines(), new.splitlines()) if a != b]
+    assert len(diff) == 1 and new.count(P.MARK) == 1, diff
+    assert P.patch_text(new)[:2] == (new, "already")
+
+    s = scratch()
+    assert "CHECK OK" in s["out_check"] and "PATCHED" in s["out_patch"], s["out_patch"]
+    pat, ref = import_registry(s["n02"]), import_registry(s["base"])
+    b, t = np.array(pat["bounds"]), np.array(pat["theta"])
+    # exact equality: both come from the same decimal literals parsed to float64
+    assert pat["names"][0] == "Sigma"
+    assert_array_equal(b[0], [2.0, 15.0])
+    assert 0 not in pat["log"], pat["log"]
+    assert_array_equal(t[0], [2.0, 15.0])
+    assert_array_equal(np.array(ref["bounds"])[0], [3.0, 15.0])
+    assert_array_equal(b[1:], np.array(ref["bounds"])[1:])
+    assert pat["log"] == ref["log"], (pat["log"], ref["log"])
+    old = (s["base"] / "HPC_main_sweep.py").read_text().splitlines()
+    cur = (s["n02"] / "HPC_main_sweep.py").read_text().splitlines()
+    changed = [(a, c) for a, c in zip(old, cur) if a != c]
+    assert len(old) == len(cur) and len(changed) == 1, changed
+    assert "# 0  Sigma" in changed[0][1] and changed[0][1].endswith(P.MARK), changed
 
 
 def test_reference():
-    # EDIT: compare with an independent implementation on a tiny input,
-    # e.g. a SciPy routine, or a brute-force loop that is obviously correct.
-    raise NotImplementedError("EDIT: reference-implementation check")
+    s = scratch()
+    free = import_registry(s["n02"])["free"]
+    assert set(free) == F.EXPECTED_FREE and len(free) == 13, free
+    r = _run([sys.executable, "smoke_test_freeze.py"], s["n02"])
+    last = r.stdout.strip().splitlines()[-2] if r.stdout.strip() else ""
+    _STATE["freeze_result"] = last
+    m = re.match(r"RESULT: (\d+) passed, 0 failed$", last)
+    assert r.returncode == 0 and m, r.stdout[-3000:] + r.stderr[-2000:]
+    print(f"    smoke_test_freeze.py on n02: {last}")
 
 
 def test_convergence():
-    # EDIT (discretisations): errors at decreasing step sizes h, e.g.
-    #   hs = np.array([...]); errs = np.array([abs(run(h) - exact) for h in hs])
-    #   p = observed_order(hs, errs)
-    #   assert abs(p - EXPECTED_ORDER) < 0.1, f"observed order {p:.3f}"
-    # Not a discretisation: raise unittest.SkipTest("<reason>").
-    raise NotImplementedError("EDIT: convergence check")
+    raise unittest.SkipTest("not a discretisation: text patch and shell guards")
 
 
 def test_invariants():
-    # EDIT: properties that must hold for any valid input: conservation,
-    # symmetry, bounds, normalisation, linearity, exactness on a class of
-    # inputs the method integrates or fits exactly.
-    raise NotImplementedError("EDIT: invariant check")
+    s = scratch()
+    before = (s["n02"] / "HPC_main_sweep.py").read_bytes()
+    out = _patch(s["n02"], "apply_sigma_floor_patch.py")
+    assert out.startswith("ALREADY PATCHED"), out
+    assert (s["n02"] / "HPC_main_sweep.py").read_bytes() == before
+    assert len(list(s["n02"].glob("HPC_main_sweep.py.bak-sigma-*"))) == 1
+    for name in ("apply_sigma_floor_patch.py", "smoke_test_sigma_floor.py", "smoke_test_freeze.py",
+                 *SCRIPTS):
+        raw = (HERE / name).read_bytes()
+        assert all(c < 128 for c in raw), f"{name}: non-ASCII byte"
+        assert b"\r" not in raw, f"{name}: CR byte"
+    for name in SCRIPTS:
+        r = _run(["bash", "-n", str(HERE / name)], HERE)
+        assert r.returncode == 0, f"bash -n {name}: {r.stderr}"
 
 
 def test_contract():
-    # EDIT: output shape and axis order, dtype, finiteness, units where they
-    # are checkable, e.g.
-    #   out = algorithm(x)
-    #   assert out.shape == (n_trials, n_bins), out.shape
-    #   assert out.dtype == np.float64, out.dtype
-    #   assert np.all(np.isfinite(out))
-    raise NotImplementedError("EDIT: output-contract check")
+    s = scratch()
+    r = launcher(s["n02"])
+    assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
+    for want in (SIGMA_LINE, "LindaColloDUP campaign : lcdup15_rho1300_neur_n02",
+                 "cfd    :  163 tasks  (<= 1 at once, 192c)", "-J 0-162%1",
+                 "cpu    :  652 tasks  (<= 4 at once,  48c)", "-J 0-651%4",
+                 ",SIGMA_FLOOR=2,", "[dry run] nothing submitted."):
+        assert want in r.stdout, f"dry run lacks {want!r}"
+    r = launcher(s["base"])
+    assert r.returncode == 2 and "apply_sigma_floor_patch.py" in r.stderr, \
+        f"unpatched, default floor: exit {r.returncode}\n{r.stderr}"
+    r = launcher(s["base"], SIGMA_FLOOR=3)
+    assert r.returncode == 0 and "Sigma box      : [3, 15] mV (linear)" in r.stdout \
+        and "-J 0-162%1" in r.stdout and ",SIGMA_FLOOR=3," in r.stdout, \
+        f"unpatched, SIGMA_FLOOR=3: exit {r.returncode}\n{r.stderr}"
+    tag = "sigma_smoke_launch"
+    r = launcher(s["n02"], DRYRUN=0, CAMPAIGN_TAG=tag)
+    assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
+    prov = list((s["n02"] / f"campaign_{tag}").glob("PROVENANCE_*.txt"))
+    assert len(prov) == 1 and SIGMA_LINE in prov[0].read_text(), prov
+    qlog = (s["tmp"] / "qsub.log").read_text()
+    assert qlog.count("SIGMA_FLOOR=2") == 2, qlog
 
 
 def test_determinism():
-    # EDIT: two runs with the same seed must give bit-identical output, e.g.
-    #   a = algorithm(x, rng=make_rng()); b = algorithm(x, rng=make_rng())
-    #   assert_array_equal(a, b)
-    # No randomness: raise unittest.SkipTest("deterministic algorithm").
-    raise NotImplementedError("EDIT: determinism check")
+    s = scratch()
+    outs = []
+    for k in range(2):
+        d = s["tmp"] / f"det{k}"
+        d.mkdir()
+        shutil.copy2(s["base"] / "HPC_main_sweep.py", d / "HPC_main_sweep.py")
+        assert P.apply_to_file(str(d / "HPC_main_sweep.py")) == 0
+        outs.append((d / "HPC_main_sweep.py").read_bytes())
+    assert outs[0] == outs[1] == (s["n02"] / "HPC_main_sweep.py").read_bytes()
+
+
+def _variant(name, old, new):
+    """A copy of the n02 folder whose HPC_main_sweep.py has old replaced by new."""
+    s = scratch()
+    d = s["top"] / name
+    if not d.exists():
+        shutil.copytree(s["n02"], d, ignore=shutil.ignore_patterns("campaign_*"))
+        f = d / "HPC_main_sweep.py"
+        txt = f.read_text()
+        assert txt.count(old) == 1, old
+        f.write_text(txt.replace(old, new))
+    return d
+
+
+def _worker(folder, floor):
+    env = dict(PATH=os.environ.get("PATH", "/usr/bin:/bin"), HOME=str(folder), LC_ALL="C",
+               NODETAG="t", FREEZE_ENC="Cm", REPO_DIR=str(folder), SIGMA_FLOOR=str(floor))
+    return _run(["bash", str(folder / "submit_LCDUP.sh")], folder, env=env, timeout=60)
 
 
 def test_edge_cases():
-    # EDIT: degenerate and boundary inputs named in SPEC.md (empty input,
-    # single sample, zero-length interval, constant signal, ...), each with
-    # its expected behaviour: a value, or a specific exception.
-    raise NotImplementedError("EDIT: edge-case check")
+    s = scratch()
+    row = "    (2.0,    15.0),     # 0  Sigma"
+    log_dir = _variant("logbox", row, "    (1.5,    15.0),     # 0  Sigma")
+    r = launcher(log_dir, SIGMA_FLOOR=1.5)
+    assert r.returncode == 2 and "log axis" in r.stderr, r.stderr
+    dup_dir = _variant("duprow", row, row + "  dup\n" + row)
+    r = launcher(dup_dir)
+    assert r.returncode == 2 and "2 Sigma rows" in r.stderr, r.stderr
+    r = launcher(s["n02"], SIGMA_FLOOR="2abc")
+    assert r.returncode == 2, "a non-numeric SIGMA_FLOOR must be refused"
+    # the worker: the same check (exit 2 before any environment or run)
+    r = _worker(s["n02"], 3)
+    assert r.returncode == 2 and "SIGMA_FLOOR=3" in r.stderr, r.stderr
+    r = _worker(log_dir, 1.5)
+    assert r.returncode == 2 and "log axis" in r.stderr, r.stderr
+    r = _worker(dup_dir, 2)
+    assert r.returncode == 2 and "2 Sigma rows" in r.stderr, r.stderr
+    # the patch on a hand-edited copy (target box, no marker): refused, nothing written
+    hand = _variant("handedit", "  " + P.MARK, "")
+    f = hand / "HPC_main_sweep.py"
+    before = f.read_bytes()
+    r = _run([sys.executable, "apply_sigma_floor_patch.py"], hand)
+    assert r.returncode == 1 and r.stdout.startswith("REFUSED") and f.read_bytes() == before, r.stdout
 
 
 # ---------------------------------------------------------------- runner ---
@@ -179,20 +364,24 @@ def main():
     print(_environment())
 
     results = []
-    for name, func in checks:
-        start = time.perf_counter()
-        try:
-            func()
-            status, detail = "PASS", ""
-        except unittest.SkipTest as exc:
-            status, detail = "SKIP", str(exc)
-        except NotImplementedError as exc:
-            status, detail = "TODO", str(exc)
-        except AssertionError as exc:
-            status, detail = "FAIL", str(exc)
-        except Exception:  # unexpected errors are reported, never hidden
-            status, detail = "ERROR", traceback.format_exc()
-        results.append((name, status, time.perf_counter() - start, detail))
+    try:
+        for name, func in checks:
+            start = time.perf_counter()
+            try:
+                func()
+                status, detail = "PASS", ""
+            except unittest.SkipTest as exc:
+                status, detail = "SKIP", str(exc)
+            except NotImplementedError as exc:
+                status, detail = "TODO", str(exc)
+            except AssertionError as exc:
+                status, detail = "FAIL", str(exc)
+            except Exception:  # unexpected errors are reported, never hidden
+                status, detail = "ERROR", traceback.format_exc()
+            results.append((name, status, time.perf_counter() - start, detail))
+    finally:
+        if _STATE:
+            shutil.rmtree(_STATE["tmp"], ignore_errors=True)
 
     width = max([len(name) for name, _, _, _ in results] + [4])
     for name, status, seconds, detail in results:

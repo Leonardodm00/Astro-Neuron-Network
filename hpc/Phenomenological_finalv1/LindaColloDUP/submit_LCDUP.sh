@@ -18,6 +18,8 @@
 #   CAMPAIGN_TAG, N_TOPOLOGIES, N_PARAMS_PER_WORKER, C_MAX, SIMTIME,
 #   DENSITY, DENSITY_ASTRO, MODE, SWEEP_GROUP, CONN_RULE, CONN_PERIODIC,
 #   CONN_PROB_LO, CONN_PROB_HI, STOA_GATE_LO, STOA_GATE_HI, CONDA_ENV
+#   SIGMA_FLOOR         Sigma floor in mV (SPEC Block 18): when set, the Sigma
+#                       row of HPC_main_sweep.py is checked as the launcher does
 # The defaults below equal the launcher's and are only used if this file
 # is submitted by hand.
 ##########################################################################
@@ -45,6 +47,29 @@ if [ "$(grep -cF "[LindaColloDUP box 2026-10-30]" "${REPO_DIR}/HPC_main_sweep.py
     echo "ERROR: ${REPO_DIR}/HPC_main_sweep.py lacks the g_ampa/g_nmda box patch (apply_box_patch.py)." >&2
     exit 2
 fi
+# Sigma box (SPEC Block 18): only when the launcher forwarded SIGMA_FLOOR.
+SIGMA_BOX=""
+if [ -n "${SIGMA_FLOOR:-}" ]; then
+    SIGMA_ROWS="$(sed -nE 's/^[[:space:]]*\(([^,]+),[[:space:]]*([^)]+)\).*#[[:space:]]*0[[:space:]]+Sigma([^A-Za-z0-9_].*)?$/\1 \2/p' \
+        "${REPO_DIR}/HPC_main_sweep.py")"
+    N_SIGMA=$(printf '%s' "$SIGMA_ROWS" | grep -c .)
+    if [ "$N_SIGMA" != "1" ]; then
+        echo "ERROR: ${REPO_DIR}/HPC_main_sweep.py has ${N_SIGMA} Sigma rows (\"# 0  Sigma\"; expected 1)." >&2
+        exit 2
+    fi
+    SIGMA_CHECK="$(printf '%s\n' "$SIGMA_ROWS" | awk -v f="$SIGMA_FLOOR" \
+        '{lo=$1+0; hi=$2+0; if (f !~ /^[0-9]+([.][0-9]*)?$/ || lo != f+0) print "floor";
+          else if (hi >= 10*lo) print "log"; else print "ok"}')"
+    SIGMA_RAW="$(printf '%s\n' "$SIGMA_ROWS" | awk '{printf "[%g, %g]", $1+0, $2+0}')"
+    if [ "$SIGMA_CHECK" != "ok" ]; then
+        echo "ERROR: ${REPO_DIR}/HPC_main_sweep.py has the Sigma box ${SIGMA_RAW} mV, but SIGMA_FLOOR=${SIGMA_FLOOR} mV" >&2
+        [ "$SIGMA_CHECK" = "log" ] && \
+            echo "       and an upper bound >= 10 times the lower: the registry would make Sigma a log axis." >&2
+        echo "       (apply_sigma_floor_patch.py; see launch_LCDUP.sh)" >&2
+        exit 2
+    fi
+    SIGMA_BOX="${SIGMA_RAW} mV (linear)"
+fi
 if [ -n "${SEED_BASE:-}" ] && ! [ "$SEED_BASE" -ge 0 ] 2>/dev/null; then
     echo "ERROR: SEED_BASE=${SEED_BASE} is not a non-negative integer." >&2
     exit 2
@@ -52,7 +77,7 @@ fi
 IDX="${PBS_ARRAY_INDEX:-0}"
 
 # --- injected settings (defaults = launch_LCDUP.sh defaults) ---------------
-CAMPAIGN_TAG="${CAMPAIGN_TAG:-lcdup15_rho1300_neur_n01}"
+CAMPAIGN_TAG="${CAMPAIGN_TAG:-lcdup15_rho1300_neur_n02}"   # as launch_LCDUP.sh (n01 until 2026-12-04)
 N_TOPOLOGIES="${N_TOPOLOGIES:-32}"
 N_PARAMS_PER_WORKER="${N_PARAMS_PER_WORKER:-1}"
 C_MAX="${C_MAX:-350}"
@@ -170,6 +195,7 @@ echo "MODE / SWEEP_GROUP     : $MODE / $SWEEP_GROUP"
 echo "FREEZE                 : $FREEZE"
 echo "dV/dt (model variant)  : $(grep -m1 -E '^[[:space:]]*dV/dt[[:space:]]*=' "${REPO_DIR}/ASD_fun_BD_cpp.py" | sed 's/^[[:space:]]*//')"
 echo "CONN_RULE / conn_prob  : $CONN_RULE (periodic=$CONN_PERIODIC) / U[${CONN_PROB_LO}, ${CONN_PROB_HI}]"
+[ -n "$SIGMA_BOX" ] && echo "Sigma box              : ${SIGMA_BOX}"
 echo "LAUNCH_ID              : ${LAUNCH_ID:-<not set>}"
 echo "SEED_MASTER            : ${SEED_MASTER:-<deferred>}   ($SEED_SOURCE)"
 echo "Output dir             : $OUTPUT_DIR"

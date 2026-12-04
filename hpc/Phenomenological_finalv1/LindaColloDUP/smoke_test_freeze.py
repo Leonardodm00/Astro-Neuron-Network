@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-smoke_test_freeze.py -- checks the --freeze patch, the g box patch and the
-LindaColloDUP axis set.
+smoke_test_freeze.py -- checks the --freeze patch, the g box patch, the Sigma
+floor patch and the LindaColloDUP axis set.
 
-Run inside the LindaColloDUP folder, after apply_freeze_patch.py and
-apply_box_patch.py, with the campaign environment active (numpy + matplotlib;
-no brian2, no compilation):
+Run inside the LindaColloDUP folder, after apply_freeze_patch.py,
+apply_box_patch.py and apply_sigma_floor_patch.py, with the campaign
+environment active (numpy + matplotlib; no brian2, no compilation):
 
     conda activate brian_final
     python smoke_test_freeze.py                 # ~10 s
@@ -32,7 +32,14 @@ Checks
       run with stub module and conda (whose activate points CONDA_PREFIX at
       a stub environment) and a stub python function on PATH, the worker and
       the manifest rebuild go to CONDA_PREFIX/bin/python and never to the
-      python on PATH (on davinci a module-loaded python can win there)
+      python on PATH (on davinci a module-loaded python can win there);
+      the worker's stub file has a Sigma row at the campaign box and
+      SIGMA_FLOOR is set, so the worker's Sigma check runs and passes
+  T10 the Sigma floor patch (SPEC Block 18, 2026-12-04): the marker once, on
+      the Sigma row; PARAM_BOUNDS[0] = (2, 15) mV; index 0 not in LOG_PARAMS;
+      PARAM_BOUNDS_THETA[0] = (2, 15); every other row of PARAM_BOUNDS equal
+      to the clone's root registry (../HPC_main_sweep.py, imported in a
+      subprocess), the g rows to the g box
 """
 import argparse
 import json
@@ -50,6 +57,9 @@ CAMPAIGN_FREEZE = ('Cm,I_inj,VA=-48,DeltaA,VR=-58.2,EC50_ampa,EC50_nmda,'
 # The g boxes after apply_box_patch.py (keep identical to BOXES there).
 CAMPAIGN_G_BOX = (0.01, 10.0)
 BOX_MARK = '[LindaColloDUP box 2026-10-30]'
+# The Sigma box after apply_sigma_floor_patch.py (keep identical to TARGET_BOX there).
+CAMPAIGN_SIGMA_BOX = (2.0, 15.0)
+SIGMA_MARK = '[LindaColloDUP Sigma floor 2026-12-04]'
 EXPECTED_FREE = {'Sigma', 'gbarA', 'delta_gA', 'tauA',
                  'U_0_ar', 'U_max', 'U_0_sr', 'Omega_f_sr', 'Omega_f_ar', 'Omega_d',
                  'g_ampa', 'g_nmda', 'x0'}
@@ -229,6 +239,7 @@ def main():
               '%s box [%g, %g] nS, log, theta [%.4f, %.4f]' % (g, lo, hi, tlo, thi))
 
     t9_submit(here)
+    t10_sigma(here, S, src)
 
     print('\n' + '=' * 72)
     print('RESULT: %d passed, %d failed' % (_n_pass, _n_fail))
@@ -260,8 +271,9 @@ def t9_submit(here):
         os.makedirs(repo)
         shutil.copy(os.path.join(here, 'submit_LCDUP.sh'), repo)
         open(os.path.join(repo, 'HPC_main_sweep.py'), 'w').write(
-            '# stub\ndef _apply_freeze(\n    (0.01, 10.0),  # 14 g_ampa %s\n    (0.01, 10.0),  # 15 g_nmda %s\n'
-            % (BOX_MARK, BOX_MARK))
+            '# stub\ndef _apply_freeze(\n    (%.1f, %.1f),  # 0  Sigma %s\n'
+            '    (0.01, 10.0),  # 14 g_ampa %s\n    (0.01, 10.0),  # 15 g_nmda %s\n'
+            % (CAMPAIGN_SIGMA_BOX + (SIGMA_MARK, BOX_MARK, BOX_MARK)))
         log = os.path.join(t9, 'calls.log')
         funcs = ('python() { printf \'PATHPY %s\\n\' "$*" >> "$STUB_LOG"; return 0; }\n'
                  'conda() { if [ "${1:-}" = info ]; then printf \'%s\\n\' "$STUB_BASE"; fi; return 0; }\n'
@@ -271,7 +283,8 @@ def t9_submit(here):
         env = dict(PATH=os.environ.get('PATH', '/usr/bin:/bin'), HOME=t9, LC_ALL='C',
                    STUB_LOG=log, STUB_BASE=base, NODETAG='t9', PBS_ARRAY_INDEX='0',
                    FREEZE_ENC='Cm:I_inj:VA@-48:DeltaA:VR@-58.2:EC50_ampa:EC50_nmda:alpha_syn:O_G:Omega_G',
-                   REPO_DIR=repo, PBS_O_WORKDIR=repo, PBS_NCPUS='2', SEED_BASE='1000', CAMPAIGN_TAG='t9')
+                   REPO_DIR=repo, PBS_O_WORKDIR=repo, PBS_NCPUS='2', SEED_BASE='1000', CAMPAIGN_TAG='t9',
+                   SIGMA_FLOOR='%g' % CAMPAIGN_SIGMA_BOX[0])
         bash = shutil.which('bash') or '/bin/bash'
         try:
             r = subprocess.run([bash, '-c', funcs, 't9', os.path.join(repo, 'submit_LCDUP.sh')],
@@ -291,6 +304,45 @@ def t9_submit(here):
             print('    ' + '\n    '.join(tail + calls))
     finally:
         shutil.rmtree(t9, ignore_errors=True)
+
+
+def t10_sigma(here, S, src):
+    """T10: the Sigma floor patch, read through the imported module (SPEC Block 18)."""
+    print('\n[T10] Sigma floor patch')
+    lines = [ln for ln in src.splitlines() if SIGMA_MARK in ln]
+    check(src.count(SIGMA_MARK) == 1 and len(lines) == 1 and '# 0  Sigma' in lines[0],
+          'HPC_main_sweep.py carries the Sigma marker once, on the Sigma row (got %d)'
+          % src.count(SIGMA_MARK))
+    k = S.PARAM_NAMES.index('Sigma')
+    lo, hi = (float(x) for x in S.PARAM_BOUNDS[k])
+    check(k == 0 and lo == CAMPAIGN_SIGMA_BOX[0] and hi == CAMPAIGN_SIGMA_BOX[1],
+          'PARAM_BOUNDS[0] == Sigma [%g, %g] mV (got index %d, [%g, %g])'
+          % (CAMPAIGN_SIGMA_BOX + (k, lo, hi)))
+    check(0 not in S.LOG_PARAMS, 'index 0 (Sigma) not in LOG_PARAMS: the axis stays linear')
+    tlo, thi = (float(x) for x in S.PARAM_BOUNDS_THETA[0])
+    check(tlo == CAMPAIGN_SIGMA_BOX[0] and thi == CAMPAIGN_SIGMA_BOX[1],
+          'PARAM_BOUNDS_THETA[0] == [%g, %g] (theta = Sigma / mV; got [%g, %g])'
+          % (CAMPAIGN_SIGMA_BOX + (tlo, thi)))
+    root = os.path.dirname(here)
+    code = ('import json, sys; sys.path.insert(0, %r); import HPC_main_sweep as R; '
+            'print(json.dumps([list(R.PARAM_NAMES), R.PARAM_BOUNDS.tolist()]))' % root)
+    try:
+        r = subprocess.run([sys.executable, '-c', code], cwd=root, capture_output=True,
+                           text=True, timeout=300)
+        names, rows = json.loads(r.stdout.strip().splitlines()[-1])
+    except Exception as exc:   # reported as a failed check, never hidden
+        check(False, 'other PARAM_BOUNDS rows equal the root registry (%s: %s)'
+              % (os.path.join(root, 'HPC_main_sweep.py'), exc))
+        return
+    g_rows = {S.PARAM_NAMES.index(g) for g in ('g_ampa', 'g_nmda')}
+    want = np.array(rows, dtype=np.float64)
+    for i in g_rows:
+        want[i] = CAMPAIGN_G_BOX
+    others = [i for i in range(S.N_DIMS) if i != 0]
+    check(list(names) == list(S.PARAM_NAMES) and want.shape == S.PARAM_BOUNDS.shape
+          and np.array_equal(S.PARAM_BOUNDS[others], want[others]),
+          'the other %d rows of PARAM_BOUNDS equal the root registry\'s (g rows: the g box)'
+          % len(others))
 
 
 if __name__ == '__main__':
