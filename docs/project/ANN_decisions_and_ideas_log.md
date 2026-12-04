@@ -12,6 +12,7 @@
 | 2026-12-04 (later) | D-007 added: the author delegated the ranges of the next lcdup campaign and asked for the code; the orchestrator's values (Sigma [2, 15] mV, linear; every other range as the registry gives it, which is campaign n01's except U_0_sr [0.01, 0.7]; tag `lcdup15_rho1300_neur_n02`) and its choices for the replay and the figures (SPEC Blocks 15 to 18). Tag `[PUBMED-FT]` added. Evidence: the user's message of 13:12, the range discussion of the same chat. |
 | 2026-12-04 (evening) | D-008 added [orchestrator]: what the orchestrator settled while Blocks 15 to 18 were implemented and checked (tolerances of the sets-file checks, the status rule of a replayed run, two floating-point conventions of the IFR). Evidence: the implementers' reports and the two final checks, `specs/test_reports/2026-12-04_1400_incremental.md` and `2026-12-04_1500_incremental.md`. |
 | 2026-12-04 (14:39) | D-009 added: the author takes the handoff's extended ranges for campaign n02 (Sigma [1, 15] mV, delta_gA up to 30 nS, g_nmda up to 30 nS, tauA down to 3 ms) and asks for the bash code that simulates the windows. D-007's range values marked superseded. Evidence: the user's message of 14:39. |
+| 2026-12-04 (16:10) | D-010 [orchestrator] added: the tolerance of one test oracle of SPEC Block 18 corrected (median of ln x, 0.15 -> 4 standard errors). Evidence: the implementer's report, the arithmetic repeated. |
 
 Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository; `[KB]` project knowledge or a file the user uploaded; `[SANDBOX]` run here; `[CLUSTER]` read in files the user brought back from davinci (added 2026-11-20); `[OWN]` own reasoning; `[PUBMED-FT]` PubMed, full text read (added 2026-12-04).
 
@@ -28,6 +29,7 @@ Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository
 | D-007 | 2026-12-04 | The ranges of campaign lcdup15 n02 (SPEC Block 18); the defaults of the replay and of its figures (SPEC Blocks 15 to 17) | Ranges delegated to the orchestrator: Sigma [2, 15] mV, linear, the rest as n01 except U_0_sr [0.01, 0.7] (registry, 2026-11-03); the code of Blocks 15 to 18 delivered | active for the replay and figure defaults; its range values superseded by D-009 **[corrected 2026-12-04]** |
 | D-008 | 2026-12-04 | SPEC Blocks 15 to 17 (`replay_sets.py`, `hpc/replay_compare/`) | [orchestrator] Tolerances of the sets-file checks; a replayed run is `ok` only with finite rates; bin edges and the t_skip rule in floating point | active (the author can reverse any) |
 | D-009 | 2026-12-04 | The ranges of campaign lcdup15 n02 (SPEC Block 18, rewritten); the one-command replay chain (SPEC Block 19) | The handoff's extended ranges: Sigma [1, 15] mV linear, delta_gA [0.005, 30] nS, g_nmda [0.01, 30] nS, tauA [3, 2000] ms; `simulate_windows.sh` | active; supersedes the range values of D-007 |
+| D-010 | 2026-12-04 | The reference oracle of SPEC Block 18 (`smoke_test_n02_ranges.py`) | Tolerance on the median of ln x_k for tauA, g_nmda, delta_gA: 4 W_k / (2 sqrt(2000)), not 0.15 | active `[orchestrator]` |
 
 ## Decisions
 
@@ -153,6 +155,15 @@ Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository
 - **Implies.** The Sigma floor patch of D-007 (`apply_sigma_floor_patch.py`, branch `sci/linddup-replay` at c49de50) is replaced; it was never run on davinci. A launch of n02 needs the new patch on the folder's copy after the freeze and g box patches; the launcher refuses otherwise. The range calibration of 2026-10-31 covered none of the new strips.
 - **Does not decide.** Whether n02 is launched before the replay is read; whether the range calibration is run on the new box before the launch (the standard of 2026-10-30 asks for it when a box changes); the handoff's options 2.4.
 - **Sources.** `[USER]` the replay chat, 2026-12-04 14:39; `[KB]` the SBI handoff of 2026-12-04, section 2.2; `[REPO]` `sci/linddup-replay` c49de50.
+- **Status.** active.
+
+### D-010 (2026-12-04) -- [orchestrator] Tolerance of the log-uniform oracle of Block 18
+
+- **Binds.** SPEC Block 18, test oracles, "reference"; `smoke_test_n02_ranges.py`. No code under test.
+- **Decision** `[orchestrator]` (coding directive 7), on an issue raised by the implementer of Block 18.
+- **Statement.** For each axis k in {tauA, g_nmda, delta_gA}, with W_k = ln(hi_k / lo_k) and n = 2000 draws of the prior, the sample median of ln x_k must lie within 4 W_k / (2 sqrt(n)) of the box midpoint in ln: 0.291, 0.358, 0.389. Was: 0.15 on every axis.
+- **Why.** For ln x_k uniform on a width W_k the sample median of n draws has standard error W_k / (2 sqrt(n)) (density 1/W_k at the median): 0.0727, 0.0895, 0.0973. The tolerance 0.15 was 2.1, 1.7 and 1.5 standard errors; the implementer measured false failures for 4.5 %, 8.7 % and 12.9 % of 4,000 seeds `[SANDBOX, implementer]`, arithmetic repeated by the orchestrator. At 4 standard errors the oracle still separates the alternatives it exists for: a linear-uniform tauA has median ln near 6.9 against 4.35.
+- **Does not decide.** Anything about the ranges (D-009).
 - **Status.** active.
 
 ## Ideas
