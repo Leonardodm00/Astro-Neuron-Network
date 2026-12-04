@@ -53,7 +53,7 @@ class FigureConfig:
     raster_linewidth: float = 0.6        # points, raster ticks
     rate_linewidth: float = 0.8          # points, the plotted rate traces
     rate_other_linewidth: float = 0.5    # points, the other runs of the vector
-    ylim_headroom: float = 1.05          # rows 2 and 5: y limit = headroom x the largest rate shown
+    ylim_headroom: float = 1.05          # rows 2 and 5: y limit = headroom x the largest rate shown; must be >= 1
     row_label_fontsize: float = 8.0      # points, the label above each row
     row_ratios_a: Tuple[float, float, float, float, float] = (1.0, 0.9, 1.6, 1.0, 1.1)   # Figure A row heights
     axes_height_frac_a: float = 0.7      # Figure A: share of the figure height taken by the axes (tick sizing)

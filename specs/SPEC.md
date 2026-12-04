@@ -38,7 +38,9 @@ choices (2026-11-03) added on top of 004ed7b; Block 11 (seeds) on top of
 its results, the g_sic axis (38-D registry), the uncapped pairs and Block 13
 (astrocyte initial conditions) on top of 916bf61;
 Blocks 15 to 18 (the replay of prescribed parameter vectors, its comparison
-figures and the Sigma floor of campaign n02) on top of 58be1e6, 2026-12-04)
+figures and the Sigma floor of campaign n02) on top of 58be1e6, 2026-12-04,
+with contract amendments 1 to 3 and the clarifications of the two final
+checks of that day)
 
 ## 0. Coverage
 
@@ -2094,6 +2096,9 @@ launcher's SIGMA_FLOOR check and the new default tag are Block 18.
   one of them (key absent, null, or not finite) is `mismatch`, its readable
   cells filled and the others empty. So an `ok` row always has every column
   filled, and Block 16 never meets an `ok` row it must refuse.
+  [clarified 2026-12-04, second final check F2] "Finite" is read with
+  float(): a JSON number, and also numeric text (the worker writes numbers
+  only); "integer" is a JSON integer (10.0 and true do not count).
 - Status of a run slot (set by `verify`): `ok` (the sidecar exists, its
   `params` equal the planned p38 exactly and its `conn_prob` equals c
   exactly); `mismatch` (the sidecar exists and either differs, or two `ok`
@@ -2182,7 +2187,19 @@ launcher's SIGMA_FLOOR check and the new default tag are Block 18.
 - Confirmed: yes, 2026-12-04 (D-006: all 56 distinct vectors, one topology
   each, the 38-D pipeline; D-007: "Deliver me the codes"); n_seeds = 2 and
   the freeze-by-value method are the orchestrator's (D-007).
-- Status: drafted
+- Status: smoke-tested 2026-12-04 [SANDBOX: Python 3.13.18, numpy 2.5.3,
+  pandas 3.0.5, brian2 2.11.0]: `smoke_test_replay.py --sim` 11 pass, 1 skip
+  (convergence: not a discretisation); without `--sim` 10 pass, 2 skip.
+  `APPLY_REPLAY.txt` rehearsed on a scratch copy of the clone with a
+  synthetic sets file: the launcher's dry run (56 vectors), a 3-vector
+  launch with a stub qsub, the job script with SKIP_CONDA=1 (6 of 6 runs
+  ok, `params` exact), then the virtual MEA and the figure job on its
+  output. Skipped: davinci (qsub, module and conda, the roadmap marker's
+  push), the real sets file, runs of 180 s at Nn = 159.
+  Integration-tested 2026-12-04, reports
+  `specs/test_reports/2026-12-04_1400_incremental.md` and
+  `specs/test_reports/2026-12-04_1500_incremental.md` (PASS WITH ISSUES, no
+  BLOCKER or MAJOR; the findings and their settlement are in the triage tables).
 
 ### Block 16: replay_compare, the instantaneous firing rate and the loaders
 
@@ -2301,7 +2318,17 @@ launcher's SIGMA_FLOOR check and the new default tag are Block 18.
 - Confirmed: yes for the definition (the handoff of 2026-12-04, section
   1.4, sent at the author's request, D-255 of the SBI log); inferred for
   the boundary mode, the truncation and t_skip_s = 0 (orchestrator, D-007).
-- Status: drafted
+- Status: smoke-tested 2026-12-04 [SANDBOX: Python 3.13.18, numpy 2.5.3,
+  scipy 1.18.1, pandas 3.0.5]: `smoke_test_ifr.py` 6 pass, 2 skip
+  (convergence: not a discretisation; determinism: no randomness);
+  `smoke_test_end_to_end.py` 25 passed (the entry point on a synthetic
+  campaign; mean rate = M / (n_e T) to 2e-16). Loaders also run on the
+  real output of the sweep and of `process_campaign.py` (19 neurons, 2 s
+  and 4 s). Skipped: recorded windows (none exists), davinci.
+  Integration-tested 2026-12-04, reports
+  `specs/test_reports/2026-12-04_1400_incremental.md` and
+  `specs/test_reports/2026-12-04_1500_incremental.md` (PASS WITH ISSUES, no
+  BLOCKER or MAJOR; the findings and their settlement are in the triage tables).
 
 ### Block 17: replay_compare, Figures A and B
 
@@ -2341,8 +2368,14 @@ launcher's SIGMA_FLOOR check and the new default tag are Block 18.
   line widths of the rate traces, the headroom of the common y limit, the
   row label size, the row height ratios of Figure A, the group offset and
   width of Figure B, the three markers, the colour of a recorded dot); the
-  module keeps no appearance constant of its own, only the two texts of a
-  missing side and the list of Figure B's rows.
+  module keeps no module-level appearance constant of its own, only the
+  two texts of a missing side and the list of Figure B's rows.
+  [clarified 2026-12-04, second final check F1 and F3] Literal sizes inside
+  the drawing calls (font sizes of titles and legends, marker sizes, alpha,
+  zorder, the grey of the grid, the separators and the missing-side text,
+  the overhang of the median bar) are layout and stay in the functions.
+  `ylim_headroom` must be >= 1 (below 1 the traces are clipped); the
+  configuration does not validate it.
 - Library calls relied on: matplotlib (subplots with sharex, scatter or
   eventplot with `rasterized`, step or plot).
 - Custom code: none. The module computes no statistic: no binning,
@@ -2380,7 +2413,16 @@ launcher's SIGMA_FLOOR check and the new default tag are Block 18.
 - Confirmed: yes for the content of the two figures (the handoff's section
   1.4, [pick] items included, delivered at the author's request, D-007);
   the zoom start and the appearance are the orchestrator's (D-007).
-- Status: drafted
+- Status: smoke-tested 2026-12-04 [SANDBOX: Python 3.13.18, numpy 2.5.3,
+  pandas 3.0.5, matplotlib 3.11.2]: `smoke_test_replay_plots.py` 8 pass,
+  1 skip (convergence: not a discretisation); a Figure A at T = 180 s with
+  2.5 million neuron spikes saves in about 2 s; figures looked at by the
+  implementer and the orchestrator (synthetic data, and a real 4 s replay
+  without recordings). Skipped: real recordings, davinci.
+  Integration-tested 2026-12-04, reports
+  `specs/test_reports/2026-12-04_1400_incremental.md` and
+  `specs/test_reports/2026-12-04_1500_incremental.md` (PASS WITH ISSUES, no
+  BLOCKER or MAJOR; the findings and their settlement are in the triage tables).
 
 ### Block 18: the Sigma floor of campaign lcdup15 n02 (amends Block 4)
 
@@ -2462,7 +2504,17 @@ launcher's SIGMA_FLOOR check and the new default tag are Block 18.
   the campaign's [0.01, 0.4], as Block 6's lcdup setup is written].
 - Confirmed: yes, 2026-12-04 (D-007: "Put the values for the ranges as
   you consider better"; the value 2 mV and the tag are the orchestrator's).
-- Status: drafted
+- Status: smoke-tested 2026-12-04 [SANDBOX: Python 3.13.18, numpy 2.5.3,
+  brian2 2.11.0]: `apply_sigma_floor_patch.py --self-test` PASS (30
+  checks); `smoke_test_sigma_floor.py` 6 pass, 1 skip (convergence: not a
+  discretisation); `smoke_test_freeze.py` 46 passed on a copy with the
+  three patches; the launcher's dry run in the three cases of the oracles
+  (stub qsub). The 13 boxes of n02 printed from the patched module
+  (`APPLY_LCDUP.txt` step 7b). Skipped: davinci.
+  Integration-tested 2026-12-04, reports
+  `specs/test_reports/2026-12-04_1400_incremental.md` and
+  `specs/test_reports/2026-12-04_1500_incremental.md` (PASS WITH ISSUES, no
+  BLOCKER or MAJOR; the findings and their settlement are in the triage tables).
 
 ### 5.1 Projects and where their model runs
 
@@ -2513,8 +2565,8 @@ campaign's `job_args.json` `lib_dir`).
 | `python3 smoke_test_astro_ic.py` (`--no-sim` skips A7) | Block 13 (32 checks) | the root folder; Brian2; A7 also a C++ compiler | about 15 s with `--no-sim`; about 2-3 min with A7 |
 | `python3 smoke_test_campaign_inspect.py` | Block 14 | the root folder; numpy, pandas, matplotlib | seconds |
 | `qsub -q cpu -v CAMPAIGN=<campaign folder> submit_campaign_inspect.sh` (first with `DRYRUN=1` given to `bash`) | Block 14 on a campaign: index refresh when stale, then the inspection | the root folder of the clone on davinci | minutes to tens of minutes for about 4.4e5 sidecars (not timed on davinci) |
-| `python3 smoke_test_replay.py` (`--sim` adds the compiled run) | Block 15 | the LindaColloDUP folder of a scratch copy after the freeze patch (the test builds it); numpy, pandas; `--sim` needs Brian2 and a C++ compiler | seconds; about 1-2 min with `--sim` |
-| `REFRACTORY_CLAMP=yes DRYRUN=1 bash launch_replay.sh` | Block 15 dry run: the plan summary and the qsub line | the LindaColloDUP folder on davinci after `APPLY_LCDUP.txt` steps 0-5a, brian_final active | seconds |
+| `python3 smoke_test_replay.py` (`--sim` adds the compiled run) | Block 15 (10 pass, 2 skip; 11 and 1 with `--sim`) | the LindaColloDUP folder of the clone (the test builds its own patched copy from the parent folder's pipeline); numpy, pandas, Brian2 for the import; `--sim` also a C++ compiler | about 15 s; about 1 min with `--sim` |
+| `REFRACTORY_CLAMP=yes DRYRUN=1 bash launch_replay.sh` (the steps: `LindaColloDUP/APPLY_REPLAY.txt`) | Block 15 dry run: the plan summary and the qsub line | the LindaColloDUP folder on davinci after `APPLY_LCDUP.txt` steps 0-5a, brian_final active | seconds |
 | `python3 replay_sets.py verify --plan <campaign>/replay_plan.json` | Block 15: read every run back, write the index and the report | a replay campaign | seconds |
 | `python3 smoke_test_ifr.py` | Block 16 | `hpc/replay_compare`; numpy, scipy, pandas | seconds |
 | `python3 smoke_test_replay_plots.py` | Block 17 | `hpc/replay_compare`; numpy, pandas, matplotlib | seconds |
