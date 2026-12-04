@@ -236,3 +236,25 @@ bash launch_recorded_windows.sh
    A well that fails a check is named in $C/recorded_windows/export_report.txt
    with the check (m1-m4, r1-r4) and its numbers; the other wells go on.
 
+R11. THE SYNAPTIC SWEEP, A QUICK CHECK (SPEC Block 21, D-014, D-015; added
+   2026-12-04; [SANDBOX] chain run on a small case, not yet on davinci).
+   From the LindaColloDUP folder, brian_final active, after R0 (38-D copy).
+   a. pull and test (expect "-- 3 pass, 0 fail", then
+      "-- 10 pass, 0 fail, 0 error, 0 todo, 2 skip"):
+cd ~/ANN/Astro-Neuron-Network && git pull && cd hpc/Phenomenological_finalv1/LindaColloDUP && python smoke_test_synaptic_sweep.py | tail -1 && python smoke_test_replay.py | tail -1
+   b. the swept sets, 8 chunks (expect 8 "chunk" lines of 7 base vectors,
+      then "[synsweep] wrote 2100 rows (60 sets, 56 distinct base vectors, x 7 axes x 5 levels) in 8 chunk(s)"):
+python synaptic_sweep_sets.py --sets /davinci-1/home/ldellamea/runs/linddup/first_look/ann/ann_parameter_sets.csv --base_plan campaign_replay_lcdup15_n01_A1sets/replay_plan.json --lib_dir . --out_dir artifacts/synsweep_sets
+   c. dry run of chunk 0 (expect "distinct vectors: 245", three checks below
+      1, "runs : 245 vectors x 3 seeds = 735", two qsub lines):
+REFRACTORY_CLAMP=yes DRYRUN=1 REPLAY_TAG=synsweep_c0 SETS_CSV=$PWD/artifacts/synsweep_sets/synsweep_c0.csv N_SEEDS=3 FIG_ARGS="--no_fig_a --no_fig_b" bash simulate_windows.sh
+   d. launch the 8 chunks (8 x 48 cores, each with its post job; one "stop
+      all" line per chunk):
+for k in 0 1 2 3 4 5 6 7; do REFRACTORY_CLAMP=yes REPLAY_TAG=synsweep_c$k SETS_CSV=$PWD/artifacts/synsweep_sets/synsweep_c$k.csv N_SEEDS=3 FIG_ARGS="--no_fig_a --no_fig_b" bash simulate_windows.sh > artifacts/synsweep_launch_c$k.log 2>&1; grep -E "stop all|ERROR" artifacts/synsweep_launch_c$k.log; done
+   e. when the 8 windows_post jobs have ended (each log's last line
+      "[windows] done: 735 of 735 planned runs ok, 735 MEA files, 0 ..."),
+      the analysis (log ~/synsweep_analysis.o<number>; expect its last line
+      "[synsweep-analysis] 5880 runs, 4704 tests, <e> effects; summary in ..."):
+qsub -q cpu -N synsweep_analysis -k eo -l select=1:ncpus=1:mem=16gb -l walltime=03:00:00 -- $CONDA_PREFIX/bin/python $PWD/synaptic_sweep_analysis.py --campaigns "$PWD/campaign_replay_synsweep_c*" --out $PWD/artifacts/synsweep_results
+   f. send artifacts/synsweep_results (five small files).
+

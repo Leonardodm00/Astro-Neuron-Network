@@ -170,7 +170,7 @@ def load_library(lib_dir: str, sweep_group: str = 'all') -> Library:
 
 # ------------------------------------------------------------------ sets ---
 
-_SET_ID_RX = re.compile(r'^w(\d+)_(J|S)$')
+_SET_ID_RX = re.compile(r'^w(\d+)_(J|S)(?:__[A-Za-z0-9_.-]+)?$')   # amendment 4: optional __<suffix>
 _TEXT_COLUMNS = ('set_id', 'well', 'condition', 'batch', 'reliability',
                  'source_subregion', 'source_window_idx', 'kind')
 
@@ -225,7 +225,7 @@ def load_sets(csv_path: str) -> pd.DataFrame:
             problems.append('%s (row %d): well %r is not an integer' % (s, i, w))
             w_int = None
         if m is None:
-            problems.append('row %d: set_id %r does not match w<well>_<J|S>' % (i, s))
+            problems.append('row %d: set_id %r does not match w<well>_<J|S>[__<suffix>]' % (i, s))
             kinds.append('')
         else:
             kinds.append(m.group(2))
@@ -525,9 +525,17 @@ def build_plan(sets_csv: str, lib_dir: str, out_dir: str, tag: str, seed_base: i
         vectors = vectors[:int(limit)]
     vec_of = {s: v['vector_idx'] for v in vectors for s in v['set_ids']}
     out_dir = os.path.realpath(out_dir)
+    own_seed = {}
+    if 'seed_master' in sets.columns:      # amendment 4: a row may carry its seed_master
+        for sid, sm in zip(sets['set_id'].astype(str), sets['seed_master']):
+            own_seed[sid] = int(sm)
     for v in vectors:
         k = v['vector_idx']
-        v['seed_master'] = int(seed_base) + k
+        mine = sorted(set(own_seed[s] for s in v['set_ids'] if s in own_seed))
+        if len(mine) > 1:
+            raise ValueError('plan refused: the sets %s of one vector carry different seed_master %s'
+                             % (v['set_ids'], mine))
+        v['seed_master'] = mine[0] if mine else int(seed_base) + k
         v['sweep_dir'] = SWEEP_DIR_FMT % k
         v['freeze'] = freeze_spec(v['params'], lib)
     set_rows = []

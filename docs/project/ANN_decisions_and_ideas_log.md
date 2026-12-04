@@ -16,6 +16,7 @@
 | 2026-12-04 (15:24) | D-011 added: no range calibration of the n02 box before the launch. D-009: the author confirmed the four ranges, the two conditional ones included. Evidence: the user's message of 15:24. |
 | 2026-12-04 (17:00) | D-012 added: the author asks to see the real windows the replayed vectors come from; the orchestrator's route (SPEC Block 20: the recorded windows exported from the raw rasters through the SBI extractor's own partition, checked against the stored archives). Evidence: the user's message of 17:00; SBI `LINDDUP_RECORDINGS_MAP.md`, Sbi-extractor `export_windows/bank_real.py` and `extractor/channel_subset_extraction.py` read in the chat. |
 | 2026-12-04 (17:16) | D-013 added: the recorded-window export runs as one array task per well on the cluster's cores, then a merge-and-figures job; Figure A stays the pairing of each set's real window with its simulation. D-014 added: a check of the synaptic-dynamics axes, box sweeps over all 56 vectors, activity statistics as read-out (method to be agreed). Evidence: the user's message of 17:16 and answers to four questions. |
+| 2026-12-04 (17:26) | D-015 added: the method of D-014's check, the plan's defaults kept, built as a quick check on the replay chain (SPEC Block 21; Block 15 amendment 4). Evidence: the user's message of 17:26. |
 
 Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository; `[KB]` project knowledge or a file the user uploaded; `[SANDBOX]` run here; `[CLUSTER]` read in files the user brought back from davinci (added 2026-11-20); `[OWN]` own reasoning; `[PUBMED-FT]` PubMed, full text read (added 2026-12-04).
 
@@ -37,6 +38,7 @@ Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository
 | D-012 | 2026-12-04 | The recorded side of Figures A and B (SPEC Block 20) | The recorded windows are exported from the raw rasters with the extractor's own electrode partition; all 54 windows of the 30 included wells | active |
 | D-013 | 2026-12-04 | SPEC Block 20's job (amendment 1) | The export as a PBS array, one well per task, then a merge-and-figures job; Figure A is the pairing | active |
 | D-014 | 2026-12-04 | A sensitivity check of the synaptic axes (blocks to be specified) | Box sweeps of the 7 synaptic axes at 5 levels around all 56 replayed vectors; read-out = activity statistics | active; method pending |
+| D-015 | 2026-12-04 | SPEC Block 21; Block 15 amendment 4 | The synaptic check's method: n01's boxes, 5 log levels, each vector's replay topology and seeds, 3 seeds, ANOVA + BH, effect = q < 0.05 and fold >= 1.2; a quick check, no fan-out or independent tester | active |
 
 ## Decisions
 
@@ -211,7 +213,15 @@ Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository
 - **Decision** `[USER]`, 2026-12-04 17:16: "Can you launch a check's whether the asinchronous release, synaptic depression and facilitation have an effect on the phenotype? to run on the HPC"; answers: design "Box sweeps only"; base points "All 56 vectors"; read-out "Activity statistics".
 - **Statement.** The axes, grouped by the synapse equations of `ASD_fun_BD_cpp.py` (Neuronal branch) `[REPO]`: asynchronous release U_0_ar, U_max, Omega_f_ar, x0 (uar jumps by U_0_ar (Umax - uar) per spike, decays at Omega_f_ar; vesicles of size x0 released binomially at rate uar); depression Omega_d (recovery of x_S); facilitation of synchronous release U_0_sr, Omega_f_sr (usr jumps by U_0_sr (1 - usr), decays at Omega_f_sr). Each axis at 5 levels over its prior box, the other axes at the vector's values, around each of the 56 replayed vectors; read-out: activity statistics (mean rate, network bursts, the IFR quantiles of the 9 virtual electrodes); an effect is a change beyond the seed-to-seed spread.
 - **Does not decide.** The levels' box (n01's or the registry's for U_0_sr), the seeds, the burst detector, the effect statistic and its threshold: to be agreed before code (coding directive 3).
-- **Status.** active; method pending.
+- **Status.** active; method settled by D-015 **[corrected 2026-12-04]**.
+
+### D-015 (2026-12-04) -- The synaptic check's method: a quick check on the replay chain
+
+- **Binds.** SPEC Block 21 (`synaptic_sweep_sets.py`, `synaptic_sweep_analysis.py`) and Block 15 amendment 4 (`replay_sets.py`: set_id suffix, per-row seed_master).
+- **Decision** `[USER]`, 2026-12-04 17:26, on the plan of D-014: the plan's steps pasted back with "THis is a quick check. DO not overdo". The plan's open choices were left at their stated defaults `[orchestrator, as proposed]`: levels over campaign n01's boxes (U_0_sr from 0.1 to 1); every level of a vector on that vector's replay topology and run seeds (its seed_master); 3 seeds per point; effect = Benjamini-Hochberg q < 0.05 within each read-out and fold >= 1.2 (log read-outs) or |difference| >= 0.05 (fractions, CV) `[orchestrator]`. "Do not overdo" read as: no fan-out and no independent tester; the chain is the replay's (8 chunk campaigns through `simulate_windows.sh`, Figures A and B switched off).
+- **Statement.** 56 vectors x 7 axes x 5 levels evenly spaced in log x 3 seeds = 5,880 runs of 180 s; read-outs per run: mean rate, active fraction and the population-rate detector's burst metrics (`burst_metrics.compute_all`, keys `pr_*`) on the neuron raster; the IFR statistics (Block 16) on the 9 virtual electrodes; per vector x axis x read-out a one-way ANOVA across the levels (log10(x + 1e-3) for rates and durations).
+- **Known limits.** One topology per vector: the result says nothing on the spread over wirings. BH bounds the share of false discoveries (about 5 %), so a fraction of flagged vectors near 0.05 is what no effect looks like. Seed-to-seed variance pooled within an axis assumes it is the same at every level.
+- **Status.** active.
 
 ## Ideas
 
