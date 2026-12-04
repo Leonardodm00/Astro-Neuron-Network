@@ -34,7 +34,7 @@ TOPOLOGY_META_NAME = 'topology_meta.json'
 _INDEX_STR = ('status', 'set_id', 'condition', 'kind', 'reliability',
               'sweep_dir', 'npz_relpath')
 _INDEX_INT = ('well', 'source_subregion', 'source_window_idx', 'vector_idx',
-              'topo_idx', 'iter_idx', 'seed_run')
+              'topo_idx', 'iter_idx')            # int64, always filled
 _INDEX_FLOAT = ('conn_prob', 'mean_FR_Hz', 'frac_active')
 _RECORDED_INT = ('well', 'subregion', 'window_idx')
 _RECORDED_STR = ('condition', 'file')
@@ -57,6 +57,33 @@ def _int_column(s: pd.Series, name: str, path: str) -> pd.Series:
         raise ValueError('%s: column %s has empty or non-integer cells (rows %s)'
                          % (path, name, rows))
     return v.astype(np.int64)
+
+
+def _nullable_int_column(s: pd.Series, name: str, path: str) -> pd.Series:
+    """pandas nullable Int64: pd.NA for an empty cell; a non-integer cell is a
+    ValueError. Parsed from the text with int(), exact over the int64 range."""
+    vals = []
+    bad = []
+    for i, v in enumerate(s.tolist()):
+        if v is None or (isinstance(v, float) and math.isnan(v)) or str(v).strip() == '':
+            vals.append(pd.NA)
+            continue
+        txt = str(v).strip()
+        try:
+            vals.append(int(txt))
+        except ValueError:
+            try:
+                f = float(txt)
+            except ValueError:
+                f = float('nan')
+            if math.isfinite(f) and f == round(f) and abs(f) < 2.0 ** 53:
+                vals.append(int(f))
+            else:
+                bad.append(i)
+    if bad:
+        raise ValueError('%s: column %s has non-integer cells (rows %s)'
+                         % (path, name, bad[:5]))
+    return pd.array(vals, dtype='Int64')
 
 
 def _as_int(v, name: str) -> int:
@@ -152,18 +179,37 @@ def _array(d, key: str, path: str) -> np.ndarray:
 def read_replay_index(campaign_dir: str) -> pd.DataFrame:
     """Read <campaign_dir>/replay_index.csv. Every column of INDEX_COLUMNS
     must be present (ValueError naming the missing ones). All rows are
-    returned, whatever their status; integer columns as int64, 'status',
-    'set_id', 'condition', 'kind', 'reliability', 'sweep_dir' and
-    'npz_relpath' as str ('' for an empty cell)."""
+    returned, whatever their status [amendment 1, 2026-12-04]:
+    'well', 'source_subregion', 'source_window_idx', 'vector_idx',
+    'topo_idx' and 'iter_idx' as int64 (always filled, ValueError
+    otherwise); 'seed_run' as the pandas nullable Int64 (pd.NA where the
+    cell is empty); 'conn_prob', 'mean_FR_Hz' and 'frac_active' as float64
+    (NaN where empty); 'status', 'set_id', 'condition', 'kind',
+    'reliability', 'sweep_dir' and 'npz_relpath' as str ('' for an empty
+    cell). A row with status 'ok' must have 'seed_run', 'mean_FR_Hz',
+    'frac_active' and 'npz_relpath' filled (ValueError naming the rows
+    otherwise); rows of any other status may have them empty and are
+    returned as they are."""
     path = os.path.join(campaign_dir, INDEX_NAME)
-    df = pd.read_csv(path, dtype={c: str for c in _INDEX_STR})
+    dtypes = {c: str for c in _INDEX_STR}
+    dtypes['seed_run'] = str            # parsed exactly below (int64 range)
+    df = pd.read_csv(path, dtype=dtypes)
     _require_columns(df, INDEX_COLUMNS, path)
     for c in _INDEX_STR:
         df[c] = df[c].fillna('').astype(str)
     for c in _INDEX_INT:
         df[c] = _int_column(df[c], c, path)
+    df['seed_run'] = _nullable_int_column(df['seed_run'], 'seed_run', path)
     for c in _INDEX_FLOAT:
         df[c] = pd.to_numeric(df[c], errors='raise').astype(np.float64)
+    ok = (df['status'] == 'ok').to_numpy()
+    empty = (df['seed_run'].isna().to_numpy() | df['mean_FR_Hz'].isna().to_numpy()
+             | df['frac_active'].isna().to_numpy() | (df['npz_relpath'] == '').to_numpy())
+    bad = np.flatnonzero(ok & empty)
+    if bad.size:
+        raise ValueError('%s: rows with status ok and an empty seed_run, mean_FR_Hz, '
+                         'frac_active or npz_relpath: %s'
+                         % (path, [int(i) for i in bad[:20]]))
     return df
 
 

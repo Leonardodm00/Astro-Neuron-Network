@@ -325,7 +325,8 @@ def _write_campaign(root, rows, spikes, nn=19, simtime_s=2.0):
         os.makedirs(os.path.dirname(p), exist_ok=True)
         np.savez(p, spk_N_t=np.asarray(t, dtype=np.float32),
                  spk_N_i=np.asarray(i, dtype=np.int32),
-                 seed_run=np.int64(row['seed_run']), conn_prob=np.float64(row['conn_prob']),
+                 seed_run=np.int64(row['seed_run'] if row['seed_run'] != '' else -1),
+                 conn_prob=np.float64(row['conn_prob']),
                  spk_A_t=np.zeros(0, np.float32), spk_A_i=np.zeros(0, np.int32))
         with open(os.path.join(os.path.dirname(p), 'topology_meta.json'), 'w') as fh:
             json.dump({'Nn': nn, 'simtime_s': simtime_s, 'other': 1}, fh)
@@ -364,7 +365,8 @@ def _write_recorded(rec_dir, entries):
 
 def test_loaders():
     with tempfile.TemporaryDirectory() as root:
-        # --- simulated side: two ok runs, one missing run -------------------
+        # --- simulated side: two ok runs and one row of each other status,
+        # their cells empty as SPEC Block 15 says [amendment 1] -------------
         t0 = np.array([0.0084, 0.3184, 0.47265, 1.5, 1.999], dtype=np.float32)
         i0 = np.array([4, 14, 6, 18, 0], dtype=np.int32)
         t1 = np.array([0.25, 1.0, 2.0], dtype=np.float32)       # 2.0 = T: dropped
@@ -373,9 +375,18 @@ def test_loaders():
                 _index_row(iter_idx=1, seed_run=99,
                            npz_relpath='sweep_replay_task0000/topo_00000/iter_00001.npz'),
                 _index_row(set_id='w4_S', well=4, kind='S', iter_idx=0, status='missing',
-                           seed_run=7, npz_relpath='', mean_FR_Hz='', frac_active='',
-                           sweep_dir='sweep_replay_task0001', vector_idx=1)]
-        camp = _write_campaign(root, rows, [(t0, i0), (t1, i1), (None, None)])
+                           seed_run='', n_neuronal_spikes='', mean_FR_Hz='',
+                           frac_active='', activity_class='', npz_relpath='',
+                           sweep_dir='sweep_replay_task0001', vector_idx=1),
+                _index_row(set_id='w4_S', well=4, kind='S', iter_idx=1, status='failed',
+                           seed_run=4242, n_neuronal_spikes='', mean_FR_Hz='',
+                           frac_active='', activity_class='', npz_relpath='',
+                           sweep_dir='sweep_replay_task0001', vector_idx=1),
+                _index_row(set_id='w5_J', well=5, iter_idx=0, status='mismatch',
+                           seed_run=31, n_neuronal_spikes=12, mean_FR_Hz=3.5,
+                           frac_active=0.75, activity_class='', npz_relpath='',
+                           sweep_dir='sweep_replay_task0002', vector_idx=2)]
+        camp = _write_campaign(root, rows, [(t0, i0), (t1, i1)] + [(None, None)] * 3)
         mea = os.path.join(root, 'mea')
         mt = np.array([0.4727, 0.66, 1.2], dtype=np.float32)
         mc = np.array([0, 8, 4], dtype=np.int32)
@@ -383,11 +394,20 @@ def test_loaders():
         _write_mea(mea, rows[0], mt, mc, rows[0]['seed_run'], simtime=3.0)
 
         idx = loading.read_replay_index(camp)
-        assert list(idx['status']) == ['ok', 'ok', 'missing'], list(idx['status'])
+        assert list(idx['status']) == ['ok', 'ok', 'missing', 'failed', 'mismatch'], \
+            list(idx['status'])
         for c in ('well', 'source_subregion', 'source_window_idx', 'vector_idx',
-                  'topo_idx', 'iter_idx', 'seed_run'):
+                  'topo_idx', 'iter_idx'):
             assert idx[c].dtype == np.int64, (c, idx[c].dtype)
-        assert idx['npz_relpath'].iloc[2] == '', repr(idx['npz_relpath'].iloc[2])
+        assert idx['seed_run'].dtype == pd.Int64Dtype(), idx['seed_run'].dtype
+        assert idx['seed_run'].iloc[2] is pd.NA, repr(idx['seed_run'].iloc[2])
+        assert [int(v) for v in idx['seed_run'].iloc[[0, 1, 3, 4]]] == \
+            [225673943, 99, 4242, 31]
+        for c in ('conn_prob', 'mean_FR_Hz', 'frac_active'):
+            assert idx[c].dtype == np.float64, (c, idx[c].dtype)
+        assert np.isnan(idx['mean_FR_Hz'].iloc[2]) and np.isnan(idx['frac_active'].iloc[3])
+        assert idx['mean_FR_Hz'].iloc[4] == 3.5 and idx['conn_prob'].iloc[2] == 0.2345
+        assert list(idx['npz_relpath'].iloc[2:]) == ['', '', ''], list(idx['npz_relpath'])
         assert isinstance(idx['set_id'].iloc[0], str)
 
         # round trip of the spikes; float32 -> float64 is exact
@@ -420,8 +440,23 @@ def test_loaders():
         # the IFR of a loaded window runs (T = 2 s = 200 bins)
         assert ifr_mod.ifr(s0.electrodes, CFG).R.shape == (200,)
 
-        # a non-ok row -> ValueError
-        expect_value_error('missing row', loading.load_sim_run, idx.iloc[2].to_dict(), camp, mea)
+        # a non-ok row of any status -> ValueError
+        for k in (2, 3, 4):
+            expect_value_error('%s row' % idx['status'].iloc[k], loading.load_sim_run,
+                               idx.iloc[k].to_dict(), camp, mea)
+        # an ok row with an empty seed_run, mean_FR_Hz, frac_active or
+        # npz_relpath -> ValueError naming the row
+        for k, (col, val) in enumerate((('seed_run', ''), ('mean_FR_Hz', ''),
+                                        ('frac_active', ''), ('npz_relpath', ''))):
+            rows_e = [_index_row(), _index_row(iter_idx=1, **{col: val})]
+            camp_e = _write_campaign(os.path.join(root, 'e%d' % k), rows_e,
+                                     [(t0, i0), (t0, i0)])
+            try:
+                loading.read_replay_index(camp_e)
+            except ValueError as exc:
+                assert 'rows' in str(exc) and '[1]' in str(exc), str(exc)
+            else:
+                raise AssertionError('ok row with empty %s: no ValueError' % col)
         # a seed_run mismatch -> ValueError
         bad = idx.iloc[0].to_dict()
         bad['seed_run'] = 1
