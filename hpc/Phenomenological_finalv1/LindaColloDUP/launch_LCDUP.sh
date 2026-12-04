@@ -22,7 +22,8 @@
 # of the clone's root files since 2026-10-31 (37-D; 38-D since 2026-11-04),
 # earlier of the cluster's
 # MEAMA/ folder, patched with
-# apply_freeze_patch.py and apply_box_patch.py), the seed ledger and the
+# apply_freeze_patch.py and apply_box_patch.py, and for campaign n02
+# apply_sigma_floor_patch.py), the seed ledger and the
 # campaign output all live in the folder that holds this script. Since
 # 2026-10-30 that folder is hpc/Phenomenological_finalv1/LindaColloDUP/ of the
 # git clone on davinci; .gitignore keeps the pipeline copies and the output
@@ -79,7 +80,7 @@ RHO_TOTAL="${RHO_TOTAL:-1300}"       # cells/mm^2 -> 1300 neurons/mm^2
 ASTRO_FRAC="${ASTRO_FRAC:-0}"
 
 # --- campaign configuration ---------------------------------------------------
-CAMPAIGN_TAG="${CAMPAIGN_TAG:-lcdup15_rho1300_neur_n01}"
+CAMPAIGN_TAG="${CAMPAIGN_TAG:-lcdup15_rho1300_neur_n02}"   # n01 until 2026-12-04 (SPEC Block 18)
 CONDA_ENV="${CONDA_ENV:-brian_final}"
 MODE="${MODE:-Neuronal}"
 SWEEP_GROUP="${SWEEP_GROUP:-neuron_synapse}"
@@ -93,6 +94,10 @@ CONN_PROB_LO="${CONN_PROB_LO:-0.01}" # conn_prob ~ U[LO, HI], one draw per topol
 CONN_PROB_HI="${CONN_PROB_HI:-0.4}"  # 0.5 until 2026-11-02; lowered after the range check (decided 2026-11-02)
 STOA_GATE_LO="${STOA_GATE_LO:-1.0}"  # astrocyte contact gate: off (no astrocytes)
 STOA_GATE_HI="${STOA_GATE_HI:-1.0}"
+# Sigma floor (mV): the lower bound of the Sigma row of HPC_main_sweep.py must
+# equal it. 2 for campaign n02 (apply_sigma_floor_patch.py; decided 2026-12-04,
+# D-007); SIGMA_FLOOR=3 with an unpatched copy relaunches with n01's box.
+SIGMA_FLOOR="${SIGMA_FLOOR:-2}"
 
 # --- Queues: "name:ncpus:concurrency" -------------------------------------------
 # Decided 2026-11-02: one cfd node (AMD EPYC, 192 cores) and four 48-core cpu
@@ -103,6 +108,29 @@ QUEUES=(
     "cpu:48:4"
 )
 # ===========================================================================
+
+# --- Sigma box: read from the folder's HPC_main_sweep.py (SPEC Block 18) ------
+SIGMA_ROWS="$(sed -nE 's/^[[:space:]]*\(([^,]+),[[:space:]]*([^)]+)\).*#[[:space:]]*0[[:space:]]+Sigma([^A-Za-z0-9_].*)?$/\1 \2/p' \
+    "${REPO_DIR}/HPC_main_sweep.py")"
+N_SIGMA=$(printf '%s' "$SIGMA_ROWS" | grep -c .)
+if [ "$N_SIGMA" != "1" ]; then
+    echo "ERROR: ${REPO_DIR}/HPC_main_sweep.py has ${N_SIGMA} Sigma rows (\"# 0  Sigma\"; expected 1)." >&2
+    exit 2
+fi
+SIGMA_CHECK="$(printf '%s\n' "$SIGMA_ROWS" | awk -v f="$SIGMA_FLOOR" \
+    '{lo=$1+0; hi=$2+0; if (f !~ /^[0-9]+([.][0-9]*)?$/ || lo != f+0) print "floor";
+      else if (hi >= 10*lo) print "log"; else print "ok"}')"
+SIGMA_RAW="$(printf '%s\n' "$SIGMA_ROWS" | awk '{printf "[%g, %g]", $1+0, $2+0}')"
+SIGMA_BOX="${SIGMA_RAW} mV (linear)"
+if [ "$SIGMA_CHECK" != "ok" ]; then
+    echo "ERROR: ${REPO_DIR}/HPC_main_sweep.py has the Sigma box ${SIGMA_RAW} mV, but SIGMA_FLOOR=${SIGMA_FLOOR} mV" >&2
+    if [ "$SIGMA_CHECK" = "log" ]; then
+        echo "       and an upper bound >= 10 times the lower: the registry would make Sigma a log axis." >&2
+    fi
+    echo "       Run  python3 apply_sigma_floor_patch.py  in this folder (Sigma floor 2 mV, campaign n02)," >&2
+    echo "       or set SIGMA_FLOOR to the file's lower bound (SIGMA_FLOOR=3: n01's box, unpatched copy)." >&2
+    exit 2
+fi
 
 # --- guards -----------------------------------------------------------------
 if [ "$SIZING_CONFIRMED" != "1" ]; then
@@ -236,6 +264,7 @@ echo "freeze         : ${FREEZE}"
 echo "V clamp (t_ref): ${CLAMP_STATE}   [${DV_LINE}]"
 echo "conn_prob      : U[${CONN_PROB_LO}, ${CONN_PROB_HI}] per topology"
 echo "g boxes        : ${G_BOXES}"
+echo "Sigma box      : ${SIGMA_BOX}"
 echo "well / simtime : ${C_MAX} um / ${SIMTIME} s"
 echo "density        : ${DENSITY} neurons/mm^2, no astrocytes -> Nn=${NN_EXP}"
 echo "sizing         : N_TOPOLOGIES=${N_TOPOLOGIES_WORKER}  k=${K_PARAMS}  walltime ${WALLTIME}"
@@ -272,6 +301,7 @@ for q in "${QUEUES[@]}"; do
     VARS="${VARS},CONN_RULE=${CONN_RULE},CONN_PERIODIC=${CONN_PERIODIC}"
     VARS="${VARS},CONN_PROB_LO=${CONN_PROB_LO},CONN_PROB_HI=${CONN_PROB_HI}"
     VARS="${VARS},STOA_GATE_LO=${STOA_GATE_LO},STOA_GATE_HI=${STOA_GATE_HI}"
+    VARS="${VARS},SIGMA_FLOOR=${SIGMA_FLOOR}"
     VARS="${VARS},ROADMAP_N_TASKS=${ntasks}"     # array size, for the roadmap marker
 
     if [ "$DRYRUN" = "1" ]; then
@@ -323,6 +353,7 @@ mkdir -p "${REPO_DIR}/campaign_${CAMPAIGN_TAG}"
     echo "simtime        : ${SIMTIME} s"
     echo "conn_prob      : U[${CONN_PROB_LO}, ${CONN_PROB_HI}] (${CONN_RULE})"
     echo "g boxes        : ${G_BOXES}"
+    echo "Sigma box      : ${SIGMA_BOX}"
     echo "sizing         : N_TOPOLOGIES=${N_TOPOLOGIES_WORKER} k=${K_PARAMS} walltime ${WALLTIME}"
     echo "queues         : ${QUEUES[*]}"
     echo "jobs           :${QDEL_IDS}"
