@@ -2568,7 +2568,17 @@ on davinci. The two files are replaced by the ones below.
   ranges of the handoff"); taking g_nmda and tauA, which the handoff made
   conditional, and the explicit linear exception for Sigma are the
   orchestrator's reading of that sentence (D-009).
-- Status: drafted
+- Status: smoke-tested 2026-12-04 [SANDBOX: Python 3.13.18, numpy 2.5.3,
+  brian2 2.11.0]: `apply_n02_ranges_patch.py --self-test` PASS;
+  `smoke_test_n02_ranges.py` 6 pass, 1 skip (convergence: not a
+  discretisation); `smoke_test_freeze.py` 51 passed on a copy with the
+  three patches; the 13 boxes of n02 printed from the patched module
+  (`APPLY_LCDUP.txt` step 7b). Four corner runs of the new box (10 s, full
+  culture): no NaN; Sigma 1 mV silent, the g_nmda 30 nS / tauA 3 ms corners
+  at about 300 Hz. Skipped: davinci; the range calibration of the new box.
+  Integration-tested 2026-12-04, report
+  `specs/test_reports/2026-12-04_1700_incremental.md` (PASS WITH ISSUES, no
+  BLOCKER or MAJOR; settlement in its triage table).
 
 ### Block 19: simulate_windows, the replay chain in one command
 
@@ -2699,7 +2709,17 @@ on davinci. The two files are replaced by the ones below.
 - Confirmed: yes, 2026-12-04 (D-009); reading "the bash code to simulate
   the windows" as this chain, the two-job design and every default are the
   orchestrator's.
-- Status: drafted
+- Status: smoke-tested 2026-12-04 [SANDBOX, as Block 18; pandas 3.0.5,
+  matplotlib 3.11.2, g++]: `smoke_test_simulate_windows.py` 7 pass, 2 skip;
+  with `--sim` 8 pass, 1 skip (a real replay of 2 vectors x 2 seeds through
+  both job scripts with SKIP_CONDA=1 and a stub qsub: 4 of 4 runs ok, 4 MEA
+  files, Figures A and B). Skipped: davinci (qsub and its `afterany`
+  dependency, module and conda, the roadmap marker), the real sets file,
+  180 s runs, recorded windows.
+  Integration-tested 2026-12-04, report
+  `specs/test_reports/2026-12-04_1700_incremental.md` (PASS WITH ISSUES; its
+  one MINOR finding, F1, fixed by amendment 5 and re-run by the implementer
+  and the orchestrator, not by a second tester).
 
 ### 5.1 Projects and where their model runs
 
