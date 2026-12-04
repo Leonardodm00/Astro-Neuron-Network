@@ -36,7 +36,7 @@ Checks, from the strongest oracle to the weakest
                         in the block's .py and .sh files; bash -n on both
                         scripts
     test_contract       launcher (stub qsub, mock scan tree): dry run on n02
-                        prints the ranges line, -J 0-108%1 and -J 0-868%8 and
+                        prints the ranges line, -J 0-1302%7 (intel, D-018) and
                         forwards RANGES=n02; unpatched copy with the default
                         RANGES exits 2 and names the patch; unpatched copy
                         with RANGES=n01 passes and prints n01's boxes;
@@ -354,16 +354,15 @@ def test_contract():
     r = launcher(s["n02"])
     assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
     for want in (N02_LINE, "LindaColloDUP campaign : lcdup15_rho1300_neur_n02",
-                 "cfd    :  109 tasks  (<= 1 at once, 192c)", "-J 0-108%1",
-                 "cpu    :  869 tasks  (<= 8 at once,  48c)", "-J 0-868%8",
+                 "intel  : 1303 tasks  (<= 7 at once,  48c)", "-J 0-1302%7", "-q intel",
                  ",RANGES=n02,", "[dry run] nothing submitted."):
         assert want in r.stdout, f"dry run lacks {want!r}"
-    assert r.stdout.count(",RANGES=n02,") == 2
+    assert r.stdout.count(",RANGES=n02,") == 1          # one queue (intel), D-018
     r = launcher(s["base"])
     assert r.returncode == 2 and "apply_n02_ranges_patch.py" in r.stderr, \
         f"unpatched, default RANGES: exit {r.returncode}\n{r.stderr}"
     r = launcher(s["base"], RANGES="n01")
-    assert r.returncode == 0 and N01_LINE in r.stdout and "-J 0-108%1" in r.stdout \
+    assert r.returncode == 0 and N01_LINE in r.stdout and "-J 0-1302%7" in r.stdout \
         and ",RANGES=n01," in r.stdout, f"unpatched, RANGES=n01: exit {r.returncode}\n{r.stderr}"
     r = launcher(s["n02"], RANGES="n01")
     assert r.returncode == 2 and "apply_n02_ranges_patch.py" in r.stderr, \
@@ -376,7 +375,7 @@ def test_contract():
     prov = list((s["n02"] / f"campaign_{tag}").glob("PROVENANCE_*.txt"))
     assert len(prov) == 1 and N02_LINE in prov[0].read_text(), prov
     qlog = (s["tmp"] / "qsub.log").read_text()
-    assert qlog.count("RANGES=n02") == 2 and "-J 0-108%1" in qlog and "-J 0-868%8" in qlog, qlog
+    assert qlog.count("RANGES=n02") == 1 and "-J 0-1302%7" in qlog, qlog
     # the worker: the same check when RANGES is forwarded, none when it is not
     r = worker(s["base"], RANGES="n02")
     assert r.returncode == 2 and "apply_n02_ranges_patch.py" in r.stderr, r.stderr

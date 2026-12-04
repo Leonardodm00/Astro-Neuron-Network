@@ -2587,7 +2587,9 @@ on davinci. The two files are replaced by the ones below.
   `ranges         : Sigma [1, 15] mV (linear); tauA [3, 20000] ms; Omega_d [0.02, 4.5] 1/s; g_nmda [0.01, 30] nS; delta_gA [0.005, 30] nS (RANGES=n02)`
   (n01: tauA [10, 2000] ms; Omega_d [0.1, 4.5] 1/s). `launch_LCDUP.sh`'s
   QUEUES become `cfd:192:1` and `cpu:48:8` (576 cores): the dry run sizes
-  109 cfd tasks (`-J 0-108%1`) and 869 cpu tasks (`-J 0-868%8`). A copy
+  109 cfd tasks (`-J 0-108%1`) and 869 cpu tasks (`-J 0-868%8`). [corrected
+  2026-12-04 19:37, D-018: QUEUES `intel:48:7` (336 cores): 1303 tasks,
+  `-J 0-1302%7`; smoke_test_n02_ranges.py 6 pass, 1 skip] A copy
   patched before (5 markers) is refused as a partial patch: copy the
   pipeline again. Smoke-tested 2026-12-04 [SANDBOX]: `--self-test` PASS;
   `smoke_test_n02_ranges.py` 6 pass, 1 skip (Omega_d's median-ln oracle

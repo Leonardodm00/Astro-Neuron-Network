@@ -125,10 +125,10 @@ mkdir -p artifacts && LCDUP_NO_ENV=1 NODETAG=probe CAMPAIGN_TAG=probe_check SEED
    "V clamp (t_ref): yes", a "[seed_alloc] scan of /davinci-1/home/ldellamea/ANN:
    ..." line counting the campaign folders and ledgers found under ANN,
    "Seed guard     : this folder and every launch folder under ...",
-   "cfd    :  109 tasks  (<= 1 at once, 192c)" with its qsub line
-   "-q cfd -l select=1:ncpus=192,walltime=24:00:00 ... -J 0-108%1",
-   "cpu    :  869 tasks  (<= 8 at once,  48c)" with
-   "-q cpu -l select=1:ncpus=48,walltime=24:00:00 ... -J 0-868%8", and
+   "intel  : 1303 tasks  (<= 7 at once,  48c)" with its qsub line
+   "-q intel -l select=1:ncpus=48,walltime=24:00:00 ... -J 0-1302%7", and
+   [corrected 2026-12-04 19:37, D-018: 336 cores, seven intel nodes; first
+   written as one cfd and eight cpu nodes]
    [corrected 2026-12-04, D-016: 576 cores, one cfd node and eight cpu nodes;
    until then 163 cfd and 652 cpu tasks, 4 cpu nodes]
    "[dry run] nothing submitted."):

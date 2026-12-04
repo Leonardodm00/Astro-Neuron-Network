@@ -19,6 +19,7 @@
 | 2026-12-04 (17:26) | D-015 added: the method of D-014's check, the plan's defaults kept, built as a quick check on the replay chain (SPEC Block 21; Block 15 amendment 4). Evidence: the user's message of 17:26. |
 | 2026-12-04 (18:21) | D-016 added: campaign n02's box revised (Omega_d from 0.02 1/s, tauA to 20000 ms; Sigma, delta_gA, g_nmda as D-009), a pilot on Omega_d before the launch, 576 cores with one cfd node. Evidence: the user's message of 18:21. |
 | 2026-12-04 (19:18) | D-017 added: the combined LindaColloDUP x GiuliaGate campaign, full model (SPEC Block 22, folder LindaColloDUP_Full). Evidence: the user's spec of 19:18 and answers of 19:24. |
+| 2026-12-04 (19:37) | D-018 added: campaign n02 on 336 cores, all intel (supersedes D-016's queues). Evidence: the user's message of 19:37. |
 
 Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository; `[KB]` project knowledge or a file the user uploaded; `[SANDBOX]` run here; `[CLUSTER]` read in files the user brought back from davinci (added 2026-11-20); `[OWN]` own reasoning; `[PUBMED-FT]` PubMed, full text read (added 2026-12-04).
 
@@ -43,6 +44,7 @@ Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository
 | D-015 | 2026-12-04 | SPEC Block 21; Block 15 amendment 4 | The synaptic check's method: n01's boxes, 5 log levels, each vector's replay topology and seeds, 3 seeds, ANOVA + BH, effect = q < 0.05 and fold >= 1.2; a quick check, no fan-out or independent tester | active |
 | D-016 | 2026-12-04 | SPEC Block 18 (amendment 1), the launcher's queues, Block 21's pilot options | n02: Omega_d [0.02, 4.5] 1/s, tauA [3, 20000] ms added to D-009's box; pilot of 15 runs first; cfd 192 + 8 x 48 cpu = 576 cores | active; supersedes D-009's tauA ceiling |
 | D-017 | 2026-12-04 | SPEC Block 22, `hpc/Phenomenological_finalv1/LindaColloDUP_Full/` | Campaign lcdup15_rho1700_full_f01: Full model, LindaColloDUP culture at 1700 cells/mm^2 shared 50/50, 22 free axes, 600,000 runs on 528 cores, a 192-run prior-predictive pilot first | active |
+| D-018 | 2026-12-04 | `launch_LCDUP.sh` QUEUES (n02) | Seven 48-core intel nodes at once, 336 cores: 1303 tasks, -J 0-1302%7 | active; supersedes D-016's cfd + cpu split |
 
 ## Decisions
 
@@ -242,6 +244,13 @@ Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository
 - **Statement.** Campaign `lcdup15_rho1700_full_f01`: MODE Full, sweep group tripartite, 850 neurons and 850 astrocytes per mm^2 (Nn = Na = 104 at 350 um); the 22 free boxes as above, the other free axes at their registry boxes (U_0_ar, U_max, Omega_f_ar, Omega_f_sr, x0, alpha_syn, O_G, Omega_G, I_bias, F, U_A, G_T, O_N, g_sic); fixed: VA -48, DeltaA 5, VR -58.2, I_inj 4, Cm 17.25, EC50_ampa 8.6, EC50_nmda 3, O_beta 1, O_3K 4.5, Omega_5P 0.1, C_Theta 0.5 (GiuliaGate's fixed rows, equal to LindaColloDUP's values); queues cfd:192:1 and cpu:48:7; target 600,000 (48 cfd tasks, 332 cpu tasks at 48 topologies per task, GiuliaGate's estimate kept). Sigma's linear scale is written in the TSV's scale column and enforced by a LOG_PARAMS.discard line (the patch's new override); every axis's scale is recorded by the sweep's axis declaration (job_args.json, manifest.json). The pilot: `PILOT=1` of the launcher, one cpu job, 48 workers x 4 topologies = 192 prior draws, campaign `<tag>_pilot`; `pilot_report.py` gives the class shares (D-004 thresholds), the rate quantiles, and the time per topology.
 - **Flagged** `[orchestrator]`: "the wider of the two campaigns" where the author gave no number: U_0_ar, U_max, Omega_f_ar, x0, Omega_f_sr, alpha_syn, O_G, Omega_G at the registry boxes (both campaigns used them); the culture differs from n01 (104 neurons instead of 159) by the author's density choice. The virtual MEA is applied after the campaign, as for n01 (no change to the worker). No roadmap stage: the worker's marker is off until one is agreed.
 - **Status.** active; prepared and sandbox-tested, not run on davinci.
+
+### D-018 (2026-12-04) -- Campaign n02 on 336 intel cores
+
+- **Binds.** `LindaColloDUP/launch_LCDUP.sh` QUEUES; SPEC Block 18 amendment 1's sizing; `APPLY_LCDUP.txt` step 7.
+- **Decision** `[USER]`, 2026-12-04 19:37, on "Running n02 (576 cores)": "FOr this run 336 cores (all intel)".
+- **Statement.** QUEUES `intel:48:7` (seven 48-core intel nodes at once). With the target of 1,000,000 and 32 topologies per task, the dry run sizes 1,303 tasks (`-J 0-1302%7`) `[SANDBOX: smoke_test_n02_ranges.py 6 pass, 1 skip]`. D-016's cfd + cpu split (576 cores) is superseded; its box and pilot stand.
+- **Status.** active.
 
 ## Ideas
 

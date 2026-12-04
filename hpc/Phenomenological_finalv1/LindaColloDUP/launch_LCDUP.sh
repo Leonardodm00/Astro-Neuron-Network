@@ -105,9 +105,10 @@ RANGES="${RANGES:-n02}"
 # nodes at once. [2026-12-04, D-016: about 600 cores, one of them a cfd node:
 # eight cpu nodes, 192 + 8 x 48 = 576 cores.] Until then as MEAMA: intel:48:2 and cpu:48:2. The target is
 # split by ncpus x concurrency (192 each here: half the simulations per queue).
+# [corrected 2026-12-04 19:37, D-018: n02 runs on 336 cores, all intel: seven
+# 48-core intel nodes at once; the cfd + cpu split above is not used.]
 QUEUES=(
-    "cfd:192:1"
-    "cpu:48:8"
+    "intel:48:7"
 )
 # ===========================================================================
 
