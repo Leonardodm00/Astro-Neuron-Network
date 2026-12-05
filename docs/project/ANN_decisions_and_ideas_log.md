@@ -20,6 +20,7 @@
 | 2026-12-04 (18:21) | D-016 added: campaign n02's box revised (Omega_d from 0.02 1/s, tauA to 20000 ms; Sigma, delta_gA, g_nmda as D-009), a pilot on Omega_d before the launch, 576 cores with one cfd node. Evidence: the user's message of 18:21. |
 | 2026-12-04 (19:18) | D-017 added: the combined LindaColloDUP x GiuliaGate campaign, full model (SPEC Block 22, folder LindaColloDUP_Full). Evidence: the user's spec of 19:18 and answers of 19:24. |
 | 2026-12-04 (19:37) | D-018 added: campaign n02 on 336 cores, all intel (supersedes D-016's queues). Evidence: the user's message of 19:37. |
+| 2026-12-05 (10:14) | D-019 added: both campaigns submitted now, n02 with D-016's box unchanged, the combined campaign without its pilot, the pre-launch checks skipped; the Omega_d pilot's and the synaptic sweep's results recorded in it. Evidence: the user's message of 10:14; `ANN_transfer_20261205.tar.gz` inspected in the chat. |
 
 Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository; `[KB]` project knowledge or a file the user uploaded; `[SANDBOX]` run here; `[CLUSTER]` read in files the user brought back from davinci (added 2026-11-20); `[OWN]` own reasoning; `[PUBMED-FT]` PubMed, full text read (added 2026-12-04).
 
@@ -45,6 +46,7 @@ Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository
 | D-016 | 2026-12-04 | SPEC Block 18 (amendment 1), the launcher's queues, Block 21's pilot options | n02: Omega_d [0.02, 4.5] 1/s, tauA [3, 20000] ms added to D-009's box; pilot of 15 runs first; cfd 192 + 8 x 48 cpu = 576 cores | active; supersedes D-009's tauA ceiling |
 | D-017 | 2026-12-04 | SPEC Block 22, `hpc/Phenomenological_finalv1/LindaColloDUP_Full/` | Campaign lcdup15_rho1700_full_f01: Full model, LindaColloDUP culture at 1700 cells/mm^2 shared 50/50, 22 free axes, 600,000 runs on 528 cores, a 192-run prior-predictive pilot first | active |
 | D-018 | 2026-12-04 | `launch_LCDUP.sh` QUEUES (n02) | Seven 48-core intel nodes at once, 336 cores: 1303 tasks, -J 0-1302%7 | active; supersedes D-016's cfd + cpu split |
+| D-019 | 2026-12-05 | `APPLY_LCDUP.txt` step 8, `APPLY_LCF.txt` step 7 | Submit n02 (D-016 box) and lcdup15_rho1700_full_f01 now; no pilot for the combined campaign, no smoke tests or dry runs | active; supersedes D-017's pilot-first |
 
 ## Decisions
 
@@ -251,6 +253,15 @@ Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository
 - **Decision** `[USER]`, 2026-12-04 19:37, on "Running n02 (576 cores)": "FOr this run 336 cores (all intel)".
 - **Statement.** QUEUES `intel:48:7` (seven 48-core intel nodes at once). With the target of 1,000,000 and 32 topologies per task, the dry run sizes 1,303 tasks (`-J 0-1302%7`) `[SANDBOX: smoke_test_n02_ranges.py 6 pass, 1 skip]`. D-016's cfd + cpu split (576 cores) is superseded; its box and pilot stand.
 - **Status.** active.
+
+### D-019 (2026-12-05) -- Both campaigns submitted now, without the combined campaign's pilot
+
+- **Binds.** `LindaColloDUP/APPLY_LCDUP.txt` (n02, step 8), `LindaColloDUP_Full/APPLY_LCF.txt` (step 7); D-016's box, D-017's pilot.
+- **Decision** `[USER]`, 2026-12-05 10:14, after the Omega_d pilot and the synaptic sweep were reported: "Let's submit both campaings. Give me all the codes (no range checks or dry runs) let's just submit".
+- **Statement.** n02 (`lcdup15_rho1300_neur_n02`) is launched with D-016's box unchanged (Omega_d [0.02, 4.5] 1/s included) on D-018's queues; the combined campaign `lcdup15_rho1700_full_f01` is launched at D-017's settings without the 192-run pilot. The patches the launchers require are applied (they refuse an unpatched copy); the smoke tests, the dry runs, the probe and the pilot are skipped `[orchestrator: the minimum the launchers accept]`.
+- **Evidence it was taken on** `[data inspected in the chat, 2026-12-05]`. Pilot (w27_J, Omega_d 0.02-0.05 1/s, 5 levels x 3 seeds, 180 s): no dense/sparse alternation; steady asynchronous firing, mean rate 1.76-2.32 Hz per electrode rising with Omega_d, 5 % quantile 0, peaks only in the onset transient. Synaptic sweep (Block 21; 5880 runs, 56 vectors, 7 axes x 5 levels, 4704 tests, 2371 effects at q < 0.05 and fold >= 1.2 / |diff| >= 0.05): Omega_d changes the rate in 93 % of vectors (median fold of the mean rate 9.9 over [0.1, 4.5]; across vectors the median rate is 3.3, 4.8, 12.9, 46, 61 Hz at the five levels); U_0_sr second (77-82 % for rate, 80 % for burst rate); U_0_ar, U_max, Omega_f_ar, x0, Omega_f_sr moderate; frac_active and the IBI CV barely move.
+- **What it does not decide.** Whether the n02 or full posteriors reproduce the DUP alternation; the combined campaign's time per topology is unmeasured (GiuliaGate's estimate of 48 topologies per task stands).
+- **Status.** active; supersedes D-017's "pilot before the launch".
 
 ## Ideas
 
