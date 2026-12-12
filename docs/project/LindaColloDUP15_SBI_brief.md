@@ -4,6 +4,7 @@
 |---|---|
 | 2026-11-16 | Created for the SBI work. Built from the repository at `main` 1789e40 and at f216b00 (the code this campaign copied, section 1), the project-knowledge snapshot `claude/LindaColloDUP_Campaign_Operations.md` (last row 2026-11-04) and the davinci `qstat` output pasted by the user on 2026-11-05. Nothing was run on davinci or in the sandbox for this document. |
 | 2026-11-17 | Corrections, prompted by the SBI request of 2026-11-17 and a re-read of f216b00 (`HPC_main_sweep.main`, `submit_LCDUP.sh`): 192 (cfd) or 48 (cpu) simulations share each topology, with different theta (sections 1, 2, 5); a run is also discarded when it raises (section 4); the SBI pairing with DUP15HD (section 7). Answers to that request, with reference sha256 values for the PROVENANCE file: `HANDOFF_2026-11-17_reply_to_SBI_LindDUP.md`. |
+| 2026-12-12 | Section 5's last bullet marked [corrected 2026-12-12]: n02 was launched on 2026-12-05 and differs from n01 in more than the three ways listed. Facts of n02: `HANDOFF_2026-12-12_ANN_reply_to_SBI_n02_facts.md`. Evidence: the n02 launch log; the f2e4ca6 code rebuilt in the sandbox. |
 
 Basis tags: `[REPO]` read in the repository; `[KB]` the project-knowledge snapshot of the campaign's operations doc; `[CLUSTER]` davinci output pasted by the user; `[OWN]` own inference; `[EST]` own arithmetic or estimate.
 
@@ -109,7 +110,12 @@ python aggregate_sweep.py campaign_lcdup15_rho1300_neur_n01 --burst-metrics
 - **Labels.** So `seed_run` is not the seed that ran, and `noise_mode` 'fresh' is not true. A simulation cannot be re-run from its recorded seed. It can be re-run with the same code, theta and topology, since the effective seed is the same for all `[OWN]`.
 - **Not checked.** How alike the noise of two simulations is. Every simulation starts the same stream, but each has its own topology and the number of draws per step depends on the network. The realizations therefore probably fall out of step after the first steps `[OWN]`; this is a guess. The bias pattern is shared by all networks `[REPO]`. **[corrected 2026-11-17]** The 192 or 48 simulations of one topology share the topology, the build seed and so V(0) and the bias pattern, and differ only in theta. Their streams separate only once their states consume random numbers differently: `Binomial_fun` draws nothing when floor(x_S/x0) = 0 or u_ar dt = 0 (SPEC section 8, 2026-11-03) `[REPO]`. How soon that happens is still not checked.
 - **Check on any file.** An npz written by this campaign has no `seed_verified` key, which is written only since Block 11 `[REPO]`.
-- **Open, the user's decision.** Train on n01 as it is, or launch `lcdup15_rho1300_neur_n02` with the current pipeline (`APPLY_LCDUP.txt` steps 0-8). An n02 would differ in three ways: seeds applied, U_0_sr box [0.01, 0.7], and 38-D vectors (g_sic, inert here). Never pool n01 and n02 without aligning both `[OWN]`.
+- **Open, the user's decision.** Train on n01 as it is, or launch `lcdup15_rho1300_neur_n02` with the current pipeline (`APPLY_LCDUP.txt` steps 0-8). An n02 would differ in three ways: seeds applied, U_0_sr box [0.01, 0.7], and 38-D vectors (g_sic, inert here). Never pool n01 and n02 without aligning both `[OWN]`. **[corrected 2026-12-12]** n02 (`lcdup15_rho1300_neur_n02`) was launched on 2026-12-05 (ANN D-019). It differs in more ways than these three:
+  - six boxes (Sigma, tauA, U_0_sr, Omega_d, g_nmda, delta_gA);
+  - one queue (intel, 48 simulations per topology);
+  - new seed records.
+
+  See `HANDOFF_2026-12-12_ANN_reply_to_SBI_n02_facts.md`.
 
 ## 6. What the range check says about identifiability
 

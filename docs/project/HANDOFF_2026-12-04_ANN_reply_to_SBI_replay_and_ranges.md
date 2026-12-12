@@ -7,6 +7,7 @@
 | 2026-12-04 | v3. The user confirmed the four ranges (D-009) and decided no range calibration before n02 (D-011); section 5's open points updated. |
 | 2026-12-04 | v4. The replay ran on davinci: section 7 added (where the 112 virtual-MEA files are, what is in them, what the ANN side saw). Evidence: the replay report and the outputs the user uploaded to the replay chat. |
 | 2026-12-04 | v5. Section 7b: the replay against the recorded windows (1,620 windows of 30 wells exported and checked, SPEC Block 20). Evidence: the figures and statistics table the user uploaded, read in the replay chat. |
+| 2026-12-12 | v6. Section 5 marked **[corrected 2026-12-12]** where it was stale. After v2, the user widened tauA to [3, 20000] ms and Omega_d to [0.02, 4.5] 1/s (ANN D-016, 2026-12-04 18:21), and n02 was launched with that box on 2026-12-05 (D-019). The tauA and Omega_d rows, the module printout and the 53 % figure had not been updated. The launched box and the corrected overlap: `HANDOFF_2026-12-12_ANN_reply_to_SBI_n02_facts.md` section 2. Evidence: the n02 launch log (2026-12-05); the f2e4ca6 modules rebuilt and printed in the sandbox; the overlap computed exactly and by Monte Carlo. |
 
 Reader: the SBI project (the LindDUP pipeline chat and the commentary chat).
 
@@ -104,19 +105,19 @@ Figure B's statistics per window or run: the mean of r over time, its 5 %, 50 % 
 | Sigma | [3, 15] mV | **[1, 15] mV** | linear | the registry's rule would make [1, 15] a log axis (log10(15/1) = 1.18 >= 1); the n02 patch takes Sigma out of the log set explicitly, so theta_0 = Sigma / mV and the prior is uniform, as you asked `[REPO]`. An isolated model neuron does not fire below about 1.5 mV `[SANDBOX]`: expect silent networks from the strip [1, 1.5) unless recurrent drive carries them |
 | delta_gA | [0.005, 10] nS | **[0.005, 30] nS** | log | 30 nS is 26 g_L |
 | g_nmda | [0.01, 10] nS | **[0.01, 30] nS** | log | your condition (is 30 nS admissible) was not examined on the ANN side: the user took the range |
-| tauA | [10, 2000] ms | **[3, 2000] ms** | log | 3 ms equals t_ref; your condition (control wells) was not examined either |
+| tauA | [10, 2000] ms | **[3, 2000] ms** **[corrected 2026-12-12: launched as [3, 20000] ms, D-016]** | log | 3 ms equals t_ref; your condition (control wells) was not examined either |
 | U_0_sr | [0.1, 1] | **[0.01, 0.7]** | log | not chosen for n02: the registry's box since 2026-11-03 (the user's decision for every setup), which a fresh pipeline copy brings |
-| gbarA, U_0_ar, U_max, Omega_f_sr, Omega_f_ar, Omega_d, g_ampa, x0 | as n01 | unchanged | log | - |
+| gbarA, U_0_ar, U_max, Omega_f_sr, Omega_f_ar, Omega_d, g_ampa, x0 | as n01 | unchanged **[corrected 2026-12-12: except Omega_d, launched as [0.02, 4.5] 1/s (n01 [0.1, 4.5]), D-016; the other seven unchanged]** | log | - |
 | conn_prob | U[0.01, 0.4] | unchanged | linear | - |
 
-The 13 free axes of n02 as the patched module prints them `[SANDBOX, 2026-12-04]`: Sigma lin [1, 15] mV; gbarA log [0.01, 10] nS; tauA log [3, 2000] ms; U_0_ar log [0.0001, 0.05]; U_max log [0.1, 1] 1/ms; U_0_sr log [0.01, 0.7]; Omega_f_sr, Omega_f_ar, Omega_d log [0.1, 4.5] 1/s; g_ampa log [0.01, 10] nS; g_nmda log [0.01, 30] nS; delta_gA log [0.005, 30] nS; x0 log [0.05, 0.5].
+The 13 free axes of n02 as the patched module prints them `[SANDBOX, 2026-12-04]`: Sigma lin [1, 15] mV; gbarA log [0.01, 10] nS; tauA log [3, 2000] ms; U_0_ar log [0.0001, 0.05]; U_max log [0.1, 1] 1/ms; U_0_sr log [0.01, 0.7]; Omega_f_sr, Omega_f_ar, Omega_d log [0.1, 4.5] 1/s; g_ampa log [0.01, 10] nS; g_nmda log [0.01, 30] nS; delta_gA log [0.005, 30] nS; x0 log [0.05, 0.5]. **[corrected 2026-12-12]** This printout predates D-016. The launched module (f2e4ca6 with the three patches) prints tauA log [3, 20000] ms and Omega_d log [0.02, 4.5] 1/s, the rest as above `[SANDBOX, 2026-12-12]`.
 
 For the SBI side:
 
 - theta of n02 is 38 long (g_sic, column 37, constant); the free columns keep their indices (0, 1, 4-10, 14-17) and their coordinates (ln on log axes, Sigma linear). Read `_active_indices` and `param_bounds_theta` from the campaign's own `job_args.json` and `manifest.json`, as before.
-- The priors of n01 and n02 differ on Sigma, tauA, g_nmda, delta_gA and U_0_sr; on the first four, about 53 % of n02's prior mass lies inside n01's box `[OWN, arithmetic: (12/14) x ln(200)/ln(2000/3) x ln(1000)/ln(3000) x ln(2000)/ln(6000)]`: their simulations are not draws from one prior. Pooling them needs the mixture accounted for `[OWN]`.
+- The priors of n01 and n02 differ on Sigma, tauA, g_nmda, delta_gA and U_0_sr; on the first four, about 53 % of n02's prior mass lies inside n01's box `[OWN, arithmetic: (12/14) x ln(200)/ln(2000/3) x ln(1000)/ln(3000) x ln(2000)/ln(6000)]`: their simulations are not draws from one prior. Pooling them needs the mixture accounted for `[OWN]`. **[corrected 2026-12-12]** The 53 % used the pre-D-016 box. With the launched box the priors differ on six axes (Omega_d added). About 27.3 % of n02's prior mass lies inside n01's box on the five widened axes, and 12.5 % on all thirteen with U_0_sr; 84.5 % of n01's lies inside n02's. Details: `HANDOFF_2026-12-12_ANN_reply_to_SBI_n02_facts.md` section 2 `[SANDBOX, exact and Monte Carlo, 2026-12-12]`.
 - The handoff's options 2.4 (freezing the five axes the tool does not read, a lower Sigma ceiling, a DUP-only box) were not taken.
-- Not decided: whether n02 is launched before the replay is read (your section 2.3 recommends the replay first). The range calibration is not repeated for the new box (D-011, the user, 2026-12-04) **[corrected 2026-12-04: v2 listed it as not decided]**.
+- Not decided: whether n02 is launched before the replay is read (your section 2.3 recommends the replay first). **[corrected 2026-12-12: n02 was launched on 2026-12-05, after the replay and the Omega_d pilot (D-019)]** The range calibration is not repeated for the new box (D-011, the user, 2026-12-04) **[corrected 2026-12-04: v2 listed it as not decided]**.
 
 ## 6. Open items
 
