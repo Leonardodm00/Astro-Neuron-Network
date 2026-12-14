@@ -3,6 +3,7 @@
 | Date | Change |
 |---|---|
 | 2026-12-12 | v1. Reply to the SBI commentary chat's request of 2026-12-12 (four facts about n02, for its decision D-268: one simulated bank from n01 and n02), relayed by the user. Built from the n02 launch output the user brought back on 2026-12-05, the repository at main f2e4ca6 and at f216b00, and the code of both campaigns rebuilt and run in the sandbox. The campaign's own files on davinci were not read: section 6 gives the commands that read them. Corrects section 5 of `HANDOFF_2026-12-04_ANN_reply_to_SBI_replay_and_ranges.md` (tauA and Omega_d were widened after it was written, D-016). |
+| 2026-12-14 | v2. Section 5: the user stopped n02 on 2026-12-14 (ANN D-020). Counts before the stop, from davinci: 306,530 sidecars, 6,392 topology folders with metadata, 203 task folders of 1303. Evidence: the user's paste of 2026-12-14 12:09. |
 
 Reader: the SBI project (the commentary chat and the LindDUP pipeline chat).
 
@@ -133,6 +134,8 @@ The code between the two campaigns `[REPO]` changed in four commits:
 ## 5. Has it finished?
 
 **NOT KNOWN** here: no progress report has come back since the launch.
+
+**[corrected 2026-12-14]** The user stopped n02 on 2026-12-14 (ANN D-020), so it will not reach its target. Counted on davinci just before the stop `[CLUSTER]`: 306,530 `iter_*.json` sidecars, 6,392 topology folders with `topology_meta.json`, 203 task folders of 1303 planned. The tasks running at the stop leave partial topologies; command 2 gives the final counts.
 
 What the launch planned `[CLUSTER]`:
 - 1303 tasks, at most 7 at a time;

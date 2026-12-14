@@ -21,6 +21,7 @@
 | 2026-12-04 (19:18) | D-017 added: the combined LindaColloDUP x GiuliaGate campaign, full model (SPEC Block 22, folder LindaColloDUP_Full). Evidence: the user's spec of 19:18 and answers of 19:24. |
 | 2026-12-04 (19:37) | D-018 added: campaign n02 on 336 cores, all intel (supersedes D-016's queues). Evidence: the user's message of 19:37. |
 | 2026-12-05 (10:14) | D-019 added: both campaigns submitted now, n02 with D-016's box unchanged, the combined campaign without its pilot, the pre-launch checks skipped; the Omega_d pilot's and the synaptic sweep's results recorded in it. Evidence: the user's message of 10:14; `ANN_transfer_20261205.tar.gz` inspected in the chat. |
+| 2026-12-14 (12:09) | D-020 added: campaign n02 stopped by the user at about 306,530 runs of the 1,000,000 target. Evidence: the user's message of 12:09 with the davinci counts (find over the campaign folder) and qstat. |
 
 Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository; `[KB]` project knowledge or a file the user uploaded; `[SANDBOX]` run here; `[CLUSTER]` read in files the user brought back from davinci (added 2026-11-20); `[OWN]` own reasoning; `[PUBMED-FT]` PubMed, full text read (added 2026-12-04).
 
@@ -47,6 +48,7 @@ Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository
 | D-017 | 2026-12-04 | SPEC Block 22, `hpc/Phenomenological_finalv1/LindaColloDUP_Full/` | Campaign lcdup15_rho1700_full_f01: Full model, LindaColloDUP culture at 1700 cells/mm^2 shared 50/50, 22 free axes, 600,000 runs on 528 cores, a 192-run prior-predictive pilot first | active |
 | D-018 | 2026-12-04 | `launch_LCDUP.sh` QUEUES (n02) | Seven 48-core intel nodes at once, 336 cores: 1303 tasks, -J 0-1302%7 | active; supersedes D-016's cfd + cpu split |
 | D-019 | 2026-12-05 | `APPLY_LCDUP.txt` step 8, `APPLY_LCF.txt` step 7 | Submit n02 (D-016 box) and lcdup15_rho1700_full_f01 now; no pilot for the combined campaign, no smoke tests or dry runs | active; supersedes D-017's pilot-first |
+| D-020 | 2026-12-14 | campaign `lcdup15_rho1300_neur_n02` | Stop n02 now: about 306,530 runs are enough; target 1,000,000 dropped | active; amends D-019 for n02 |
 
 ## Decisions
 
@@ -262,6 +264,16 @@ Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository
 - **Evidence it was taken on** `[data inspected in the chat, 2026-12-05]`. Pilot (w27_J, Omega_d 0.02-0.05 1/s, 5 levels x 3 seeds, 180 s): no dense/sparse alternation; steady asynchronous firing, mean rate 1.76-2.32 Hz per electrode rising with Omega_d, 5 % quantile 0, peaks only in the onset transient. Synaptic sweep (Block 21; 5880 runs, 56 vectors, 7 axes x 5 levels, 4704 tests, 2371 effects at q < 0.05 and fold >= 1.2 / |diff| >= 0.05): Omega_d changes the rate in 93 % of vectors (median fold of the mean rate 9.9 over [0.1, 4.5]; across vectors the median rate is 3.3, 4.8, 12.9, 46, 61 Hz at the five levels); U_0_sr second (77-82 % for rate, 80 % for burst rate); U_0_ar, U_max, Omega_f_ar, x0, Omega_f_sr moderate; frac_active and the IBI CV barely move.
 - **What it does not decide.** Whether the n02 or full posteriors reproduce the DUP alternation; the combined campaign's time per topology is unmeasured (GiuliaGate's estimate of 48 topologies per task stands).
 - **Status.** active; supersedes D-017's "pilot before the launch".
+
+### D-020 (2026-12-14) -- Campaign n02 stopped at about 306,530 runs
+
+- **Binds.** Campaign `lcdup15_rho1300_neur_n02` (PBS array `2113190[]`); the SBI pooling of n01 and n02.
+- **Decision** `[USER]`, 2026-12-14 12:09, on the counts below: "This is enought. let's stop".
+- **Statement.** The array is deleted with `qdel "2113190[].pbsserver01"`; the 1,000,000 target of the launch is dropped. Read as n02 only `[orchestrator: the counts shown were n02's; the full-model campaign `lcdup15_rho1700_full_f01` was not named and keeps running until the user says otherwise]`.
+- **Evidence** `[CLUSTER, the user's paste, 2026-12-14]`. In the campaign folder: 306,530 `iter_*.json` sidecars, 6,392 `topology_meta.json`, 203 task folders of 1303 planned; the array in state B. Counted while tasks were running: the final count is taken after the qdel.
+- **What it implies.** The up to 7 tasks running at the qdel leave one partial topology each (fewer than 48 sidecars): drop those whole, as for n01. The seed span [869964163, 870064163) stays reserved in the ledger.
+- **What it does not decide.** Whether the full-model campaign is stopped; whether n02 is resumed later.
+- **Status.** active; amends D-019 for n02.
 
 ## Ideas
 
