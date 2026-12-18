@@ -1,0 +1,421 @@
+{
+ "config": {
+  "seed": 20261218,
+  "noise_n_traj": 200,
+  "noise_T_s": 20.0,
+  "noise_skip_s": 1.0,
+  "noise_dt_ms": 0.05,
+  "sic_V_mV": -60.0,
+  "sic_T_s": 6.0,
+  "sic_Omega_e_per_s": 5.0,
+  "topo_n": 50,
+  "topo_geometries": {
+   "GiuliaGate": {
+    "mode": "Full",
+    "c_max": 300.0,
+    "dens_n": 1200.0,
+    "dens_a": 1200.0,
+    "conn_prob": 0.225
+   },
+   "LCDUP_neuronal": {
+    "mode": "Neuronal",
+    "c_max": 350.0,
+    "dens_n": 1300.0,
+    "dens_a": 0.0,
+    "conn_prob": 0.205
+   },
+   "LCDUP_full": {
+    "mode": "Full",
+    "c_max": 350.0,
+    "dens_n": 850.0,
+    "dens_a": 850.0,
+    "conn_prob": 0.205
+   }
+  },
+  "displ_bias": 15.0,
+  "stoa_cutoff": 70.0,
+  "gj_max_dist": 150.0,
+  "mea": {
+   "r_ref": 30.0,
+   "snr_ref": 15.0,
+   "noise_uv": 5.0,
+   "k": 5.0,
+   "gamma": 0.5,
+   "n_dec": 2.0
+  }
+ },
+ "A_derived_constants": {
+  "tau_m_ms": 15.0,
+  "VT_minus_El_mV": 7.1999999999999975,
+  "t_ref_ms": 3.0,
+  "rho_times_YT_mM": 30.0,
+  "tau_clear_fast_ms": 2.0,
+  "tau_clear_slow_ms": 30.030030030030034,
+  "G0_uM": 77.99999999999999,
+  "tau_glio_clear_ms": 200.0,
+  "tau_glio_recycle_s": 1.6666666666666667,
+  "tau_presyn_receptor_decay_s": 120.0,
+  "Mg_block_at_-60mV": 0.07962636879516466,
+  "Mg_block_at_-58.2mV": 0.08819833534934386,
+  "Mg_block_at_-40mV": 0.23015531834348293,
+  "presyn_E_nominal": 23.4,
+  "Gamma_S_peak_after_one_release": 0.9999999999312126,
+  "sic_constants": {
+   "k_on_per_ms": 3.596,
+   "tau_d_ms": 651.9,
+   "tau_r_ms": 2.0,
+   "EC50_mM": 3.0,
+   "n": 1.9,
+   "g_nS": 40.6
+  }
+ },
+ "B_noise_SD": {
+  "sigma_mV": 4.0,
+  "predicted_SD_mV": 4.0,
+  "simulated_SD_mV": 4.001733544462388,
+  "n_traj": 200,
+  "T_s": 20.0,
+  "dt_ms": 0.05
+ },
+ "C_SIC_calibration": {
+  "G0_uM": 77.99999999999999,
+  "Omega_e_per_s": 5.0,
+  "V_clamp_mV": -60.0,
+  "peak_r": 0.22329605564786612,
+  "peak_I_pA": -43.312698932845045,
+  "rise_0_100_ms": 220.10000000000002,
+  "decay_tau_ms": 706.0108106362217
+ },
+ "D_first_spike": {
+  "U_0_sr": 0.15,
+  "YS_kick_mM": 4.5,
+  "H_ampa": 0.2876635591800718,
+  "H_nmda": 0.6836038910754104,
+  "r_nmda_peak": 0.6311486662990122,
+  "t_peak_nmda_ms": 7.983720419241115,
+  "I_ampa_peak_pA_at_-60mV": -5.177944065241292,
+  "I_nmda_peak_pA_at_-60mV": -0.9046093764114262,
+  "I_ampa_peak_pA_at_-58.2mV": -5.022605743284053,
+  "I_nmda_peak_pA_at_-58.2mV": -0.9719329297277784
+ },
+ "E_astrocyte_states": {
+  "quiescent": {
+   "Gamma_A": 0.0,
+   "I_uM": 0.0010777424206412877,
+   "C_uM": 0.052388880701821475,
+   "h": 0.7355598202600327
+  },
+  "driven_linked_Y_1700uM": {
+   "Gamma_A": 0.9909322749871786,
+   "I_uM": 0.9861361786904184,
+   "C_uM": 0.4474398046687076,
+   "h": 0.5758100929156509,
+   "oscillating": false,
+   "C_min": 0.4474398046687074,
+   "C_max": 0.4474398046687076,
+   "period_s": null
+  },
+  "driven_unlinked_Y_0": {
+   "Gamma_A": 0.0,
+   "I_uM": 0.5555668009540696,
+   "C_uM": 0.2784422851620418,
+   "h": 0.6314981563268867,
+   "oscillating": true,
+   "C_min": 0.2769905978807009,
+   "C_max": 0.2835543632138057,
+   "period_s": 10.079999999999927
+  },
+  "C_osc_uM": 0.2,
+  "C_Theta_uM": 0.5
+ },
+ "F_topology": {
+  "GiuliaGate": {
+   "Nn": 108,
+   "Na": 108,
+   "c_max_um": 300.0,
+   "conn_prob": 0.225,
+   "n_topologies": 50,
+   "n_syn": {
+    "mean": 2603.58,
+    "min": 2495.0,
+    "max": 2675.0
+   },
+   "in_deg_mean": {
+    "mean": 24.107222222222223,
+    "min": 23.10185185185185,
+    "max": 24.76851851851852
+   },
+   "no_input_frac": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "bouton_d_med": {
+    "mean": 16.999999999999996,
+    "min": 16.999999999999986,
+    "max": 17.000000000000004
+   },
+   "bouton_d_q05": {
+    "mean": 14.999999999999991,
+    "min": 14.99999999999999,
+    "max": 14.999999999999993
+   },
+   "bouton_d_q95": {
+    "mean": 42.687,
+    "min": 40.0,
+    "max": 46.0
+   },
+   "stoa_cover": {
+    "mean": 1.0,
+    "min": 1.0,
+    "max": 1.0
+   },
+   "syn_per_astro_mean": {
+    "mean": 24.107222222222223,
+    "min": 23.10185185185185,
+    "max": 24.76851851851852
+   },
+   "astro_unlinked_frac": {
+    "mean": 0.07333333333333333,
+    "min": 0.009259259259259259,
+    "max": 0.12962962962962962
+   },
+   "gj_deg_mean": {
+    "mean": 2.917037037037037,
+    "min": 2.6296296296296298,
+    "max": 3.185185185185185
+   },
+   "gj_isolated_frac": {
+    "mean": 0.026111111111111106,
+    "min": 0.0,
+    "max": 0.06481481481481481
+   },
+   "gj_len_med": {
+    "mean": 22.499353740425292,
+    "min": 19.616640939165315,
+    "max": 25.419105198330577
+   },
+   "sic_pairs": {
+    "mean": 316.34,
+    "min": 292.0,
+    "max": 341.0
+   },
+   "sic_per_neuron_mean": {
+    "mean": 2.929074074074074,
+    "min": 2.7037037037037037,
+    "max": 3.1574074074074074
+   },
+   "sic_neurons_none": {
+    "mean": 2.7,
+    "min": 0.0,
+    "max": 6.0
+   },
+   "sic_per_astro_mean": {
+    "mean": 2.929074074074074,
+    "min": 2.7037037037037037,
+    "max": 3.1574074074074074
+   },
+   "sic_d_med": {
+    "mean": 22.607136901591474,
+    "min": 20.354171162746635,
+    "max": 24.530394746884085
+   },
+   "sic_d_max": {
+    "mean": 191.03390646923543,
+    "min": 97.77691201704003,
+    "max": 289.1239783389281
+   },
+   "nn_dist_neuron_mean": {
+    "mean": 15.072979826318024,
+    "min": 12.893917343559748,
+    "max": 16.96646089880913
+   }
+  },
+  "LCDUP_neuronal": {
+   "Nn": 159,
+   "Na": 0,
+   "c_max_um": 350.0,
+   "conn_prob": 0.205,
+   "n_topologies": 50,
+   "n_syn": {
+    "mean": 5153.46,
+    "min": 5033.0,
+    "max": 5318.0
+   },
+   "in_deg_mean": {
+    "mean": 32.41169811320754,
+    "min": 31.654088050314467,
+    "max": 33.44654088050314
+   },
+   "no_input_frac": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "bouton_d_med": {
+    "mean": 17.0,
+    "min": 16.999999999999993,
+    "max": 17.000000000000004
+   },
+   "bouton_d_q05": {
+    "mean": 14.999999999999991,
+    "min": 14.99999999999999,
+    "max": 14.999999999999991
+   },
+   "bouton_d_q95": {
+    "mean": 43.06,
+    "min": 41.0,
+    "max": 44.999999999999986
+   },
+   "nn_dist_neuron_mean": {
+    "mean": 14.378124112739684,
+    "min": 13.151647249992024,
+    "max": 15.931327104269844
+   }
+  },
+  "LCDUP_full": {
+   "Nn": 104,
+   "Na": 104,
+   "c_max_um": 350.0,
+   "conn_prob": 0.205,
+   "n_topologies": 50,
+   "n_syn": {
+    "mean": 2198.02,
+    "min": 2108.0,
+    "max": 2284.0
+   },
+   "in_deg_mean": {
+    "mean": 21.13480769230769,
+    "min": 20.26923076923077,
+    "max": 21.96153846153846
+   },
+   "no_input_frac": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "bouton_d_med": {
+    "mean": 16.999999999999996,
+    "min": 16.999999999999986,
+    "max": 17.000000000000004
+   },
+   "bouton_d_q05": {
+    "mean": 14.999999999999991,
+    "min": 14.999999999999988,
+    "max": 14.999999999999991
+   },
+   "bouton_d_q95": {
+    "mean": 43.16299999999998,
+    "min": 40.0,
+    "max": 45.999999999999986
+   },
+   "stoa_cover": {
+    "mean": 0.9999905123339659,
+    "min": 0.9995256166982922,
+    "max": 1.0
+   },
+   "syn_per_astro_mean": {
+    "mean": 21.13461538461538,
+    "min": 20.259615384615383,
+    "max": 21.96153846153846
+   },
+   "astro_unlinked_frac": {
+    "mean": 0.08980769230769231,
+    "min": 0.019230769230769232,
+    "max": 0.18269230769230768
+   },
+   "gj_deg_mean": {
+    "mean": 2.9111538461538458,
+    "min": 2.576923076923077,
+    "max": 3.25
+   },
+   "gj_isolated_frac": {
+    "mean": 0.026730769230769235,
+    "min": 0.0,
+    "max": 0.0673076923076923
+   },
+   "gj_len_med": {
+    "mean": 26.7338321832576,
+    "min": 23.13783299443054,
+    "max": 29.714773577992847
+   },
+   "sic_pairs": {
+    "mean": 303.9,
+    "min": 280.0,
+    "max": 331.0
+   },
+   "sic_per_neuron_mean": {
+    "mean": 2.9221153846153847,
+    "min": 2.6923076923076925,
+    "max": 3.1826923076923075
+   },
+   "sic_neurons_none": {
+    "mean": 2.68,
+    "min": 0.0,
+    "max": 7.0
+   },
+   "sic_per_astro_mean": {
+    "mean": 2.9221153846153847,
+    "min": 2.6923076923076925,
+    "max": 3.1826923076923075
+   },
+   "sic_d_med": {
+    "mean": 26.97546760146888,
+    "min": 24.894374198502735,
+    "max": 29.134227370919962
+   },
+   "sic_d_max": {
+    "mean": 221.50764775553802,
+    "min": 104.28011746812874,
+    "max": 337.31130806208284
+   },
+   "nn_dist_neuron_mean": {
+    "mean": 17.84898339305604,
+    "min": 15.677017227506497,
+    "max": 20.047174239962636
+   }
+  }
+ },
+ "G_bouton_table": {
+  "n_rows": 220,
+  "support_um": [
+   0.0,
+   218.0
+  ],
+  "mode_um": 0.0,
+  "mean_um": 6.713548985479559,
+  "q05_um": 0.0,
+  "median_um": 2.0,
+  "q95_um": 30.0,
+  "q99_um": 60.0,
+  "mass_below_10um": 0.7886376187195723,
+  "mass_at_or_above_40um": 0.023297916178943293
+ },
+ "H_registry": {
+  "n_dims": 38,
+  "n_log": 28,
+  "groups": {
+   "neuron": 9,
+   "synapse": 14,
+   "astro": 12,
+   "neuron_synapse": 23,
+   "tripartite": 33,
+   "all": 35
+  },
+  "tripartite_excludes": [
+   25,
+   26
+  ],
+  "nominal_outside_box": [
+   "I_inj"
+  ]
+ },
+ "I_virtual_MEA": {
+  "A_ref_uV": 75.0,
+  "threshold_uV": 25.0,
+  "detection_radius_um": 51.96152422706631,
+  "reach_radius_um": 164.31676725154983,
+  "disc_30um_equal_area_square_um": 26.586807763582737,
+  "disc_50um_equal_area_square_um": 44.3113462726379
+ }
+}

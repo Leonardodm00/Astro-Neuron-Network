@@ -22,6 +22,7 @@
 | 2026-12-04 (19:37) | D-018 added: campaign n02 on 336 cores, all intel (supersedes D-016's queues). Evidence: the user's message of 19:37. |
 | 2026-12-05 (10:14) | D-019 added: both campaigns submitted now, n02 with D-016's box unchanged, the combined campaign without its pilot, the pre-launch checks skipped; the Omega_d pilot's and the synaptic sweep's results recorded in it. Evidence: the user's message of 10:14; `ANN_transfer_20261205.tar.gz` inspected in the chat. |
 | 2026-12-14 (12:09) | D-020 added: campaign n02 stopped by the user at about 306,530 runs of the 1,000,000 target. Evidence: the user's message of 12:09 with the davinci counts (find over the campaign folder) and qstat. |
+| 2026-12-18 (about 12:00) | D-021 added: the model dossier for the project in which the paper is written (`docs/project/ANN_model_dossier/`): its scope and state as the author fixed them, the form chosen by the orchestrator. Evidence: the user's request of 11:55 and three answers in the same chat. |
 
 Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository; `[KB]` project knowledge or a file the user uploaded; `[SANDBOX]` run here; `[CLUSTER]` read in files the user brought back from davinci (added 2026-11-20); `[OWN]` own reasoning; `[PUBMED-FT]` PubMed, full text read (added 2026-12-04).
 
@@ -49,6 +50,7 @@ Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository
 | D-018 | 2026-12-04 | `launch_LCDUP.sh` QUEUES (n02) | Seven 48-core intel nodes at once, 336 cores: 1303 tasks, -J 0-1302%7 | active; supersedes D-016's cfd + cpu split |
 | D-019 | 2026-12-05 | `APPLY_LCDUP.txt` step 8, `APPLY_LCF.txt` step 7 | Submit n02 (D-016 box) and lcdup15_rho1700_full_f01 now; no pilot for the combined campaign, no smoke tests or dry runs | active; supersedes D-017's pilot-first |
 | D-020 | 2026-12-14 | campaign `lcdup15_rho1300_neur_n02` | Stop n02 now: about 306,530 runs are enough; target 1,000,000 dropped | active; amends D-019 for n02 |
+| D-021 | 2026-12-18 | `docs/project/ANN_model_dossier/`; the Methods of the paper on the framework | A dossier of the full neuron-astrocyte model for the paper project: the model as it runs now with a table of what differed per campaign, plus the virtual-MEA readout and the validation record; form left to the orchestrator; nothing left out | active |
 
 ## Decisions
 
@@ -274,6 +276,24 @@ Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository
 - **What it implies.** The up to 7 tasks running at the qdel leave one partial topology each (fewer than 48 sidecars): drop those whole, as for n01. The seed span [869964163, 870064163) stays reserved in the ledger.
 - **What it does not decide.** Whether the full-model campaign is stopped; whether n02 is resumed later.
 - **Status.** active; amends D-019 for n02.
+
+### D-021 (2026-12-18) -- The model dossier for the paper project
+
+- **Binds.** `docs/project/ANN_model_dossier/` (files 00 to 08 and `scripts/`); what the paper on the framework says about the model, its parameters, the simulated recordings and their verification.
+- **Decision** `[USER]`, 2026-12-18, request of 11:55 and three answers:
+  - the request: "collect all the informations on all the aspects about the full neuronal astrocytic model and deliver as many documents as needed to fully cover the project (focus on the model we used to make the simulations)"; the SBI "concern the other project";
+  - coverage beyond the model's equations and architecture: "Virtual-MEA readout, Validation record" (of four options; "Parameters and campaigns" and "Pipeline and numerics" not ticked);
+  - model state: "Current default (Recommended)", i.e. the repository's root pipeline as it runs now, with a table of what differed per campaign;
+  - form: "It's another type of document that you choose the form that best fits its purposes. THis document feeds the project in which the paper will be written thus it must delvier all the informations essential for the writing of the paper. DO not leave anything out".
+- **Statement.** The dossier describes the model of `hpc/Phenomenological_finalv1/` at `main` 23bce19 as implemented (equations with full notation, every parameter with value and source, every known deviation from the cited literature), the four campaigns that ran it (GiuliaGate `cadex_hhgap_clamp_v1`, `lcdup15_rho1300_neur_n01`, `lcdup15_rho1300_neur_n02`, `lcdup15_rho1700_full_f01`), the virtual MEA and the burst and rate readouts, and the validation record. Out of scope: the inference, the recordings, campaign operations on the cluster.
+- **Settled by the orchestrator** `[orchestrator]`:
+  - the form: nine Markdown files in the style of the project's technical documents (changelog, greppable sections, tables, a basis tag on every statement, open items in place), with the equations in full notation and each followed by its reading, and one standalone check script (`scripts/check_model_numbers.py`) whose output backs the derived numbers;
+  - "do not leave anything out" read as overriding the two unticked options where a Methods section needs them: the parameter registry, the per-campaign ranges and the simulator and numerics summary are included (files 05 and 00); campaign operations and cluster mechanics stay out, with pointers;
+  - literature: every reference the model rests on resolved in PubMed and read where a full text was reachable; no code, SPEC or existing document was changed.
+- **Found while writing, no decision taken** (each is listed for the author in `00_README_index.md` section 8): `spill_over` = 0.75 multiplies the astrocyte's glutamate where De Pitta & Brunel 2016 use 1 - 0.75 `[PUBMED-FT]`; $K_P$ and $O_\delta$ are those of the 'AM' branch of the authors' code, not of that paper's Table 1 `[PUBMED-FT]`; $K_\delta$ stands for $\kappa_\delta$ in the PLC-delta term, as in the authors' code `[KB]`; the 150 um gap-junction cap is not in the paper its code comment names `[PUBMED-FT]`; "Halliwell 2021" (the source of $g_L$) is a study of a predominantly GABAergic iPSC line `[PUBMED-FT]`; "Mossink et al. 2019" in `burst_metrics.py` is Frega et al. 2019 `[KB]`; the bouton-distance table does not follow the profile its docstring names `[SANDBOX]`; asynchronous release opens no receptors at release time `[REPO]`.
+- **What it implies.** The dossier is a living document of this project (DOCUMENT UPKEEP): a change to the model, to a campaign's box or to a validation result is written into the file concerned in the same turn, with a changelog row. The paper project reads the repository copy.
+- **What it does not decide.** Any of the open questions of `00_README_index.md` section 8; whether the code comments and the coded details above are corrected; which campaigns the paper reports; the structure of the paper.
+- **Status.** active.
 
 ## Ideas
 
