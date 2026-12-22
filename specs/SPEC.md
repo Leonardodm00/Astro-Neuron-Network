@@ -3807,6 +3807,34 @@ on davinci. The two files are replaced by the ones below.
     finite because every value is tied, p_{a,j} is NaN (not tested) or 1
     (all tied). q_{a,j}: Benjamini-Hochberg over the tested axes within each
     read-out (`scipy.stats.false_discovery_control`).
+    [corrected 2026-12-22, contract amendment 2, D-040, on the implementer's
+    observation: q_{a,j} is the Holm-adjusted p_{a,j} over ALL the tested
+    (axis, read-out) pairs of the call, m of them: with the tested p sorted
+    increasingly, p_(1) <= ... <= p_(m), q_(i) = max over k <= i of
+    min(1, (m - k + 1) p_(k)). The probability that any pair of the table
+    that has no level effect gets q < 0.05 is then at most 0.05.
+    Why. Benjamini-Hochberg within a read-out bounds the share of false
+    discoveries among the axes. With the references significant in nearly
+    every read-out it tests a candidate that has no effect at about p < 0.05
+    in each read-out, so over 12 read-outs such a candidate often has "a
+    significant read-out", and in a noisy read-out the range over five runs
+    then exceeds the minimal effect in most networks: E near 1 for an axis
+    without effect. Check by computation in the chat (56 blocks, 5 levels, 12
+    read-outs, 7 axes of which 6 with p = 1e-12 everywhere, 3,000 tables,
+    seeds 20261222 and 20261223): the axis without effect had at least one
+    read-out with q < 0.05 in 0.438 of the tables with independent read-outs
+    and 0.327 with read-outs correlated at 0.6 (arithmetic for independent
+    read-outs: 1 - 0.95^12 = 0.460); under Holm 0.036 and 0.037. Cost in
+    power, for a trend of the same direction in every network whose span
+    over the five levels is d run-to-run standard deviations of the read-out
+    (4,000 tables each): d = 1.0 detected in 0.94 of the tables (0.99
+    before), d = 0.75 in 0.64 (0.89), d = 0.5 in 0.20 (0.54), d = 1.5 in
+    1.00 (1.00).
+    Custom code, five lines (`holm`): scipy has no Holm adjustment
+    (`false_discovery_control` is Benjamini-Hochberg and Benjamini-Yekutieli
+    only) and statsmodels (`multipletests(method='holm')`) is not installed
+    in the sandbox's environment nor known to be in the cluster's; oracle N8.
+    The column keeps the name q.]
   - Size in a network: S_j(b, a) = max_l z_j(b, a, l) - min_l z_j(b, a, l)
     over the finite levels (at least two; else missing).
   - Network b has an effect of axis a when there is a read-out j with
@@ -3852,6 +3880,13 @@ on davinci. The two files are replaced by the ones below.
   for every axis alike, so the thresholds are read against the references'
   scores. The verdict is about these twelve read-outs. Correlated read-outs
   (the five electrode statistics) weigh more than once in the norm.
+  [added 2026-12-22, contract amendment 2, on the implementer's observation,
+  by reasoning, not simulated: the test across the vectors sees a level
+  effect only when its pattern over the five levels is shared by the
+  networks. An axis that raises a read-out in some networks and lowers it
+  in others can have no read-out with q < 0.05, hence E near 0, although
+  every network changes. Without replicate seeds no test per network can
+  see it either; report.txt says so.]
 - CLI: `python3 neuron_sweep_analysis.py --campaigns
   'campaign_replay_neursweep_c*' --sets 'neursweep_sets/neursweep_c*.csv'
   --manifest neursweep_sets/neursweep_manifest.json --out neursweep_results
@@ -3910,9 +3945,20 @@ on davinci. The two files are replaced by the ones below.
     analysis of this table takes under two minutes on one core (on the 56
     vectors of the real sweep: under 15 minutes; the Jacobian of the
     residual may come from the interpolants' derivatives).
+    [corrected 2026-12-22, contract amendment 2: the two-minute clause was a
+    guess and is withdrawn. Measured by the implementer in the sandbox, on a
+    machine running other jobs: 2 to 5 s of CPU per network (about 90 % of
+    it inside `least_squares`), 164 to 189 s of CPU for the 40 planted
+    networks; the smoke test asserts 40 x the fastest per-network time under
+    120 s. The 56 networks of the real sweep: 2 to 5 minutes, within the 15.]
   - N3 the test across vectors: for the planted axes every affected
     read-out has q < 0.05; for the null axis no read-out has (at most one
     false discovery among its 12 tests is tolerated, as BH bounds the share).
+    [corrected 2026-12-22, contract amendment 2: the reason given is wrong
+    (BH bounds the share of false discoveries among the axes, not the number
+    on one axis; see (a)). With the Holm adjustment the expectation is: no
+    read-out of the null axis has q < 0.05 at the fixed seed (at another
+    seed this fails with probability at most 0.05).]
   - N4 missing values: a read-out that is NaN in one reference run of a
     vector is left out for that vector only (n_readouts drops by one there,
     the other vectors keep 12); a vector without a base run is not assessed
@@ -3926,6 +3972,58 @@ on davinci. The two files are replaced by the ones below.
     manifest in a temporary folder: exit 0, the eight files written, the
     last line as specified, scores.csv equal to the functions' result.
   - N7 pure ASCII, no CR in the two files.
+  - N8 [contract amendment 2] the Holm adjustment: holm((0.01, 0.04, 0.03,
+    0.005)) = (0.03, 0.06, 0.06, 0.02) to 1e-15; NaN entries stay NaN and do
+    not count in m; every adjusted value is in [0, 1] and their order
+    follows the order of p; equal to
+    `statsmodels.stats.multitest.multipletests(p, method='holm')[1]` on 200
+    random vectors where statsmodels is installed (skipped otherwise);
+    axis_tests on a table with one tested pair gives q = p.
+- Conventions fixed at the gate (2026-12-22, contract amendment 2; the
+  implementer's, accepted). A run that is absent counts as a run with every
+  read-out missing, so a failed reference run takes its vector out of N for
+  every axis scored against that reference (counted in report.txt). The
+  family of the adjustment is the pairs of the axes named in the call, so
+  narrowing `--candidates` or `--references` changes q. `n_E`, `n_N`: the
+  denominators of E and N. `largest_size`: max over the read-outs of
+  S_j / e_j, significant or not (NaN, with `largest_readout` empty, when no
+  S_j is defined). `t_<reference>`: the coordinate s_r (ln x on a
+  logarithmic axis). Several runs of one set_id: averaged read-out by
+  read-out over the runs that have a value; infinities count as missing.
+  The search: the box of Q rescaled to [0, 1]^|Q|, tolerance 1e-6 from each
+  start, the smallest result then taken to 1e-10 (against a dense grid on
+  planted curves with three or four references the excess in U was at most
+  7e-6 on 245 levels and no verdict changed; with two references one level
+  of 120 stopped 0.0038 above the grid; curves that are far from monotone,
+  as real ones may be, are not covered by this). Refused with exit status
+  2 beside the cases above: sets files whose `sweep_value` differs from the
+  manifest's levels (1e-12 relative), an axis without five increasing
+  levels, a vector with a base run and no base row or with two different
+  base rows, fewer than two references, no candidate, an axis named twice.
+  `analyse()` chains the six functions; `--runs_csv` wins over
+  `--campaigns`.
+- The floor of the log scale [contract amendment 2, D-040; the
+  orchestrator's, from the rehearsal of 2026-12-22 on a real mini campaign
+  (22 runs of 2 s), where a burst rate going from 0 to about 30 per minute
+  was 56.5 minimal effects]. A read-out y_j = 0 of the nine on the log scale
+  sits at z_j = log10(1e-3) = -3, far below any other value a 180 s run can
+  give (one burst in 180 s, 1/3 per minute, is 2.5 log10 units, 32 minimal
+  effects, above it). A level at which firing or bursting stops therefore
+  has a large D2 whatever else changes, and is new or not according to
+  whether a reference's curve reaches the floor too in that network. So
+  that N can be read with and without such levels:
+  `imitation` gets the column `at_floor` (bool; NaN-free; false for a level
+  that is not assessed): true when, among the read-outs used for the level,
+  J(b, c, l), one of the nine has z_j <= log10(1e-3) + 1e-9 in the run
+  (b, c, l) or in b's base run; `scores` gets the column `N_no_floor`
+  (after `n_N`) = (number of b with at least one level that is new and not
+  at_floor) / n_N, NaN when n_N = 0; report.txt prints it beside N and says
+  in one line what it is. The rule is unchanged: the decision uses N.
+  Oracle N9: in a planted table, a candidate level whose burst rate is 0
+  while no reference run of that vector is at the floor has at_floor true
+  and new true, and N_no_floor < N for that axis when it is the vector's
+  only new level; with no read-out at the floor anywhere, at_floor is false
+  everywhere and N_no_floor = N.
 - Data flow: consumes the chunk campaigns of Block 19's chain (through
   Block 21's `runs_of_campaign`), the sets files and the manifest of Block
   21's generator (columns `set_id`, `sweep_base`, `sweep_axis`,
@@ -3997,7 +4095,7 @@ campaign's `job_args.json` `lib_dir`).
 | `REFRACTORY_CLAMP=yes DRYRUN=1 bash simulate_windows.sh`, then without `DRYRUN=1` | Block 19: the replay job and the dependent post-processing job (verify, virtual MEA, figures) | the LindaColloDUP folder on davinci after `APPLY_LCDUP.txt` steps 0-5a, brian_final active | hours (not timed on davinci) |
 | `python3 smoke_test_lcf.py` (`--sim` adds the compiled runs) [row added 2026-12-22, final check S3] | Block 22 (38 pass, 1 skip; 42 with `--sim`) | the LindaColloDUP_Full folder of the clone (the test builds its own patched copy); numpy, Brian2 for the import; `--sim` also a C++ compiler | about 30 s; about 1 min with `--sim` |
 | `python3 synaptic_sweep_sets.py --design neuron --sets <sets csv> --base_plan <replay_plan.json> --lib_dir . --out_dir neursweep_sets`, then one `simulate_windows.sh` per chunk with `REPLAY_TAG=neursweep_c<k> N_SEEDS=1 FIG_ARGS="--no_fig_a --no_fig_b"`, then `python3 neuron_sweep_analysis.py --campaigns 'campaign_replay_neursweep_c*' --sets 'neursweep_sets/neursweep_c*.csv' --manifest neursweep_sets/neursweep_manifest.json --out neursweep_results` | Blocks 21 (amendment 2) and 28: the neuron sweep | the LindaColloDUP folder on davinci, prepared from the root pipeline that holds rule A, brian_final active | 2,016 runs of 180 s, about 480 core-hours; the analysis minutes |
-| `python3 smoke_test_neuron_sweep.py` | Block 28 | the LindaColloDUP folder; numpy, scipy, pandas, matplotlib | under a minute |
+| `python3 smoke_test_neuron_sweep.py` | Block 28 | the LindaColloDUP folder; numpy, scipy, pandas, matplotlib | under a minute [corrected 2026-12-22: about 5 minutes on a free core, 8 on a busy one; the planted population of N2 takes most of it] |
 | `python3 smoke_test_async_receptors.py` (`--no-sim` leaves out the compiled checks; `--stat` adds A15 when it is not in the default run) | Block 26 | `hpc/Phenomenological_finalv1`; numpy, Brian2 2.10.1; the compiled checks also a C++ compiler and git | minutes |
 | `python3 smoke_test_async_record.py` (`--no-sim` leaves out the compiled runs) | Block 27, the record key | `hpc/Phenomenological_finalv1`; numpy, Brian2, a C++ compiler | about two minutes |
 | `python3 apply_async_receptors.py --self-test` and `python3 smoke_test_apply_async_receptors.py` | Block 27, the patcher | `hpc/async_receptors`; standard library; git for the checks on commit 5ce9071 | seconds |
