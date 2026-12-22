@@ -170,5 +170,14 @@ echo "neurons $(grep -l "variable 'V' has NaN" ~/gg_campaign.e* 2>/dev/null | wc
 12. progress:
 python aggregate_sweep.py campaign_cadex_hhgap_clamp_v1 --target 1000000 | tail -3
 
+13. what the astrocytes do, from the events saved with every run (specs/SPEC.md
+    Block 25, decision D-026 of 2026-12-22): the plan, then the job (intel, 48
+    cores; it can run while the campaign does, topologies with unfinished
+    runs are left out). The report is printed in ~/astro_inspect.o<job id> and
+    kept, with the per-run table and the figure, in
+    campaign_cadex_hhgap_clamp_v1/astro_inspect_<UTC>/:
+cd ~/ANN/Astro-Neuron-Network && git pull && cd hpc/Phenomenological_finalv1 && DRYRUN=1 bash submit_astro_inspect.sh
+cd ~/ANN/Astro-Neuron-Network/hpc/Phenomenological_finalv1 && qsub -q intel submit_astro_inspect.sh
+
 If step 4 prints REFUSED, nothing was written: send the printed lines back in
 the chat.

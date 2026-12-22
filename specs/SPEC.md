@@ -99,6 +99,10 @@ check of that day)
 - the replay chain in one command (Block 19):
   `LindaColloDUP/simulate_windows.sh`, `submit_windows_post.sh`,
   `smoke_test_simulate_windows.py`
+- the astrocyte check of a Full-mode campaign (Block 25):
+  `hpc/Phenomenological_finalv1/astro_inspect.py`,
+  `astro_inspect_plots.py`, `submit_astro_inspect.sh` and
+  `smoke_test_astro_inspect.py`
 
 Everything else in the repository is not specified yet and is out of scope
 for the tester.
@@ -2930,6 +2934,132 @@ on davinci. The two files are replaced by the ones below.
 - Test oracles: `smoke_test_lcf.py` G1-G8 updated to these values (22 free axes; the 7 boxes that differ from the registry; Sigma linear by the override with its discard line; LOG_PARAMS 19 of the 22; cfd 192 x 1 and cpu 48 x 7; 850/850; PILOT=1 one cpu job with 4 topologies; the discard line removed fails --check-applied); `apply_prior_patch.py --self-test` adds the override checks; `pilot_report.py` checked on a fabricated campaign (classes, a failure counted).
 - Status: smoke-tested 2026-12-04 [SANDBOX]: self-test PASS; `smoke_test_lcf.py` 38 passed, 1 skipped; with `--sim` 41 passed (2 runs of 2 s, Full, 120 um, no NaN in neurons or astrocytes); the dry run printed 48 cfd and 332 cpu tasks; `pilot_report.py` on a fabricated campaign: the expected class shares. Written inline by the orchestrator (one package); no independent tester. Not run on davinci.
 
+### Block 25: astro_inspect, the astrocytes' event activity in a Full-mode campaign (D-026)
+
+- Modules (in `hpc/Phenomenological_finalv1/`): `astro_inspect.py`
+  (configuration, loading, analysis, report text; CLI),
+  `astro_inspect_plots.py` (the figure only), `submit_astro_inspect.sh` (the
+  PBS job), `smoke_test_astro_inspect.py`.
+- Purpose (decided by the author on 2026-12-22, D-026): a brief look at what
+  the astrocytes do in the simulations of a finished or stopped Full-mode
+  campaign, from the events saved with every run. First use: GiuliaGate,
+  `campaign_cadex_hhgap_clamp_v1`. The calcium and the releases of a
+  re-simulated sample, the dependence on O_N, I_bias and F, and example
+  rasters were offered and not chosen.
+- Notation. Campaign C, tasks `sweep_*`, topologies `topo_<NNNNN>`, runs
+  `iter_<NNNNN>` as in Block 14. For run n: N_a(n) astrocytes and T(n)
+  simulated seconds (`Na`, `simtime_s` of the run's `topology_meta.json`);
+  an event (t, a) of astrocyte a at time t is an upward crossing of
+  C_osc = 0.2 uM by its calcium C_a (the threshold of the group `Astrocyte`,
+  refractory while C_a > C_osc; `spk_A_t` in s, float32, and `spk_A_i`,
+  0 <= a < N_a(n), int32, of the run's npz). With t_0 = 2 s:
+  - K(n, a) = the number of events of astrocyte a at times t >= t_0;
+  - r(n) = (1 / (N_a(n) (T(n) - t_0))) sum_a K(n, a), the event rate per
+    astrocyte [1/s; also printed per minute, 60 r(n)];
+  - p(n) = (1 / N_a(n)) sum_a 1[K(n, a) >= 1], the share of the astrocytes
+    with at least one event; every astrocyte counts, linked to a synapse or
+    not.
+  r(n) and p(n) are the outcomes `astro_rate_win_hz` and `astro_frac_active`
+  of the range check, computed by its own function
+  (`hpc/range_check/range_analysis.py`, `astro_window_metrics`) with its own
+  constants (`CFG['t_skip']` = 2 s, `CFG['silent_frac_active']` = 0.1): one
+  definition for both (Block 6).
+- Classes (D-026, the range check's rule): astro-silent, p(n) < 0.1;
+  astro-active, p(n) >= 0.1. Reported beside them: the runs with no event at
+  all in the window (p(n) = 0, a subset of astro-silent).
+- What the classes do not say, printed in the report: an event needs an
+  upward crossing, so calcium that stays above C_osc for the whole window (a
+  plateau) gives no event, and an astro-silent run may hold quiescent
+  astrocytes, astrocytes in a plateau, or both. The gliotransmitter releases
+  (upward crossings of C_Theta, 0.5 uM in GiuliaGate) are not saved by the
+  sweep and not reported.
+- Runs analysed: every run with a sidecar `iter_*.json` (the sweep writes it
+  after the npz) in a topology whose runs all left one (state complete of
+  `campaign_inspect.scan_tree`, Block 14 and D-005), or whose completeness
+  cannot be judged (unknown). Runs of partial topologies are left out and
+  counted. A run whose npz cannot be read, lacks the two arrays, or holds an
+  index outside [0, N_a) or a time outside [0, T] is left out and counted,
+  never dropped silently (the first five are named in the report, the first
+  20 in the JSON).
+- Statistics: number and share of each class over the analysed runs;
+  quantiles of r(n) and p(n) at 0.05, 0.25, 0.5, 0.75, 0.95 (`numpy.quantile`,
+  default linear method) over all analysed runs and over the astro-active
+  ones; histogram of log10(r(n) / (1/s)) over the runs with r(n) > 0, bins of
+  0.1 decade on [-4.5, 0.5], per class (runs outside the range and runs with
+  r(n) = 0 counted apart); histogram of p(n), 20 equal bins on [0, 1], the
+  last one closed (`numpy.histogram`; 0.1 is a bin edge).
+- Inputs: the folder tree of C (`job_args.json`, `topology_meta.json`, the
+  listings, the npz arrays above). No index is needed; nothing is written
+  outside the output folder.
+- Outputs, in `--out` (default `<C>/astro_inspect_<UTC>/`, inside the campaign
+  folder, which git ignores): `astro_report.txt` (also printed),
+  `astro_summary.json` (every number of the report, the histograms, the
+  thresholds, the inputs), `astro_runs.csv.gz` (one row per analysed run:
+  task, topo_idx, iter_idx, n_astro, simtime_s, n_events (the whole run),
+  n_events_window, astro_rate_win_hz [1/s], astro_frac_active, astro_silent;
+  sorted by task, topo_idx, iter_idx), `fig_astro_activity.png` (left:
+  histogram of p(n), right: histogram of r(n) over the runs with an event;
+  both by class).
+- Public API (`astro_inspect.py`): `AstroInspectConfig` (frozen dataclass);
+  `list_jobs(campaign, tree) -> list` of (task, topo_idx, folder);
+  `read_topology(job, t_skip_s) -> (rows, problems)`; `build_table(jobs,
+  workers, cfg) -> (DataFrame, problems)`, a problem being (path, reason,
+  runs left out); `summarize(table, tree, problems, cfg) -> dict`;
+  `format_report(summary) -> str`; `main(argv) -> int` (0 done; 2 no such
+  folder, not a Full-mode campaign, or no run to analyse).
+  `astro_inspect_plots.py`: `write_figure(summary, out_dir) -> path`, which
+  plots the counts the summary holds and computes nothing.
+- Job: from the root folder of the clone, `qsub -q intel
+  submit_astro_inspect.sh`; CAMPAIGN (default
+  `GiuliaGate/campaign_cadex_hhgap_clamp_v1`), OUT, CONDA_ENV (default
+  brian_final) through `-v`; `#PBS -l select=1:ncpus=48`, walltime 2 h
+  (`[orchestrator]`: the read time of the campaign's npz files on davinci is
+  not measured), one reading process per core of the job (outside a job
+  WORKERS, default 4). DRYRUN=1 prints the plan and runs nothing;
+  SKIP_CONDA=1 (tests outside davinci) uses `python3` on PATH.
+  The environment block and the `AI_*` variables follow Block 14's job
+  (nothing set before the activation is read after it unless it is an `AI_*`
+  variable). No roadmap marker: the author declined a stage (D-026).
+- Library calls relied on: `numpy.load` on a zip archive (reads only the
+  arrays asked for), `numpy.quantile`, `numpy.histogram`,
+  `multiprocessing.Pool`, `pandas.DataFrame.to_csv`, matplotlib (Agg).
+- Custom code: none of numerical substance (the metrics are Block 6's, the
+  topology states Block 14's).
+- Test oracles (`smoke_test_astro_inspect.py`): a synthetic campaign in the
+  sweep's layout (two tasks, k = 4 and k = 2, N_a 108 and 20; complete,
+  partial and unstarted topologies) whose runs sit on every edge of the rule:
+  no event; events before 2 s only; an event at exactly 2 s (counted); 10 of
+  108 astrocytes (silent) and 11 of 108 (active); 2 of 20, p(n) = 0.1 exactly
+  (active); a periodic run of known rate. Expected: K, r, p and the class of
+  each run known by construction (exact, or 1e-12 relative for the
+  quotients, float64 roundoff); every run equal to a brute-force count that
+  shares no code with the module, on random event lists too; a damaged npz
+  counted and named; a task without `job_args.json` kept as unknown; one and
+  three reading processes give the same table; a
+  Neuronal campaign, an empty folder and a missing one refused with exit 2;
+  the job script under DRYRUN=1, for real with SKIP_CONDA=1, and through a
+  stand-in conda that overwrites variables (as Block 14's test).
+- Data flow: consumes the sweep tree of `HPC_main_sweep.py`, `scan_tree` of
+  Block 14 and `astro_window_metrics` of Block 6; feeds the author's reading.
+- Confirmed: yes, 2026-12-22 (D-026: the view, the rule, the place, no
+  roadmap stage); the quantiles, bins, file names, walltime and the handling
+  of unreadable runs are the orchestrator's.
+- Status: smoke-tested 2026-12-22 [SANDBOX: Python 3.13.18, numpy 2.5.3,
+  pandas 3.0.5, scipy 1.18.1, matplotlib 3.11.2]:
+  `smoke_test_astro_inspect.py` 9 pass, 1 skip (convergence: not a
+  discretisation); ten faults planted one at a time (the class limit, the
+  window's start and its closed end, the rate's denominator, partial
+  topologies, silent drops, the row order, the index range, the quantiles'
+  group, a variable read after the activation), each caught. On the output of
+  the real GiuliaGate worker (a scratch copy patched as `APPLY_GG.txt` steps 0
+  and 4; 6 networks x 4 prior draws, 108 + 108 cells, 30 s): 24 of 24 runs
+  analysed, the event counts equal to the sidecars' `n_astrocyte_events` in
+  all 24, no two events of one astrocyte closer than 4.3 s (no chatter at the
+  threshold); 13 runs astro-silent, 9 of them without any event. What those
+  runs' calcium does: section 8, 2026-12-22. Written inline as one block; no
+  independent tester. Not run on davinci (the queue, brian_final, the read
+  time of the campaign).
+
 ### 5.1 Projects and where their model runs
 
 The tester can check only what is in the repository. The cluster folders
@@ -2979,6 +3109,8 @@ campaign's `job_args.json` `lib_dir`).
 | `python3 smoke_test_astro_ic.py` (`--no-sim` skips A7) | Block 13 (32 checks) | the root folder; Brian2; A7 also a C++ compiler | about 15 s with `--no-sim`; about 2-3 min with A7 |
 | `python3 smoke_test_campaign_inspect.py` | Block 14 | the root folder; numpy, pandas, matplotlib | seconds |
 | `qsub -q cpu -v CAMPAIGN=<campaign folder> submit_campaign_inspect.sh` (first with `DRYRUN=1` given to `bash`) | Block 14 on a campaign: index refresh when stale, then the inspection | the root folder of the clone on davinci | minutes to tens of minutes for about 4.4e5 sidecars (not timed on davinci) |
+| `python3 smoke_test_astro_inspect.py` | Block 25 | the root folder; numpy, pandas, scipy, matplotlib | seconds |
+| `qsub -q intel submit_astro_inspect.sh` (first `DRYRUN=1 bash submit_astro_inspect.sh`) | Block 25 on the GiuliaGate campaign (another one with `-v CAMPAIGN=<campaign folder>`) | the root folder of the clone on davinci | minutes to tens of minutes (not timed on davinci) |
 | `python3 smoke_test_replay.py` (`--sim` adds the compiled run) | Block 15 (10 pass, 2 skip; 11 and 1 with `--sim`) | the LindaColloDUP folder of the clone (the test builds its own patched copy from the parent folder's pipeline); numpy, pandas, Brian2 for the import; `--sim` also a C++ compiler | about 15 s; about 1 min with `--sim` |
 | `REFRACTORY_CLAMP=yes DRYRUN=1 bash launch_replay.sh` (the steps: `LindaColloDUP/APPLY_REPLAY.txt`) | Block 15 dry run: the plan summary and the qsub line | the LindaColloDUP folder on davinci after `APPLY_LCDUP.txt` steps 0-5a, brian_final active | seconds |
 | `python3 replay_sets.py verify --plan <campaign>/replay_plan.json` | Block 15: read every run back, write the index and the report | a replay campaign | seconds |
@@ -3398,3 +3530,28 @@ campaign's `job_args.json` `lib_dir`).
   9 electrodes) are to be exported by the SBI side (raised 2026-12-04).
 - Block 15: the number of run seeds per vector, 2, is the handoff's value
   under the author's "just 1 topology"; to be confirmed (raised 2026-12-04).
+- [2026-12-22] Do GiuliaGate's astrocytes release at all? Found while Block
+  25 was tested; no decision taken. 24 draws of GiuliaGate's prior on 6
+  networks (the runs of Block 25's status, 30 s each) were simulated a second
+  time with the calcium of every astrocyte (every 20 ms) and every release
+  recorded (`HPC_single_run.build_and_run(record=...)`, the network seeds
+  keyed by the topology's `topo_seed_base` as in the sweep; scratch script);
+  the spikes of neurons and astrocytes equal the stored ones in all 24
+  [SANDBOX].
+  - Releases (upward crossings of C_Theta = 0.5 uM): in 3 runs, 1, 4 and 6
+    of them, all between 1.3 and 1.9 s after the start; none in [2 s, 30 s] in
+    any run. One astrocyte alone, at a constant drive of 1.7 mM and at 1,000
+    random points of the box of I_bias, F and O_N, reaches at most 0.462 uM
+    once settled (D-026), so in the network a release needs a drive that
+    changes in time or a gap-junction flux.
+  - The 13 astro-silent runs: in 12 most astrocytes are in a plateau (calcium
+    above C_osc for more than 90 % of [2 s, 30 s]), in 1 the calcium is low; in
+    the 9 runs without any event all 108 astrocytes are in the plateau.
+  - Consequence for a run without a release: G_A = 0 at all times, so
+    Gamma_S = 0 and r_sic = 0 (Block 12), and the neurons depend neither on
+    alpha_syn, O_G, Omega_G, U_A, G_T, g_sic nor on I_bias, F, O_N or the gate
+    p: nine of the 16 free axes. Open with the author: how many of the
+    campaign's 180 s runs release after the start (it takes a second
+    simulation of a sample, with the releases recorded; the sweep does not
+    save them), and what follows for an inference from the neurons' activity
+    (D-001, D-002).
