@@ -15,7 +15,9 @@ What the campaign is
   Changed from the registry boxes: Sigma [1, 15] mV (kept LINEAR: the table's
   scale column overrides the rule, which would make it log), delta_gA
   [0.005, 30] nS, tauA [3, 20000] ms, U_0_sr [0.01, 1], Omega_d [0.02, 4.5]
-  1/s, g_ampa and g_nmda [0.01, 20] nS. The other free boxes are the
+  1/s, g_ampa and g_nmda [0.01, 20] nS, and, since 2026-12-22 (D-026, for
+  the campaign that follows f01, which ran with [0.05, 0.5]), x0 [0.01, 0.5].
+  The other free boxes are the
   registry's; every axis's scale (log or linear) is written into each
   task's job_args.json (_axis_declaration) and the campaign manifest.
   Fixed: VA -48 mV, DeltaA 5, VR -58.2 mV, I_inj 4 pA, Cm 17.25 pF, EC50_ampa
@@ -59,7 +61,7 @@ python3 -c "import sys;[print(p, open(p,'rb').read().count(b'\r'), 'CR', sum(b>1
    linear; backup ...", then "BOXES OK: 22 free axes as in prior_config.tsv;
    linear against the rule: Sigma; changed from the registry: Omega_d
    [0.02, 4.5]; Sigma [1, 15]; U_0_sr [0.01, 1]; delta_gA [0.005, 30];
-   g_ampa [0.01, 20]; g_nmda [0.01, 20]; tauA [3, 20000]"):
+   g_ampa [0.01, 20]; g_nmda [0.01, 20]; tauA [3, 20000]; x0 [0.01, 0.5]"):
 python apply_freeze_patch.py && python apply_prior_patch.py && python apply_prior_patch.py --check-applied
 
 3. smoke test of the package, about 30 s (expect "RESULT: 38 passed, 0 failed, 1 skipped"):
