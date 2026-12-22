@@ -36,6 +36,11 @@ and still gives the runs of before.
       sidecar and npz; 32 free axes without I_bias, held at 0.8; O_N inside its
       box; the worker with AM, the flux on, O_N 0.3 and I_bias 0.55 gives the
       spikes of PRE_COMMIT's worker
+  M8  one campaign folder, one astrocyte model: a Full-mode sweep task stops
+      before writing when its own job_args.json or a sibling task's
+      (<campaign>/sweep_*_task*/) is Full-mode with another calcium set or flux
+      setting (no keys = AM with the flux); rebuild_manifest refuses a
+      Full-mode task without the keys and leaves its manifest as it is
   In the comparisons of M6 and M7 with PRE_COMMIT no asynchronous quantum is
   released (U_0_ar 0; 1e-12 in the worker, whose coordinate is a logarithm), in
   either code: they compare the astrocyte model, and must hold as well once
@@ -253,6 +258,44 @@ def m5():
           'record keys: both in Full mode, none under Neuronal')
 
 
+def m8():
+    import HPC_main_sweep as S
+    print('\n[M8] one campaign folder, one astrocyte model; the manifest of a former task is not restamped')
+    old = dict(mode='Full', _sweep_group='tripartite')                      # a task of before Block 29: no keys
+    new = dict(mode='Full', astro_set='FM', astro_exo_flux='off')
+    with tempfile.TemporaryDirectory() as tmp:
+        def task(camp, name, ja):
+            d = os.path.join(tmp, camp, name); os.makedirs(d)
+            if ja is not None:
+                json.dump(ja, open(os.path.join(d, 'job_args.json'), 'w'))
+            return d
+        me = task('c_mixed', 'sweep_cpu_task0001', None); task('c_mixed', 'sweep_cpu_task0000', old)
+        msg = raises(SystemExit, S.refuse_mixed_astro_models, me, 'Full', 'FM', 'off')
+        check(msg is not None and 'sweep_cpu_task0000' in msg and 'AM' in msg and 'CAMPAIGN_TAG' in msg,
+              'a default task beside a task of before Block 29: refused, naming the task and its model')
+        check(S.refuse_mixed_astro_models(me, 'Full', 'AM', 'on') == 1, 'the former model beside it: accepted')
+        check(S.refuse_mixed_astro_models(me, 'Neuronal', 'FM', 'off') == 0, 'a Neuronal task: not checked')
+        own = task('c_resume', 'sweep_cpu_task0000', old)
+        check(raises(SystemExit, S.refuse_mixed_astro_models, own, 'Full', 'FM', 'off') is not None,
+              'a former task resumed with the default model: refused on its own job_args.json')
+        a = task('c_new', 'sweep_cfd_task0000', new); b = task('c_new', 'sweep_cpu_task0007', None)
+        task('c_new', 'sweep_cpu_task0003', dict(mode='Neuronal')); task('c_new', 'sweep_cpu_task0004', new)
+        check(S.refuse_mixed_astro_models(b, 'Full', 'FM', 'off') == 3
+              and raises(SystemExit, S.refuse_mixed_astro_models, b, 'Full', 'FM', 'on') is not None,
+              'a campaign of one model (and a Neuronal task in it): accepted, 3 files read; another flux setting: refused')
+        other = task('c_mixed', 'run_x', None)
+        check(S.refuse_mixed_astro_models(other, 'Full', 'FM', 'off') == 0, 'an out_dir without the launchers\' naming: not checked')
+        own_manifest = os.path.join(own, 'manifest.json'); open(own_manifest, 'w').write('KEEP')
+        msg = raises(SystemExit, S.rebuild_manifest, own)
+        check(msg is not None and 'before 2026-12-22' in msg and open(own_manifest).read() == 'KEEP',
+              'rebuild_manifest on a Full-mode task without the keys: refused, its manifest untouched')
+        m = S.rebuild_manifest(a)
+        check(m['manifest_version'] == 7 and os.path.exists(os.path.join(a, 'manifest.json')),
+              'rebuild_manifest on a task with the keys: written, version 7')
+        n = task('c_neur', 'sweep_cpu_task0000', dict(mode='Neuronal'))
+        check(S.rebuild_manifest(n)['manifest_version'] == 7, 'rebuild_manifest on a Neuronal task without the keys: written')
+
+
 # ---------------------------------------------------------------------------
 # compiled runs: one process per build (Brian2's device is global)
 # ---------------------------------------------------------------------------
@@ -407,6 +450,7 @@ def main():
         m3()
         m4()
         m5()
+        m8()
         if '--no-sim' in sys.argv:
             skip('M6 (--no-sim)')
             skip('M7 (--no-sim)')

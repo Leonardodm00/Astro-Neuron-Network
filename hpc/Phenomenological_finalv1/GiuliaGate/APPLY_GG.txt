@@ -89,7 +89,10 @@ outputs below are those of this version (38-D, 16 free axes).
 them: run steps 0-8 again, then the range check again. The launcher refuses
 the copy of before ("ERROR: the pipeline copy in ... is from before
 2026-12-22"). Expected outputs below are those of this version (38-D, 15 free
-axes).
+axes). Once step 0 is done, do not run --rebuild_manifest_only on a task of
+campaign_cadex_hhgap_clamp_v1 from this folder: the code refuses ("is a
+Full-mode task of before 2026-12-22"), because it would write today's O_N box
+into that campaign's manifest. Its manifests stay as its own code wrote them.
 
 ORDER OF OPERATIONS (paste one line at a time)
 

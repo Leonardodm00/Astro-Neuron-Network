@@ -3854,7 +3854,9 @@ on davinci. The two files are replaced by the ones below.
   An older driver (`hpc/Single Test Run/`, `hpc/Multiple Sweeps/`, `Burst
   Tests/`) given today's library stops with an AttributeError when it sets
   the group's I_bias: it cannot run the new model unnoticed.
-  MEAMA and `launch_campaign.sh` take the new default from the parser;
+  MEAMA and `launch_campaign.sh` take the new default from the parser, under
+  their old tags: the worker's refusal (amendment 1, below) keeps their new
+  runs out of a folder of the former model;
   LindaColloDUP is Neuronal and has no astrocytes.
 - Test oracles: `smoke_test_astro_model.py` M1 to M7 (its docstring). M2 and
   M6, M7 compare the former model of today's code with commit 5c13c1d, the
@@ -3924,8 +3926,57 @@ on davinci. The two files are replaced by the ones below.
   the string 'off' taken for a flux, `--I_bias` accepted without it; in the
   sweep worker the options ignored by the group or by the driven start, the
   keys missing from the npz, I_bias not set with the flux on; the flux option
-  ignored by `build_and_run`. Written inline by the orchestrator (one block);
-  no independent tester yet. Not run on davinci.
+  ignored by `build_and_run`. Written inline by the orchestrator (one block).
+  Not run on davinci.
+- Independent check, 2026-12-22 (19:45 to 19:57): a Fable agent that wrote none
+  of the code, at the author's request ("Logic and implementation with a
+  independent fable agent"), on the diff ed241dc..bdd2da0 and on the merge of
+  it into `sci/async-receptors` (def697d). Verdict: PASS WITH ISSUES, no
+  BLOCKER; the model, the defaults, the box and nominal of O_N, the records and
+  the two packages do what this entry says, and the merge kept them intact. It
+  ran no compiled simulation and did not recompute the evidence numbers above.
+  Its findings, settled by the orchestrator the same evening (amendment 1):
+  - F1 (MAJOR if such a folder exists on the cluster). `launch_campaign.sh`
+    (tag `cadex_rho1300_full_v1`) and MEAMA (`meama_rho1600_full_v1`) are
+    Full-mode launchers that take the new default under their old tag, so a
+    relaunch would have written runs of the new model beside those of the
+    former one. Settled in the worker, for every launcher:
+    `refuse_mixed_astro_models` in `HPC_main_sweep.py`. A Full-mode task whose
+    out_dir is named `sweep_*_task*` stops before it writes anything when its
+    own job_args.json (a resumed task) or that of a sibling task of the
+    campaign folder is Full-mode with another (calcium set, flux); a
+    job_args.json without the two keys counts as AM with the flux. The readers
+    (`aggregate_sweep.py`, `status_sweep.py`, `astro_inspect.py`,
+    `campaign_inspect.py`) still do not look at the keys.
+  - F2. `--rebuild_manifest_only` on a task of a former campaign would have
+    written manifest version 7 with today's O_N box and groups. Settled:
+    `rebuild_manifest` refuses a Full-mode task whose job_args.json lacks
+    `astro_set` and leaves its manifest.json as it is. Such a manifest is
+    rebuilt only with the pipeline copy that ran it.
+  - F3. The launchers' stale-copy test read one of the three pipeline files.
+    Settled: `launch_GG.sh` and `launch_LCF.sh` test all three (exit 2).
+  - F4. The launchers took any ASTRO_SET / ASTRO_EXO_FLUX. Settled: other
+    values than FM, AM and off, on stop the launch (exit 4), and so does a
+    model other than FM without the flux under a tag that contains `_fm`.
+  - F5, a limit, not changed: with `--astro_exo_flux on` a sweep holds I_bias
+    at 0.8 (it is in no group and `--freeze` cannot move it) and draws O_N from
+    the new box. The former model is given back exactly run by run (a single
+    run with `--I_bias` and `--O_N`, or the worker given a vector), not as a
+    campaign with the former prior.
+  - Notes. `Gliotransmission()` calls `get_Astroparam()` without the set, so in
+    an AM run its namespace holds FM's K_P and O_delta; it reads neither. The
+    by-hand default CONN_PROB_LO of `submit_LCF.sh` was 0.05 against the
+    table's 0.01 (the launcher always passes the table's): now 0.01, as on
+    `sci/async-receptors`.
+- Status: smoke-tested again after amendment 1, 2026-12-22 [SANDBOX]:
+  `smoke_test_astro_model.py` 43 passed (M8, nine checks, is the two refusals;
+  31 passed and 2 skipped with `--no-sim`), `smoke_test_gg.py --sim` 42,
+  `smoke_test_lcf.py --sim` 46, `smoke_test_param_recording.py` 123,
+  `smoke_test_stoa_gate.py` 42, `smoke_test_seeding.py` 20,
+  `smoke_test_range_check.py` 89; the launchers' refusals tried on a scratch
+  copy of each package (default: 2 qsub lines, exit 0; AM with the flux under
+  the default tag: exit 4, under a tag of its own: exit 0; flux `ON`: exit 4;
+  the library of ed241dc in the copy: exit 2). Not run on davinci.
 
 ### 5.1 Projects and where their model runs
 
@@ -3961,7 +4012,7 @@ campaign's `job_args.json` `lib_dir`).
 | `python3 clamp_cadex_copies.py <repository root>` | the repository invariant of Block 1 | the repository | seconds |
 | `python3 smoke_test_seed_allocation.py` | Block 7 (and the allocator's older groups) | numpy, the root pipeline | seconds |
 | `python3 smoke_test_stoa_gate.py` | Block 8: the contact gate and the 38-D registry (42 checks) | the root folder | seconds |
-| `python3 smoke_test_astro_model.py` (`--no-sim` skips M6 and M7) | Block 29: the astrocytes' default model, the former one as an option, the records (34 checks) | the root folder; Brian2 and git; M6 and M7 also a C++ compiler | about 30 s with `--no-sim`; about 4 min with M6 and M7 |
+| `python3 smoke_test_astro_model.py` (`--no-sim` skips M6 and M7) | Block 29: the astrocytes' default model, the former one as an option, the records, the two refusals of amendment 1 (43 checks) | the root folder; Brian2 and git; M6 and M7 also a C++ compiler | about 30 s with `--no-sim`; about 4 min with M6 and M7 |
 | `python3 smoke_test_param_recording.py` | Block 8: axis declaration and records under the 38-D registry (123 checks; 119 before Block 29) | the root folder | seconds |
 | `python3 seed_alloc.py --root . --ledger artifacts/seed_ledger.tsv --scan-tree /davinci-1/home/ldellamea/ANN --report` | Block 7 on davinci: what the guard sees | a launch folder | seconds (not timed on davinci) |
 | `python3 smoke_test_range_check.py` | Block 6 | the repository pipeline, Brian2 and a C++ compiler | minutes |

@@ -51,9 +51,12 @@ if ! command -v python3 >/dev/null 2>&1; then
     echo "ERROR: python3 not found: it reads prior_config.tsv and allocates the seeds." >&2
     exit 2
 fi
-if ! grep -q -- "--astro_exo_flux" "${REPO_DIR}/HPC_single_run.py"; then
-    echo "ERROR: the pipeline copy in ${REPO_DIR} is from before 2026-12-22: its astrocytes have the AM" >&2
-    echo "       calcium set and the exogenous IP3 flux. Copy the pipeline in again (APPLY_LCF.txt step 0)." >&2
+if ! grep -q -- "--astro_exo_flux" "${REPO_DIR}/HPC_single_run.py" \
+   || ! grep -q "add_astro_model_args(p)" "${REPO_DIR}/HPC_main_sweep.py" \
+   || ! grep -q "ASTRO_EXO_FLUX_DEFAULT" "${REPO_DIR}/ASD_fun_BD_cpp.py"; then
+    echo "ERROR: the pipeline copy in ${REPO_DIR} is from before 2026-12-22, in one or more of its three files:" >&2
+    echo "       its astrocytes have the AM calcium set and the exogenous IP3 flux. Copy the pipeline in again" >&2
+    echo "       (APPLY_LCF.txt step 0)." >&2
     exit 2
 fi
 if ! grep -q "def _apply_freeze(" "${REPO_DIR}/HPC_main_sweep.py"; then
@@ -121,6 +124,17 @@ CONN_PERIODIC="${CONN_PERIODIC:-0}"
 # at its command line instead of running the former model.
 ASTRO_SET="${ASTRO_SET:-FM}"             # FM | AM
 ASTRO_EXO_FLUX="${ASTRO_EXO_FLUX:-off}"  # off | on
+case "${ASTRO_SET}:${ASTRO_EXO_FLUX}" in
+    FM:off) ;;
+    FM:on|AM:off|AM:on)
+        case "$CAMPAIGN_TAG" in
+            *_fm*) echo "ERROR: ASTRO_SET=${ASTRO_SET} ASTRO_EXO_FLUX=${ASTRO_EXO_FLUX} is not the default astrocyte model, and the" >&2
+                   echo "       tag ${CAMPAIGN_TAG} names the default one (FM, no flux): give CAMPAIGN_TAG a name of its own." >&2
+                   exit 4 ;;
+        esac ;;
+    *)  echo "ERROR: ASTRO_SET must be FM or AM and ASTRO_EXO_FLUX off or on (got '${ASTRO_SET}', '${ASTRO_EXO_FLUX}')." >&2
+        exit 4 ;;
+esac
 
 # --- Queues: "name:ncpus:concurrency" -------------------------------------------
 # D-017: about 500 cores: one 192-core cfd node and seven 48-core cpu nodes at
