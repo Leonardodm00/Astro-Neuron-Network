@@ -23,14 +23,18 @@ Checks
                                every run planted with its own number of spikes: a
                                page per window, the right runs beside each (their
                                rates in the table); a failed run, a missing MEA
-                               file and an absent set are said so (exit 1);
+                               file, an absent set, a cut MEA file and a run of
+                               another length are said so (exit 1; final check F2);
+                               a cut recorded file: no page, the others drawn; a
+                               flagged window's note (S8);
                                --only; 1 and 2 workers alike
     test_refusals              a well on another plate; two runs of one window;
                                a recorded index of another exporter; no set of
                                kind window or well; no replay index: exit 2
     test_job                   from raw rasters to pages through
                                submit_window_figures.sh; its second run skips the
-                               export; a refused start; the launcher with stub
+                               export, and says again what it refused (F1); no
+                               page at all: exit 3; a refused start; the launcher with stub
                                qsub and qstat (what it waits for)
     test_bytes                 bash -n; pure ASCII, no CR
 
@@ -248,6 +252,9 @@ def test_page():
     assert silent.window.note == '0 Hz, 0 of 9 fired' and silent.window.trace is None
     assert PP.rate_limit(PageData('', PageRow(None, None), PageRow(None, None), PageRow(None, None), page.zooms, 180.0),
                          CFG.page) == (2.0, 0.0)
+    a, b = PP.foot_text(9, 0.01, 0.02), PP.foot_text(16, 0.02, 0.06)       # the settings in use (final check F7)
+    assert 'the nine electrodes' in a and '(10 ms bins, 20 ms Gaussian)' in a
+    assert 'the 16 electrodes' in b and '(20 ms bins, 60 ms Gaussian)' in b
     assert [M.rate_text(r) for r in (0.0, 0.0123, 0.5, 1.0, 12.34, 130.0)] == ['0', '0.012', '0.5', '1.0', '12.3', '130.0']
     return '%d spikes drawn over the three spans' % n
 
@@ -274,12 +281,13 @@ def _boxes(fig):
 
 def test_layout():
     long_title = 'DUP15 DIV 35, plate 2816, well B3, region 2, window 5 (900 to 1080 s of the recording)'
-    foot = ("Files: well 16, subregion 2, window_idx 5; window's set window:row=275 (sweep_replay_task0291), "
-            "well's set well:well=16 (sweep_replay_task0015).")
+    foot = PP.foot_text(9, 0.01, 0.02) + (
+        "\nFiles: well 16, subregion 2, window_idx 5; window's set window:row=275 (sweep_replay_task0291), "
+        "well's set well:well=16 (sweep_replay_task0015). Hierarchy: window not used (flagged or contaminated).")
     busy = window(np.random.default_rng(5).uniform(0, 180, 210000), np.random.default_rng(6).integers(0, 9, 210000))
     cases = {'busy': page_of(bursty(1, 25), busy, bursty(3, 60), title=long_title, foot=foot),
              'missing': page_of(bursty(1, 25), None, None, title=long_title, foot=foot,
-                                missing='no simulation: its set is not in the replay index'),
+                                missing='no simulation to compare: 16 electrodes over 90.25 s, the recording 9 over 180 s'),
              'sparse': page_of(bursty(4, 3), window([100.0], [2]), window([], []), title=long_title, foot=foot,
                                zooms=Zooms((160.0, 180.0), (178.0, 180.0), True))}
     n = 0
@@ -392,12 +400,26 @@ def test_entry():
     camp, count = campaign(root, WINS, PLATE, 180.0, status={'well:well=3': 'failed'}, no_mea=('window:row=2',))
     recordings(root, WINS, PLATE, 180.0)
     idx = pd.read_csv(os.path.join(camp, 'replay_index.csv'))
+    idx['reliability'] = ['window not used (flagged or contaminated)' if x == 'window:row=1' else '' for x in idx['set_id']]
     idx[idx['set_id'] != 'window:row=0'].to_csv(os.path.join(camp, 'replay_index.csv'), index=False)
+    sweep = dict(zip(idx['set_id'], idx['sweep_dir']))
+    mea = os.path.join(camp, 'mea', sweep['window:row=3'], 'topo_00000', 'mea_iter_00000.npz')
+    whole = open(mea, 'rb').read()
+    open(mea, 'wb').write(whole[:700])                                      # a cut file
+    with open(os.path.join(camp, sweep['window:row=4'], 'topo_00000', 'topology_meta.json'), 'w') as fh:
+        json.dump({'Nn': 20, 'simtime_s': 200.0}, fh)                      # a run of another length
+    cut = os.path.join(root, 'rec', 'w3', 's2_win5.npz')
+    whole = open(cut, 'rb').read()
+    open(cut, 'wb').write(whole[:200])                                      # a cut recorded window: no page
     assert entry(root) == 1
     d = pd.read_csv(os.path.join(root, 'out', M.TABLE_NAME), keep_default_na=False)
-    assert d['window_status'].tolist() == ['absent', 'ok', 'no mea', 'ok', 'ok', 'ok', 'ok']
-    assert d['well_status'].tolist() == ['ok'] * 5 + ['failed'] * 2
-    assert all(os.path.isfile(os.path.join(root, 'out', f)) for f in d['file'])
+    assert d['window_status'].tolist() == ['absent', 'ok', 'no mea', 'unreadable', 'other window', '', 'ok']
+    assert d['well_status'].tolist() == ['ok'] * 5 + ['', 'failed'] and 'why' not in d.columns
+    assert [bool(f) for f in d['file']] == [True] * 5 + [False, True]
+    assert all(os.path.isfile(os.path.join(root, 'out', f)) for f in d['file'] if f)
+    assert d['reliability'].tolist() == [''] + ['window not used (flagged or contaminated)'] + [''] * 5
+    open(os.path.join(root, 'rec', 'recorded_windows_index.csv'), 'w').write(','.join(RX.E.INDEX_COLUMNS) + '\n')
+    assert entry(root) == 2                                                 # no recorded window at all
 
 
 def test_refusals():
@@ -454,6 +476,21 @@ def test_job():
              RECORDINGS=os.path.join(root, 'rec2'))
     assert r.returncode == 2 and 'start refused' in r.stdout and r.stdout.splitlines()[-1].startswith('[pages-job] export exit 2')
     assert _run('submit_window_figures.sh', env, CAMPAIGN=root).returncode == 2
+    # a refused well is said again by a second run (final check F1); none left: no page, exit 3
+    pat = pd.read_csv(os.path.join(f['reg'], 'patches.csv'), dtype=str)
+    for tag, wells, first, second in (('one', {'3'}, 1, 1), ('all', {'1', '2', '3'}, 3, 3)):
+        p = pat.copy()
+        sel = p['well'].isin(wells)
+        p.loc[sel, 'member_mfrs'] = ['9;' * 8 + '9'] * int(sel.sum())
+        path = os.path.join(root, 'patches_%s.csv' % tag)
+        p.to_csv(path, index=False)
+        kw = dict(DATASET=RX.dataset_json(f['root'], f['reg'], patches_csv=path), RECORDINGS=os.path.join(root, 'rec_' + tag),
+                  OUT=os.path.join(root, 'pages_' + tag))
+        r = _run('submit_window_figures.sh', env, **kw)
+        assert r.returncode == first and '[pages-job] export exit 1' in r.stdout, r.stdout
+        r = _run('submit_window_figures.sh', env, **kw)
+        assert r.returncode == second and '[pages-job] export exit 1' in r.stdout and 'export skipped' in r.stdout, r.stdout
+        assert r.stdout.count('REFUSED: x2') == len(wells) and 'rm -r' in r.stdout
     # the launcher: what it waits for
     binn, log = os.path.join(root, 'bin'), os.path.join(root, 'qsub.log')
     os.makedirs(binn)
@@ -484,6 +521,12 @@ def test_job():
     assert r.returncode == 4 and not q and 'not read back' in r.stderr
     r, q = launch(ALIVE='13.s')
     assert r.returncode == 0 and 'afterany:13.s' in q
+    with open(os.path.join(camp, 'PROVENANCE_x.txt'), 'w') as fh:           # wr_post was refused by qsub
+        fh.write('jobs           : 11.s 12[].s none\n')
+    r, q = launch(ALIVE='13.s')
+    assert r.returncode == 4 and not q and '(none)' in r.stderr
+    with open(os.path.join(camp, 'PROVENANCE_x.txt'), 'w') as fh:
+        fh.write('jobs           : 11.s 12[].s 13.s\n')
     for bad in ({'NCPUS': '0'}, {'OUT': '/a b'}):
         r, q = launch(ALIVE='13.s', **bad)
         assert r.returncode == 4 and not q, bad

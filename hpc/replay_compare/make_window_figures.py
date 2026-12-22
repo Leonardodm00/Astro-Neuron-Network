@@ -18,8 +18,12 @@ page_plotting.
 
 Output: <out>/<plate>/w<ww>_<name>_region<s>_window<j>.png and window_pages.csv
 (the two sets and runs of each page, the rates, the zooms).
+A simulation that is absent, failed or unusable is said so in its rows; a
+window whose recorded file cannot be read has no page and one line "[pages] no
+page for <file>: <reason>". The others are drawn all the same.
 Last line: "[pages] wrote <n> page(s) of <m> window(s); <q> with a missing
-simulation; table <path>". Exit 0; 1 when q > 0; 2 for a refused start.
+simulation; table <path>". Exit 0; 1 when q > 0 or a page is missing; 2 for a
+refused start.
 Pure ASCII, LF line endings.
 """
 from __future__ import annotations
@@ -65,33 +69,44 @@ def page_row(win: Optional[SpikeWindow], missing: str, cfg: Config) -> Tuple[Pag
     return PageRow(win, trace, '%s Hz, %d of %d fired' % (rate_text(rate), fired, win.n_channels)), rate, fired
 
 
-def simulation(row: Optional[Dict], campaign: str, mea: str):
+def simulation(row: Optional[Dict], campaign: str, mea: str, like: SpikeWindow):
     """(the virtual electrodes' spikes or None, the status of the run, why it is
-    missing). row: the run's line of replay_index.csv, None when it has none."""
+    missing). row: the run's line of replay_index.csv, None when it has none;
+    like: the recorded window, whose electrodes and length the run must have."""
     if row is None:
         return None, 'absent', 'no simulation: its set is not in the replay index'
     if row['status'] != 'ok':
         return None, row['status'], 'no simulation: its run is %r' % row['status']
-    run = loading.load_sim_run(row, campaign, mea)
-    if run.electrodes is None:
+    try:
+        win = loading.load_sim_run(row, campaign, mea).electrodes
+    except Exception as exc:      # a cut or damaged file: that run only (final check F2)
+        return None, 'unreadable', 'no simulation: its files cannot be read (%s)' % type(exc).__name__
+    if win is None:
         return None, 'no mea', 'no simulation: its virtual-MEA file is missing'
-    return run.electrodes, 'ok', ''
+    if win.n_channels != like.n_channels or abs(win.duration_s - like.duration_s) > 1e-9:
+        return None, 'other window', ('no simulation to compare: %d electrodes over %g s, the recording %d over %g s'
+                                      % (win.n_channels, win.duration_s, like.n_channels, like.duration_s))
+    return win, 'ok', ''
 
 
 def draw_page(task: Dict) -> Dict:
-    """One page (in a worker process); returns its line of the table."""
+    """One page (in a worker process); returns its line of the table, with an
+    empty `file` when the recorded window cannot be read (the reason in `why`,
+    which is not a column of the table)."""
     cfg, rec, own, well = task['cfg'], task['rec'], task['own'], task['well']
-    w = loading.load_recorded_window(rec, task['recordings']).spikes
-    z = zoom_mod.choose_zooms(ifr_mod.ifr(w, cfg.ifr).rate_hz, cfg.ifr.bin_s, w.duration_s, cfg.zoom)
+    note = '' if own is None else str(own.get('reliability') or '')
     line = {'plate': rec['plate'], 'well': rec['well'], 'well_name': rec['well_name'], 'subregion': rec['subregion'],
-            'window_idx': rec['window_idx'], 't0_s': rec['t0_s'], 'file': task['file']}
+            'window_idx': rec['window_idx'], 't0_s': rec['t0_s'], 'file': task['file'], 'reliability': note, 'why': ''}
+    try:
+        w = loading.load_recorded_window(rec, task['recordings']).spikes
+    except Exception as exc:
+        line.update(file='', why='%s: %s' % (type(exc).__name__, exc))
+        return line
+    z = zoom_mod.choose_zooms(ifr_mod.ifr(w, cfg.ifr).rate_hz, cfg.ifr.bin_s, w.duration_s, cfg.zoom)
     rows = {}
     rows['recording'], line['recording_rate_hz'], line['recording_fired'] = page_row(w, '', cfg)
     for name, run in (('window', own), ('well', well)):
-        win, status, why = simulation(run, task['campaign'], task['mea'])
-        if win is not None and (win.n_channels != w.n_channels or abs(win.duration_s - w.duration_s) > 1e-9):
-            raise ValueError('%s: %d electrodes over %g s, the recording %d over %g s'
-                             % (run['set_id'], win.n_channels, win.duration_s, w.n_channels, w.duration_s))
+        win, status, why = simulation(run, task['campaign'], task['mea'], w)
         rows[name], line[name + '_rate_hz'], line[name + '_fired'] = page_row(win, why, cfg)
         line.update({name + '_set': '' if run is None else run['set_id'],
                      name + '_sweep': '' if run is None else run['sweep_dir'], name + '_status': status})
@@ -103,9 +118,11 @@ def draw_page(task: Dict) -> Dict:
               % (task['label'], task['plate_text'], rec['well_name'], rec['subregion'], rec['window_idx'], t0,
                  t0 + w.duration_s),
         recording=rows['recording'], window=rows['window'], well=rows['well'], zooms=z, duration_s=w.duration_s,
-        foot='Files: well %d, subregion %d, window_idx %d; window\'s set %s (%s), well\'s set %s (%s).'
+        foot=page_plotting.foot_text(w.n_channels, cfg.ifr.bin_s, cfg.ifr.bin_s * cfg.ifr.sigma_bins)
+             + '\nFiles: well %d, subregion %d, window_idx %d; window\'s set %s (%s), well\'s set %s (%s).%s'
              % (rec['well'], rec['subregion'], rec['window_idx'], line['window_set'] or 'none',
-                line['window_sweep'] or '-', line['well_set'] or 'none', line['well_sweep'] or '-'))
+                line['window_sweep'] or '-', line['well_set'] or 'none', line['well_sweep'] or '-',
+                ' Hierarchy: %s.' % note if note else ''))
     fig = page_plotting.window_page(page, cfg.page)
     path = os.path.join(task['out'], task['file'])
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -171,6 +188,8 @@ def main(argv=None) -> int:
         rec = loading.read_recorded_index(a.recordings)
         tasks = build_tasks(index, rec, cfg, label=label, campaign=a.campaign, mea=a.mea or os.path.join(a.campaign, 'mea'),
                             recordings=a.recordings, out=a.out)
+        if not tasks:
+            raise ValueError('%s holds no recorded window' % a.recordings)
     except (ValueError, OSError) as exc:
         print('ERROR: %s' % exc)
         print('[pages] wrote 0 page(s) of 0 window(s); start refused')
@@ -187,11 +206,15 @@ def main(argv=None) -> int:
     else:
         lines = [draw_page(t) for t in tasks]
     table = os.path.join(a.out, TABLE_ONLY if a.only else TABLE_NAME)
-    pd.DataFrame(lines).to_csv(table, index=False, float_format='%.6g')
-    n_miss = sum(x['window_status'] != 'ok' or x['well_status'] != 'ok' for x in lines)
+    pd.DataFrame(lines).drop(columns='why', errors='ignore').to_csv(table, index=False, float_format='%.6g')
+    for t, x in zip(tasks, lines):
+        if not x['file']:
+            print('[pages] no page for %s: %s' % (t['file'], x['why']))
+    drawn = [x for x in lines if x['file']]
+    n_miss = sum(x['window_status'] != 'ok' or x['well_status'] != 'ok' for x in drawn)
     print('[pages] wrote %d page(s) of %d window(s); %d with a missing simulation; table %s'
-          % (len(lines), n_all, n_miss, os.path.abspath(table)))
-    return 1 if n_miss else 0
+          % (len(drawn), n_all, n_miss, os.path.abspath(table)))
+    return 1 if n_miss or len(drawn) < len(lines) else 0
 
 
 if __name__ == '__main__':

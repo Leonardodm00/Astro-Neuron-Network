@@ -14,6 +14,8 @@ number of firing electrodes (x3), each window's stored trace (x4), and the
 exported times fall in the recording's own bins (x5). export_report.txt says
 which raw folder each well is.
 
+The files are written in <out>.part, renamed to <out> when all are there: what
+an interrupted export left is replaced by the next.
 Last line: "[regions] wrote <n> window(s) of <w> well(s); <r> well(s) refused".
 Exit 0 when none is refused, 1 otherwise, 2 for a refused start.
 Needs numpy, scipy and pandas. Pure ASCII, LF line endings.
@@ -197,10 +199,11 @@ def export_well(t: Dict, out: str) -> Dict:
                 idx, n = read_raster(os.path.join(t['raw_folder'], file_of[e]), t['varname'])
                 n_ref = n if n_ref is None else n_ref
                 T_rec = n / t['fs']
-                if n != n_ref or (t['T_rec'] is not None and abs(T_rec - float(t['T_rec'])) > w):
+                # "not (... <= tol)": a NaN of the tables fails the check (final check F4)
+                if n != n_ref or (t['T_rec'] is not None and not abs(T_rec - float(t['T_rec'])) <= w):
                     raise Refused('x1: electrode %d has %d samples (%.4f s); the others %d, the manifest %s s'
                                   % (e, n, T_rec, n_ref, t['T_rec']))
-                if abs(idx.size / T_rec - mfr) > RATE_RTOL * mfr:
+                if not abs(idx.size / T_rec - mfr) <= RATE_RTOL * mfr:
                     raise Refused('x2: electrode %d of region %d fires at %.10g Hz in %s, %.10g Hz in patches_csv'
                                   % (e, reg['rank'], idx.size / T_rec, t['raw_folder'], mfr))
                 times.append(idx.astype(np.float64) / t['fs'])
@@ -214,7 +217,7 @@ def export_well(t: Dict, out: str) -> Dict:
                     raise Refused('x3: region %d window %d starts at bin %d of %d' % (reg['rank'], j, k0, edges.size - 1))
                 cw = counts[:, k0:k0 + W]
                 x, n_f = IFR.pool_normalised(cw, smoothed[:, k0:k0 + W])
-                if abs(cw.sum() / (n_e * W) - win['mbar']) > RATE_RTOL * win['mbar'] or n_f != win['n_fired']:
+                if not abs(cw.sum() / (n_e * W) - win['mbar']) <= RATE_RTOL * win['mbar'] or n_f != win['n_fired']:
                     raise Refused('x3: region %d window %d: mean count %.10g and %d firing; windows_csv %.10g and %d'
                                   % (reg['rank'], j, cw.sum() / (n_e * W), n_f, win['mbar'], win['n_fired']))
                 stored = bank.get((reg['rank'], j))
@@ -228,7 +231,8 @@ def export_well(t: Dict, out: str) -> Dict:
                 t0, t1 = edges[k0], edges[k0 + W]
                 parts = [np.minimum(v[(v >= t0) & (v < t1)] - t0, np.nextafter(t['t_win'], 0.0)) for v in times]
                 again = np.stack([IFR.spike_counts(v, t['t_win'], w) for v in parts])
-                near = sum(int(np.sum(np.abs(v / w - np.round(v / w)) * w <= EDGE_S)) for v in parts)
+                around = [v[(v >= t0 - EDGE_S) & (v <= t1 + EDGE_S)] for v in times]      # both ends (F5)
+                near = sum(int(np.sum(np.abs(v / w - np.round(v / w)) * w <= EDGE_S)) for v in around)
                 if np.abs(again - cw).sum() > 2 * near:
                     raise Refused('x5: region %d window %d: the exported times fall in other bins' % (reg['rank'], j))
                 det_t = np.concatenate(parts)
@@ -269,22 +273,25 @@ def main(argv=None) -> int:
     a = build_parser().parse_args(argv)
     try:
         if os.path.isdir(a.out) and os.listdir(a.out):
-            raise Refused('--out %s is not empty' % a.out)
+            raise Refused('--out %s is not empty: remove it to export again' % a.out)
         ds = load_dataset(a.dataset)
         tasks = well_tasks(ds, read_tables(ds))
     except (Refused, ValueError, OSError, KeyError) as exc:
         print('ERROR: %s%s' % ('' if isinstance(exc, (Refused, ValueError)) else type(exc).__name__ + ': ', exc))
         print('[regions] wrote 0 window(s) of 0 well(s); start refused')
         return 2
-    os.makedirs(a.out, exist_ok=True)
+    out = os.path.abspath(a.out)
+    part = out + '.part'
+    shutil.rmtree(part, ignore_errors=True)        # what an interrupted export left (F8)
+    os.makedirs(part)
     print('[regions] %s: %d well(s), %d region(s), %d window(s)'
           % (ds.label, len(tasks), sum(len(t.get('regions', [])) for t in tasks),
              sum(len(r['windows']) for t in tasks for r in t.get('regions', []))), flush=True)
     if a.workers > 1 and len(tasks) > 1:
         with ProcessPoolExecutor(max_workers=int(a.workers)) as ex:
-            results = list(ex.map(export_well, tasks, [a.out] * len(tasks)))
+            results = list(ex.map(export_well, tasks, [part] * len(tasks)))
     else:
-        results = [export_well(t, a.out) for t in tasks]
+        results = [export_well(t, part) for t in tasks]
     report, rows = [], []
     for t, r in zip(tasks, results):
         report.append('well %d = %s (%s, cls %s): %s' % (t['well'], t.get('raw_folder', '?'), t.get('plate', '?'),
@@ -293,12 +300,15 @@ def main(argv=None) -> int:
         report += r['lines']
         rows += r['rows']
     df = pd.DataFrame(rows, columns=INDEX_COLUMNS).sort_values(['well', 'subregion', 'window_idx'])
-    df.to_csv(os.path.join(a.out, RECORDED_INDEX_NAME), index=False)
+    df.to_csv(os.path.join(part, RECORDED_INDEX_NAME), index=False)
     n_bad = sum(not r['ok'] for r in results)
     report.append('[regions] wrote %d window(s) of %d well(s); %d well(s) refused'
                   % (len(df), len(results) - n_bad, n_bad))
-    with open(os.path.join(a.out, REPORT_NAME), 'w') as fh:
+    with open(os.path.join(part, REPORT_NAME), 'w') as fh:
         fh.write('\n'.join(report) + '\n')
+    if os.path.isdir(out):
+        os.rmdir(out)                              # empty: checked at the start
+    os.rename(part, out)
     print('\n'.join(report))
     return 1 if n_bad else 0
 

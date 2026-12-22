@@ -385,7 +385,9 @@ def load_hier_sets(csv_path: str, windows_csv: Optional[str] = None,
     df['n_seeds'] = ints['n_seeds']
     if OUTSIDE_COLUMN in df.columns:
         df[OUTSIDE_COLUMN] = df[OUTSIDE_COLUMN].fillna('').astype(str)
-    return pd.concat([df[df['level'] == x] for x in order]).reset_index(drop=True)
+    kept = pd.concat([df[df['level'] == x] for x in order]).reset_index(drop=True)
+    kept.attrs['n_rows_file'] = len(df)           # the file's rows, whatever `levels` keeps
+    return kept
 
 
 def load_sets(csv_path: str) -> pd.DataFrame:
@@ -771,7 +773,7 @@ def build_plan(sets_csv: str, lib_dir: str, out_dir: str, tag: str, seed_base: i
         'n_seeds': int(n_seeds),
         'seed_base': int(seed_base),
         'out_dir': out_dir,
-        'n_rows_file': int(len(sets)),
+        'n_rows_file': int(sets.attrs.get('n_rows_file', len(sets))),
         'checks': stats,
         'vectors': vectors,
         'sets': set_rows,
@@ -870,14 +872,18 @@ def plan_summary(plan: Dict) -> List[str]:
     wells: Dict[str, set] = {}
     for s in plan['sets']:
         wells.setdefault(s['condition'], set()).add(s['well'])
+    if plan.get('merge') is False:             # a hierarchy's plan (amendment 5)
+        vector_lines = ['[replay] vectors        : %d (one per set)' % len(vecs)]
+    else:
+        vector_lines = ['[replay] distinct vectors: %d' % len(vecs),
+                        '[replay] shared vectors : %d %s' % (len(shared), ' '.join('+'.join(s) for s in shared))]
     lines = [
         '[replay] tag            : %s' % plan['tag'],
         '[replay] sets file      : %s (%d rows; sha256 %s)'
         % (plan['sets_csv'], plan.get('n_rows_file', len(plan['sets'])), plan['sets_csv_sha256'][:12]),
         '[replay] library        : %s (N_DIMS %d)' % (plan['lib_dir'], plan['n_dims']),
         '[replay] set_ids planned: %d' % len(plan['sets']),
-        '[replay] distinct vectors: %d' % len(vecs),
-        '[replay] shared vectors : %d %s' % (len(shared), ' '.join('+'.join(s) for s in shared)),
+        *vector_lines,
         '[replay] wells per condition: %s'
         % ', '.join('%s %d' % (c, len(w)) for c, w in sorted(wells.items())),
         '[replay] runs           : %d vectors x %d seeds = %d (one topology per vector)'

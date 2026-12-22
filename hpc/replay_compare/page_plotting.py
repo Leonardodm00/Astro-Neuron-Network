@@ -28,12 +28,18 @@ RATE_NAME = 'Pooled rate'
 RATE_NOTE = 'mean = 1'
 TEXT_EMPTY = 'no spikes in this span'
 TIME_LABEL = 'Time in the window (s)'
-FOOT = ("Rows of a raster: the nine electrodes, recorded or virtual; under its name, the mean rate per electrode and "
+FOOT = ("Rows of a raster: the %s electrodes, recorded or virtual; under its name, the mean rate per electrode and "
         "the electrodes that fired, over the whole window.\n"
-        "Pooled rate: each electrode's rate (10 ms bins, 20 ms Gaussian) divided by its own mean, then averaged over "
+        "Pooled rate: each electrode's rate (%g ms bins, %g ms Gaussian) divided by its own mean, then averaged over "
         "the electrodes that fired.\n"
         "A simulation's bursts are not expected at the recording's times: compare how often they come, how long they "
         "last and what lies between them.")
+
+
+def foot_text(n_electrodes: int, bin_s: float, sigma_s: float) -> str:
+    """The notes under a page, for the electrodes, the bin and the Gaussian
+    width (standard deviation, s) in use."""
+    return FOOT % ('nine' if n_electrodes == 9 else n_electrodes, 1000.0 * bin_s, 1000.0 * sigma_s)
 
 
 def rate_limit(page: PageData, cfg: PageConfig) -> Tuple[float, float]:
@@ -167,6 +173,6 @@ def _draw(page: PageData, cfg: PageConfig) -> matplotlib.figure.Figure:
     fig.legend(handles, [KEY[r] for r in ROWS], loc='upper left', ncol=3, frameon=False, fontsize=cfg.font_note,
                bbox_to_anchor=(cfg.left_in / W, 1.0 - 0.33 / H), borderaxespad=0.0, borderpad=0.0,
                handlelength=2.2, columnspacing=2.0)
-    fig.text(0.20 / W, 0.10 / H, FOOT + ('\n' + page.foot if page.foot else ''), ha='left', va='bottom',
+    fig.text(0.20 / W, 0.10 / H, page.foot, ha='left', va='bottom',
              fontsize=cfg.font_tick, color=cfg.color_note, linespacing=1.25)
     return fig

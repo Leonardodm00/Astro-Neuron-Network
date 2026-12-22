@@ -43,7 +43,9 @@ with contract amendments 1 to 3 and the clarifications of the two final
 checks of that day; Block 18 rewritten for the handoff's extended ranges
 and Block 19 (the replay chain in one command) on top of c49de50,
 2026-12-04, D-009, with contract amendments 4 and 5 and the third final
-check of that day)
+check of that day; Blocks 23 and 24 (the replays of the DUP15 DIV 35 sets and
+their pages) on top of 5ce9071, 2026-12-22, D-023 to D-025, with the
+corrections of the final check of that day)
 
 ## 0. Coverage
 
@@ -209,7 +211,10 @@ calibrated rule) and "fully silenced early" when every spiking neuron is early.
   [corrected 2026-11-04] Since Block 11 the sweep and the single run seed
   every simulation on two levels: network seeds for the draws made before the
   run, a run seed applied inside the binary and read back after the run.
-- Binding decisions. The project's decision log is not available where this
+- Binding decisions. [2026-12-22: since 2026-11-13 the decision log is
+  `docs/project/ANN_decisions_and_ideas_log.md`, written on `main`; the entries
+  D-nnn cited in this file are there.] The project's decision log is not
+  available where this
   file was written, so the decisions are recorded in the project doc
   `claude/LindaColloDUP_Campaign_Operations.md`:
   - 2026-10-30 [author]: fix the refractory runaway: the refractory hold of
@@ -2298,6 +2303,12 @@ first said Sigma on [2, 15] mV with a SIGMA_FLOOR check, D-007, superseded]
   truncate 4.0); `CompareConfig` (duration_s 180, n_electrodes 9,
   t_skip_s 0, quantiles). The boundary mode and the truncation are scipy's
   defaults, assumed: the bank's own values are to be confirmed (section 8).
+  [confirmed 2026-12-22: SBI's `compute_ifr_trace` uses scipy's defaults;
+  Block 24, amendment 2 of this block]
+- [2026-12-22] `read_replay_index` and `load_sim_run` also read the campaigns
+  of Block 23 (kinds 'window' and 'well'). Figure B (Block 17) takes the kinds J
+  and S only and refuses them; that is why Block 23's launcher turns Figures A
+  and B off (FIG_ARGS of Block 19). Their pages are Block 24's.
 - Library calls relied on: numpy.histogram (uniform bins on [0, T]),
   scipy.ndimage.gaussian_filter1d, numpy.quantile, pandas.read_csv,
   numpy.load.
@@ -2993,6 +3004,9 @@ on davinci. The two files are replaced by the ones below.
     `windows_csv_sha256`, `merge`, `outside_reference_box`, `level_ranges`
     ({level: [first vector, last vector + 1]}); a 'look' plan is unchanged.
     The summary adds one line `[replay] range <level>=<A>:<B>` per level.
+    [amendment 1, final check F3] `n_rows_file` counts the rows of the file,
+    whatever `--levels` keeps; the summary says `vectors : <N> (one per set)`
+    where a 'look' plan says `distinct vectors`.
   - `run --range A:B` runs the vectors A <= k < B (with `--jobs`), beside
     `--index` and `--all`; an empty or out-of-range interval refuses.
 - **Block 15, amendment 5: the job.** `submit_replay.sh` takes RANGE_FROM,
@@ -3008,6 +3022,8 @@ on davinci. The two files are replaced by the ones below.
   02:00:00, WELL_MEM 64gb, WIN_MEM 180gb, POST_MEM 96gb, CONDA_ENV
   brian_final, SIMTIME 180, C_MAX 350, SEED_SCAN_TREE, SEED_BASE_OVERRIDE,
   MEA_ARGS (the DUP15HD preset of Block 19), ALLOW_OTHER_CODE 0, DRYRUN.
+  0. n_seeds > 1 is accepted: a job then runs floor(ncpus / n_seeds) sets at
+     once. Block 24 needs one run per set (n_seeds 1).
   1. **The code of n02.** It builds a copy of the seven pipeline files from
      the parent folder in a new folder, applies `apply_freeze_patch.py`,
      `apply_box_patch.py`, `apply_n02_ranges_patch.py`, and compares the
@@ -3022,14 +3038,17 @@ on davinci. The two files are replaced by the ones below.
      with the note DRYRUN-not-submitted).
   3. The plan written; then three submissions: `wr_wells` (the first level's
      range, one job), `wr_windows` (the other levels' range: an array of
-     ceil(N / (WIN_NCPUS ROUNDS)) tasks of equal chunks, `-W
-     depend=after:<wells job>`: it may start once the wells' job has started;
+     ceil(N / (floor(WIN_NCPUS / n_seeds) ROUNDS)) tasks of equal chunks,
+     without `-J` when that is one task, `-W depend=after:<wells job>`: it may start once the wells' job has started;
      when qsub refuses that dependency it is submitted without it, with a
      warning), and Block 19's `submit_windows_post.sh` (`wr_post`,
      `depend=afterany` on both: verify, the virtual MEA of every run, the rate
      statistics; FIG_ARGS `--no_fig_a --no_fig_b`). The figures are Block 24's.
-  4. A provenance file in the campaign folder (sha256 of the code copy, of the
-     scripts and of the two input files) and one line `stop all: qdel ...`.
+  4. A provenance file in the campaign folder (the job ids, sha256 of the code
+     copy, of the scripts and of the two input files) and one line `stop all:
+     qdel ...`. [amendment 1, final check F10] The file is also written when
+     the third submission is refused, its third id then `none`, because the
+     runs go on.
   Exit status as `launch_replay.sh` (2 a missing file or no usable python; 4
   a refusal or a failed submission; 5 the seed allocation).
 - Not in the roadmap: the jobs run with ROADMAP_DISABLE=1 until the author
@@ -3069,7 +3088,16 @@ on davinci. The two files are replaced by the ones below.
 - Status: smoke-tested 2026-12-22 (7 pass, 0 fail, 1 skip with `--sim`; the
   suites of Blocks 15, 18, 19 and 21 unchanged and passing). A full-length run
   (159 neurons, 180 s, conn_prob 0.2, U_0_sr 0.9) and its virtual MEA ran in
-  the sandbox: 12 min on one core, then 7 s. Nothing run on davinci yet.
+  the sandbox: 12 min on one core, then 7 s.
+  [davinci, 2026-12-22, the code of 34226e4; read from the archive the author
+  sent at 16:23] 292 of 292 runs ok, the last one read back 25 min after the
+  launch (15:16 to 15:41, `intel`, 304 cores); 6 silent, 273 active, 13 high
+  runs; parameters and conn_prob of every run equal to the file's.
+  Independent check 2026-12-22 on 34226e4: PASS WITH ISSUES, no BLOCKER or
+  MAJOR (`specs/test_reports/2026-12-22_1545_incremental.md`); settled as
+  amendment 1 of this block and of Block 24.
+  The runs are what was asked; the SETS do not reproduce their recordings
+  (section 8, raised 2026-12-22; D-027).
 
 ### Block 24: one page per recorded window, beside its two simulations (D-023, D-024)
 
@@ -3129,6 +3157,8 @@ on davinci. The two files are replaced by the ones below.
       <= w (when the manifest gives it). The manifest's `culture` is compared
       with `patches.csv`'s: a difference is a WARNING in the report, because x2
       and x4 identify the recording from its data;
+      A value of the tables that is not a number fails the check it enters
+      (x1 to x3) [amendment 1, final check F4];
     - **x2** each member's rate n_spikes / T_rec equals its `member_mfrs`
       within 1e-9 relative;
     - **x3** for each window, n_spikes / (n_e W) equals `mbar` within 1e-9
@@ -3139,9 +3169,16 @@ on davinci. The two files are replaced by the ones below.
       recording smoothed as above, cut to the window, divided by m_e of the
       window and averaged over F; max |difference| <= 1e-4 max(x) + 1e-6;
     - **x5** the bins of the exported det_t (Block 16's edges) differ from the
-      recording's bins only for spikes within 1e-9 s of a bin edge.
+      recording's bins only for spikes of the recording within 1e-9 s of a bin
+      edge, the window's two ends included [amendment 1, F5: a spike on the
+      closing edge of the recording's last bin is in the bank's last bin
+      (`numpy.histogram`) and not in the window].
     Before any well: the windows of `hier_windows.csv` are those of
     `windows.csv` with kept = 1 (else exit 2).
+  - `--out` must be absent or empty. The files are written in `<out>.part`,
+    renamed to `<out>` when the index and the report are in it: a folder with an
+    index is a finished export, and what an interrupted one left (`<out>.part`)
+    is replaced by the next [amendment 1, F8].
   - Last line `[regions] wrote <n> window(s) of <w> well(s); <r> well(s)
     refused`; exit 0 when none is refused, 1 otherwise, 2 for a refused start.
   - The report prints one line per well: well, plate, raw folder, class; it
@@ -3162,7 +3199,8 @@ on davinci. The two files are replaced by the ones below.
   the three rasters.
 - **The page** (`page_plotting.window_page(page: PageData, cfg: PageConfig) ->
   Figure`): three blocks of the full width, one above the other: the whole
-  window, zoom 1, zoom 2; thin lines join each zoom's span to the block below.
+  window, zoom 1, zoom 2; each zoom's span is shaded, and a shaded wedge joins
+  it to the block below, which shows it [corrected 2026-12-22, F9: "thin lines"].
   Each block has four rows on one time axis: the recorded raster, the raster of
   the simulation with the window's own set, the raster of the simulation with
   the well's set, and x of the three (the recording as a filled area, the
@@ -3170,33 +3208,55 @@ on davinci. The two files are replaced by the ones below.
   colours as the rasters). Raster rows are the nine electrodes, recorded or
   virtual. Beside each raster's name in the first block: the mean rate over the
   180 s in Hz per electrode, n_spikes / (n_e T), and how many of the nine fired.
-  - x axis of the rate row, common to the three blocks: [0, 1.05 y], y =
-    min(largest value of the three traces, 1.5 times the largest of their 0.999
-    quantiles), at least 2; when y cuts a trace, the row says so with the
-    largest value.
+  - The vertical axis of the rate rows is common to the three blocks: from 0 to
+    max(1.05 y, 2), y = min(largest value of the three traces, 1.5 times the
+    largest of their 0.999 quantiles); when it cuts a trace, the row says so
+    with the largest value [reworded 2026-12-22, F6].
   - A raster with no spike in a span says "no spikes in this span"; a
     simulation that is missing (its run not `ok`, or no virtual-MEA file) says
     so in its rows, and the page is drawn all the same.
   - Time ticks: every 20 s, 2 s and 0.2 s.
+  - The notes at the foot say what a raster row and the pooled rate are, with the
+    number of electrodes, the bin and the Gaussian width in use (from the data
+    and from IFRConfig) [amendment 1, F7], then the files behind the page and,
+    when the replay index has one, the window's `reliability` ("window not used
+    (flagged or contaminated)") [S8].
 - **The entry point** (`make_window_figures.py --campaign DIR --recordings DIR
   --dataset JSON --out DIR [--mea DIR] [--workers N] [--only SUBSTRING ...]`):
   one page per row of the recorded index, `<out>/<plate>/w<ww>_<name>_region<s>_window<j>.png`;
   the window's own run is the row of `replay_index.csv` with kind 'window' and
   the same (well, source_subregion, source_window_idx); the well's run the row
-  with kind 'well' and the same well. Both must be unique (ValueError). It
+  with kind 'well' and the same well. Both must be unique, so a campaign with
+  more than one run seed per set is refused. A simulation is missing, and its
+  rows and the table say why, when its set is not in the index, its run is not
+  `ok`, its virtual-MEA file is absent, or [amendment 1, F2] its files cannot
+  be read or hold another number of electrodes or another length than the
+  recorded window. A window whose recorded file cannot be read has no page: one
+  line `[pages] no page for <file>: <reason>`, an empty `file` in the table, exit
+  1; the other pages are drawn. A recorded index without a window is a refused
+  start. `--only TEXT` draws the pages whose path holds TEXT, with their table in
+  `window_pages_only.csv`. It
   writes `<out>/window_pages.csv`: the identifiers, the two set_ids and
   sweep folders, the status of the two runs, the rate and the number of
-  electrodes that fired of the three, the two spans, `zoom_moved`, the file.
+  electrodes that fired of the three, the two spans, `zoom_moved`, the
+  window's `reliability`, the file.
   Last line `[pages] wrote <n> page(s) of <m> window(s); <q> with a missing
-  simulation; table <path>`; exit 0, or 1 when q > 0, 2 for a refused start.
+  simulation; table <path>`; exit 0, 1 when q > 0 or a page is missing, 2 for a
+  refused start.
 - **The job.** `submit_window_figures.sh` (`#PBS -N window_pages`, `#PBS -k eo`;
   CAMPAIGN, REPO_DIR, DATASET, optional RECORDINGS (default
   `<CAMPAIGN>/recorded_windows`), OUT (default `<CAMPAIGN>/window_pages`),
-  WORKERS, CONDA_ENV, DRYRUN, SKIP_CONDA): exports the windows when RECORDINGS
-  holds no index, then draws. Last line `[pages-job] export exit <a>, pages exit
-  <b>, pages in <folder>`. `launch_window_figures.sh` (login node) submits it;
-  when the campaign has no `replay_index.csv` yet it makes the job wait for the
-  last job named in the campaign's newest PROVENANCE file (`depend=afterany`).
+  WORKERS, ONLY, CONDA_ENV, DRYRUN, SKIP_CONDA): exports the windows when
+  RECORDINGS holds no index, then draws. When it does, the export is skipped and
+  the refusals its `export_report.txt` lists are printed again and count as this
+  run's (a = 1) [amendment 1, F1]. Last line `[pages-job] export exit <a>, pages
+  exit <b>, pages in <folder>`; exit 0, 1 (a refused well, a missing simulation
+  or page; the others are drawn), 2 (a refused start), 3 (no page).
+  `launch_window_figures.sh` (login node) submits it. The job waits
+  (`depend=afterany`) for AFTER when given, else for the last job named in the
+  campaign's newest PROVENANCE file as long as `qstat` knows it, because the
+  index is written before the virtual MEA [reworded 2026-12-22, S3]; with
+  neither and no `replay_index.csv`, it refuses (exit 4).
 - Library calls relied on: `scipy.io.loadmat` (the rasters are MATLAB v5
   files), `numpy.histogram`, `scipy.ndimage.gaussian_filter1d`, matplotlib.
   Custom code: the normalised pooling (four lines, no library has it) and the
@@ -3231,8 +3291,13 @@ on davinci. The two files are replaced by the ones below.
   `smoke_test_window_pages.py` 9 pass (raw rasters to pages through the job
   script; x equal to Sbi-extractor's within 6.5e-8 of its maximum), both with
   the two clones; the suites of Blocks 16, 17 and 20 unchanged and passing.
-  Nothing run on davinci yet; no rehearsal at full scale (the author,
-  2026-12-22: not needed).
+  No rehearsal at full scale (the author, 2026-12-22: not needed, D-025).
+  After amendment 1: 10 pass and 9 pass.
+  [davinci, 2026-12-22, the code of 34226e4] export: 16 of 16 wells, 276
+  windows, no refusal, largest difference from the bank 2.8e-6; 276 pages of
+  276 windows, none with a missing simulation, drawn within 4 min of the last
+  run read back. The amended code draws the seven pages compared (synthetic
+  campaign) byte for byte as 34226e4 did, so the author's pages stand.
 
 ### Block 25: astro_inspect, the astrocytes' event activity in a Full-mode campaign (D-026)
 
@@ -3428,9 +3493,9 @@ campaign's `job_args.json` `lib_dir`).
 | `python3 smoke_test_simulate_windows.py` (`--sim` adds the compiled chain) | Block 19 (7 pass, 2 skip; 8 and 1 with `--sim`) | the LindaColloDUP folder of the clone (the test builds its own scratch folder); numpy, pandas, matplotlib, Brian2; `--sim` also a C++ compiler | about 35 s; about 2 min with `--sim` |
 | `REFRACTORY_CLAMP=yes DRYRUN=1 bash simulate_windows.sh`, then without `DRYRUN=1` | Block 19: the replay job and the dependent post-processing job (verify, virtual MEA, figures) | the LindaColloDUP folder on davinci after `APPLY_LCDUP.txt` steps 0-5a, brian_final active | hours (not timed on davinci) |
 | `python3 smoke_test_window_replays.py` (`--sim` adds the compiled runs) | Block 23 (6 pass, 2 skip; 7 and 1 with `--sim`) | the LindaColloDUP folder of the clone; numpy, pandas, matplotlib, Brian2; `--sim` also a C++ compiler | about 35 s; about 2 min with `--sim` |
-| `DRYRUN=1 bash launch_window_replays.sh`, then without `DRYRUN=1` (the steps: `LindaColloDUP/APPLY_WINDOW_REPLAYS.txt`) | Block 23: the wells' job, the windows' array, the job after them (read back, virtual MEA) | the LindaColloDUP folder of a clone on davinci, brian_final active; HIER_DIR holding the two files of the hierarchy | seconds to submit; the jobs: not timed on davinci |
-| `python3 smoke_test_region_export.py` and `python3 smoke_test_window_pages.py` | Block 24 (7 pass; 9 pass; one check of each skips without the two clones) | `hpc/replay_compare`; numpy, scipy, pandas, matplotlib; `SBI_PIPELINE_DIR` = SBI `sci/coarse`'s `hpc/pipeline`, `SBIX_DIR` = Sbi-extractor | seconds; about 30 s |
-| `bash launch_window_figures.sh` (first with `DRYRUN=1`) | Block 24: one job, the recorded windows exported and checked, then one page per window | `hpc/replay_compare` of a clone on davinci; a campaign of Block 23 | seconds to submit; the job: not timed on davinci |
+| `DRYRUN=1 bash launch_window_replays.sh`, then without `DRYRUN=1` (the steps: `LindaColloDUP/APPLY_WINDOW_REPLAYS.txt`) | Block 23: the wells' job, the windows' array, the job after them (read back, virtual MEA) | the LindaColloDUP folder of a clone on davinci, brian_final active; HIER_DIR holding the two files of the hierarchy | seconds to submit; the jobs: 25 min for 292 runs of 180 s and their virtual MEA (davinci, 2026-12-22) |
+| `python3 smoke_test_region_export.py` and `python3 smoke_test_window_pages.py` | Block 24 (10 pass; 9 pass; one check of each skips without the two clones) | `hpc/replay_compare`; numpy, scipy, pandas, matplotlib; `SBI_PIPELINE_DIR` = SBI `sci/coarse`'s `hpc/pipeline`, `SBIX_DIR` = Sbi-extractor | seconds; about 30 s |
+| `bash launch_window_figures.sh` (first with `DRYRUN=1`) | Block 24: one job, the recorded windows exported and checked, then one page per window | `hpc/replay_compare` of a clone on davinci; a campaign of Block 23 | seconds to submit; the job: under 4 min for 16 wells and 276 pages (davinci, 2026-12-22) |
 | `python3 specs/roadmap/roadmap.py status --yaml specs/roadmap/ANN.yaml` | the roadmap (stages coloured from git, SPEC, reports, markers) | a clone with origin | seconds |
 
 ## 7. Not executable in the sandbox
@@ -3448,21 +3513,51 @@ campaign's `job_args.json` `lib_dir`).
 - Blocks 15 to 17 on davinci: the real sets file
   (`ann_parameter_sets.csv`, never read here: its columns are known from
   the handoff's description only), the 180 s runs at Nn = 159, the virtual
-  MEA on them, the recorded windows (no file in that format exists yet).
+  MEA on them, the recorded windows (no file in that format exists yet)
+  [2026-12-22: written by Blocks 20 and 24].
   Substitutes: a synthetic sets file built as the handoff describes; a
   compiled replay at C_MAX 120 um and 2 s; synthetic window files.
 - Block 23 on davinci: the real `hier_parameter_sets.csv` and
   `hier_windows.csv`, the 292 runs, PBS (array, dependencies, walltimes).
   Substitutes (2026-12-22): the two files written by SBI's `look_hier.py`
   (sci/coarse 41e0d9c) from a synthetic posterior; one run at full length; a
-  stub `qsub`.
+  stub `qsub`. [2026-12-22: run on davinci, see the block's status]
 - Block 24 on davinci: the real rasters, tables and bank of DUP15 DIV 35, 276
   pages. Substitutes (2026-12-22): raw wells of 8.1 s on an 8 x 8 grid and
   SBI's own `wt_bank.py` on them; pages of 180 s windows from synthetic
-  spikes and from one full-length run.
+  spikes and from one full-length run. [2026-12-22: run on davinci, see the
+  block's status; the raw rasters themselves were not read here]
 
 ## 8. Open questions
 
+- **The parameter sets of DUP15 DIV 35 do not reproduce their recordings**
+  (raised 2026-12-22 by the author on the 276 pages; D-027; with the author).
+  Measured on those pages, simulated / recorded within a factor 2:
+
+  | set simulated | rate per electrode | burst interval | burst duration | all three |
+  |---|---|---|---|---|
+  | the window's own | 42 % | 54 % | 51 % | 26 % |
+  | another window's, at random (mean of 400 draws) | 33 % | 40 % | 42 % | 14 % |
+  | the well's | 32 % | 66 % | 44 % | 25 % |
+  | another well's, at random (mean of 400 draws) | 27 % | 39 % | 43 % | 11 % |
+
+  The next recorded window of the same region: 100 %, 97 %, 98 % (rate,
+  interval, duration). Rates are exact; burst figures are read back from the
+  page images (0.09 s per pixel; a burst = at least 5 of 9 electrodes active)
+  and are approximate. Within one region the recorded rate varies by a median
+  factor 1.17 over its windows, the simulated rate of their own sets by 9.1 and
+  the sets' conn_prob by 3.9 (quartiles 1.8 and 17.1): near-identical
+  recordings are given very different sets.
+  Excluded as causes: the runs (n02's code by sha256, parameters read back),
+  the spike detection (the code and geometry of the training simulations'
+  detections), the recorded side (x equal to the bank's).
+  Established: the inference never sees the rate, each electrode being divided
+  by its own mean (SBI D-257, D-262). Likely, not tested: each set is one draw
+  of the posterior, the one of highest density in the unit box (SBI D-317), so
+  a broad posterior leaves it nearly anywhere. Not known: whether the model
+  can produce these recordings at all; how much one set varies between seeds
+  (one run per set). 146 of the 276 window sets have conn_prob below 0.02, at
+  the bottom of [0.01, 0.4]; they fit no worse than the others.
 - Confirm Block 2's thresholds (t_early = 1 s; the late rule) (raised 2026-10-30).
 - LindaColloDUP: the VA/VR option and I_inj (raised 2026-10-29).
   [closed 2026-10-30] VA -48 mV, VR -58.2 mV, I_inj 4.0 pA (section 4).
@@ -3494,7 +3589,8 @@ campaign's `job_args.json` `lib_dir`).
   folder is built (section 4, raised 2026-10-31). [closed 2026-10-31] The
   giulia setup is GiuliaGate and reads its prior from `prior_config.tsv`
   (Block 6).
-- Where this project's decision log lives (raised 2026-10-29).
+- Where this project's decision log lives (raised 2026-10-29). [closed
+  2026-12-22] `docs/project/ANN_decisions_and_ideas_log.md`, written on `main`.
 - The cluster folder of each project in section 5.1 (inferred paths) and that
   Block 5's report lists them all as CLAMPED (raised 2026-10-30).
 - The 37-D model files of `MEAMA/` (and so of LindaColloDUP) are not in the
@@ -3840,6 +3936,9 @@ campaign's `job_args.json` `lib_dir`).
 - Block 16: the SBI bank's boundary mode and kernel truncation for the IFR
   smoothing, and its two widths (0.01 s, 0.02 s), are to be confirmed from
   the real bank's sidecar (raised 2026-12-04; the handoff's section 1.4).
+  [closed 2026-12-22 for the mode and the truncation: scipy's defaults, read in
+  SBI's `compute_ifr_trace`. The widths are those of its configuration for DUP15
+  DIV 35, and Block 24's check x4 compares the whole trace with the bank's.]
 - Block 16: whether the first seconds of a simulation (the start-up
   transient the range check skips, 2 s) are left out of Figure B's
   statistics; default t_skip_s = 0, as the handoff's definition (raised
@@ -3847,6 +3946,8 @@ campaign's `job_args.json` `lib_dir`).
 - Block 16: the recorded windows in the format of its entry (the handoff's
   open item O1: bank well and batch to recording well_id, subregion to its
   9 electrodes) are to be exported by the SBI side (raised 2026-12-04).
+  [closed 2026-12-22] They are exported here, from the raw rasters: Block 20
+  (LindDUP) and Block 24 (DUP15 DIV 35).
 - Block 15: the number of run seeds per vector, 2, is the handoff's value
   under the author's "just 1 topology"; to be confirmed (raised 2026-12-04).
 - [2026-12-22] Do GiuliaGate's astrocytes release at all? Found while Block

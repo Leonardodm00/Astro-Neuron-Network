@@ -19,6 +19,9 @@
 #     CONDA_ENV    default brian_final
 #     DRYRUN=1     print the two commands and exit
 #     SKIP_CONDA=1 use python3 from PATH (tests outside davinci)
+# When RECORDINGS holds the windows already, the wells that export refused are
+# listed again and count as this run's (export exit 1). To export again, remove
+# the folder.
 # Last line: [pages-job] export exit <a>, pages exit <b>, pages in <folder>
 # Exit: 0; 1 a refused well or a missing simulation (the other pages are
 # drawn); 2 a refused start; 3 no page was drawn.
@@ -86,6 +89,10 @@ export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 MPLBACKEND=Agg
 PG_RC1=0
 if [ -f "${PG_REC}/recorded_windows_index.csv" ]; then
     echo "[pages-job] ${PG_REC} holds the recorded windows: export skipped"
+    if grep -E '^well [0-9]+ .*: REFUSED' "${PG_REC}/export_report.txt" 2>/dev/null; then
+        echo "[pages-job] the wells above were refused by that export and have no page; to export again: rm -r ${PG_REC}"
+        PG_RC1=1
+    fi
 else
     "$PG_PY" "$PG_EXPORT" --dataset "$PG_DATASET" --out "$PG_REC" --workers "$PG_WORKERS"
     PG_RC1=$?

@@ -15,6 +15,12 @@ Checks
                         SBI's wt_bank.py writes from the same raw wells
     test_edges          fs 10000 Hz: every 100th sample lies on a bin edge; the
                         export passes (x5's rule), Block 16 reads the windows
+    test_not_a_number   a NaN in member_mfrs, mbar or the manifest's T_rec
+                        refuses the well (final check F4)
+    test_closing_edge   a spike on the closing edge of the recording's last bin
+                        does not refuse the well (F5)
+    test_interrupted    what an interrupted export left in <out>.part is replaced;
+                        <out> appears only when the export is finished (F8)
     test_refusals       swapped raw folders (x2), a shifted raster (x3 or x4), a
                         changed bank row (x4), a missing raster (x2), a wrong
                         class (x1): that well refused, the others written, exit
@@ -393,6 +399,72 @@ def test_refusals():
     c = edited('patches_cult.csv', lambda s: s.replace('Batch2_A__ptrain_A3', 'other name'), os.path.join(f['reg'], 'patches.csv'))
     rep = run('culture', dataset_json(root, f['reg'], patches_csv=c), 0)
     assert rep.count('WARNING') == 1 and 'other name' in rep
+
+
+def test_not_a_number():
+    f = fixture()
+    root = f['root']
+    for name, col in (('patches.csv', 'member_mfrs'), ('windows.csv', 'mbar')):
+        d = pd.read_csv(os.path.join(f['reg'], name), dtype=str)
+        i = int(np.flatnonzero(d['well'] == '3')[0])
+        d.loc[i, col] = ';'.join(['nan'] + d.loc[i, col].split(';')[1:])
+        path = os.path.join(root, 'nan_' + name)
+        d.to_csv(path, index=False)
+        out = os.path.join(root, 'nan_out_' + col)
+        assert E.main(['--dataset', dataset_json(root, f['reg'], **{name[:-4] + '_csv': path}), '--out', out]) == 1
+        rep = open(os.path.join(out, E.REPORT_NAME)).read()
+        assert rep.count('REFUSED') == 1 and 'well 3 ' in [x for x in rep.splitlines() if 'REFUSED' in x][0], rep
+    man = json.load(open(os.path.join(root, 'cohort_manifest.json')))
+    man['wells'][3]['T_rec'] = float('nan')
+    path = os.path.join(root, 'nan_manifest.json')
+    json.dump(man, open(path, 'w'))
+    out = os.path.join(root, 'nan_out_T')
+    assert E.main(['--dataset', dataset_json(root, f['reg'], cohort_manifest=path), '--out', out]) == 1
+    assert 'REFUSED: x1' in open(os.path.join(out, E.REPORT_NAME)).read()
+
+
+def test_closing_edge():
+    # 60,001 samples at 10 kHz: K = 600 bins, the last closing at sample 60,000, which numpy.histogram counts
+    root = os.path.join(_TMP, 'closing')
+    os.makedirs(root)
+    fs, n = 10000.0, 60001
+    planted = write_raw(root, fs, n, 4)
+    e = 4
+    planted[1][e] = np.unique(np.append(planted[1][e], 60000))
+    a = np.zeros((n, 1), dtype=np.uint8)
+    a[planted[1][e]] = 1
+    sio.savemat(os.path.join(root, 'raw root', WELLS[1][1], 'ptrain_%d.mat' % e), {'ptrain': a})
+    write_common(root, fs, n)
+    regions = {(1, 0): list(range(9))}
+    reg = tables_by_hand(root, planted, fs, n, regions)
+    # the bank as numpy.histogram makes it: the closing spike is in bin 599
+    out = {}
+    for j in range(3):
+        c = np.stack([np.histogram(planted[1][x] / fs, bins=np.arange(601) * W_SIZE)[0] for x in range(9)])
+        from scipy.ndimage import gaussian_filter1d
+        s, m = gaussian_filter1d(c.astype(float), 2.0, axis=1), c[:, j * W:(j + 1) * W].mean(axis=1)
+        out[j] = (s[:, j * W:(j + 1) * W] / m[:, None]).mean(axis=0), m.mean()
+    assert abs(out[2][1] * 9 * W - np.sum([(planted[1][x] >= 40000).sum() for x in range(9)])) < 1e-6
+    np.savez(os.path.join(reg, 'shard_0000.npz'), x=np.stack([out[j][0] for j in range(3)]).astype(np.float32),
+             well=np.ones(3, int), subregion=np.zeros(3, int), window_idx=np.arange(3))
+    w = pd.read_csv(os.path.join(reg, 'windows.csv'))
+    w['mbar'] = [repr(float(out[j][1])) for j in range(3)]
+    w.to_csv(os.path.join(reg, 'windows.csv'), index=False)
+    d = os.path.join(root, 'out')
+    assert E.main(['--dataset', dataset_json(root, reg), '--out', d]) == 0, open(os.path.join(d, E.REPORT_NAME)).read()
+
+
+def test_interrupted():
+    f = fixture()
+    out = os.path.join(f['root'], 'out_again')
+    os.makedirs(os.path.join(out + '.part', 'w1'))
+    open(os.path.join(out + '.part', 'w1', 'stale.npz'), 'w').close()
+    assert E.main(['--dataset', f['ds'], '--out', out]) == 0
+    assert not os.path.exists(out + '.part') and not os.path.exists(os.path.join(out, 'w1', 'stale.npz'))
+    assert open(os.path.join(out, loading.RECORDED_INDEX_NAME)).read() == \
+        open(os.path.join(f['out'], loading.RECORDED_INDEX_NAME)).read()
+    os.makedirs(os.path.join(f['root'], 'empty'))
+    assert E.main(['--dataset', f['ds'], '--out', os.path.join(f['root'], 'empty')]) == 0      # an empty folder is taken
 
 
 def test_determinism():

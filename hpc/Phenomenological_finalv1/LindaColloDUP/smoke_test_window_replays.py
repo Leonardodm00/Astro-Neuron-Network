@@ -223,11 +223,13 @@ def test_known_answer():
     assert len(twins) == 7 and all(len({v["seed_master"] for v in x}) == len(x) for x in twins)
     text = "\n".join(R.plan_summary(plan))
     for needle in ("runs           : 292 vectors x 1 seeds = 292", "29 set(s) U_0_sr 29",
+                   "(292 rows; sha256", "vectors        : 292 (one per set)",
                    "(14 set(s) share theirs)", "range well=0:16", "range window=16:292"):
         assert needle in text, needle + "\n" + text
     # file order when no level is named; only the wells when only they are
     assert plan_of(d, levels=None)["level_ranges"] == {"window": [0, 276], "well": [276, 292]}
-    assert len(plan_of(d, levels=("well",))["vectors"]) == 16
+    only = plan_of(d, levels=("well",))
+    assert len(only["vectors"]) == 16 and only["n_rows_file"] == 292      # the file's rows (final check F3)
     # a flagged window: kept, and said so
     df = pd.read_csv(d / "hier_parameter_sets.csv", float_precision="round_trip", dtype=str)
     w = pd.read_csv(d / "hier_windows.csv", dtype=str)
@@ -382,6 +384,9 @@ echo "$*" >> "$QSUB_LOG"
 if [ -n "${QSUB_NO_AFTER:-}" ] && printf '%s' "$*" | grep -q 'depend=after:'; then
     echo "qsub: illegal -W value" >&2; exit 1
 fi
+if [ -n "${QSUB_NO_POST:-}" ] && printf '%s' "$*" | grep -q 'wr_post'; then
+    echo "qsub: refused" >&2; exit 1
+fi
 n=$(wc -l < "$QSUB_LOG")
 case " $* " in *" -J "*) echo "$((9000 + n))[].stub" ;; *) echo "$((9000 + n)).stub" ;; esac
 '''
@@ -443,6 +448,10 @@ def test_launcher():
     r, q = launch(TAG="noafter", QSUB_NO_AFTER="1")
     assert r.returncode == 0 and len(q) == 4 and "depend" not in q[2], (r.stderr, q)
     assert "WARNING: qsub refused" in r.stderr
+    r, q = launch(TAG="nopost", QSUB_NO_POST="1")        # final check F10: the runs go on, their record is written
+    assert r.returncode == 4 and "wr_post was not submitted" in r.stderr, r.stderr
+    prov = next((folder / "campaign_replay_nopost").glob("PROVENANCE_*")).read_text()
+    assert "jobs           : 9001.stub 9002[].stub none" in prov and "n02's (4 of 4" in prov, prov
     r, q = launch(TAG="big", QUEUE="cfd", WIN_NCPUS="192", DRYRUN="1")
     assert r.returncode == 0 and "-J 0-1" in r.stdout and "CHUNK=138" in r.stdout, r.stdout
     r, q = launch(TAG="one", WIN_NCPUS="192", ROUNDS="2", DRYRUN="1")

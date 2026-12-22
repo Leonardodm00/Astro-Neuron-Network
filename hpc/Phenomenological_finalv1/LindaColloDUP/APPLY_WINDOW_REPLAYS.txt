@@ -15,8 +15,12 @@ window sets) runs as given.
 [SANDBOX 2026-12-22] Rehearsed on a file of 292 sets written by SBI's own
 look_hier.py from a synthetic posterior: every step below except qsub, conda
 and the real files. One run at full length (159 neurons, 180 s, conn_prob 0.2,
-U_0_sr 0.9) took 12 min on one core, its virtual MEA 7 s. NOT checked: anything
-on davinci, the real sets file (W1 checks it).
+U_0_sr 0.9) took 12 min on one core, its virtual MEA 7 s.
+
+[davinci 2026-12-22] Run as written below, on the real sets file: launched at
+15:16, 292 of 292 runs ok and read back by 15:41, 276 of 276 pages by 15:45
+(16 wells, none refused). The simulations do not look like the recordings: the
+sets, not the runs (specs/SPEC.md section 8, D-027).
 
 FILES (this folder)
   launch_window_replays.sh       the launcher, login node; every setting is in
@@ -102,9 +106,16 @@ grep -E "^\[(regions|pages|pages-job)\]|REFUSED|ERROR|WARNING" ~/window_pages.o*
      window_pages/<plate>/w<ww>_<name>_region<s>_window<j>.png
      window_pages/window_pages.csv         sets, runs, rates and zooms of each page
 
-W6. one archive to take away (davinci's contract ends about 2026-12-28, D-022):
-   the pages, the recorded windows, the runs' index, plan and virtual MEA:
-cd ~/ANN/ANN_dup15div35/hpc/Phenomenological_finalv1/LindaColloDUP/campaign_replay_dup15div35_hier && tar czf ~/dup15div35_window_pages.tar.gz window_pages recorded_windows mea replay_index.csv replay_report.txt replay_plan.json PROVENANCE_*.txt && ls -lh ~/dup15div35_window_pages.tar.gz
+W6. two archives to take away (davinci's contract ends about 2026-12-28, D-022).
+   The first three lines printed must be "[windows] done: 292 of 292 planned
+   runs ok, 292 MEA files, ...", "[pages-job] export exit 0, pages exit 0, ..."
+   and "276"; then the sizes and sha256 of the two files:
+cd ~/ANN/ANN_dup15div35/hpc/Phenomenological_finalv1/LindaColloDUP && C=campaign_replay_dup15div35_hier && tail -qn1 ~/wr_post.o* ~/window_pages.o* && find $C/window_pages -name '*.png' | wc -l && tar czf ~/dup15div35_pages.tar.gz -C $C window_pages recorded_windows/export_report.txt replay_report.txt && tar czf ~/dup15div35_campaign.tar.gz --exclude=window_pages $C -C /davinci-1/home/ldellamea/runs/dup15div35/regions_p3/looks/N/hier hier_parameter_sets.csv hier_windows.csv && ls -lh ~/dup15div35_*.tar.gz && sha256sum ~/dup15div35_*.tar.gz
+   dup15div35_pages.tar.gz     the 276 pages, their table, the two reports
+   dup15div35_campaign.tar.gz  everything else: runs, virtual MEA, recorded
+                               windows, plan, the code that ran, provenance, and
+                               SBI's two input files
 
 CHANGELOG
-  2026-12-22  first version; later the same day W5 and W6 (the pages).
+  2026-12-22  first version; later the same day W5 (the pages) and W6 (the
+              archives); what davinci gave; the fixes of the final check.

@@ -247,6 +247,25 @@ rm -rf "${LIB}/__pycache__"
 echo "plan            : ${PLAN}"
 
 # --- 7. three submissions ----------------------------------------------------------------
+PROV="${CAMPAIGN}/PROVENANCE_${LAUNCH_ID}.txt"
+write_provenance() {      # also when wr_post was refused (JP=none): the runs go on
+    {
+        echo "Window replays, provenance (SPEC Block 23, D-023)"
+        echo "tag            : ${TAG}"
+        echo "launch_id      : ${LAUNCH_ID}"
+        echo "clone          : ${_HERE} ($(git -C "$_HERE" log -1 --format=%h 2>/dev/null || echo 'commit unknown'))"
+        echo "code           : ${CODE}"
+        echo "seed_range     : [${LAUNCH_BASE}, $((LAUNCH_BASE + N_VEC)))"
+        echo "simtime / c_max: ${SIMTIME} s / ${C_MAX} um"
+        echo "jobs           : ${JF} ${JR} ${JP}"
+        echo "wells range    : 0:${N_FIRST}; the rest ${N_FIRST}:${N_VEC} in ${N_TASKS} task(s) of ${CHUNK}"
+        echo "sha256         :"
+        ( cd "$LIB" && sha256sum $PIPELINE_FILES )
+        ( cd "$_HERE" && sha256sum replay_sets.py launch_window_replays.sh submit_replay.sh submit_windows_post.sh seed_alloc.py )
+        sha256sum "$SETS_CSV" "$WINDOWS_CSV"
+    } > "$PROV" 2>&1 || echo "WARNING: could not write ${PROV}" >&2
+    echo "provenance      : ${PROV}"
+}
 JF=$(qsub "${Q_FIRST[@]}" -v "$V_FIRST" "$WORKER") || JF=""
 if [ -z "$JF" ]; then
     echo "ERROR: wr_wells was not submitted; the plan stays in ${CAMPAIGN}." >&2; exit 4
@@ -265,29 +284,14 @@ fi
 echo "    wr_windows  -> ${JR}"
 JP=$(qsub "${Q_POST[@]}" -W "depend=afterany:${JF}:${JR}" -v "$V_POST" "$POST_JOB") || JP=""
 if [ -z "$JP" ]; then
+    JP=none
+    write_provenance
     echo "ERROR: wr_post was not submitted; the runs are queued. By hand, when they have ended:" >&2
     echo "  qsub ${Q_POST[*]} -v \"${V_POST}\" ${POST_JOB}" >&2
     exit 4
 fi
 echo "    wr_post     -> ${JP}"
-
-PROV="${CAMPAIGN}/PROVENANCE_${LAUNCH_ID}.txt"
-{
-    echo "Window replays, provenance (SPEC Block 23, D-023)"
-    echo "tag            : ${TAG}"
-    echo "launch_id      : ${LAUNCH_ID}"
-    echo "clone          : ${_HERE} ($(git -C "$_HERE" log -1 --format=%h 2>/dev/null || echo 'commit unknown'))"
-    echo "code           : ${CODE}"
-    echo "seed_range     : [${LAUNCH_BASE}, $((LAUNCH_BASE + N_VEC)))"
-    echo "simtime / c_max: ${SIMTIME} s / ${C_MAX} um"
-    echo "jobs           : ${JF} ${JR} ${JP}"
-    echo "wells range    : 0:${N_FIRST}; the rest ${N_FIRST}:${N_VEC} in ${N_TASKS} task(s) of ${CHUNK}"
-    echo "sha256         :"
-    ( cd "$LIB" && sha256sum $PIPELINE_FILES )
-    ( cd "$_HERE" && sha256sum replay_sets.py launch_window_replays.sh submit_replay.sh submit_windows_post.sh seed_alloc.py )
-    sha256sum "$SETS_CSV" "$WINDOWS_CSV"
-} > "$PROV" 2>&1 || echo "WARNING: could not write ${PROV}" >&2
-echo "provenance      : ${PROV}"
+write_provenance
 echo "logs            : ~/wr_wells.o*, ~/wr_windows.o*, ~/wr_post.o*"
 echo "progress        : ls -d ${CAMPAIGN}/sweep_replay_task*/topo_00000/iter_00000.json | wc -l   (of ${N_VEC})"
 echo "stop all: qdel ${JF} ${JR} ${JP}"

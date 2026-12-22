@@ -103,7 +103,7 @@ class PageData:
     well: PageRow                            # the simulation with its well's set
     zooms: Zooms
     duration_s: float
-    foot: str = ''                           # the files behind the page
+    foot: str = ''                           # the notes under the page, then its files
 
 
 @dataclass(frozen=True)
