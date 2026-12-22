@@ -7,7 +7,7 @@ x level, and one base run per vector) and scores every axis twice:
     E  effect share: the share of base vectors (networks) in which the axis
        changes a read-out by at least the minimal effect, among the read-outs
        whose level effect is significant across the vectors (Friedman test,
-       Benjamini-Hochberg over the axes within each read-out)
+       Holm-adjusted over all the tested (axis, read-out) pairs)
     N  share not imitated: the share of base vectors in which a level of the
        axis moves the read-outs to a place that the sum of the other free
        axes' one-parameter displacement curves cannot reach
@@ -51,6 +51,8 @@ BASE = 'base'                          # sweep_axis of a base run
 CANDIDATES = 'Cm,VR,VA'
 REFERENCES = 'Sigma,gbarA,delta_gA,tauA'
 PARAMS_PREFIX = 'params37_'
+FLOOR = float(np.log10(SA.LOG_EPS))     # z of a log read-out that is 0
+FLOOR_TOL = 1e-9                       # at the floor: z <= FLOOR + FLOOR_TOL
 SAME_COORD = 1e-9                      # base point left out when this close to a level (of the box width)
 TOL_STARTS = 1e-6                      # ftol, xtol, gtol of least_squares from every start (box scaled to [0, 1])
 TOL_BEST = 1e-10                       # the same, when the smallest result is taken to convergence
@@ -60,7 +62,7 @@ LEVEL_RTOL = 1e-12                     # sets files against the manifest (both w
 @dataclass(frozen=True)
 class SweepRule:
     """Settings of the rule (SPEC Block 28). All dimensionless."""
-    q_max: float = 0.05        # Benjamini-Hochberg level of the test across vectors
+    q_max: float = 0.05        # level of the Holm-adjusted test across vectors
     fold_min: float = 1.2      # minimal effect of a log read-out (fold change)
     diff_min: float = 0.05     # minimal effect of a linear read-out (difference)
     min_blocks: int = 10       # vectors needed for a test across vectors
@@ -106,9 +108,24 @@ def _bases_axes(z):
     return sorted(set(z['base'])), [a for a in sorted(set(z['axis'])) if a != BASE]
 
 
+# Custom: scipy has no Holm adjustment, and statsmodels is not known to be on
+# the cluster. Checked: scipy.stats.false_discovery_control (BH and BY only),
+# statsmodels.stats.multitest.multipletests (the reference in the smoke test).
+def holm(p):
+    """Holm-adjusted p-values: with the m tested p sorted increasingly,
+    q_(i) = max over k <= i of min(1, (m - k + 1) p_(k)). NaN p (not tested)
+    stay NaN and do not count in m."""
+    p = np.asarray(p, dtype=float)
+    q = np.full(p.shape, np.nan)
+    tested = np.flatnonzero(~np.isnan(p))
+    order = tested[np.argsort(p[tested], kind='stable')]
+    q[order] = np.maximum.accumulate(np.minimum(1.0, np.arange(order.size, 0, -1) * p[order]))
+    return q
+
+
 def axis_tests(z, rule=SweepRule()):
     """-> DataFrame: axis, readout, n_blocks, statistic, p, q (Friedman across
-    the vectors; Benjamini-Hochberg within each read-out)."""
+    the vectors; Holm over all the tested (axis, read-out) pairs of z)."""
     bases, axes = _bases_axes(z)
     rows = []
     for a in axes:
@@ -124,11 +141,7 @@ def axis_tests(z, rule=SweepRule()):
                     stat, p = stats.friedmanchisquare(*y.T)
             rows.append({'axis': a, 'readout': k, 'n_blocks': len(y), 'statistic': float(stat), 'p': float(p)})
     t = pd.DataFrame(rows, columns=['axis', 'readout', 'n_blocks', 'statistic', 'p'])
-    t['q'] = np.nan
-    for _, g in t.groupby('readout'):
-        tested = g.index[g['p'].notna()]
-        if len(tested):
-            t.loc[tested, 'q'] = stats.false_discovery_control(t.loc[tested, 'p'].to_numpy())
+    t['q'] = holm(t['p'].to_numpy(dtype=float))
     return t
 
 
@@ -229,17 +242,22 @@ def _best_imitation(target, curves, s_levels, s_base):
 
 def imitation(z, axis_values, manifest, axis, against, rule=SweepRule()):
     """Levels of `axis` against the displacement curves of the axes `against`.
-    -> DataFrame: base, axis, level, n_readouts, rms, D2, rho2, U, new, and
-    t_<reference> (the best coordinate of each reference: its value on a
+    -> DataFrame: base, axis, level, n_readouts, rms, D2, rho2, U, new,
+    at_floor, and t_<reference> (the best coordinate of each reference: its value on a
     linear axis, the ln of its value on a logarithmic one).
+    at_floor: a log read-out used for the level is 0 (z at the floor of the
+    log scale) in the level's run or in the base run.
     One row per base vector and level; a level that is not assessed (fewer
-    than min_readouts read-outs) has NaN from rms on and new False."""
+    than min_readouts read-outs) has NaN from rms on, new and at_floor False."""
     against = list(against)
     bases, _ = _bases_axes(z)
     levels = range(N_LEVELS)
     e = minimal_effects(rule)
     zb = _cube(z, BASE, bases, [0])                               # (B, 1, 12)
-    target = (_cube(z, axis, bases, levels) - zb) / e             # Delta(b, c, l)
+    zc = _cube(z, axis, bases, levels)
+    target = (zc - zb) / e                                        # Delta(b, c, l)
+    is_log = np.array([k not in SA.LINEAR for k in READOUTS])
+    floor = is_log & ((zc <= FLOOR + FLOOR_TOL) | (zb <= FLOOR + FLOOR_TOL))     # NaN compares False
     refs = [(_cube(z, r, bases, levels) - zb) / e for r in against]
     scale = [manifest['axes'][r]['scale'] for r in against]
     s_levels = [_coordinate(manifest['axes'][r]['levels'], sc) for r, sc in zip(against, scale)]
@@ -253,7 +271,7 @@ def imitation(z, axis_values, manifest, axis, against, rule=SweepRule()):
         for lv in levels:
             use = usable & np.isfinite(target[i, lv])             # J(b, c, l)
             row = {'base': b, 'axis': axis, 'level': lv, 'n_readouts': int(use.sum()),
-                   'rms': np.nan, 'D2': np.nan, 'rho2': np.nan, 'U': np.nan, 'new': False}
+                   'rms': np.nan, 'D2': np.nan, 'rho2': np.nan, 'U': np.nan, 'new': False, 'at_floor': False}
             row.update({c: np.nan for c in t_cols})
             if use.sum() >= rule.min_readouts:
                 if s_base is None:
@@ -265,33 +283,39 @@ def imitation(z, axis_values, manifest, axis, against, rule=SweepRule()):
                 U = rho2 / D2 if D2 > 0 else 0.0
                 rms = float(np.sqrt(D2 / use.sum()))
                 row.update({'rms': rms, 'D2': D2, 'rho2': rho2, 'U': U,
-                            'new': bool(rms >= rule.rms_min and U >= rule.u_min)})
+                            'new': bool(rms >= rule.rms_min and U >= rule.u_min),
+                            'at_floor': bool(floor[i, lv, use].any())})
                 row.update(zip(t_cols, (float(v) for v in t)))
             rows.append(row)
-    return pd.DataFrame(rows, columns=['base', 'axis', 'level', 'n_readouts', 'rms', 'D2', 'rho2', 'U', 'new']
-                        + t_cols)
+    return pd.DataFrame(rows, columns=['base', 'axis', 'level', 'n_readouts', 'rms', 'D2', 'rho2', 'U', 'new',
+                                       'at_floor'] + t_cols)
 
 
 def scores(effects, imit, candidates, references, rule=SweepRule()):
     """-> DataFrame: axis, role ('candidate' or 'reference'), E, n_E, N, n_N,
-    freed (False for every reference). n_E and n_N are the numbers of base
-    vectors E and N are shares of (their denominators); a share of no vector
-    is NaN. imit: the rows of `imitation` for all the axes, concatenated."""
+    N_no_floor, freed (False for every reference). n_E and n_N are the numbers
+    of base vectors E and N are shares of (their denominators); a share of no
+    vector is NaN. N_no_floor is N counting only the new levels that are not
+    at_floor, over the same n_N; the decision uses N. imit: the rows of
+    `imitation` for all the axes, concatenated."""
     rows = []
     for role, axes in (('candidate', candidates), ('reference', references)):
         for a in axes:
             f = effects[(effects['axis'] == a) & effects['largest_size'].notna()]
-            m = imit[(imit['axis'] == a) & imit['D2'].notna()].groupby('base')['new'].any()
+            d = imit[(imit['axis'] == a) & imit['D2'].notna()]
+            m = d['new'].groupby(d['base']).any()
+            m_no_floor = (d['new'] & ~d['at_floor']).groupby(d['base']).any()
             E = float(f['effect'].mean()) if len(f) else np.nan
             N = float(m.mean()) if len(m) else np.nan
             rows.append({'axis': a, 'role': role, 'E': E, 'n_E': len(f), 'N': N, 'n_N': len(m),
+                         'N_no_floor': float(m_no_floor.mean()) if len(m) else np.nan,
                          'freed': bool(role == 'candidate' and E >= rule.e_min and N >= rule.n_min)})
-    return pd.DataFrame(rows, columns=['axis', 'role', 'E', 'n_E', 'N', 'n_N', 'freed'])
+    return pd.DataFrame(rows, columns=['axis', 'role', 'E', 'n_E', 'N', 'n_N', 'N_no_floor', 'freed'])
 
 
 def analyse(z, axis_values, manifest, candidates, references, rule=SweepRule(), log=None):
     """The whole rule on a z table -> (tests, effects, imitation, scores).
-    The axes of the call are the family of the Benjamini-Hochberg step."""
+    The pairs of the axes of the call are the family of the Holm adjustment."""
     axes = list(candidates) + list(references)
     z = z[z['axis'].isin(axes + [BASE])]
     tests = axis_tests(z, rule)
@@ -321,18 +345,20 @@ def report_lines(runs, z, tests, imit, sc, rule=SweepRule()):
          'set_ids with more than one run (averaged on the z scale): %d%s'
          % (len(several), ', at most %d runs' % several['n_runs'].max() if len(several) else ''), '',
          'rule: freed when E >= %g and N >= %g' % (rule.e_min, rule.n_min),
-         '  E: q < %g (Friedman across the vectors, at least %d of them; BH within each read-out) and a'
+         '  E: q < %g (Friedman across the vectors, at least %d of them; Holm over all tested pairs) and a'
          % (rule.q_max, rule.min_blocks),
          '     size of at least %g-fold (rates, durations) or %g (fractions, CV) in the network'
          % (rule.fold_min, rule.diff_min),
          '  N: a level with rms displacement >= %g minimal effects and U >= %g, on at least %d read-outs'
          % (rule.rms_min, rule.u_min, rule.min_readouts), '',
-         '  %-10s %-10s %6s %5s %6s %5s  %s' % ('axis', 'role', 'E', 'n_E', 'N', 'n_N', 'freed')]
+         '  %-10s %-10s %6s %5s %6s %5s %10s  %s'
+          % ('axis', 'role', 'E', 'n_E', 'N', 'n_N', 'N_no_floor', 'freed')]
     for r in sc.itertuples():
-        L.append('  %-10s %-10s %6.3f %5d %6.3f %5d  %s'
-                 % (r.axis, r.role, r.E, r.n_E, r.N, r.n_N,
+        L.append('  %-10s %-10s %6.3f %5d %6.3f %5d %10.3f  %s'
+                 % (r.axis, r.role, r.E, r.n_E, r.N, r.n_N, r.N_no_floor,
                     ('yes' if r.freed else 'no') if r.role == 'candidate' else '-'))
-    L += ['  n_E, n_N: the base vectors the shares are computed on.', '',
+    L += ['  n_E, n_N: the base vectors the shares are computed on.',
+          '  N_no_floor: N without the levels at which a rate or duration is 0 in the level\'s run or in the base run.', '',
           'levels not assessed for N (fewer than %d usable read-outs), of %d per axis:'
           % (rule.min_readouts, len(bases) * N_LEVELS)]
     for a in sc['axis']:
@@ -346,6 +372,11 @@ def report_lines(runs, z, tests, imit, sc, rule=SweepRule()):
           '- With one seed per point, a network\'s change over five levels contains seed-to-seed',
           '  variation, which adds to S, to D2 and to rho2: E and N are biased upward for every axis',
           '  alike, so the thresholds are read against the references\' scores.',
+          '- The test across the vectors sees a level effect only when its pattern over the five levels',
+          '  is shared by the networks: an axis that raises a read-out in some networks and lowers it in',
+          '  others can have E near 0 although every network changes.',
+          '- q is Holm-adjusted over all tested (axis, read-out) pairs: the probability that any pair',
+          '  without a level effect has q < 0.05 is at most 0.05.',
           '- The verdict is about these twelve read-outs.',
           '- Correlated read-outs (the five electrode statistics) weigh more than once in the norm.',
           '- N assumes that the displacements of the references add on the z scale; a one-at-a-time',

@@ -7,7 +7,7 @@ Hadamard matrix: entries +-1, mutually orthogonal, so every read-out is
 affected and ||d_r||^2 = 12), by h_r(t) = A (tanh(k (2 u - 1)) - its value at
 the base coordinate), u in [0, 1] the position of t in the axis's box.
 
-Checks (the oracles N1 to N7 of the entry)
+Checks (the oracles N1 to N9 of the entry)
     test_known_answer    N1 exact imitation, and none
     test_reference       the search against brute force on a grid
     test_convergence     skipped: not a discretisation
@@ -19,6 +19,9 @@ Checks (the oracles N1 to N7 of the entry)
     test_edge_cases      ties, base point on a level, runs of one set_id
     test_cli             N6
     test_ascii           N7
+    test_holm            N8 the adjustment
+    test_holm_reference  N8 against statsmodels, skipped where it is not installed
+    test_floor           N9 the floor of the log scale
 
 Run
     python3 smoke_test_neuron_sweep.py
@@ -297,7 +300,8 @@ def test_invariants():
         'a planted read-out missed'
     false = int((q.loc['VA'] < 0.05).sum())
     print('    N3: %d of 12 read-outs of the null axis have q < 0.05' % false)
-    assert false <= 1, '%d false discoveries' % false
+    # Holm over all 84 pairs: at another seed this fails with probability <= 0.05
+    assert false == 0, '%d false discoveries' % false
 
 
 def test_timing():
@@ -398,13 +402,14 @@ def test_contract():
     assert list(eff.columns) == ['base', 'axis', 'effect', 'n_readouts_effect', 'largest_readout', 'largest_size']
     assert kinds(eff) == 'ssbisf' and len(eff) == 10 * 7
     one = M.imitation(z, values, MAN, 'Sigma', REFS[1:])
-    cols = ['base', 'axis', 'level', 'n_readouts', 'rms', 'D2', 'rho2', 'U', 'new']
-    assert list(one.columns) == cols + ['t_gbarA', 't_delta_gA', 't_tauA'] and kinds(one) == 'ssii' + 'ffff' + 'bfff'
+    cols = ['base', 'axis', 'level', 'n_readouts', 'rms', 'D2', 'rho2', 'U', 'new', 'at_floor']
+    assert list(one.columns) == cols + ['t_gbarA', 't_delta_gA', 't_tauA'] and kinds(one) == 'ssii' + 'ffff' + 'bbfff'
     assert len(one) == 50 and len(imit) == 7 * 50 and list(imit.columns) == cols + ['t_%s' % r for r in REFS]
     for r in REFS[1:]:
         lo, w = box(r)
         assert one['t_%s' % r].between(lo - 1e-9 * w, lo + w * (1 + 1e-9)).all()     # inside the box, to roundoff
-    assert list(sc.columns) == ['axis', 'role', 'E', 'n_E', 'N', 'n_N', 'freed'] and kinds(sc) == 'ssfifib'
+    assert list(sc.columns) == ['axis', 'role', 'E', 'n_E', 'N', 'n_N', 'N_no_floor', 'freed']
+    assert kinds(sc) == 'ssfififb'
     assert sc['axis'].tolist() == CAND + REFS and not sc.loc[sc['role'] == 'reference', 'freed'].any()
     assert M.SweepRule() == M.SweepRule(0.05, 1.2, 0.05, 10, 6, 1.0, 0.5, 0.5, 0.25)
     # the rule's numbers come from the object
@@ -514,7 +519,7 @@ def test_cli():
             pd.testing.assert_frame_equal(got, d, check_exact=True, check_dtype=False)
         with open(os.path.join(out, 'report.txt')) as fh:
             rep = fh.read()
-        for phrase in ('biased upward', 'twelve read-outs', 'weigh more than once', 'yardstick'):
+        for phrase in ('biased upward', 'N_no_floor: N without', 'is shared by the networks', 'Holm-adjusted', 'twelve read-outs', 'weigh more than once', 'yardstick'):
             assert phrase in rep, phrase
         # --campaigns: every folder of the glob, through Block 21's function
         # (replaced here: no simulated campaign in this test)
@@ -553,6 +558,80 @@ def test_ascii():
         with open(os.path.join(HERE, name), 'rb') as fh:
             raw = fh.read()
         assert max(raw) < 128 and b'\r' not in raw and b'\t' not in raw, name
+
+
+def test_holm():
+    # N8. 1e-15: products and maxima of a few float64 numbers below 0.1
+    check_close('holm', M.holm((0.01, 0.04, 0.03, 0.005)), (0.03, 0.06, 0.06, 0.02), rtol=0.0, atol=1e-15)
+    check_close('holm_nan', M.holm((np.nan, 0.01, 0.04, np.nan, 0.03, 0.005)),
+                (np.nan, 0.03, 0.06, np.nan, 0.06, 0.02), rtol=0.0, atol=1e-15)
+    assert np.isnan(M.holm([np.nan, np.nan])).all() and M.holm([]).size == 0
+    rng = make_rng()
+    for _ in range(200):
+        p = rng.uniform(size=int(rng.integers(1, 90))) ** 3
+        q = M.holm(p)
+        assert ((q >= p) & (q <= 1)).all() and (np.diff(q[np.argsort(p)]) >= 0).all()
+        # the definition, written as a loop
+        s, m = np.sort(p), p.size
+        want = [max(min(1.0, (m - k) * s[k]) for k in range(i + 1)) for i in range(m)]
+        check_close('holm_loop', np.sort(q), want, rtol=1e-14)      # roundoff
+    # one tested pair: q = p
+    runs, _ = small(10)
+    runs = runs[runs['axis'].isin(['VA', 'base'])].copy()
+    runs.loc[runs['base'] == 'w1_J', M.READOUTS[1:]] = np.nan        # 9 blocks for the others
+    t = M.axis_tests(M.z_table(runs))
+    one = t[t['p'].notna()]
+    assert len(t) == 12 and len(one) == 1 and one['q'].iloc[0] == one['p'].iloc[0] < 1
+
+
+def test_holm_reference():
+    try:
+        from statsmodels.stats.multitest import multipletests
+    except ImportError:
+        raise unittest.SkipTest('statsmodels is not installed')
+    rng = make_rng()
+    for _ in range(200):
+        p = rng.uniform(size=int(rng.integers(1, 90))) ** 3
+        check_close('holm_statsmodels', M.holm(p), multipletests(p, method='holm')[1], rtol=1e-12)   # roundoff
+
+
+def test_floor():
+    # N9. Three networks, a candidate that does nothing but noise; in w1_J its
+    # last level has no burst (burst rate 0), no reference run is at the floor.
+    runs, values = planted(3, make_rng(), 0.2, cand=lambda ub: {'Cm': np.zeros((5, 12))})
+    rate = 'pr_burst_rate_per_min'
+
+    def scored(r):
+        z = M.z_table(r)
+        d = M.imitation(z, values, MAN, 'Cm', REFS)
+        return d.set_index(['base', 'level']), M.scores(M.network_effects(z, M.axis_tests(z)), d, ['Cm'], []).loc[0]
+
+    def with_value(base, axis, level, readout, value, r=runs):
+        r = r.copy()
+        r.loc[(r['base'] == base) & (r['axis'] == axis) & (r['level'] == level), readout] = value
+        return r
+
+    d, s = scored(runs)
+    assert not d['at_floor'].any() and s['N'] == s['N_no_floor'] == 0
+    silent = with_value('w1_J', 'Cm', 4, rate, 0.0)
+    d, s = scored(silent)
+    assert d.index[d['at_floor']].tolist() == [('w1_J', 4)] == d.index[d['new']].tolist()
+    assert s['N'] == 1 / 3 and s['N_no_floor'] == 0 and s['n_N'] == 3
+    # the base run at the floor marks every level of its vector
+    d, _ = scored(with_value('w2_J', 'base', 0, rate, 0.0))
+    assert d['at_floor'].groupby('base').sum().to_dict() == {'w1_J': 0, 'w2_J': 5, 'w3_J': 0}
+    # a read-out that is not used for the level does not count, nor does a linear one at 0
+    d, _ = scored(with_value('w1_J', 'tauA', 0, rate, np.nan, silent))
+    assert not d['at_floor'].any() and (d.loc['w1_J', 'n_readouts'] == 11).all()
+    d, _ = scored(with_value('w1_J', 'Cm', 4, 'frac_active', 0.0))
+    assert not d['at_floor'].any() and d.loc[('w1_J', 4), 'new']
+    # a level that is not assessed: False, and no vector left gives NaN
+    gone = silent[silent['axis'] != 'base']
+    d, s = scored(gone)
+    assert not d['at_floor'].any() and s['n_N'] == 0 and np.isnan(s['N_no_floor'])
+    # nothing at the floor and new levels present: N_no_floor = N
+    sc, imit = small_analysed()[6], small_analysed()[5]
+    assert not imit['at_floor'].any() and (sc['N_no_floor'] == sc['N']).all() and (sc['N'] == 1).any()
 
 
 # ---------------------------------------------------------------- runner ---
