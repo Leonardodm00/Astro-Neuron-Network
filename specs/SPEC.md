@@ -3017,7 +3017,8 @@ on davinci. The two files are replaced by the ones below.
     and run through `replay_sets.py` for 2 s: the three runs are `ok`, the
     plan's freeze text of each run holds `Cm=<its value>`, and the spike
     trains of the two Cm levels differ (the axis does reach the simulation).
-- Status: smoke-tested 2026-12-04 [SANDBOX]: `smoke_test_synaptic_sweep.py` 3 pass (28 discoveries, 1 on the null axis); `smoke_test_replay.py` 10 pass, 2 skip after amendment 4; the chain run for real on a scratch copy: the generator on the synthetic sets (2,100 rows, 56 base vectors), a plan of 1 base vector x 2 axes x 5 levels with checks (a)-(c) passed and every vector on the base seed_master 5000, 20 of 20 runs ok (2 s, c_max 120 um), every level with the same two run seeds, the analysis writing its five files (electrode statistics absent there: no virtual MEA run in the scratch check). Quick check by the user's word (D-015): no independent tester. Not run on davinci.
+- Status [2026-12-22, amendment 2, SANDBOX]: written by an implementer agent (commit 8b7beb6), read against the amendment by the orchestrator, merged at bc39f09. `smoke_test_synaptic_sweep.py`: 12 pass, 0 fail, 1 skip; with `--sim` 13 pass (G8: Cm 9.2 pF 87 spikes, 34.5 pF 60, the base 17.25 pF 72, one run seed). Accepted deviations: `--with_base` on the synaptic design also writes `sweep_value`; the scale check covers all seven axes of the design; the base row comes after the level rows; the manifest keeps its earlier keys. On a sets file without named columns for Cm, VR and VA (as the real one may be): exit 0, 2,160 rows, the eight chunks accepted by Block 15's checks, 2,016 distinct vectors. R13 of `APPLY_REPLAY.txt` rehearsed verbatim in a fresh clone (stub qsub): every expected line as written. Not run on davinci.
+- Status of the first version: smoke-tested 2026-12-04 [SANDBOX]: `smoke_test_synaptic_sweep.py` 3 pass (28 discoveries, 1 on the null axis); `smoke_test_replay.py` 10 pass, 2 skip after amendment 4; the chain run for real on a scratch copy: the generator on the synthetic sets (2,100 rows, 56 base vectors), a plan of 1 base vector x 2 axes x 5 levels with checks (a)-(c) passed and every vector on the base seed_master 5000, 20 of 20 runs ok (2 s, c_max 120 um), every level with the same two run seeds, the analysis writing its five files (electrode statistics absent there: no virtual MEA run in the scratch check). Quick check by the user's word (D-015): no independent tester. Not run on davinci.
 
 ### Block 22: the LindaColloDUP_Full campaign package (D-017)
 
@@ -3910,6 +3911,9 @@ on davinci. The two files are replaced by the ones below.
   DataFrame with one row per base vector and one column per axis, its value
   in the base vector, read from the base rows of the sets files
   (`params37_<index>`).
+  [contract amendment 2: also `holm(p) -> array` (the Holm-adjusted p; NaN
+  stays NaN); `imitation` has the column `at_floor` after `new`; `scores`
+  has the column `N_no_floor` after `n_N`.]
 - Outputs in `--out`: runs.csv (Block 21's function), z.csv,
   axis_tests.csv, network_effects.csv, imitation.csv, scores.csv,
   scores.png (E against N for the seven axes, the two thresholds drawn,
@@ -3917,7 +3921,8 @@ on davinci. The two files are replaced by the ones below.
   last line `[neursweep-analysis] <n> runs, <b> base vectors; freed: <axes
   or none>; summary in <out>`.
 - Library calls relied on: scipy.stats.friedmanchisquare,
-  scipy.stats.false_discovery_control, scipy.interpolate.PchipInterpolator,
+  scipy.stats.false_discovery_control [corrected 2026-12-22: no longer
+  called, contract amendment 2], scipy.interpolate.PchipInterpolator,
   scipy.optimize.least_squares; Block 21's `runs_of_campaign`,
   `burst_readouts` and `parse_set_id`.
 - Custom code: the imitation measure (rho2, U and their search). No
@@ -4024,13 +4029,33 @@ on davinci. The two files are replaced by the ones below.
   and new true, and N_no_floor < N for that axis when it is the vector's
   only new level; with no read-out at the floor anywhere, at_floor is false
   everywhere and N_no_floor = N.
+  As implemented (the implementer's note, accepted): a level is flagged also
+  when the read-out is at the floor both in its run and in the base run,
+  where that read-out has no displacement; N_no_floor can then leave out a
+  level that is new for other reasons, so it is a lower reading of N, not
+  an exact one.
 - Data flow: consumes the chunk campaigns of Block 19's chain (through
   Block 21's `runs_of_campaign`), the sets files and the manifest of Block
   21's generator (columns `set_id`, `sweep_base`, `sweep_axis`,
   `sweep_level`, `sweep_value`, `params37_<j>`; manifest keys `design`,
   `axes.<name>.index|scale|box|levels`); feeds the author's decision on the
   free list of the campaigns.
-- Status: drafted.
+- Status: smoke-tested 2026-12-22 [SANDBOX], written by an implementer agent
+  (commits 9421d9b and, for contract amendment 2, 0062b8a), read against
+  this entry by the orchestrator. `smoke_test_neuron_sweep.py`: 12 pass, 0
+  fail, 2 skip (the convergence check, not a discretisation; the Holm
+  comparison with statsmodels, not installed). Its numbers: N1 rho2 / D2 <=
+  1.8e-26, t within 2.4e-14 of the box; N2 (40 planted networks, noise 0.2
+  minimal effects): the redundant candidate E 1.0, N 0.0; the new one E
+  1.0, N 1.0, freed; the null one E 0.0, N 0.0; the four references E 1.0,
+  N 1.0; N3 0 of 12 read-outs of the null axis with q < 0.05 (on 150 other
+  seeds, the implementer's extra run: in 6 tables, 4 %, one or more).
+  On real runs [SANDBOX, the orchestrator's rehearsal of R13]: the loader
+  and the functions on 28 runs of 2 s (two campaigns, three sets of which
+  two share a vector, one base run present twice): see the end of this
+  status. Not checked: a campaign of 180 s runs with the virtual MEA (at
+  2 s only 3 to 5 of the 12 read-outs exist, so no level was assessed for
+  N on real runs); davinci.
 
 ### 5.1 Projects and where their model runs
 
