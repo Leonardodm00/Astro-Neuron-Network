@@ -49,6 +49,7 @@
 | 2026-12-22 (20:47) | D-037 marked (its paragraph on what the design implies): the independent check of the neuron sweep's code (verdict PASS WITH ISSUES; the code does what the specification says) found three problems in the method of N itself (a downward bias through silent reference levels, the burst read-outs dropped with one silent reference run, noise alone passing the threshold). No decision taken: the question is put to the author. Evidence: the tester's report on `sci/neuron-sweep` (9cb3736), with real runs and planted tables. |
 | 2026-12-22 (20:10) | D-039, an addition: the independent check of SPEC Block 29 by a Fable agent, asked by the author at 19:44 (PASS WITH ISSUES, no BLOCKER), and how its five findings are settled `[orchestrator]`: a Full-mode sweep task refuses a campaign folder that holds another astrocyte model, the manifest of a former task is not rebuilt with today's registry, the two launchers test all three pipeline files and the two model options. Handoff to the chat of the full-model rerun: `HANDOFF_2026-12-22_ANN_astrocyte_defaults_for_the_full_model_rerun.md`. Evidence: the agent's report (in SPEC Block 29); the tests listed there. |
 | 2026-12-22 (21:24) | D-043 added: the author's go-ahead to prepare the rerun of the full-model campaign on the handoff of the chat that changed the astrocytes (the author, 21:03: "Go on with that"); D-038 is discharged. Evidence: the author's message and the handoff `docs/project/HANDOFF_2026-12-22_ANN_astrocyte_defaults_for_the_full_model_rerun.md`; `sci/async-receptors` merged with `main` once more (bd584b0), its tests passing. |
+| 2026-12-22 (22:38) | D-044 added: `sci/async-receptors` is merged into `main` at 462ffc3 and `sci/neuron-sweep` is pushed (the author, 22:34: "push everything please"); dossier 00, 03 and 07 marked. Evidence: the author's message; the merge differs from the tested branch by the log alone; on the merged tree the patcher's tests (77) and the tests that need no simulation pass. |
 
 Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository; `[KB]` project knowledge or a file the user uploaded; `[SANDBOX]` run here; `[CLUSTER]` read in files the user brought back from davinci (added 2026-11-20); `[OWN]` own reasoning; `[PUBMED-FT]` PubMed, full text read (added 2026-12-04); `[CHAT]` read in an earlier chat of this project through the past-chats search, the chat and the speaker named (added 2026-12-22).
 
@@ -99,6 +100,7 @@ Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository
 | D-041 | 2026-12-22 | SPEC Block 28 (`neuron_sweep_analysis.py`, branch `sci/neuron-sweep`); D-037 point 4(a) | [orchestrator] In the neuron sweep's analysis a read-out counts as changed by an axis when its Holm-adjusted p over all the tested (axis, read-out) pairs is below 0.05, not when its Benjamini-Hochberg q within the read-out is; N is also reported without the levels at which a read-out is at the floor of the log scale; the rule and its two thresholds are unchanged | active; amends D-037 point 4(a) |
 | D-042 | 2026-12-22 | SPEC Blocks 26 and 27 on `sci/async-receptors` (a2a255d); the reading rule of `async_receptor_scheme` (D-036); the baseline commit of two smoke tests | [orchestrator] The second independent check (PASS WITH ISSUES, nothing of BLOCKER or MAJOR severity introduced by the work) is settled; a keyless record of a campaign run before 2026-12-22 is the earlier behaviour; the branch is merged with `main` (Block 29) and its tests pass on the merged code, comparing with `main`'s b448e3b in place of 5ce9071 | active; adds to D-036 |
 | D-043 | 2026-12-22 | The rerun of the full-model campaign (`LindaColloDUP_Full`): its tag, model, prior and the order of its steps; D-031, D-038, D-039 | The rerun is prepared as `lcdup15_rho1700_full_fm01`: the astrocytes of D-039, rule A, x0 on [0.01, 0.5], 21 free axes plus conn_prob and the contact gate; the pilot comes first | active; discharges D-038 |
+| D-044 | 2026-12-22 | `main`; the branches `sci/async-receptors` and `sci/neuron-sweep`; every run of the root pipeline taken from `main` | Rule A is merged into `main` (462ffc3); `sci/neuron-sweep` is on GitHub, not merged | active |
 
 ## Decisions
 
@@ -732,6 +734,20 @@ Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository
 - **What it does not decide.** Whether and where the campaign itself runs before davinci ends (about 2026-12-28, D-022), its queues and its target number of runs; whether a box of the prior changes after the pilot; the merge of the branch into `main`; the two older library copies, which on the branch have rule A with the former astrocytes.
 - **Sources.** `[USER]` the message of 21:03; `[REPO]` the handoff, `APPLY_LCF.txt` v2, SPEC Blocks 22 and 29; `[SANDBOX]` the merge and its tests (rule A 55, record key 47, patcher 77, astrocyte model 43, SIC 46, the package with a real run 46).
 - **Status.** active; discharges D-038.
+
+### D-044 (2026-12-22) -- Rule A is merged into `main`; the neuron-sweep branch is on GitHub
+
+- **Binds.** `main` (every chat and every clone that pulls it); the branches `sci/async-receptors` and `sci/neuron-sweep`; `APPLY_LCF.txt` step 0; D-030 point 5.
+- **Decision** `[USER]`, 2026-12-22 22:34, to the orchestrator's question "Want me to merge the branch sci/async-receptors into main, and push the branch sci/neuron-sweep to GitHub?": "push everything please."
+- **Reading** `[orchestrator]`. Both actions of the question. If only the push was meant, the merge is undone by reverting 462ffc3.
+- **Statement.**
+  1. `main` holds rule A since the merge 462ffc3 of `sci/async-receptors` (d5d4f49): SPEC Blocks 26 and 27, the record key in every driver, the patcher, `APPLY_LCF.txt` v3. The merge differs from the tested branch by the decision log alone.
+  2. From this commit on, a run of the root pipeline taken from `main` runs rule A and writes `async_receptor_scheme`, in every campaign family, the replays included: the rule replaces the earlier behaviour outright (D-030 point 5). A campaign that must repeat the earlier behaviour needs the code before 462ffc3.
+  3. `sci/neuron-sweep` is on GitHub at 9cb3736 and is not merged: its generator is tested, its analysis's method of N is open (the independent check of 2026-12-22).
+  4. `APPLY_LCF.txt` step 0 as first written (a pull of `main`) now gives rule A; step 2b still tells.
+- **What it does not decide.** Any launch on davinci; the method of N; replicate seeds for the neuron sweep; the two older library copies (rule A with the former astrocytes).
+- **Sources.** `[USER]` the message of 22:34; `[SANDBOX]` on the merged tree: the patcher's report (REFERENCE 1, RULE A 2) and smoke test (77 passed), `smoke_test_async_record.py --no-sim` 32 passed, `smoke_test_astro_model.py --no-sim` 31, `smoke_test_lcf.py` 41; the compiled tests were run on the branch before the merge (D-043).
+- **Status.** active.
 
 ## Ideas
 
