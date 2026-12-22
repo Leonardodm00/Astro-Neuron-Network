@@ -12,10 +12,11 @@ no simulation unless --sim.
      0 < low < high; the scale column follows the registry rule except Sigma,
      kept lin on [1, 15] mV (the rule says log); U_A linear by the rule
   G2 patches on the copy: apply_freeze_patch.py PATCHED; --check CHECK OK;
-     PATCHED with the 7 boxes that differ from the registry (Sigma, delta_gA,
-     tauA, U_0_sr, Omega_d, g_ampa, g_nmda) and Sigma linear; a second run
+     PATCHED with the 8 boxes that differ from the registry (Sigma, delta_gA,
+     tauA, U_0_sr, Omega_d, g_ampa, g_nmda, and x0 since D-031) and Sigma
+     linear; a second run
      ALREADY APPLIED; --check-applied BOXES OK with 21 free axes and Sigma
-     linear; the file compiles; the mark on the 7 rows and the discard line
+     linear; the file compiles; the mark on the 8 rows and the discard line
   G3 the patched module: N_DIMS 38; tripartite minus the freeze list = the 21
      free axes; PARAM_BOUNDS = the TSV boxes; LOG_PARAMS: Sigma, U_A linear,
      the other 19 log
@@ -58,7 +59,8 @@ PACKAGE = ('launch_LCF.sh', 'submit_LCF.sh', 'apply_prior_patch.py', 'apply_free
 # O_N [0.001, 0.1] (2026-12-22, D-039) and g_sic [4, 400] nS (2026-11-04) are the registry's own boxes, so
 # they are not patched
 CHANGED = {'Sigma': (1.0, 15.0), 'delta_gA': (0.005, 30.0), 'tauA': (3.0, 20000.0), 'U_0_sr': (0.01, 1.0),
-           'Omega_d': (0.02, 4.5), 'g_ampa': (0.01, 20.0), 'g_nmda': (0.01, 20.0)}
+           'Omega_d': (0.02, 4.5), 'g_ampa': (0.01, 20.0), 'g_nmda': (0.01, 20.0),
+           'x0': (0.01, 0.5)}            # x0: D-031 (2026-12-22), for the campaign after f01
 MARK = '[LindaColloDUP_Full box 2026-12-04]'
 LINEAR = {'Sigma', 'U_A'}
 RESULTS = {'passed': 0, 'failed': 0, 'skipped': 0}

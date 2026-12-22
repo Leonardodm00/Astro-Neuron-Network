@@ -217,3 +217,21 @@ implementation:
     needs_theory: []
     needs_hpc: true
     jobs: [replay_figures, "hpc/replay_compare/submit_replay_figures.sh"]
+  - id: I17
+    title: "Asynchronous release opens the receptors (rule A)"
+    summary: "In every time step in which a synapse releases an asynchronous quantum, its AMPA open fraction and NMDA reservoir get the Hill increment of the spike code (D-029, D-030); a gated function keeps the cost of the operation negligible (D-032)."
+    block: 26
+    parent: S1
+    depends_on: []
+    needs_theory: []
+    needs_hpc: false
+    jobs: []
+  - id: I18
+    title: "Receptor-rule record key and the patcher of the other copies"
+    summary: "Every run's records name the receptor rule (async_receptor_scheme); apply_async_receptors.py copies the rule's two blocks from the root library into the other copies or reports the copies that still run the earlier behaviour."
+    block: 27
+    parent: S1
+    depends_on: [I17]
+    needs_theory: []
+    needs_hpc: false
+    jobs: []

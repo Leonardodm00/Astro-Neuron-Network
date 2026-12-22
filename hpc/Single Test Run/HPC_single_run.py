@@ -1705,6 +1705,10 @@ def main():
     results['t_topo_s'] = t_topo
 
     # ── Save spike data ───────────────────────────────────────────────────────
+    # SPEC Block 27: the receptor rule of the library that ran, if it has one
+    import ASD_fun_BD_cpp as _library
+    _scheme = getattr(_library, 'ASYNC_RECEPTOR_SCHEME', None)
+    scheme_keys = {} if _scheme is None else {'async_receptor_scheme': str(_scheme)}
     npz_path = os.path.join(args.out_dir, 'iter_0000000.npz')
     np.savez_compressed(
         npz_path,
@@ -1714,6 +1718,7 @@ def main():
         spk_A_t=results['spk_A_t'],
         spk_A_i=results['spk_A_i'],
         seed_run=np.int64(-1 if args.seed_run is None else args.seed_run),
+        **scheme_keys,
     )
     print(f'[data]  Spike data saved → {npz_path}')
 
