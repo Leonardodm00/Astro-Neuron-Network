@@ -105,7 +105,7 @@ mkdir -p artifacts && PILOT=1 SIZING_CONFIRMED=1 REFRACTORY_CLAMP=yes bash launc
 6. when the pilot job has ended: the report (expect, last, "[pilot] 192
    runs: silent ... %, active ... %, high ... %, saturated ... %; 0 failed";
    send its output):
-python pilot_report.py campaign_lcdup15_rho1700_full_fm01_pilot --csv artifacts/pilot_runs.csv
+mkdir -p artifacts && python pilot_report.py campaign_lcdup15_rho1700_full_fm01_pilot --csv artifacts/pilot_runs.csv
    Its "wall time per topology" line re-sizes the campaign: if 48 topologies
    would take more than about 20 h, lower N_TOPOLOGIES_WORKER in step 7.
    [v3] What the pilot's runs ran (expect "ruleA-v1-2026-12-22 FM off"):
