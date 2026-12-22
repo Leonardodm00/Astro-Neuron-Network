@@ -16,6 +16,12 @@ Sections
   D  NMDA receptor: the half-activation dose implied by the one- and
      two-vesicle opening probabilities of Santucci & Raghavachari 2008
   E  an equilibrium EC50 put literally into the model's instantaneous kick
+  F  the constants from their source: Pankratov & Krishtal 2003, Eq. 3 and
+     legend of Fig. 6 (half-maximal doses in molecules), read 2026-12-22
+  G  NMDA receptor: two releases 10 ms apart in the model against the
+     response linearity measured by Mainen, Malinow & Svoboda 1999
+  H  AMPA receptor: the half-activation dose implied by the Monte Carlo model
+     of Raghavachari & Lisman 2004 (channels open per vesicle, summation)
 """
 from dataclasses import dataclass, asdict
 import json
@@ -56,6 +62,28 @@ class Config:
     # --- EC50 from concentration steps (not brief synaptic transients) ---
     ampa_ec50_uM: float = 482.0    # Patneau & Mayer 1990 as listed in Diamond & Jahr 1997, Table 2
     nmda_ec50_uM: tuple = (0.9, 7.7)   # Hansen et al. 2021, Table 1, GluN1/2A and GluN1/2B
+    # --- Pankratov & Krishtal 2003, legend of Fig. 6 (extrasynaptic receptors
+    #     at relative density 0.01, D = 0.3 um2/ms, as printed in the figure) ---
+    pk_btot_mM: tuple = (0.5, 1.0, 2.5)             # transporter concentration
+    pk_ec50_ampa_molecules: tuple = (10300.0, 18700.0, 25600.0)
+    pk_ec50_nmda_molecules: tuple = (3580.0, 4640.0, 8030.0)
+    pk_molecules_per_vesicle: float = 3000.0        # their Fig. 6 C, D
+    pk_cleft_radius_nm: float = 100.0
+    pk_cleft_height_nm: float = 20.0
+    # --- model kinetics used in section G (ASD_fun_BD_cpp.py at 603f396) ---
+    tau_decay_nmda_ms: float = 100.0
+    tau_rise_nmda_ms: float = 2.0
+    # --- Mainen, Malinow & Svoboda 1999: second release 10 ms after the first ---
+    mainen_isi_ms: float = 10.0
+    mainen_linearity: float = 0.80                  # (r11 - r1)/r1
+    mainen_linearity_sem: float = 0.08
+    mainen_windows_ms: tuple = (75.0, 100.0)        # read-out times for the integrated influx
+    # --- Raghavachari & Lisman 2004 (vesicle of 2000 molecules, 100 receptors) ---
+    rl_open_at_peak: tuple = (15.0, 20.0)
+    rl_receptors: float = 100.0
+    rl_max_po: float = 0.85
+    rl_peaks_two_pA: tuple = (10.6, 20.8)
+    rl_peaks_three_pA: tuple = (10.6, 19.8, 28.1)
     # --- numerics ---
     t_end_ms: float = 30.0
     rtol: float = 1e-9
@@ -112,11 +140,75 @@ def q50_from_fraction(f, n):
     return (f / (1.0 - f)) ** (-1.0 / n)
 
 
-def q50_from_ratio(ratio_two_over_one, n):
-    """Half-activation dose in vesicles from H(2 vesicles)/H(1 vesicle)."""
-    a = 2.0 ** n
-    x = (a - ratio_two_over_one) / (a * (ratio_two_over_one - 1.0))   # x = (1/q50)^n
+def q50_from_ratio(ratio_k_over_one, n, k=2.0):
+    """Half-activation dose in vesicles from H(k vesicles)/H(1 vesicle)."""
+    a = k ** n
+    x = (a - ratio_k_over_one) / (a * (ratio_k_over_one - 1.0))   # x = (1/q50)^n
     return x ** (-1.0 / n), x / (1.0 + x)
+
+
+def cum_r(amplitude, t_since_kick_ms, tau_d, tau_r):
+    """Integral over 0..t of the follower r(t) of one reservoir kick.
+
+    Reservoir x(t) = amplitude*exp(-t/tau_d); dr/dt = (x - r)/tau_r, r(0) = 0,
+    so r(t) = amplitude*tau_d/(tau_d - tau_r)*(exp(-t/tau_d) - exp(-t/tau_r)).
+    """
+    if t_since_kick_ms <= 0.0:
+        return 0.0
+    t = t_since_kick_ms
+    return amplitude * tau_d / (tau_d - tau_r) * (
+        tau_d * (1.0 - math.exp(-t / tau_d)) - tau_r * (1.0 - math.exp(-t / tau_r)))
+
+
+def paired_release(ec50_nmda_mM, cfg):
+    """Model response to two one-vesicle releases cfg.mainen_isi_ms apart.
+
+    On-pre rule of the code: Y_S += kappa; x += H(Y_S)*(1 - x); between spikes
+    Y_S decays with tau_ys, the reservoir x with tau_decay_nmda, and the open
+    fraction r follows x with tau_rise_nmda. Returns the second response
+    relative to the first, (r11 - r1)/r1, under four read-outs.
+    """
+    k, isi = cfg.kappa_mM, cfg.mainen_isi_ms
+    td, tr = cfg.tau_decay_nmda_ms, cfg.tau_rise_nmda_ms
+    x1 = float(hill(k / ec50_nmda_mM, cfg.n_nmda))                 # first increment
+    x_before = x1 * math.exp(-isi / td)
+    y_after = k * (1.0 + math.exp(-isi / cfg.tau_ys_ms))
+    dx2 = float(hill(y_after / ec50_nmda_mM, cfg.n_nmda)) * (1.0 - x_before)   # second increment
+    out = {"x1": x1, "dx2": dx2,
+           "increment": dx2 / x1,                                   # second increment / first
+           "fixed_time": dx2 * math.exp(isi / td) / x1}             # (x_pair - x_single)/x_single, t > isi
+    for w in cfg.mainen_windows_ms:                                 # integrated open fraction up to w
+        single = cum_r(x1, w, td, tr)
+        pair = single + cum_r(dx2, w - isi, td, tr)
+        out["integral_%dms" % w] = pair / single - 1.0
+    return out
+
+
+def paired_release_numeric(ec50_nmda_mM, cfg, window_ms):
+    """Same integrated read-out by direct integration of the model's ODEs."""
+    k, isi = cfg.kappa_mM, cfg.mainen_isi_ms
+    td, tr, ty = cfg.tau_decay_nmda_ms, cfg.tau_rise_nmda_ms, cfg.tau_ys_ms
+
+    def rhs(t, y):                      # y = [Y_S, x, r, integral of r]
+        return [-y[0] / ty, -y[1] / td, (y[1] - y[2]) / tr, y[2]]
+
+    def kick(y):
+        y = list(y)
+        y[0] += k
+        y[1] += float(hill(y[0] / ec50_nmda_mM, cfg.n_nmda)) * (1.0 - y[1])
+        return y
+
+    def run(pair):
+        y = kick([0.0, 0.0, 0.0, 0.0])
+        if pair:
+            y = solve_ivp(rhs, (0.0, isi), y, method="LSODA", rtol=1e-11, atol=1e-14).y[:, -1]
+            y = kick(y)
+            t0 = isi
+        else:
+            t0 = 0.0
+        return solve_ivp(rhs, (t0, window_ms), y, method="LSODA", rtol=1e-11, atol=1e-14).y[3, -1]
+
+    return run(True) / run(False) - 1.0
 
 
 def main():
@@ -184,6 +276,63 @@ def main():
          "H_nmda_tenth_quantum": [float(hill(0.1 * k / (v / 1e3), cfg.n_nmda)) for v in cfg.nmda_ec50_uM]}
     out["E_equilibrium_ec50_in_kick"] = e
 
+    # ---- F: the constants from Pankratov & Krishtal 2003 ---------------------
+    f = {"rows": []}
+    vol_L = math.pi * (cfg.pk_cleft_radius_nm * 1e-9) ** 2 * (cfg.pk_cleft_height_nm * 1e-9) * 1e3
+    avogadro = 6.02214076e23
+    f["cleft_volume_L"] = vol_L
+    f["mM_per_vesicle_in_cleft"] = cfg.pk_molecules_per_vesicle / (avogadro * vol_L) * 1e3
+    for btot, ea, en in zip(cfg.pk_btot_mM, cfg.pk_ec50_ampa_molecules, cfg.pk_ec50_nmda_molecules):
+        qa, qn = ea / cfg.pk_molecules_per_vesicle, en / cfg.pk_molecules_per_vesicle
+        f["rows"].append({"btot_mM": btot,
+                          "ampa_vesicles": qa, "nmda_vesicles": qn,
+                          "ampa_model_mM": qa * k, "nmda_model_mM": qn * k,
+                          "ampa_cleft_mM": ea / (avogadro * vol_L) * 1e3,
+                          "nmda_cleft_mM": en / (avogadro * vol_L) * 1e3,
+                          "ratio_ampa_over_nmda": ea / en})
+    out["F_pankratov_krishtal"] = f
+
+    # ---- G: two releases 10 ms apart, against Mainen et al. 1999 -----------
+    g = {"occupancy_bound_mainen": 1.0 / (1.0 + cfg.mainen_linearity)}
+    g["model_nominal"] = paired_release(cfg.ec50_nmda_mM, cfg)
+    readouts = ["increment", "fixed_time"] + ["integral_%dms" % w for w in cfg.mainen_windows_ms]
+    g["sem_from_measured"] = {
+        ro: (cfg.mainen_linearity - g["model_nominal"][ro]) / cfg.mainen_linearity_sem for ro in readouts}
+    g["implied_ec50_nmda_mM"] = {}
+    for ro in readouts:
+        row = {}
+        for label, target in (("minus_1sem", cfg.mainen_linearity - cfg.mainen_linearity_sem),
+                              ("mean", cfg.mainen_linearity),
+                              ("plus_1sem", cfg.mainen_linearity + cfg.mainen_linearity_sem)):
+            hi = paired_release(200.0, cfg)[ro]
+            if hi <= target:
+                row[label] = None            # this read-out cannot reach the target
+            else:
+                row[label] = brentq(lambda e: paired_release(e, cfg)[ro] - target, 0.2, 200.0,
+                                    xtol=1e-10, rtol=1e-12)
+        g["implied_ec50_nmda_mM"][ro] = row
+    g["numeric_vs_closed_form"] = max(
+        abs(paired_release_numeric(cfg.ec50_nmda_mM, cfg, w) - g["model_nominal"]["integral_%dms" % w])
+        for w in cfg.mainen_windows_ms)
+    out["G_mainen_paired_release"] = g
+
+    # ---- H: AMPA, Raghavachari & Lisman 2004 -------------------------------
+    h = {"from_open_fraction": [], "from_summation": []}
+    for n_open in cfg.rl_open_at_peak:
+        frac = n_open / (cfg.rl_receptors * cfg.rl_max_po)
+        q50 = q50_from_fraction(frac, cfg.n_ampa)
+        h["from_open_fraction"].append({"open": n_open, "fraction_of_saturation": frac,
+                                        "q50_vesicles": q50, "ec50_model_units_mM": q50 * k})
+    for label, kk, ratio in (
+            ("two of two-peak fit", 2.0, cfg.rl_peaks_two_pA[1] / cfg.rl_peaks_two_pA[0]),
+            ("two of three-peak fit", 2.0, cfg.rl_peaks_three_pA[1] / cfg.rl_peaks_three_pA[0]),
+            ("three of three-peak fit", 3.0, cfg.rl_peaks_three_pA[2] / cfg.rl_peaks_three_pA[0])):
+        q50, h1v = q50_from_ratio(ratio, cfg.n_ampa, kk)
+        h["from_summation"].append({"case": label, "ratio": ratio, "q50_vesicles": q50,
+                                    "ec50_model_units_mM": q50 * k, "H_one_vesicle": h1v})
+    h["model_ratio_3over1_ampa"] = a["H_ampa_3ves"] / a["H_ampa_1ves"]
+    out["H_raghavachari_lisman"] = h
+
     # ---- checks -------------------------------------------------------------
     checks = {}
     checks["B1 oracle: doubly bound at 1.1 mM, 1.2 ms within 0.02 of 0.97"] = (
@@ -198,6 +347,20 @@ def main():
     h2 = float(hill(2.0 / d["NR2A"]["q50_vesicles"], cfg.n_nmda))
     checks["D round trip: implied q50 returns the NR2A ratio"] = (
         abs(h2 / h1 - cfg.p2_2a / cfg.p1_2a) < 1e-9)
+    r0 = f["rows"][0]
+    checks["F the code's constants are P&K's lowest-uptake doses x 2.5 mM/3000, within 1 %"] = (
+        abs(r0["ampa_model_mM"] / cfg.ec50_ampa_mM - 1.0) < 0.01
+        and abs(r0["nmda_model_mM"] / cfg.ec50_nmda_mM - 1.0) < 0.01)
+    checks["G closed form vs direct integration of the model ODEs, abs. diff < 1e-6"] = (
+        g["numeric_vs_closed_form"] < 1e-6)
+    e_fix = g["implied_ec50_nmda_mM"]["fixed_time"]["mean"]
+    checks["G round trip: implied EC50_nmda returns a linearity of 0.80"] = (
+        abs(paired_release(e_fix, cfg)["fixed_time"] - cfg.mainen_linearity) < 1e-9)
+    checks["H round trip: implied q50 returns the three-vesicle ratio"] = abs(
+        float(hill(3.0 / h["from_summation"][2]["q50_vesicles"], cfg.n_ampa))
+        / float(hill(1.0 / h["from_summation"][2]["q50_vesicles"], cfg.n_ampa))
+        - h["from_summation"][2]["ratio"]) < 1e-9
+    checks = {name: bool(ok) for name, ok in checks.items()}   # NumPy booleans are not JSON
     out["checks"] = checks
 
     def r(x, nd=3):
@@ -230,8 +393,32 @@ def main():
         e["H_ampa_one_quantum"], [round(x, 6) for x in e["H_nmda_one_quantum"]]))
     print("E  same, a tenth of a quantum:           AMPA %.3f, NMDA %s" % (
         e["H_ampa_tenth_quantum"], [round(x, 6) for x in e["H_nmda_tenth_quantum"]]))
+    print("F  cleft volume %.3e L; one vesicle of %d molecules = %.2f mM there" % (
+        f["cleft_volume_L"], cfg.pk_molecules_per_vesicle, f["mM_per_vesicle_in_cleft"]))
+    for row in f["rows"]:
+        print("F  Btot %.1f mM: AMPA %.2f ves = %.2f mM model (%.1f mM cleft) | NMDA %.2f ves = %.2f mM model (%.2f mM cleft) | ratio %.2f" % (
+            row["btot_mM"], row["ampa_vesicles"], row["ampa_model_mM"], row["ampa_cleft_mM"],
+            row["nmda_vesicles"], row["nmda_model_mM"], row["nmda_cleft_mM"], row["ratio_ampa_over_nmda"]))
+    m = g["model_nominal"]
+    print("G  model, nominal EC50_nmda: first increment %.3f, second %.3f; occupancy bound of Mainen et al. %.3f" % (
+        m["x1"], m["dx2"], g["occupancy_bound_mainen"]))
+    for ro in readouts:
+        imp = g["implied_ec50_nmda_mM"][ro]
+        fmt = lambda v: "none" if v is None else "%.2f" % v
+        print("G  read-out %-14s second/first = %.3f (measured %.2f +- %.2f: %.1f s.e.m. below); EC50_nmda for 0.72/0.80/0.88: %s / %s / %s mM" % (
+            ro, m[ro], cfg.mainen_linearity, cfg.mainen_linearity_sem, g["sem_from_measured"][ro],
+            fmt(imp["minus_1sem"]), fmt(imp["mean"]), fmt(imp["plus_1sem"])))
+    print("G  closed form vs direct integration: max abs. diff %.1e" % g["numeric_vs_closed_form"])
+    for row in h["from_open_fraction"]:
+        print("H  %d of %d channels open, max Po %.2f -> %.3f of saturation -> q50 = %.2f ves -> EC50 %.2f mM (model units)" % (
+            row["open"], cfg.rl_receptors, cfg.rl_max_po, row["fraction_of_saturation"],
+            row["q50_vesicles"], row["ec50_model_units_mM"]))
+    for row in h["from_summation"]:
+        print("H  %-24s ratio %.3f -> q50 = %.2f ves -> EC50 %.2f mM (model units), H(1 ves) = %.3f" % (
+            row["case"], row["ratio"], row["q50_vesicles"], row["ec50_model_units_mM"], row["H_one_vesicle"]))
+    print("H  model, nominal: three/one vesicle AMPA %.2f" % h["model_ratio_3over1_ampa"])
     for name, ok in checks.items():
-        print("CHECK %-68s %s" % (name, "PASS" if ok else "FAIL"))
+        print("CHECK %-82s %s" % (name, "PASS" if ok else "FAIL"))
 
     with open("check_ec50_dose_response_results.json", "w") as fh:
         json.dump(out, fh, indent=1)

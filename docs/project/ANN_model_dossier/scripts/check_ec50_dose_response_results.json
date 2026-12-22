@@ -25,6 +25,48 @@
    0.9,
    7.7
   ],
+  "pk_btot_mM": [
+   0.5,
+   1.0,
+   2.5
+  ],
+  "pk_ec50_ampa_molecules": [
+   10300.0,
+   18700.0,
+   25600.0
+  ],
+  "pk_ec50_nmda_molecules": [
+   3580.0,
+   4640.0,
+   8030.0
+  ],
+  "pk_molecules_per_vesicle": 3000.0,
+  "pk_cleft_radius_nm": 100.0,
+  "pk_cleft_height_nm": 20.0,
+  "tau_decay_nmda_ms": 100.0,
+  "tau_rise_nmda_ms": 2.0,
+  "mainen_isi_ms": 10.0,
+  "mainen_linearity": 0.8,
+  "mainen_linearity_sem": 0.08,
+  "mainen_windows_ms": [
+   75.0,
+   100.0
+  ],
+  "rl_open_at_peak": [
+   15.0,
+   20.0
+  ],
+  "rl_receptors": 100.0,
+  "rl_max_po": 0.85,
+  "rl_peaks_two_pA": [
+   10.6,
+   20.8
+  ],
+  "rl_peaks_three_pA": [
+   10.6,
+   19.8,
+   28.1
+  ],
   "t_end_ms": 30.0,
   "rtol": 1e-09,
   "atol": 1e-12
@@ -139,10 +181,130 @@
    0.9986582757578075
   ]
  },
+ "F_pankratov_krishtal": {
+  "rows": [
+   {
+    "btot_mM": 0.5,
+    "ampa_vesicles": 3.433333333333333,
+    "nmda_vesicles": 1.1933333333333334,
+    "ampa_model_mM": 8.583333333333332,
+    "nmda_model_mM": 2.9833333333333334,
+    "ampa_cleft_mM": 27.22114907600602,
+    "nmda_cleft_mM": 9.461331426417626,
+    "ratio_ampa_over_nmda": 2.877094972067039
+   },
+   {
+    "btot_mM": 1.0,
+    "ampa_vesicles": 6.233333333333333,
+    "nmda_vesicles": 1.5466666666666666,
+    "ampa_model_mM": 15.583333333333334,
+    "nmda_model_mM": 3.8666666666666667,
+    "ampa_cleft_mM": 49.42092113799151,
+    "nmda_cleft_mM": 12.262731234239606,
+    "ratio_ampa_over_nmda": 4.030172413793103
+   },
+   {
+    "btot_mM": 2.5,
+    "ampa_vesicles": 8.533333333333333,
+    "nmda_vesicles": 2.6766666666666667,
+    "ampa_model_mM": 21.333333333333332,
+    "nmda_model_mM": 6.691666666666666,
+    "ampa_cleft_mM": 67.65644818890816,
+    "nmda_cleft_mM": 21.22192495925518,
+    "ratio_ampa_over_nmda": 3.188044831880448
+   }
+  ],
+  "cleft_volume_L": 6.283185307179587e-19,
+  "mM_per_vesicle_in_cleft": 7.928490022137675
+ },
+ "G_mainen_paired_release": {
+  "occupancy_bound_mainen": 0.5555555555555556,
+  "model_nominal": {
+   "x1": 0.41425302415392373,
+   "dx2": 0.2609154862750442,
+   "increment": 0.6298457007234689,
+   "fixed_time": 0.6960871513145558,
+   "integral_75ms": 0.56820625235136,
+   "integral_100ms": 0.5900351315890642
+  },
+  "sem_from_measured": {
+   "increment": 2.126928740956639,
+   "fixed_time": 1.2989106085680533,
+   "integral_75ms": 2.897421845608,
+   "integral_100ms": 2.624560855136698
+  },
+  "implied_ec50_nmda_mM": {
+   "increment": {
+    "minus_1sem": 3.7504686956408575,
+    "mean": 4.726704731188501,
+    "plus_1sem": 6.41034849480595
+   },
+   "fixed_time": {
+    "minus_1sem": 3.158503428813059,
+    "mean": 3.789113966576544,
+    "plus_1sem": 4.67042625038447
+   },
+   "integral_75ms": {
+    "minus_1sem": 4.69806059044128,
+    "mean": 6.619602075000091,
+    "plus_1sem": 13.273044551454909
+   },
+   "integral_100ms": {
+    "minus_1sem": 4.292015368154541,
+    "mean": 5.731698260187683,
+    "plus_1sem": 9.097950213102642
+   }
+  },
+  "numeric_vs_closed_form": 3.945710425057314e-11
+ },
+ "H_raghavachari_lisman": {
+  "from_open_fraction": [
+   {
+    "open": 15.0,
+    "fraction_of_saturation": 0.17647058823529413,
+    "q50_vesicles": 3.0051211592454248,
+    "ec50_model_units_mM": 7.512802898113562
+   },
+   {
+    "open": 20.0,
+    "fraction_of_saturation": 0.23529411764705882,
+    "q50_vesicles": 2.320763963206661,
+    "ec50_model_units_mM": 5.801909908016652
+   }
+  ],
+  "from_summation": [
+   {
+    "case": "two of two-peak fit",
+    "ratio": 1.9622641509433965,
+    "q50_vesicles": 2.5716938123580886,
+    "ec50_model_units_mM": 6.429234530895221,
+    "H_one_vesicle": 0.21042082594289782
+   },
+   {
+    "case": "two of three-peak fit",
+    "ratio": 1.8679245283018868,
+    "q50_vesicles": 2.176342558397548,
+    "ec50_model_units_mM": 5.440856395993871,
+    "H_one_vesicle": 0.25186239479319145
+   },
+   {
+    "case": "three of three-peak fit",
+    "ratio": 2.6509433962264155,
+    "q50_vesicles": 2.611627215743614,
+    "ec50_model_units_mM": 6.529068039359035,
+    "H_one_vesicle": 0.20685912074671903
+   }
+  ],
+  "model_ratio_3over1_ampa": 3.0023374462104533
+ },
  "checks": {
   "B1 oracle: doubly bound at 1.1 mM, 1.2 ms within 0.02 of 0.97": true,
   "B3 integrator vs analytic solution, unbinding off, rel. err < 1e-4": true,
   "C round trip: implied EC50 returns f = 0.41": true,
-  "D round trip: implied q50 returns the NR2A ratio": true
+  "D round trip: implied q50 returns the NR2A ratio": true,
+  "F the code's constants are P&K's lowest-uptake doses x 2.5 mM/3000, within 1 %": true,
+  "G closed form vs direct integration of the model ODEs, abs. diff < 1e-6": true,
+  "G round trip: implied EC50_nmda returns a linearity of 0.80": true,
+  "H round trip: implied q50 returns the three-vesicle ratio": true
  }
 }
