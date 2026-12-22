@@ -3419,6 +3419,7 @@ on davinci. The two files are replaced by the ones below.
   the existing equations update; feeds the neurons' AMPA and NMDA currents
   through the summed variables `r_ampa_tot` and `r_nmda_tot` (unchanged);
   `ASYNC_RECEPTOR_SCHEME` and the two marked blocks feed Block 27.
+- Independent checks [2026-12-22]: two runs of the integration tester on Opus, neither of which wrote the code. First: `specs/test_reports/2026-12-22_1445_incremental.md` on 5c8c92a, PASS WITH ISSUES, settled in D-036. Second: `specs/test_reports/2026-12-22_1716_incremental.md` on e32b3bf, PASS WITH ISSUES: the four fixes of the first round hold (its F1, F4, F5, F6), no regression, two new NOTEs and four remarks on this specification, settled in D-042 (the triage column of the report). Open and not introduced by these blocks: the 3-D figure of the single run (F4 there) and the sampler written twice (F5). The hang of `astro_driven_state` (F3 there, F2 of the first report): on the merged branch its reproducer returns in 3 s, because Block 29 (`main`, D-039) took the exogenous flux, whose switch at I = I_bias stopped the solver, out of the default model; with the former model chosen explicitly (`exo_flux=True`) the exposure remains, as Block 29's entry says. After the second check the branch was merged with `main` (Block 29, the astrocytes' default model): the root library of the merge is `main`'s b448e3b plus the two blocks of Block 26, byte for byte (P9 of the patcher's smoke test); the two smoke tests that compare with the code before rule A now compare with b448e3b (`PRE_COMMIT`), 5ce9071 until then. That merged state was checked by its smoke tests (section 6), not by an independent tester.
 - Status: smoke-tested 2026-12-22 [SANDBOX] (Brian2 2.10.1, numpy 2.5.5,
   Python 3.13, g++ 13): `smoke_test_async_receptors.py` 55 passed, 0 failed
   (about 8 min on 2 cores); `--no-sim` 38 passed, 4 skipped. Written by an
@@ -3442,6 +3443,12 @@ on davinci. The two files are replaced by the ones below.
 - Purpose (D-030, D-031 point 5). (a) Every run's records name the receptor
   rule of the library that produced them, so that a bank simulated before
   rule A and one simulated after it can be told apart from the records alone.
+  [corrected 2026-12-22, second independent check S1, D-042: not from the
+  records alone. A record written before 2026-12-22 has no key and comes
+  from the earlier behaviour because no library had the rule then; that
+  date is the campaign's (its launch ID, `job_args.json`, the files' times),
+  not a field this block adds. From that date on the key decides, by the
+  reading rule of amendment 3.]
   (b) The two other tracked copies of the library that use the Hill scheme
   (`hpc/ASD_fun_BD_cpp.py`, `hpc/Phenomenological_finalv1/Giulia/ASD_fun_BD_cpp.py`)
   and the cluster's untracked copies get the two blocks of Block 26, copied
@@ -3579,7 +3586,10 @@ on davinci. The two files are replaced by the ones below.
     the script stores the results of a run: the results `.npz` (not the
     topology file) and the run's sidecar JSON where the script writes one.
     When it is None (a library without the rule) no key is written and the
-    script runs as before. Nothing else in these files changes; every line
+    script runs as before [corrected 2026-12-22, second independent check
+    S2: except `sic_demo.py`, which imports the root `HPC_single_run.py`;
+    that driver needs the constant, so `sic_demo.py` cannot run with a
+    library without the rule]. Nothing else in these files changes; every line
     added is pure ASCII.
   - Reading rule, restated. A record with `async_receptor_scheme ==
     'ruleA-v1-2026-12-22'` comes from Block 26's rule. A record without the
@@ -3587,6 +3597,16 @@ on davinci. The two files are replaced by the ones below.
     the key, which every tracked driver does from this amendment on. A
     record written by a keyless driver says nothing about the rule: the
     library that ran it decides.
+    [added 2026-12-22, second independent check S1 and F1, D-042: before
+    2026-12-22 every driver was keyless and no library had the rule, so a
+    keyless record of a campaign run before that date is the earlier
+    behaviour; `lcdup15_rho1700_full_f01` and the three other campaigns of
+    dossier 05 section 5 are such. A keyless writer that the patcher's
+    driver rule (`HPC_*.py`) does not see: `hpc/Main_code_notebook.py`, the
+    export of a Colab notebook, which writes `iter_<n>.npz` without the key;
+    read by the tester, not run (it needs Colab). Its records say nothing
+    about the rule. Whether it is still used is asked of the author
+    (section 8).]
   - Part (b): the patcher looks at the drivers of every copy. For each
     library file it lists, whatever its status except SKIP and REFUSED, its
     drivers are the drivers in the file's folder and below it, descending at
@@ -3703,6 +3723,7 @@ on davinci. The two files are replaced by the ones below.
   two do not name `sic_scheme`, the key Block 12 added the same way; the SBI
   extractor was not read for this block. [amendment 3: also every record
   of the seven older drivers and of `sic_demo.py`.]
+- Independent checks [2026-12-22]: two runs of the integration tester on Opus, neither of which wrote the code. First: `specs/test_reports/2026-12-22_1445_incremental.md` on 5c8c92a, PASS WITH ISSUES, settled in D-036. Second: `specs/test_reports/2026-12-22_1716_incremental.md` on e32b3bf, PASS WITH ISSUES: the four fixes of the first round hold (its F1, F4, F5, F6), no regression, two new NOTEs and four remarks on this specification, settled in D-042 (the triage column of the report). Open and not introduced by these blocks: the 3-D figure of the single run (F4 there) and the sampler written twice (F5). The hang of `astro_driven_state` (F3 there, F2 of the first report): on the merged branch its reproducer returns in 3 s, because Block 29 (`main`, D-039) took the exogenous flux, whose switch at I = I_bias stopped the solver, out of the default model; with the former model chosen explicitly (`exo_flux=True`) the exposure remains, as Block 29's entry says. After the second check the branch was merged with `main` (Block 29, the astrocytes' default model): the root library of the merge is `main`'s b448e3b plus the two blocks of Block 26, byte for byte (P9 of the patcher's smoke test); the two smoke tests that compare with the code before rule A now compare with b448e3b (`PRE_COMMIT`), 5ce9071 until then. That merged state was checked by its smoke tests (section 6), not by an independent tester.
 - Status: smoke-tested 2026-12-22 [SANDBOX] with amendment 3 (written for the
   final check's F1, F5 and S4; the report is
   `specs/test_reports/2026-12-22_1445_incremental.md`), on the merged code:
@@ -4578,3 +4599,9 @@ campaign's `job_args.json` `lib_dir`).
   alone; which model the paper's Methods and inference describe (the GiuliaGate
   campaign that ran is AM with the flux and 18 dimensions, a new one FM
   without it and 17; D-002).
+- [2026-12-22] `hpc/Main_code_notebook.py` (second independent check of
+  Block 27, F1): this export of a Colab notebook writes run records without
+  `async_receptor_scheme`, and nothing in the repository says whether it is
+  still used or with which library. Asked of the author: retire it (a line
+  in Block 27 then says so), or give it the record-key lines of the other
+  drivers (it cannot be run here: it needs Colab).

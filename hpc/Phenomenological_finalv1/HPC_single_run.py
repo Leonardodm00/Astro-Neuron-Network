@@ -956,7 +956,10 @@ def async_receptor_record_keys(scheme):
     """Receptor-rule key of a run's records (SPEC Block 27), as a dict:
     {'async_receptor_scheme': str(scheme)}, in both modes; ValueError when scheme
     is None or an empty string. A record without the key comes from the earlier
-    behaviour (only a presynaptic spike incremented the receptor variables)."""
+    behaviour (only a presynaptic spike incremented the receptor variables) if
+    the driver that wrote it writes the key, or if it was written before
+    2026-12-22, when no library had the rule; a record of a keyless driver from
+    that date on says nothing about the rule (SPEC Block 27, reading rule)."""
     if scheme is None or str(scheme) == '':
         raise ValueError('async_receptor_record_keys: the scheme of the library is empty '
                          '(%r)' % (scheme,))
