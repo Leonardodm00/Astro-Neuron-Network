@@ -3807,7 +3807,7 @@ on davinci. The two files are replaced by the ones below.
     finite because every value is tied, p_{a,j} is NaN (not tested) or 1
     (all tied). q_{a,j}: Benjamini-Hochberg over the tested axes within each
     read-out (`scipy.stats.false_discovery_control`).
-    [corrected 2026-12-22, contract amendment 2, D-040, on the implementer's
+    [corrected 2026-12-22, contract amendment 2, D-041, on the implementer's
     observation: q_{a,j} is the Holm-adjusted p_{a,j} over ALL the tested
     (axis, read-out) pairs of the call, m of them: with the tested p sorted
     increasingly, p_(1) <= ... <= p_(m), q_(i) = max over k <= i of
@@ -4002,7 +4002,7 @@ on davinci. The two files are replaced by the ones below.
   base rows, fewer than two references, no candidate, an axis named twice.
   `analyse()` chains the six functions; `--runs_csv` wins over
   `--campaigns`.
-- The floor of the log scale [contract amendment 2, D-040; the
+- The floor of the log scale [contract amendment 2, D-041; the
   orchestrator's, from the rehearsal of 2026-12-22 on a real mini campaign
   (22 runs of 2 s), where a burst rate going from 0 to about 30 per minute
   was 56.5 minimal effects]. A read-out y_j = 0 of the nine on the log scale

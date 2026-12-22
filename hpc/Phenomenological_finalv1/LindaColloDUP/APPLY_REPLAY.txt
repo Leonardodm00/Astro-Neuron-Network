@@ -276,7 +276,7 @@ REFRACTORY_CLAMP=yes REPLAY_TAG=pilot_omegad SETS_CSV=$PWD/artifacts/pilot_omega
 
 
 R13. THE NEURON SWEEP: SHOULD Cm, VR OR VA BE FREED (SPEC Block 21 amendment
-   2 and Block 28; D-035, D-037, D-040; added 2026-12-22). 56 base vectors x
+   2 and Block 28; D-035, D-037, D-041; added 2026-12-22). 56 base vectors x
    (7 axes x 5 levels + the vector itself) = 2,016 runs of 180 s, ONE run
    per point, neurons only, with the code that has rule A (SPEC Block 26).
    [SANDBOX 2026-12-22] rehearsed in a fresh clone of the branch on a
