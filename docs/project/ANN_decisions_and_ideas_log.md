@@ -48,6 +48,7 @@
 | 2026-12-22 (19:19) | D-042 added [orchestrator]: the second independent check of SPEC Blocks 26 and 27 (verdict PASS WITH ISSUES on e32b3bf) is settled, the reading rule of the record key is completed by the date (D-036 marked), and `sci/async-receptors` is merged with `main` (Block 29) at a2a255d. Evidence: the tester's report `specs/test_reports/2026-12-22_1716_incremental.md` on the branch; the smoke tests run on the merged code; the reproducer of the `astro_driven_state` hang run on it. |
 | 2026-12-22 (20:47) | D-037 marked (its paragraph on what the design implies): the independent check of the neuron sweep's code (verdict PASS WITH ISSUES; the code does what the specification says) found three problems in the method of N itself (a downward bias through silent reference levels, the burst read-outs dropped with one silent reference run, noise alone passing the threshold). No decision taken: the question is put to the author. Evidence: the tester's report on `sci/neuron-sweep` (9cb3736), with real runs and planted tables. |
 | 2026-12-22 (20:10) | D-039, an addition: the independent check of SPEC Block 29 by a Fable agent, asked by the author at 19:44 (PASS WITH ISSUES, no BLOCKER), and how its five findings are settled `[orchestrator]`: a Full-mode sweep task refuses a campaign folder that holds another astrocyte model, the manifest of a former task is not rebuilt with today's registry, the two launchers test all three pipeline files and the two model options. Handoff to the chat of the full-model rerun: `HANDOFF_2026-12-22_ANN_astrocyte_defaults_for_the_full_model_rerun.md`. Evidence: the agent's report (in SPEC Block 29); the tests listed there. |
+| 2026-12-22 (21:24) | D-043 added: the author's go-ahead to prepare the rerun of the full-model campaign on the handoff of the chat that changed the astrocytes (the author, 21:03: "Go on with that"); D-038 is discharged. Evidence: the author's message and the handoff `docs/project/HANDOFF_2026-12-22_ANN_astrocyte_defaults_for_the_full_model_rerun.md`; `sci/async-receptors` merged with `main` once more (bd584b0), its tests passing. |
 
 Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository; `[KB]` project knowledge or a file the user uploaded; `[SANDBOX]` run here; `[CLUSTER]` read in files the user brought back from davinci (added 2026-11-20); `[OWN]` own reasoning; `[PUBMED-FT]` PubMed, full text read (added 2026-12-04); `[CHAT]` read in an earlier chat of this project through the past-chats search, the chat and the speaker named (added 2026-12-22).
 
@@ -97,6 +98,7 @@ Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository
 | D-040 | 2026-12-22 | SPEC Blocks 23 and 24 (amendments 1 and 2), Block 15's amendment 5; the code of `sci/dup15div35-replay` after 34226e4 | [orchestrator] The eighteen findings and sixteen spec gaps of the two independent checks are settled in the code or in the wording of the spec; the 292 runs and the 276 pages stand | active |
 | D-041 | 2026-12-22 | SPEC Block 28 (`neuron_sweep_analysis.py`, branch `sci/neuron-sweep`); D-037 point 4(a) | [orchestrator] In the neuron sweep's analysis a read-out counts as changed by an axis when its Holm-adjusted p over all the tested (axis, read-out) pairs is below 0.05, not when its Benjamini-Hochberg q within the read-out is; N is also reported without the levels at which a read-out is at the floor of the log scale; the rule and its two thresholds are unchanged | active; amends D-037 point 4(a) |
 | D-042 | 2026-12-22 | SPEC Blocks 26 and 27 on `sci/async-receptors` (a2a255d); the reading rule of `async_receptor_scheme` (D-036); the baseline commit of two smoke tests | [orchestrator] The second independent check (PASS WITH ISSUES, nothing of BLOCKER or MAJOR severity introduced by the work) is settled; a keyless record of a campaign run before 2026-12-22 is the earlier behaviour; the branch is merged with `main` (Block 29) and its tests pass on the merged code, comparing with `main`'s b448e3b in place of 5ce9071 | active; adds to D-036 |
+| D-043 | 2026-12-22 | The rerun of the full-model campaign (`LindaColloDUP_Full`): its tag, model, prior and the order of its steps; D-031, D-038, D-039 | The rerun is prepared as `lcdup15_rho1700_full_fm01`: the astrocytes of D-039, rule A, x0 on [0.01, 0.5], 21 free axes plus conn_prob and the contact gate; the pilot comes first | active; discharges D-038 |
 
 ## Decisions
 
@@ -635,7 +637,7 @@ Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository
   - Dossier 04, row (A4), now carries both chats' additions on the exogenous flux. They agree: in the sources read, the flux is zero or confined to the stimulated cells.
 - **What it does not decide.** Any of the astrocyte changes (that chat's, with the author). When the rerun is launched, and on which machine after the davinci contract ends (D-022).
 - **Sources.** `[USER]` the message of 17:02; `[REPO]` SPEC section 8 at 5c13c1d (commits a6bbe98 and 5c13c1d of that chat); `[past chat]` "Astrocyte activity in GiuliaGate simulations", last answer.
-- **Status.** active. **[added 2026-12-22]** The changes are decided and on `main`: D-039, SPEC Block 29.
+- **Status.** active. **[added 2026-12-22]** The changes are decided and on `main`: D-039, SPEC Block 29. **[added 2026-12-22, D-043]** Discharged: the rule A branch is merged with them and the rerun is being prepared.
 
 ### D-039 (2026-12-22) -- The astrocytes' default model: the FM calcium set, no exogenous IP3 flux, O_N on [0.001, 0.1]
 
@@ -715,6 +717,21 @@ Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository
 - **What it does not decide.** Merging the branch into `main` (the author's go-ahead). The notebook. The two open findings that this work did not introduce: the 3-D figure that stops a single run at random, and the sampler written in both root drivers. An independent check of the merged state: it was checked by its smoke tests, not by a tester.
 - **Sources.** `[REPO]` the report named above; SPEC Blocks 26, 27, 29; `[SANDBOX]` the runs listed; `[OWN]` the reading rule by date.
 - **Status.** active; adds to D-036.
+
+### D-043 (2026-12-22) -- The full-model rerun is prepared as `lcdup15_rho1700_full_fm01`: new astrocytes and rule A together, the pilot first (discharges D-038)
+
+- **Binds.** The package `hpc/Phenomenological_finalv1/LindaColloDUP_Full/` and its instructions `APPLY_LCF.txt` (SPEC Block 22), on the branch `sci/async-receptors`; D-031 (x0 box), D-038 (which waited for the astrocyte changes), D-039 (those changes).
+- **Decision** `[USER]`, 2026-12-22 21:03, with the handoff `HANDOFF_2026-12-22_ANN_astrocyte_defaults_for_the_full_model_rerun.md` attached: "Go on with that".
+- **Reading** `[orchestrator]`. "That" is the handoff's subject: the rerun of the full-model campaign with the astrocytes of D-039, prepared by this chat. It is read as the go-ahead to do what the handoff leaves to this chat: merge `main` into `sci/async-receptors` once more, and prepare the rerun up to its pilot. It is not read as a go-ahead to merge the branch into `main`, to launch anything on davinci, or as an answer to the questions this chat had put at 20:50 (the push of `sci/neuron-sweep`, the merge into `main`, replicate seeds for the neuron sweep, the notebook).
+- **Statement.**
+  1. The rerun's campaign is `lcdup15_rho1700_full_fm01`: mode Full, 350 um, 180 s, 104 neurons and 104 astrocytes; astrocytes with the FM calcium set, no exogenous IP3 flux, O_N on [0.001, 0.1] per (uM s) (D-039); rule A (D-030); x0 on [0.01, 0.5] (D-031); 21 free axes, I_bias fixed and read by nothing; conn_prob on [0.01, 0.4] and the contact gate on [0.2, 1] per network. Not pooled with `lcdup15_rho1700_full_f01` (the former astrocytes, no rule A).
+  2. The pilot of `APPLY_LCF.txt` step 5 (192 draws, 180 s) comes before the launch: it is the first run on davinci that has both changes, and every box of the prior was set with astrocytes that hardly released and without rule A.
+  3. The code the rerun runs is the branch `sci/async-receptors`, `main` merged into it (bd584b0); as long as that branch is not on `main`, the package is run from a clone of the branch, and the instructions stop if the folder's library lacks rule A.
+  4. D-038 is discharged: the changes it waited for are decided and merged.
+- **Why.** The author's go-ahead; the handoff's point that no one has run the two changes together.
+- **What it does not decide.** Whether and where the campaign itself runs before davinci ends (about 2026-12-28, D-022), its queues and its target number of runs; whether a box of the prior changes after the pilot; the merge of the branch into `main`; the two older library copies, which on the branch have rule A with the former astrocytes.
+- **Sources.** `[USER]` the message of 21:03; `[REPO]` the handoff, `APPLY_LCF.txt` v2, SPEC Blocks 22 and 29; `[SANDBOX]` the merge and its tests (rule A 55, record key 47, patcher 77, astrocyte model 43, SIC 46, the package with a real run 46).
+- **Status.** active; discharges D-038.
 
 ## Ideas
 
