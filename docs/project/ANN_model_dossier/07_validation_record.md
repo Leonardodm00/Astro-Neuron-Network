@@ -6,6 +6,8 @@
 | 2026-12-22 | Section 5 (last item) and section 11 (one row): what the astrocytes do in 24 sandbox draws of GiuliaGate's prior, calcium and releases recorded. Evidence: SPEC section 8 (2026-12-22), decision log D-026. |
 | 2026-12-22 (15:48) | Section 3 (NaN check of the GiuliaGate campaign), section 10 (its astrocyte activity) and section 11 (its run count). Evidence: three davinci outputs pasted by the author between 15:34 and 15:42 (two log counts, the report of `astro_inspect.py`); sandbox checks of the same day, SPEC section 8. |
 | 2026-12-22 (16:25) | Section 5 (last item) and section 11 (the row on $K_P$ and $O_\delta$): how often a connected astrocyte releases over GiuliaGate's prior, with the calcium set the campaigns run ('AM') and with the published one ('FM'). Evidence: sandbox checks of the same day, SPEC section 8, last item. |
+| 2026-12-22 | Section 11, row on asynchronous release: no longer "to confirm": not intended, correction requested by the author (D-028), rule pending. Nothing re-run for this file. |
+| 2026-12-22 (12:47) | Section 11, row on asynchronous release: the rule is decided (D-029: rule A, both receptors, both increments in a shared step, outright replacement); not implemented, nothing re-run. |
 
 Tags are defined in `00_README_index.md`. "Sandbox" = a run made in a cloud session of this project on small networks, recorded in the SPEC or the log at the date given; "cluster" = davinci.
 
@@ -123,7 +125,7 @@ Standard procedure (author, 2026-10-30): the corners of the prior box (a two-lev
 | `spill_over` = 0.75 multiplies the astrocyte's glutamate where De Pitta & Brunel 2016 use $(1 - \zeta)$ = 0.25 | 04 section 6 | open: the author's to settle; absorbed by the free axis $O_N$ |
 | $K_\delta$ in place of $\kappa_\delta$; one $F$ for the gap-junction and the exogenous flux (both inherited from `astrocyte_models.py`); $K_P$ and $O_\delta$ differ from the published table of De Pitta & Brunel 2016 | 04 sections 2, 6, 8 | as coded; to be stated in the Methods **[added 2026-12-22: $K_P$ and $O_\delta$ decide whether the astrocytes release (section 5, last item); open, the author's to settle]** |
 | the 150 um gap-junction cap has no source in the paper its code comment names | 01 section 6 | to describe as this model's choice |
-| asynchronous release opens no receptors at release time | 03 section 1 | as coded; to confirm as intended |
+| asynchronous release opens no receptors at release time | 03 section 1 | as coded; to confirm as intended **[corrected 2026-12-22]** not intended: correction requested by the author (D-028); the rule and five other points pending; the four campaigns ran the code as it is **[corrected 2026-12-22 (12:47)]** rule A decided (D-029), the box of x0 open; not implemented |
 | detection settings of the virtual MEA not aligned with the recordings | 06 sections 3, 8 | open since D-001 |
 | n02's box and the full-model campaign's box were not range-checked | 05 section 7 | by decision (D-011, D-019) |
 | run counts of GiuliaGate `cadex_hhgap_clamp_v1` and of the full-model campaign | 05 section 6 | GiuliaGate: 799,067 on 2026-12-22 **[corrected 2026-12-22]**; the full-model campaign: not measured |

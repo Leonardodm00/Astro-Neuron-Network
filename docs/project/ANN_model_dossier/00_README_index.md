@@ -4,6 +4,8 @@
 |---|---|
 | 2026-12-18 | v1. Dossier created at the author's request for the project in which the paper is written (decision D-021): nine files and a check script, written from the repository `Leonardodm00/Astro-Neuron-Network` at `main` 23bce19 (2026-12-16), `specs/SPEC.md`, the decision log, the handoffs, project knowledge and the literature (see file 08 for what was read). Scope fixed by the author: the model as it runs now with a table of what differed per campaign, the virtual-MEA readout, the validation record. |
 | 2026-12-22 (16:25) | Item 5 of the list of points for the author: what the choice of the calcium set does to the releases. Evidence: SPEC section 8, last item. |
+| 2026-12-22 | Section 7 (items 2 and 4) and section 8 (two rows) marked: the author asks for the asynchronous-release behaviour to be corrected (D-028) and decides to add inhibition (D-027). Neither is implemented: the model described in this dossier, and every campaign, is unchanged. Evidence: the user's messages of 2026-12-22; the handoff from the paper project; `git log -S` on `main` 5ce9071. |
+| 2026-12-22 (12:47) | Section 7 (item 4) and section 8 (one row): the rule is decided (D-029: rule A, both receptors, both increments in a shared step, outright replacement); not implemented, nothing re-run. |
 
 ## 1. What this is and how to use it
 
@@ -109,9 +111,9 @@ A run is therefore a deterministic function of (the network's arrays, the networ
 Each item is established in the section named.
 
 1. **The neuron is not a Hodgkin-Huxley model.** No sodium or potassium conductances; spikes are threshold crossings with a reset. Earlier versions of the project and the Doorn model are Hodgkin-Huxley; this one is CAdEx (02 section 4; 05 section 3).
-2. **No inhibitory neurons, no synaptic delays, no long-term plasticity, no distance dependence of connection probability** in the campaigns (01 sections 1, 3; 03).
+2. **No inhibitory neurons, no synaptic delays, no long-term plasticity, no distance dependence of connection probability** in the campaigns (01 sections 1, 3; 03). **[added 2026-12-22]** The author decided to add inhibition (D-027); its form is open and nothing is implemented.
 3. **The passive membrane mixes sources**: $E_L$ and $V_T$ from Gunhanlar et al. 2018; $g_L$ from Halliwell et al. 2021, a predominantly GABAergic iPSC line; $C_m$ from a chosen time constant of 15 ms (02 section 3).
-4. **Asynchronous release does not open postsynaptic receptors when it occurs.** It depletes the resource and adds glutamate to both cleft pools; receptors are incremented only at presynaptic spikes, by the cleft concentration found then (03 section 1). As coded; to be confirmed as intended.
+4. **Asynchronous release does not open postsynaptic receptors when it occurs.** It depletes the resource and adds glutamate to both cleft pools; receptors are incremented only at presynaptic spikes, by the cleft concentration found then (03 section 1). As coded; to be confirmed as intended. **[corrected 2026-12-22]** Not intended: the author asks for the code to be corrected (D-028). The receptor drive by asynchronous release was dropped by commit 97d8c5a (2026-05-29), which introduced the Hill increment. Until a corrected version is on `main`, the sentence above describes the code and every campaign. **[corrected 2026-12-22 (12:47)]** Decided (D-029): rule A (the Hill increment of S8 in every step with an asynchronous quantum), AMPA and NMDA, both increments when a quantum and a presynaptic spike share a step, outright replacement without a switch; the box of x0 is open. Not implemented yet.
 5. **The astrocyte's parameter set is that of the code of De Pitta & Brunel 2016 ('AM' branch), not that paper's Table 1** ($K_P$ and $O_\delta$ differ), and differs in ten places from the Brian2 chapter of Stimberg et al. 2019 (04 section 8). **[added 2026-12-22]** This choice decides whether the astrocytes release: about 3 % of the prior against 60 % with the published values (07 section 5, last item).
 6. **Three coded details of the astrocyte differ from the published equations**: $K_\delta$ stands where $\kappa_\delta$ should (inherited from the authors' code); one constant $F$ serves both the gap-junction and the exogenous flux; the factor on the astrocyte's glutamate is 0.75 where De Pitta & Brunel 2016 give the astrocyte 1 - 0.75 (04 sections 2, 6, 8).
 7. **The astrocyte sees the median, not the sum or the mean, of the slow cleft glutamate of its synapses**; with the sum the receptor equation was numerically unstable in every full-model run (04 section 2; 07 section 3).
@@ -133,11 +135,11 @@ Each item is established in the section named.
 | Is `spill_over` = 0.75 intended, or should the astrocyte receive 0.25 as in De Pitta & Brunel 2016? (absorbed by $O_N$ either way) | 04 section 6 |
 | Is $K_\delta$ in the PLC-delta inhibition kept and described as such, or corrected to $\kappa_\delta$ for future runs? | 04 section 2 |
 | How is the bouton placement described: by the table actually used, or is the table to be regenerated from the documented profile? | 01 section 4 |
-| Is the absence of a direct postsynaptic effect of asynchronous release intended? | 03 section 1 |
+| Is the absence of a direct postsynaptic effect of asynchronous release intended? **[answered 2026-12-22: no, to be corrected (D-028); open instead: the rule and five other points, section 6 of the handoff of 2026-12-22]** **[corrected 2026-12-22 (12:47)]** five points answered (D-029: rule A, both receptors, both increments in a shared step, outright replacement, the full-model campaign run again); open: the box of x0 | 03 section 1 |
 | Review of the driven initial state of the astrocytes; which of the two self-consistent regimes the paper reports | 04 section 5; 07 section 5 |
 | Which campaigns the paper reports, and whether n01 (seed defect) is used at all | 05 section 6 |
 | How the comparison with recordings is described, given that detection is not aligned | 06 section 8 |
-| Do the cultures contain inhibitory neurons? (needed to justify a purely excitatory model) | 01 section 1 |
+| Do the cultures contain inhibitory neurons? (needed to justify a purely excitatory model) **[added 2026-12-22: the author's statement of 2026-06-18 says Ngn2 glutamatergic neurons with glia, to be confirmed per culture; inhibition is to be added to the model (D-027)]** | 01 section 1 |
 | Closing roadmap topics T1 and T2 (SIC kinetic scheme and biology) | 04 section 10 |
 
 ## 9. Where the excluded material lives
