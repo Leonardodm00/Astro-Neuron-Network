@@ -3324,7 +3324,14 @@ on davinci. The two files are replaced by the ones below.
     R4 (the same runs or one more, not with `--no-sim`) one topology of
     `HPC_main_sweep.py` with 2 workers and 1 s: every `iter_*.json` and
     `.npz` holds the key (skipped, with the reason, if the sweep cannot run
-    in the sandbox); R5 pure ASCII, no CR in the two drivers and the test.
+    in the sandbox); R5 no CR in the two drivers and the test; the test is pure
+    ASCII; in each driver no line holds a non-ASCII byte unless the same line
+    is in the driver of the contract commit 320087d (so every line this block
+    adds or changes is pure ASCII; skipped without git). [amendment 2,
+    2026-12-22, D-029: before, "pure ASCII, no CR in the two drivers and the
+    test". The drivers were not pure ASCII before this block: at 320087d
+    `HPC_single_run.py` has 180 lines with non-ASCII bytes and
+    `HPC_main_sweep.py` 76, in older comments and printed strings.]
   - `apply_async_receptors.py --self-test` and
     `smoke_test_apply_async_receptors.py`: built on a scratch tree made from
     the repository's real files and on a synthetic reference (the root
