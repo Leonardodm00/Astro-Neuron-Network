@@ -3583,3 +3583,47 @@ campaign's `job_args.json` `lib_dir`).
     not measured. The report does not split p(n) by link; `topology.npz`
     (StoA_j) and the saved events are enough to do it for every run.
   - Open with the author: the same report over the linked astrocytes alone.
+- [2026-12-22, 16:25] Why the astrocytes rarely release: the calcium set and
+  the timing of the glutamate, more than its amount. Raised by the author's
+  question whether less glutamate should reach the astrocytes. No decision
+  taken.
+  - What sets the glutamate an astrocyte receives: the release parameters of
+    its synapses (U_0_sr, Omega_f_sr, Omega_d, x0) and the firing. O_N
+    multiplies it in the receptor equation, so O_N x 0.1 equals the glutamate
+    x 0.1, and the box of O_N spans a factor of 10^4. The number of links
+    (gate p) hardly matters, the drive being their median: in 12 sandbox
+    networks the third of the linked astrocytes with the most links sees 0.97
+    times (median; 0.43 to 1.01) the glutamate of the third with the fewest.
+    O_G acts only after a release.
+  - get_Astroparam() holds two calcium sets: 'AM' (K_P 0.1 uM, O_delta 0.01
+    uM/s), the default and what the Full-mode campaigns run, and 'FM' (0.05
+    uM, 0.05 uM/s). De Pitta & Brunel 2016 use C_Theta = 0.5 uM together with
+    the FM values (Table 1, appendix) [PUBMED-FT: PMC4852535]; Wallach et al.
+    2014 chose FM to match the calcium signals of their neuron-astrocyte
+    cultures [KB, full text]. No decision of the author for 'AM' was found in
+    the log, in this file or in the project knowledge searched.
+  - One uncoupled astrocyte with the campaign's equations (it follows the
+    calcium recorded in two networks within 0.0015 uM over 15 s), at random
+    points of the box of O_N, I_bias, F [SANDBOX:
+    check_astrocyte_glutamate.py, seed 20261222, sent to the author].
+    Shares by decade of O_N run from [1e-4, 1e-3] up to [0.1, 1].
+    Constant glutamate of 1.7 mM, 800 points, 178 s: AM pulses in 12.0 %
+    (45.7, 2.9, 1.1, 1.4 %) and releases in none (calcium at most 0.461 uM);
+    FM releases in 50.9 % (94.1, 65.2, 32.6, 16.1 %).
+    Glutamate recorded in 12 networks (runs 0 and 2 of each network of Block
+    25's status, the median linked astrocyte), 300 points each, 2 to 30 s: AM
+    pulses in 23.5 % (37.4, 36.1, 12.9, 7.8 %) and releases in 3.1 % (0, 2.1,
+    5.2, 5.3 %; 95 % interval over the networks 0 to 9 %), all in the one
+    network whose glutamate is absent 59 % of the time; FM releases in 60.1 %
+    (60.6, 85.4, 59.8, 36.0 %; interval 56 to 65 %).
+  - Full networks [SANDBOX]: run 0 of each of the six networks with 'FM' in
+    place of 'AM' releases after 2 s in all six (181, 100, 20, 17, 169, 5
+    releases), with 'AM' in none. At O_N 0.087 and 0.29 the linked astrocytes
+    stay on the plateau with 'FM' too, and only astrocytes without a link
+    release. With 'AM', the bursting network and O_N 0.3, I_bias 0.8, F 2
+    give 64 releases after 2 s.
+  - So the campaign holds releasing runs, but few. With 'AM', less glutamate
+    gives more pulses and fewer releases; with 'FM' it gives more of both,
+    down to O_N of about 1e-3.
+  - Open with the author: the calcium set of the next Full-mode campaign and
+    the upper end of its O_N box.
