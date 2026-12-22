@@ -3193,8 +3193,14 @@ on davinci. The two files are replaced by the ones below.
   the existing equations update; feeds the neurons' AMPA and NMDA currents
   through the summed variables `r_ampa_tot` and `r_nmda_tot` (unchanged);
   `ASYNC_RECEPTOR_SCHEME` and the two marked blocks feed Block 24.
-- Status: drafted (contract commit: the markers and the constant are in the
-  file, the blocks are empty).
+- Status: smoke-tested 2026-12-22 [SANDBOX] (Brian2 2.10.1, numpy 2.5.5,
+  Python 3.13, g++ 13): `smoke_test_async_receptors.py` 55 passed, 0 failed
+  (about 8 min on 2 cores); `--no-sim` 38 passed, 4 skipped. Written by an
+  implementer agent, read against this entry by the orchestrator; contract
+  amendment 1 (A2, A8, A12). Limits of the checks: in the 2-s pipeline runs
+  of A13 and A14 no astrocyte fires, so their astrocyte half compares
+  nothing; A9 at x0 = 0.5 releases only 12 quanta. Not run on davinci (its
+  compiler and conda environment).
 
 ### Block 24: the record key `async_receptor_scheme` and the patcher of the other copies (`apply_async_receptors.py`)
 
@@ -3365,8 +3371,19 @@ on davinci. The two files are replaced by the ones below.
   the inspection of Block 14, the SBI extractor) are not changed: the first
   two do not name `sic_scheme`, the key Block 12 added the same way; the SBI
   extractor was not read for this block.
-- Status: drafted (contract commit: `async_receptor_record_keys` and the
-  patcher's entry points are stubs).
+- Status: smoke-tested 2026-12-22 [SANDBOX]: `smoke_test_async_record.py`
+  24 passed, 0 failed; `apply_async_receptors.py --self-test` PASS and
+  `smoke_test_apply_async_receptors.py` 52 passed, 0 failed under Python
+  3.13 and 3.11 (3.8, the oldest the script is written for, is not
+  installed here). Written by an implementer agent, read against this entry
+  by the orchestrator; contract amendments 1 (the sentence on the sampler)
+  and 2 (R5). R4 runs on the sweep group `synapse`. Applied at the merge to
+  `hpc/ASD_fun_BD_cpp.py` and `hpc/Phenomenological_finalv1/Giulia/ASD_fun_BD_cpp.py`
+  (66 lines added to each); on the merged code the patcher's report over
+  `hpc/` gives REFERENCE 1, RULE A 2, and the one-quantum case of Block 23's
+  A1 gives its three reference values on each of the three copies (for
+  `hpc/ASD_fun_BD_cpp.py`, whose neuron model Block 23's harness cannot
+  drive, by a minimal run of one synapse in both modes). Not run on davinci.
 
 ### 5.1 Projects and where their model runs
 
@@ -3453,6 +3470,23 @@ campaign's `job_args.json` `lib_dir`).
   compiled replay at C_MAX 120 um and 2 s; synthetic window files.
 
 ## 8. Open questions
+
+- `astro_driven_state` (Block 13) does not return for some parameter draws
+  (raised 2026-12-22, D-029; found while Block 24 was tested; present before
+  that work). Example: O_beta 3.12, O_3K 1.19, Omega_5P 0.228, I_bias 0.909,
+  F 0.285, I_Theta 0.786, omega_I 0.303, O_N 3.9e-4 with the reference
+  glutamate drive (1700 uM): no return within 30 s, memory growing; with no
+  drive it returns in 0.07 s. The sweep worker then never ends and its pool
+  waits for ever. 600 draws of the LindaColloDUP_Full prior (which fixes
+  O_beta, O_3K, Omega_5P, I_Theta and omega_I) all returned, the longest in
+  3.0 s. What to do (a limit that discards the run, or a proper treatment
+  of the switch at I = I_bias) is the author's to decide; nothing was
+  changed.
+- The synapse variables are float32: in the compiled target the pool's
+  update at a release carries a rounding error of up to about 1e-4 (the
+  step goes through 1 - x0 k / (Omega_d dt)), which is why a compiled run
+  and a numpy run are not bit-identical once a quantum is released (raised
+  2026-12-22, D-028; not changed).
 
 - Confirm Block 2's thresholds (t_early = 1 s; the late rule) (raised 2026-10-30).
 - LindaColloDUP: the VA/VR option and I_inj (raised 2026-10-29).
