@@ -29,6 +29,7 @@
 | 2026-12-22 (15:26) | D-025 added: no full-size rehearsal of the pages before they are launched. Also recorded in it: the 292 simulations were launched on davinci (jobs 2132683, 2132684[], 2132685), 244 finished and none failed at 15:25. Evidence: the user's messages of 15:16, 15:18, 15:25 and 15:26. |
 | 2026-12-22 (15:30) | D-026 added: the astrocyte check of the GiuliaGate campaign (event activity of every run, the range check's rules, a PBS job on davinci, no roadmap stage; SPEC Block 25), with what 24 sandbox runs showed about the releases. The chat "Referee W5 glutamate values" of today uses D-023 to D-025 for other decisions in commits that are not on `main` yet: they need new IDs. Evidence: the user's request of 14:39 and answers to four questions. |
 | 2026-12-22 (15:48) | D-026, "First use" added: the report on the GiuliaGate campaign, and the astrocytes without a synaptic contact that the 10 % rule does not separate. No decision taken. Evidence: the report pasted by the user at 15:42; sandbox checks (SPEC section 8, last item). |
+| 2026-12-22 (16:55) | D-027 added, open: the 292 runs and 276 pages of D-023 came out, and the simulations do not look like the recordings (the author's words, the measures, what was ruled out, three possible next steps). The next step is the author's. Evidence: the archive the user sent at 16:23, read here. |
 
 Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository; `[KB]` project knowledge or a file the user uploaded; `[SANDBOX]` run here; `[CLUSTER]` read in files the user brought back from davinci (added 2026-11-20); `[OWN]` own reasoning; `[PUBMED-FT]` PubMed, full text read (added 2026-12-04).
 
@@ -62,6 +63,7 @@ Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository
 | D-024 | 2026-12-22 | SPEC Blocks 23 and 24; `launch_window_replays.sh`, `submit_replay.sh`, `replay_sets.py`, `hpc/replay_compare/` | [orchestrator] Equal vectors keep a run each; wells' job, then the windows' array, then the virtual MEA; n02's code as a copy checked by sha256; zooms of 20 s and 2 s by a fixed rule; cumulative IFR = the normalised pooled rate of SBI D-262 | active (the author can reverse any) |
 | D-025 | 2026-12-22 | SPEC Block 24, its launch on davinci (`launch_window_figures.sh`) | The pages are launched without a rehearsal at full size | active |
 | D-026 | 2026-12-22 | SPEC Block 25 (`astro_inspect.py`, `astro_inspect_plots.py`, `submit_astro_inspect.sh`) and its defaults for any Full-mode campaign; first use GiuliaGate `cadex_hhgap_clamp_v1` | The astrocyte check reads the saved events of every run and nothing else: per run the event rate and the share of astrocytes with an event, with the range check's rules (window from 2 s; astro-silent below 10 % of the astrocytes); a PBS job on davinci; not on the roadmap | active |
+| D-027 | 2026-12-22 | Any use of the 292 sets of `hier_parameter_sets.csv` (DUP15, DIV 35) as models of their recordings; the step after D-023 | The author finds the simulations wrong against the recordings; the runs, the detection and the recorded side are ruled out as the cause, the sets are not; the next step is the author's | open |
 
 ## Decisions
 
@@ -373,6 +375,37 @@ Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository
 - **Does not decide.** Whether a sample is simulated again with calcium and releases recorded (possible on davinci only until its contract ends, D-022); what follows from a large astro-silent share for the prior or for the inference (D-001, D-002).
 - **Sources.** `[USER]` this chat, 2026-12-22; `[REPO]` main 5ce9071: `HPC_main_sweep.py` (the saved arrays), `ASD_fun_BD_cpp.py` (`Astrocyte_Group`, `Gliotransmission`, `astro_driven_state`), `hpc/range_check/range_analysis.py`, SPEC Blocks 6, 13, 14; `[SANDBOX]` as above.
 - **Status.** active.
+
+### D-027 (2026-12-22) -- The simulations of the DUP15 DIV 35 sets do not look like the recordings; the next step is the author's
+
+- **Binds.** Any use of the 292 sets of `hier_parameter_sets.csv` (DUP15, DIV 35) as models of their recordings; what follows D-023.
+- **The author's words** `[USER]`, 2026-12-22 16:23, sending the 276 pages: "It's so wrong". Read here as: the simulations do not look like the recordings `[OWN]`; the reading was told to the author, who can correct it.
+- **What came out of D-023** `[CLUSTER: replay_report.txt, export_report.txt, window_pages.csv]`. 292 of 292 runs ok (6 silent, 273 active, 13 high), each with the parameters and conn_prob of its row; 16 wells and 276 windows exported, none refused, largest difference from SBI's bank 2.8e-6; 276 pages. Launched about 15:16, runs read back by 15:41, pages by 15:45.
+- **What the pages show.** Share of the 276 windows whose simulation is within a factor 2 of the recording. Rates are exact `[CLUSTER]`; the burst figures were read back here from the page images (0.09 s per pixel, a burst = at least 5 of the 9 electrodes active) and are approximate `[SANDBOX]`.
+
+  | simulated with | rate per electrode | burst interval | burst duration | all three |
+  |---|---|---|---|---|
+  | the window's own set | 42 % | 54 % | 51 % | 26 % |
+  | another window's set, at random (mean of 400 permutations) | 33 % | 40 % | 42 % | 14 % |
+  | its well's set | 32 % | 66 % | 44 % | 25 % |
+  | another well's set, at random (mean of 400 permutations) | 27 % | 39 % | 43 % | 11 % |
+  | (for scale) the next recorded window of the same region | 100 % | 97 % | 98 % | |
+
+  Median rate per electrode: recorded 2.26 Hz, own sets 5.00 Hz, wells' sets 7.69 Hz; simulated over recorded, quantiles 5 / 25 / 50 / 75 / 95 %: 0.41 / 1.12 / 2.03 / 4.82 / 29 for the own sets. Wells 3, 14 and 2 fire at 93, 61 and 23 Hz per electrode.
+- **The clearest sign.** The six windows of a region are nearly one recording (largest over smallest rate: median 1.17), and their six sets are not one set: conn_prob differs by a median factor 3.9 (quartiles 1.8 and 17.1) and the simulated rate by 9.1. Well B1 of plate 1481, region 0: recorded 0.7 to 1.2 Hz, simulated 0.3 to 34 Hz, conn_prob 0.013 to 0.364.
+- **Ruled out as the cause.** The runs (n02's code by sha256, every parameter read back); the spike detection (the files that detected the training simulations, same geometry and sampling) `[REPO]`; the recorded side (x equal to the bank's); a mix-up of the pairs (the own set does better than a random one).
+- **Why, as far as known.**
+  - Established `[REPO: SBI D-257, D-262]`: the network never sees the firing rate, because each electrode is divided by its own mean. Nothing ties a set to the rate of its recording. LindDUP's replays, made before that normalisation, were already too fast in the DUP wells (median 3.9 and 3.5 times the recorded rate, SBI D-256), so the model or its ranges may contribute.
+  - Likely, not tested `[OWN]`: each set is one draw of the posterior, the one of highest density in the unit box (SBI D-317, D-278); where the posterior is broad, that draw can lie nearly anywhere.
+  - Looked suspicious and did not hold: 146 of the 276 window sets have conn_prob below 0.02, at the bottom of [0.01, 0.4]; they fit no worse than the other 130 (rate 45 against 40 %, interval 55 against 54 %, duration 47 against 56 %).
+  - Not known: whether the model can produce these recordings at all; how much the output of one set varies between seeds (one run per set was asked).
+- **Possible next steps, put to the author; none decided.**
+  - (a) recommended: search the campaign simulations n01 and n02 already detected with the same virtual MEA (davinci, `mea_out_linddupn_lcdup15`; 781,151 in SBI's bank plan) for those closest to each recorded window in rate, burst interval and burst duration. No new simulation. Good matches: better sets at once, and the inference is the weak point. None: the model or its ranges must change, and retraining alone cannot help. Only while davinci is open (D-022).
+  - (b) simulate about 20 posterior draws per window (about 5,500 runs) and see whether any fits: tests the choice of the draw, not the model.
+  - (c) retrain with the rate kept among the inputs: changes SBI's D-257 and D-262, and is worth doing only if (a) finds matches.
+- **What it does not decide.** Which step is taken; anything about LindDUP's own sets.
+- **Sources.** `[USER]` chat of 2026-12-22; `[CLUSTER]` the archive `dup15div35_pages.tar.gz`; `[REPO]` SBI `docs/project/SBI_decisions_and_ideas_log.md` (main e2af0d7), SBI `sci/coarse` 41e0d9c; ANN `sci/dup15div35-replay`, SPEC section 8.
+- **Status.** open: waits for the author.
 
 ## Ideas
 
