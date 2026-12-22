@@ -3104,7 +3104,9 @@ on davinci. The two files are replaced by the ones below.
     one quantum at step n0 and none later, r_ampa at step n0 + k equals
     0.372509 exp(-k dt / tau_decay_ampa) for k = 1, 20, 200 (the increment is
     applied in the quantum's step only); x_r_nmda likewise with
-    tau_decay_nmda. (O3.)
+    tau_decay_nmda; tolerance 2e-5 for k = 1 and 5e-5 for k = 20 and 200
+    [amendment 1, 2026-12-22, D-028: the tolerance at 200 steps was not
+    stated]. (O3.)
   - A3 a first spike of a rested synapse, no quantum (the spike code is
     unchanged): Y_S = 4.500000 mM, r_ampa = 0.287664, x_r_nmda = 0.683604.
   - A4 a quantum and a presynaptic spike in the same step, from rest: x_S
@@ -3125,8 +3127,13 @@ on davinci. The two files are replaced by the ones below.
     sampler (seeded) and imposed spike trains on at least 20 isolated
     synapses for at least 2 s, x_S, usr, uar, Y_S, Y_A and the quanta per
     step are bit-identical with the operation active and switched off; r_ampa
-    and x_r_nmda with it active are >= those with it off at every recorded
-    step and larger at some. (O4.)
+    and x_r_nmda with it active are >= those with it off minus 5e-7 at every
+    recorded step, and larger at some. [amendment 1, 2026-12-22, D-028:
+    before, ">= those with it off", exactly. In real arithmetic the increment
+    r + H (1 - r) increases with r, so the order of the two runs is kept; in
+    float32 it is kept to a few spacings (measured: two close values are
+    inverted by at most 6e-8 by one increment). 5e-7 is 8 float32 spacings
+    just below 1.] (O4.)
   - A9 bounds: Poisson input at 100 Hz on at least 20 synapses for 5 s, with
     U_0_ar = 0.05 and x0 = 0.01, then x0 = 0.5: r_ampa, x_r_nmda and r_nmda
     stay in [0, 1] and are finite at every recorded step. (O5.)
@@ -3147,9 +3154,18 @@ on davinci. The two files are replaced by the ones below.
   - A12 compiled = numpy (cpp_standalone, not with `--no-sim`): a
     deterministic case (imposed spikes; a sampler stub that is a
     deterministic function of its two arguments, given for numpy and C++, so
-    that both targets release the same quanta) gives r_ampa, x_r_nmda, Y_S
-    and x_S equal between the two targets at every recorded step within 1e-5
-    (float32 arithmetic compiled differently).
+    that both targets release the same quanta) gives the same quanta in every
+    step in the two targets, and r_ampa, x_r_nmda and x_S equal between them
+    at every recorded step within 2e-4, Y_S within 2e-3 mM. [amendment 1,
+    2026-12-22, D-028: before, all four within 1e-5, no unit for Y_S. The
+    two targets order the float32 arithmetic of the pool's exponential-Euler
+    step differently; at a release that step goes through 1 - x0 k /
+    (Omega_d dt), -1999 for one quantum of x0 = 0.2, where the float32
+    spacing is 1.2e-4. Measured between the targets on four cases: at most
+    4.0e-5, 4.4e-5 and 4.6e-5 for r_ampa, x_r_nmda and x_S and 5.0e-4 mM for
+    Y_S, the same for x_S and Y_S with the operation switched off. The new
+    tolerances are four times those and three orders of magnitude below one
+    release's effect.]
   - A13 the pipeline, pathway off (cpp_standalone, needs git, not with
     `--no-sim`): `HPC_single_run.main()` with its figures switched off, 2 s,
     `--U_0_ar 0`, modes Full and Neuronal: the spike times and indices of
@@ -3223,7 +3239,13 @@ on davinci. The two files are replaced by the ones below.
     replacing the loop by one `pow` call made the run slower at x0 = 0.2,
     0.0707 and 0.01, 77.7, 96.6 and 109.6 s against 64.0, 81.0 and 96.2 s,
     with the same spikes at x0 = 0.01 and the same spike counts at the other
-    two; the loop is not what makes a run at small x0 longer).
+    two). [amendment 1, 2026-12-22, D-028: the clause "the loop is not what
+    makes a run at small x0 longer" is withdrawn. A profile shows that the
+    sampler as a whole is what makes it longer, 2.6 s of a 20-s run at
+    x0 = 0.2 against 21.9 s at x0 = 0.01: with a small x0 the number of
+    trials is almost never 0, so one uniform number is drawn for every
+    synapse at every step. One `pow` call costs about as much as the loop,
+    which is why replacing the loop does not help.]
 - Part (b), `apply_async_receptors.py`.
   - CLI: `python3 apply_async_receptors.py [PATH ...] [--reference FILE]
     [--apply] [--allow-tracked] [--force-running] [--recent-hours H]
