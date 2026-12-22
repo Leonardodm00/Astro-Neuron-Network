@@ -274,3 +274,74 @@ REFRACTORY_CLAMP=yes REPLAY_TAG=pilot_omegad SETS_CSV=$PWD/artifacts/pilot_omega
       send campaign_replay_pilot_omegad/replay_figures_*/ (10 Figure A
       pages, full and zoom, and replay_ifr_stats.csv).
 
+
+R13. THE NEURON SWEEP: SHOULD Cm, VR OR VA BE FREED (SPEC Block 21 amendment
+   2 and Block 28; D-035, D-037, D-040; added 2026-12-22). 56 base vectors x
+   (7 axes x 5 levels + the vector itself) = 2,016 runs of 180 s, ONE run
+   per point, neurons only, with the code that has rule A (SPEC Block 26).
+   [SANDBOX 2026-12-22] rehearsed in a fresh clone of the branch on a
+   synthetic 60-set file: steps a to c as written (with a stub qsub), and
+   the chain for real on a small case (28 runs of 2 s on a 120 um culture,
+   then the analysis). NOT checked: the real ann_parameter_sets.csv, 180 s
+   runs, the virtual MEA of the chunks, davinci itself.
+   IT RUNS FROM A SECOND CLONE, ~/ANN/ANN-ruleA. The folder of the first
+   clone keeps its own pipeline copy, which the replays of the other
+   branches use (APPLY_LCDUP.txt: never repeat step 0 into the folder of a
+   campaign that is running). Nothing below writes into
+   ~/ANN/Astro-Neuron-Network; two files are READ from it (the sets file's
+   base plan) and from the SBI side (the sets file).
+   a. the second clone, on the branch (expect "sci/neuron-sweep" and a commit
+      line). If ~/ANN/ANN-ruleA exists already: cd ~/ANN/ANN-ruleA && git pull
+git clone --branch sci/neuron-sweep "$(git -C ~/ANN/Astro-Neuron-Network remote get-url origin)" ~/ANN/ANN-ruleA && cd ~/ANN/ANN-ruleA && git branch --show-current && git log --oneline -1
+   b. its folder: the pipeline copy (APPLY_LCDUP.txt step 0, without the
+      pull), the registry, the three patches (step 4), the clamp (step 5a),
+      rule A. Expect, in this order: "0" (the copies are ignored by git);
+      "38 g_sic"; "CHECK OK" and "PATCHED" three times, the last one
+      "PATCHED: HPC_main_sweep.py  (Sigma [1, 15]; tauA [3, 20000]; Omega_d
+      [0.02, 4.5]; g_nmda [0.01, 30]; delta_gA [0.005, 30]; Sigma linear;
+      backup ...)"; "RESULT: 52 passed, 0 failed"; "SELF-TEST: PASS" and
+      "ALREADY CLAMPED ... nothing written" twice; "RULE A ... | both blocks
+      identical to the reference's" and "verdict: NO COPY RUNS THE EARLIER
+      BEHAVIOUR (RULE A 1; exit 0)"; "ruleA-v1-2026-12-22".
+cd ~/ANN/ANN-ruleA/hpc/Phenomenological_finalv1/LindaColloDUP && cp ../{HPC_main_sweep.py,HPC_single_run.py,ASD_fun_BD_cpp.py,aggregate_sweep.py,burst_metrics.py,burst_plots.py,synapse_pdist.csv} . && git status --short . | wc -l && conda activate brian_final && python -c "import HPC_main_sweep as S; print(S.N_DIMS, S.PARAM_NAMES[-1])" 2>/dev/null | tail -1 && python apply_freeze_patch.py --check && python apply_freeze_patch.py && python apply_box_patch.py --check && python apply_box_patch.py && python apply_n02_ranges_patch.py --check && python apply_n02_ranges_patch.py && python smoke_test_freeze.py | tail -2 | head -1 && python apply_refractory_clamp.py --self-test | tail -1 && python apply_refractory_clamp.py --check && python apply_refractory_clamp.py && python ../../async_receptors/apply_async_receptors.py . | tail -2 && python -c "import ASD_fun_BD_cpp as L; print(L.ASYNC_RECEPTOR_SCHEME)" 2>/dev/null | tail -1
+      Then the byte check and the two smoke tests, about 1 min (expect
+      "0 CR 0 non-ASCII" four times, "-- 12 pass, 0 fail, 1 skip" and
+      "-- 10 pass, 0 fail, 0 error, 0 todo, 2 skip"):
+python3 -c "import sys;[print(p, open(p,'rb').read().count(b'\r'), 'CR', sum(b>127 for b in open(p,'rb').read()), 'non-ASCII') for p in sys.argv[1:]]" synaptic_sweep_sets.py smoke_test_synaptic_sweep.py neuron_sweep_analysis.py smoke_test_neuron_sweep.py && python -W ignore smoke_test_synaptic_sweep.py | tail -1 && python -W ignore smoke_test_replay.py | tail -1
+   c. the swept sets, 8 chunks (expect 8 "chunk" lines of 7 base vectors,
+      252 or 288 rows each, then "[synsweep] wrote 2160 rows (60 sets, 56
+      distinct base vectors, x 7 axes x 5 levels + base) in 8 chunk(s)"):
+python synaptic_sweep_sets.py --design neuron --sets /davinci-1/home/ldellamea/runs/linddup/first_look/ann/ann_parameter_sets.csv --base_plan ~/ANN/Astro-Neuron-Network/hpc/Phenomenological_finalv1/LindaColloDUP/campaign_replay_lcdup15_n01_A1sets/replay_plan.json --lib_dir . --out_dir artifacts/neursweep_sets
+      then the dry run of the 8 chunks, nothing submitted (expect, eight
+      times: "[replay] distinct vectors: 252", "[replay] runs           :
+      252 vectors x 1 seeds = 252 (one topology per vector)", three check
+      lines with a deviation below 1 of the bound, "job             : cpu,
+      48 cores, 48 vectors at once, walltime 12:00:00"; and no line "ERROR").
+      A chunk with FEWER than 252 distinct vectors: a base vector's own
+      value of an axis equals one of that axis's levels (the two rows are
+      one run); the sweep still runs, that vector is not assessed for N,
+      and the analysis report counts it. Send the line back.
+for k in 0 1 2 3 4 5 6 7; do REFRACTORY_CLAMP=yes DRYRUN=1 REPLAY_TAG=neursweep_c$k SETS_CSV=$PWD/artifacts/neursweep_sets/neursweep_c$k.csv N_SEEDS=1 FIG_ARGS="--no_fig_a --no_fig_b" bash simulate_windows.sh 2>&1 | grep -E "distinct vectors|runs  |check \(|^job  |ERROR"; done
+   d. launch the 8 chunks (8 x 48 cores, each followed by its post job of
+      24 cores; one "stop all" line per chunk, keep them). Estimate, not
+      measured: about 1.5 to 2 h per chunk job at campaign n02's cost per
+      run (0.239 core-hours), then the virtual MEA of its 252 runs.
+mkdir -p artifacts && for k in 0 1 2 3 4 5 6 7; do REFRACTORY_CLAMP=yes REPLAY_TAG=neursweep_c$k SETS_CSV=$PWD/artifacts/neursweep_sets/neursweep_c$k.csv N_SEEDS=1 FIG_ARGS="--no_fig_a --no_fig_b" bash simulate_windows.sh > artifacts/neursweep_launch_c$k.log 2>&1; grep -E "stop all|ERROR" artifacts/neursweep_launch_c$k.log; done
+   e. when the 8 windows_post jobs have ended (each log ~/windows_post.o*
+      ends with "[windows] done: 252 of 252 planned runs ok, 252 MEA files,
+      0 sweep folder(s) with a failed MEA run, figures in ..."), one record
+      to check that the runs carry the rule (expect "ruleA-v1-2026-12-22"):
+python -c "import glob,json; print(json.load(open(sorted(glob.glob('campaign_replay_neursweep_c0/sweep_*/topo_*/iter_*.json'))[0])).get('async_receptor_scheme'))"
+      then the analysis, one core, minutes (log ~/neursweep_analysis.o<number>;
+      expect its last line "[neursweep-analysis] 2016 runs, 56 base vectors;
+      freed: <axes or none>; summary in ..."; above it the table of E, N and
+      N_no_floor for the seven axes):
+qsub -q cpu -N neursweep_analysis -k eo -l select=1:ncpus=1:mem=16gb -l walltime=03:00:00 -- $CONDA_PREFIX/bin/python $PWD/neuron_sweep_analysis.py --campaigns "$PWD/campaign_replay_neursweep_c*" --sets "$PWD/artifacts/neursweep_sets/neursweep_c*.csv" --manifest $PWD/artifacts/neursweep_sets/neursweep_manifest.json --out $PWD/artifacts/neursweep_results
+      Fewer than 2016 runs: a chunk's replay or post job did not finish;
+      read its log and submit it again as in R6 (same plan; finished
+      vectors are skipped), then run the analysis again. The analysis reads
+      whatever runs exist and counts in report.txt what it could not assess.
+   f. send artifacts/neursweep_results (eight small files: runs.csv, z.csv,
+      axis_tests.csv, network_effects.csv, imitation.csv, scores.csv,
+      scores.png, report.txt). runs.csv is enough to repeat the analysis
+      anywhere (--runs_csv), also after davinci is gone.
