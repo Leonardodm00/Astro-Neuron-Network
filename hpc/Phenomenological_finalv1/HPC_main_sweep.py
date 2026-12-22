@@ -932,7 +932,7 @@ def _worker_entry(pack: dict) -> list:
     # x0 = 0.01), no <cmath>/pow needed. At small x0 n is almost never 0, so the
     # sampler draws for every synapse at almost every step and makes the run
     # longer; one pow call costs about as much as the loop, so the code is
-    # deliberately left as it is (specs/SPEC.md Block 27; D-031, D-032).
+    # deliberately left as it is (specs/SPEC.md Block 27; D-032, D-033).
     def _binom_py(n, p, _vectorisation_idx):
         n = int(n)
         if n <= 0 or p <= 0.0:

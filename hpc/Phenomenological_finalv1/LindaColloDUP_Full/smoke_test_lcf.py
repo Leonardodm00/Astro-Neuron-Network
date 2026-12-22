@@ -13,7 +13,7 @@ no simulation unless --sim.
      says log); I_bias and U_A linear by the rule
   G2 patches on the copy: apply_freeze_patch.py PATCHED; --check CHECK OK;
      PATCHED with the 8 boxes that differ from the registry (Sigma, delta_gA,
-     tauA, U_0_sr, Omega_d, g_ampa, g_nmda, and x0 since D-030) and Sigma
+     tauA, U_0_sr, Omega_d, g_ampa, g_nmda, and x0 since D-031) and Sigma
      linear; a second run
      ALREADY APPLIED; --check-applied BOXES OK with 22 free axes and Sigma
      linear; the file compiles; the mark on the 8 rows and the discard line
@@ -57,7 +57,7 @@ PACKAGE = ('launch_LCF.sh', 'submit_LCF.sh', 'apply_prior_patch.py', 'apply_free
 # nor is g_sic [4, 400] nS, the registry box since the axis was added (2026-11-04, Block 12)
 CHANGED = {'Sigma': (1.0, 15.0), 'delta_gA': (0.005, 30.0), 'tauA': (3.0, 20000.0), 'U_0_sr': (0.01, 1.0),
            'Omega_d': (0.02, 4.5), 'g_ampa': (0.01, 20.0), 'g_nmda': (0.01, 20.0),
-           'x0': (0.01, 0.5)}            # x0: D-030 (2026-12-22), for the campaign after f01
+           'x0': (0.01, 0.5)}            # x0: D-031 (2026-12-22), for the campaign after f01
 MARK = '[LindaColloDUP_Full box 2026-12-04]'
 LINEAR = {'Sigma', 'I_bias', 'U_A'}
 RESULTS = {'passed': 0, 'failed': 0, 'skipped': 0}

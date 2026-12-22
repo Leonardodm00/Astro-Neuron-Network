@@ -1046,7 +1046,7 @@ def build_and_run(topo: dict, args, params: np.ndarray, sic=None,
     # the generated code. At small x0 n is almost never 0, so the sampler draws
     # for every synapse at almost every step and makes the run longer; one pow
     # call costs about as much as the loop, so the code is deliberately left as
-    # it is (specs/SPEC.md Block 27; D-031, D-032). The cpp
+    # it is (specs/SPEC.md Block 27; D-032, D-033). The cpp
     # implementation returns double (matches return_unit=1 and the /dt in the
     # `nar` synapse equation); the former returned int.
     def _binom_py(n, p, _vectorisation_idx):

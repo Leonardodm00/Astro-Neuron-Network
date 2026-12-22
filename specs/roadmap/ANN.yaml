@@ -219,7 +219,7 @@ implementation:
     jobs: [replay_figures, "hpc/replay_compare/submit_replay_figures.sh"]
   - id: I17
     title: "Asynchronous release opens the receptors (rule A)"
-    summary: "In every time step in which a synapse releases an asynchronous quantum, its AMPA open fraction and NMDA reservoir get the Hill increment of the spike code (D-028, D-029); a gated function keeps the cost of the operation negligible (D-031)."
+    summary: "In every time step in which a synapse releases an asynchronous quantum, its AMPA open fraction and NMDA reservoir get the Hill increment of the spike code (D-029, D-030); a gated function keeps the cost of the operation negligible (D-032)."
     block: 26
     parent: S1
     depends_on: []
