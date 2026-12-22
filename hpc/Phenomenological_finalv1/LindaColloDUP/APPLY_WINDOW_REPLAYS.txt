@@ -99,6 +99,8 @@ grep -E "^\[(regions|pages|pages-job)\]|REFUSED|ERROR|WARNING" ~/window_pages.o*
    A REFUSED well: the raw recording does not reproduce the bank; the line says
    on what. Its pages are not drawn, the others are.
    After W4, whose jobs the PROVENANCE file does not name: AFTER=<wr_post's id>.
+   Submitted twice by mistake: the second job is refused while the first exports
+   ("belongs to another export", export exit 2) and touches nothing.
    Draw again (another version of the page): the same command; the recorded
    windows are kept, the pages overwritten.
    Output, in campaign_replay_dup15div35_hier/:

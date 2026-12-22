@@ -24,7 +24,8 @@
 # the folder.
 # Last line: [pages-job] export exit <a>, pages exit <b>, pages in <folder>
 # Exit: 0; 1 a refused well or a missing simulation (the other pages are
-# drawn); 2 a refused start; 3 no page was drawn.
+# drawn); 2 a refused start, an export that another job is making among them;
+# 3 no page was drawn.
 # Every value is copied into a PG_* variable before the environment is
 # activated, and only PG_* variables are read after it (Block 14).
 # Pure ASCII, LF line endings.

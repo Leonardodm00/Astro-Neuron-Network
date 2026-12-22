@@ -2347,7 +2347,8 @@ first said Sigma on [2, 15] mV with a SIGMA_FLOOR check, D-007, superseded]
   `make_replay_figures.py`.
 - Confirmed: yes for the definition (the handoff of 2026-12-04, section
   1.4, sent at the author's request, D-255 of the SBI log); inferred for
-  the boundary mode, the truncation and t_skip_s = 0 (orchestrator, D-007).
+  the boundary mode, the truncation and t_skip_s = 0 (orchestrator, D-007)
+  [2026-12-22: the first two confirmed, see "Parameters"; t_skip_s still inferred].
 - Status: smoke-tested 2026-12-04 [SANDBOX: Python 3.13.18, numpy 2.5.3,
   scipy 1.18.1, pandas 3.0.5]: `smoke_test_ifr.py` 6 pass, 2 skip
   (convergence: not a discretisation; determinism: no randomness);
@@ -3046,9 +3047,10 @@ on davinci. The two files are replaced by the ones below.
      statistics; FIG_ARGS `--no_fig_a --no_fig_b`). The figures are Block 24's.
   4. A provenance file in the campaign folder (the job ids, sha256 of the code
      copy, of the scripts and of the two input files) and one line `stop all:
-     qdel ...`. [amendment 1, final check F10] The file is also written when
-     the third submission is refused, its third id then `none`, because the
-     runs go on.
+     qdel ...`. [amendment 1, final check F10; amendment 2, S12] The file is
+     also written when the second or the third submission is refused, its id and
+     those after it then `none`, because the jobs already queued go on; the
+     message gives the command of every job that is missing.
   Exit status as `launch_replay.sh` (2 a missing file or no usable python; 4
   a refusal or a failed submission; 5 the seed allocation).
 - Not in the roadmap: the jobs run with ROADMAP_DISABLE=1 until the author
@@ -3095,7 +3097,8 @@ on davinci. The two files are replaced by the ones below.
   runs; parameters and conn_prob of every run equal to the file's.
   Independent check 2026-12-22 on 34226e4: PASS WITH ISSUES, no BLOCKER or
   MAJOR (`specs/test_reports/2026-12-22_1545_incremental.md`); settled as
-  amendment 1 of this block and of Block 24.
+  amendment 1 of this block and of Block 24. A second one on cbbc7bf: PASS WITH
+  ISSUES, no BLOCKER or MAJOR; for this block only S12, amendment 2.
   The runs are what was asked; the SETS do not reproduce their recordings
   (section 8, raised 2026-12-22; D-027).
 
@@ -3156,9 +3159,14 @@ on davinci. The two files are replaced by the ones below.
       regions has the same length n and |n / fs_raw - T_rec of the manifest|
       <= w (when the manifest gives it). The manifest's `culture` is compared
       with `patches.csv`'s: a difference is a WARNING in the report, because x2
-      and x4 identify the recording from its data;
-      A value of the tables that is not a number fails the check it enters
-      (x1 to x3) [amendment 1, final check F4];
+      and x4 identify the recording from its data; a well refused by a later
+      check keeps it [amendment 2, F16];
+      A cell that is not a number refuses its well, the others going on, under
+      the check it enters: `cls` and the manifest's `T_rec` x1; `member_ids` and
+      `member_mfrs` x2; `start`, `mbar` and `n_fired` x3. A text, or a NaN where
+      an integer is due, is named with its table and column; a NaN among the
+      floats fails the comparison [amendment 1, final check F4; amendment 2,
+      F11];
     - **x2** each member's rate n_spikes / T_rec equals its `member_mfrs`
       within 1e-9 relative;
     - **x3** for each window, n_spikes / (n_e W) equals `mbar` within 1e-9
@@ -3175,10 +3183,17 @@ on davinci. The two files are replaced by the ones below.
       (`numpy.histogram`) and not in the window].
     Before any well: the windows of `hier_windows.csv` are those of
     `windows.csv` with kept = 1 (else exit 2).
-  - `--out` must be absent or empty. The files are written in `<out>.part`,
-    renamed to `<out>` when the index and the report are in it: a folder with an
-    index is a finished export, and what an interrupted one left (`<out>.part`)
-    is replaced by the next [amendment 1, F8].
+  - `--out` must be absent, an empty folder or a link to one; a file is a refused
+    start [amendment 2, F13]. The files are written in `<out>.part`, renamed to
+    `<out>` when the index and the report are in it: a folder with an index is a
+    finished export [amendment 1, F8].
+  - `<out>.part` belongs to one export, whose host and process it holds
+    (`owner.txt`, removed before the renaming). What an export of the same
+    machine left there when it was killed is replaced by the next. Any other
+    `<out>.part` (its process alive, another host, no owner said) is refused,
+    exit 2, untouched, with the folder to remove in the message. So of several
+    exports to one folder at the same time one writes it and the others are
+    refused [amendment 2, F14: the pages' job submitted twice].
   - Last line `[regions] wrote <n> window(s) of <w> well(s); <r> well(s)
     refused`; exit 0 when none is refused, 1 otherwise, 2 for a refused start.
   - The report prints one line per well: well, plate, raw folder, class; it
@@ -3229,20 +3244,25 @@ on davinci. The two files are replaced by the ones below.
   with kind 'well' and the same well. Both must be unique, so a campaign with
   more than one run seed per set is refused. A simulation is missing, and its
   rows and the table say why, when its set is not in the index, its run is not
-  `ok`, its virtual-MEA file is absent, or [amendment 1, F2] its files cannot
-  be read or hold another number of electrodes or another length than the
-  recorded window. A window whose recorded file cannot be read has no page: one
-  line `[pages] no page for <file>: <reason>`, an empty `file` in the table, exit
-  1; the other pages are drawn. A recorded index without a window is a refused
-  start. `--only TEXT` draws the pages whose path holds TEXT, with their table in
+  `ok`, its virtual-MEA file is absent, or [amendment 1, F2] its files are
+  unusable (damaged, or of another run: the output has the whole reason
+  [amendment 2, F15]) or hold another number of electrodes or another length than
+  the recorded window. A window whose recorded file cannot be read, or whose page
+  cannot be written, has no page, an earlier run's included: one line `[pages] no
+  page for <file>: <reason>`, an empty `file` in the table; the other pages are
+  drawn [amendment 2, F12, F18]. A recorded index without a window is a refused
+  start, and so is `--only TEXT` when no page has TEXT in its path. `--only`
+  draws the pages whose path holds TEXT, with their table in
   `window_pages_only.csv`. It
   writes `<out>/window_pages.csv`: the identifiers, the two set_ids and
   sweep folders, the status of the two runs, the rate and the number of
   electrodes that fired of the three, the two spans, `zoom_moved`, the
-  window's `reliability`, the file.
+  window's `reliability`, the file. A status is 'ok', the run's own (Block 15),
+  'absent' (its set is not in the index), 'no mea', 'unusable' or 'other window';
+  a missing simulation has an empty rate and -1 electrodes [S16].
   Last line `[pages] wrote <n> page(s) of <m> window(s); <q> with a missing
-  simulation; table <path>`; exit 0, 1 when q > 0 or a page is missing, 2 for a
-  refused start.
+  simulation; table <path>`; exit 0, 1 when q > 0, or a page or the table is
+  missing, 2 for a refused start, 3 when no page was drawn [amendment 2, F12].
 - **The job.** `submit_window_figures.sh` (`#PBS -N window_pages`, `#PBS -k eo`;
   CAMPAIGN, REPO_DIR, DATASET, optional RECORDINGS (default
   `<CAMPAIGN>/recorded_windows`), OUT (default `<CAMPAIGN>/window_pages`),
@@ -3251,8 +3271,10 @@ on davinci. The two files are replaced by the ones below.
   the refusals its `export_report.txt` lists are printed again and count as this
   run's (a = 1) [amendment 1, F1]. Last line `[pages-job] export exit <a>, pages
   exit <b>, pages in <folder>`; exit 0, 1 (a refused well, a missing simulation
-  or page; the others are drawn), 2 (a refused start), 3 (no page).
-  `launch_window_figures.sh` (login node) submits it. The job waits
+  or page; the others are drawn), 2 (a refused start of the export), 3 (no page:
+  b is 2 or 3).
+  `launch_window_figures.sh` (login node) submits it (`intel`, 24 cores, 96gb,
+  01:00:00 unless set otherwise [S16]). The job waits
   (`depend=afterany`) for AFTER when given, else for the last job named in the
   campaign's newest PROVENANCE file as long as `qstat` knows it, because the
   index is written before the virtual MEA [reworded 2026-12-22, S3]; with
@@ -3292,12 +3314,21 @@ on davinci. The two files are replaced by the ones below.
   script; x equal to Sbi-extractor's within 6.5e-8 of its maximum), both with
   the two clones; the suites of Blocks 16, 17 and 20 unchanged and passing.
   No rehearsal at full scale (the author, 2026-12-22: not needed, D-025).
-  After amendment 1: 10 pass and 9 pass.
+  After amendment 1: 10 pass and 9 pass; after amendment 2: 12 pass and 9 pass.
+  Independent checks 2026-12-22: on 34226e4 (`specs/test_reports/
+  2026-12-22_1545_incremental.md`) and, after amendment 1, on cbbc7bf
+  (`..._1700_incremental.md`): both PASS WITH ISSUES, no BLOCKER or MAJOR, no
+  wrong number. The second one's findings F11 to F18 and S9 to S16 are settled as
+  amendment 2, checked with its own 22 reproducers, which all pass, and with 48
+  starts of 2 or 4 exports at once: one wrote the folder, equal to an undisturbed
+  export's, and the others were refused, every time.
   [davinci, 2026-12-22, the code of 34226e4] export: 16 of 16 wells, 276
   windows, no refusal, largest difference from the bank 2.8e-6; 276 pages of
   276 windows, none with a missing simulation, drawn within 4 min of the last
   run read back. The amended code draws the seven pages compared (synthetic
-  campaign) byte for byte as 34226e4 did, so the author's pages stand.
+  campaign) byte for byte as 34226e4 did, so the author's pages stand: the only
+  text added since is the note on a window the hierarchy did not use (S8), and
+  the hierarchy used all 276 (SBI's handoff of 2026-12-22, section 2) [S13].
 
 ### Block 25: astro_inspect, the astrocytes' event activity in a Full-mode campaign (D-026)
 
@@ -3494,7 +3525,7 @@ campaign's `job_args.json` `lib_dir`).
 | `REFRACTORY_CLAMP=yes DRYRUN=1 bash simulate_windows.sh`, then without `DRYRUN=1` | Block 19: the replay job and the dependent post-processing job (verify, virtual MEA, figures) | the LindaColloDUP folder on davinci after `APPLY_LCDUP.txt` steps 0-5a, brian_final active | hours (not timed on davinci) |
 | `python3 smoke_test_window_replays.py` (`--sim` adds the compiled runs) | Block 23 (6 pass, 2 skip; 7 and 1 with `--sim`) | the LindaColloDUP folder of the clone; numpy, pandas, matplotlib, Brian2; `--sim` also a C++ compiler | about 35 s; about 2 min with `--sim` |
 | `DRYRUN=1 bash launch_window_replays.sh`, then without `DRYRUN=1` (the steps: `LindaColloDUP/APPLY_WINDOW_REPLAYS.txt`) | Block 23: the wells' job, the windows' array, the job after them (read back, virtual MEA) | the LindaColloDUP folder of a clone on davinci, brian_final active; HIER_DIR holding the two files of the hierarchy | seconds to submit; the jobs: 25 min for 292 runs of 180 s and their virtual MEA (davinci, 2026-12-22) |
-| `python3 smoke_test_region_export.py` and `python3 smoke_test_window_pages.py` | Block 24 (10 pass; 9 pass; one check of each skips without the two clones) | `hpc/replay_compare`; numpy, scipy, pandas, matplotlib; `SBI_PIPELINE_DIR` = SBI `sci/coarse`'s `hpc/pipeline`, `SBIX_DIR` = Sbi-extractor | seconds; about 30 s |
+| `python3 smoke_test_region_export.py` and `python3 smoke_test_window_pages.py` | Block 24 (12 pass; 9 pass; one check of each skips without the two clones) | `hpc/replay_compare`; numpy, scipy, pandas, matplotlib; `SBI_PIPELINE_DIR` = SBI `sci/coarse`'s `hpc/pipeline`, `SBIX_DIR` = Sbi-extractor | seconds; about 30 s |
 | `bash launch_window_figures.sh` (first with `DRYRUN=1`) | Block 24: one job, the recorded windows exported and checked, then one page per window | `hpc/replay_compare` of a clone on davinci; a campaign of Block 23 | seconds to submit; the job: under 4 min for 16 wells and 276 pages (davinci, 2026-12-22) |
 | `python3 specs/roadmap/roadmap.py status --yaml specs/roadmap/ANN.yaml` | the roadmap (stages coloured from git, SPEC, reports, markers) | a clone with origin | seconds |
 

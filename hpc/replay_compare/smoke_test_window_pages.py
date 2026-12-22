@@ -42,6 +42,8 @@ Run
     cd hpc/replay_compare && python3 smoke_test_window_pages.py      # about 1 min
 Pure ASCII, LF line endings.
 """
+import contextlib
+import io
 import json
 import os
 import re
@@ -411,13 +413,31 @@ def test_entry():
     cut = os.path.join(root, 'rec', 'w3', 's2_win5.npz')
     whole = open(cut, 'rb').read()
     open(cut, 'wb').write(whole[:200])                                      # a cut recorded window: no page
-    assert entry(root) == 1
+    mea = os.path.join(camp, 'mea', sweep['window:row=6'], 'topo_00000', 'mea_iter_00000.npz')
+    with np.load(mea) as z:
+        arr = dict(z, seed_run=np.int64(424242))
+    np.savez(mea, **arr)                                                    # the file of another run (final check F15)
+    old = os.path.join(root, 'out', 'plate2013', 'w03_A3_region2_window5.png')
+    os.makedirs(os.path.dirname(old))
+    open(old, 'w').close()                                                  # an earlier page of the cut window (F18)
+    said = io.StringIO()
+    with contextlib.redirect_stdout(said):
+        assert entry(root) == 1
+    assert not os.path.exists(old) and '[pages] no page for plate2013/w03_A3_region2_window5.png: ' in said.getvalue()
+    line = [x for x in said.getvalue().splitlines() if 'region2_window0' in x][0]
+    assert "its window's simulation is unusable: ValueError: " in line and '424242' in line and mea in line, line
     d = pd.read_csv(os.path.join(root, 'out', M.TABLE_NAME), keep_default_na=False)
-    assert d['window_status'].tolist() == ['absent', 'ok', 'no mea', 'unreadable', 'other window', '', 'ok']
-    assert d['well_status'].tolist() == ['ok'] * 5 + ['', 'failed'] and 'why' not in d.columns
+    assert d['window_status'].tolist() == ['absent', 'ok', 'no mea', 'unusable', 'other window', '', 'unusable']
+    assert d['well_status'].tolist() == ['ok'] * 5 + ['', 'failed'] and not {'why', 'said'} & set(d.columns)
     assert [bool(f) for f in d['file']] == [True] * 5 + [False, True]
     assert all(os.path.isfile(os.path.join(root, 'out', f)) for f in d['file'] if f)
     assert d['reliability'].tolist() == [''] + ['window not used (flagged or contaminated)'] + [''] * 5
+    # no page: exit 3; a start that can draw none: exit 2 (final check F12)
+    assert entry(root, '--only', 'plate2031') == 2
+    assert entry(root, '--only', 'w03_A3_region2_window5') == 3
+    taken = os.path.join(root, 'taken')
+    open(taken, 'w').close()
+    assert entry(root, '--only', 'w01', '--out', taken) == 3 and os.path.isfile(taken)
     open(os.path.join(root, 'rec', 'recorded_windows_index.csv'), 'w').write(','.join(RX.E.INDEX_COLUMNS) + '\n')
     assert entry(root) == 2                                                 # no recorded window at all
 
@@ -472,6 +492,8 @@ def test_job():
     assert all(os.path.isfile(os.path.join(camp, 'window_pages', x)) for x in d['file'])
     r = _run('submit_window_figures.sh', env, ONLY='plateB', OUT=os.path.join(root, 'some'))
     assert r.returncode == 0 and 'export skipped' in r.stdout and 'wrote 11 page(s) of 19' in r.stdout, r.stdout
+    r = _run('submit_window_figures.sh', env, ONLY='plateZ', OUT=os.path.join(root, 'none'))
+    assert r.returncode == 3 and r.stdout.splitlines()[-1].startswith('[pages-job] export exit 0, pages exit 2'), r.stdout
     r = _run('submit_window_figures.sh', env, DATASET=RX.dataset_json(f['root'], f['reg'], raw_root='/nonexistent'),
              RECORDINGS=os.path.join(root, 'rec2'))
     assert r.returncode == 2 and 'start refused' in r.stdout and r.stdout.splitlines()[-1].startswith('[pages-job] export exit 2')

@@ -384,6 +384,9 @@ echo "$*" >> "$QSUB_LOG"
 if [ -n "${QSUB_NO_AFTER:-}" ] && printf '%s' "$*" | grep -q 'depend=after:'; then
     echo "qsub: illegal -W value" >&2; exit 1
 fi
+if [ -n "${QSUB_NO_REST:-}" ] && printf '%s' "$*" | grep -q 'wr_windows'; then
+    echo "qsub: refused" >&2; exit 1
+fi
 if [ -n "${QSUB_NO_POST:-}" ] && printf '%s' "$*" | grep -q 'wr_post'; then
     echo "qsub: refused" >&2; exit 1
 fi
@@ -452,6 +455,12 @@ def test_launcher():
     assert r.returncode == 4 and "wr_post was not submitted" in r.stderr, r.stderr
     prov = next((folder / "campaign_replay_nopost").glob("PROVENANCE_*")).read_text()
     assert "jobs           : 9001.stub 9002[].stub none" in prov and "n02's (4 of 4" in prov, prov
+    assert "stop all: qdel 9001.stub 9002[].stub" in r.stdout
+    r, q = launch(TAG="norest", QSUB_NO_REST="1")        # final check S12: so does the wells' job
+    assert r.returncode == 4 and "wr_windows was not submitted" in r.stderr and len(q) == 3, (r.stderr, q)
+    assert r.stderr.count("  qsub -N wr_windows") == 1 and r.stderr.count("  qsub -N wr_post") == 1, r.stderr
+    prov = next((folder / "campaign_replay_norest").glob("PROVENANCE_*")).read_text()
+    assert "jobs           : 9001.stub none none" in prov and "stop all: qdel 9001.stub" in r.stdout, prov
     r, q = launch(TAG="big", QUEUE="cfd", WIN_NCPUS="192", DRYRUN="1")
     assert r.returncode == 0 and "-J 0-1" in r.stdout and "CHUNK=138" in r.stdout, r.stdout
     r, q = launch(TAG="one", WIN_NCPUS="192", ROUNDS="2", DRYRUN="1")

@@ -15,17 +15,24 @@ Checks
                         SBI's wt_bank.py writes from the same raw wells
     test_edges          fs 10000 Hz: every 100th sample lies on a bin edge; the
                         export passes (x5's rule), Block 16 reads the windows
-    test_not_a_number   a NaN in member_mfrs, mbar or the manifest's T_rec
-                        refuses the well (final check F4)
+    test_not_a_number   a NaN in member_mfrs, mbar or the manifest's T_rec, and a
+                        NaN or a text in cls, member_mfrs, mbar or n_fired,
+                        refuses its well alone and is named (final check F4, F11)
     test_closing_edge   a spike on the closing edge of the recording's last bin
                         does not refuse the well (F5)
     test_interrupted    what an interrupted export left in <out>.part is replaced;
-                        <out> appears only when the export is finished (F8)
+                        <out> appears only when the export is finished (F8); a
+                        <out>.part of an export that may be running is refused
+                        and left alone (F14)
+    test_two_exports    exports started together into one folder: one writes it,
+                        whole, the others are refused (F14)
+    test_out            --out a link to an empty folder, a file (F13)
     test_refusals       swapped raw folders (x2), a shifted raster (x3 or x4), a
                         changed bank row (x4), a missing raster (x2), a wrong
                         class (x1): that well refused, the others written, exit
                         1; tables that differ, a non-empty --out: exit 2;
-                        another culture name: a warning only
+                        another culture name: a warning only, also in the report
+                        of a refused well (F16); too few rates are counted (F17)
     test_determinism    1 and 2 workers give the same index and windows
     test_dataset_file   datasets/dup15div35.json loads; its paths are those of
                         SBI's configuration (when that clone is there)
@@ -43,6 +50,7 @@ import csv
 import json
 import os
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
@@ -399,6 +407,12 @@ def test_refusals():
     c = edited('patches_cult.csv', lambda s: s.replace('Batch2_A__ptrain_A3', 'other name'), os.path.join(f['reg'], 'patches.csv'))
     rep = run('culture', dataset_json(root, f['reg'], patches_csv=c), 0)
     assert rep.count('WARNING') == 1 and 'other name' in rep
+    d = pd.read_csv(c, dtype=str)
+    i = int(np.flatnonzero(d['culture'] == 'other name')[0])
+    d.loc[i, 'member_mfrs'] = ';'.join(d.loc[i, 'member_mfrs'].split(';')[:8])
+    d.to_csv(c, index=False)
+    rep = run('eight', dataset_json(root, f['reg'], patches_csv=c), 1, (1,), 'has 9 electrodes and 8 rates')
+    assert rep.count('WARNING') == 1 and 'other name' in rep
 
 
 def test_not_a_number():
@@ -421,6 +435,19 @@ def test_not_a_number():
     out = os.path.join(root, 'nan_out_T')
     assert E.main(['--dataset', dataset_json(root, f['reg'], cohort_manifest=path), '--out', out]) == 1
     assert 'REFUSED: x1' in open(os.path.join(out, E.REPORT_NAME)).read()
+    for k, (name, col, text, check) in enumerate((
+            ('patches', 'cls', 'abc', 'x1'), ('hier_windows', 'cls', 'nan', 'x1'), ('patches', 'member_mfrs', 'abc', 'x2'),
+            ('windows', 'mbar', 'abc', 'x3'), ('windows', 'n_fired', 'nan', 'x3'), ('windows', 'n_fired', '8.5', 'x3'))):
+        d = pd.read_csv(os.path.join(f['reg'], name + '.csv'), dtype=str)
+        i = int(np.flatnonzero(d['well'] == '3')[0])
+        d.loc[i, col] = ';'.join([text] + d.loc[i, col].split(';')[1:])
+        path, out = os.path.join(root, 'cell_%d.csv' % k), os.path.join(root, 'cell_%d' % k)
+        d.to_csv(path, index=False)
+        assert E.main(['--dataset', dataset_json(root, f['reg'], **{name + '_csv': path}), '--out', out]) == 1, (name, col, text)
+        bad = [x for x in open(os.path.join(out, E.REPORT_NAME)).read().splitlines() if 'REFUSED' in x]
+        assert len(bad) == 1 and bad[0].startswith('well 3 ') and 'REFUSED: %s: ' % check in bad[0], bad
+        assert col in bad[0] and name + '_csv' in bad[0] and text in bad[0], bad
+        assert set(pd.read_csv(os.path.join(out, loading.RECORDED_INDEX_NAME))['well']) == {1, 2}
 
 
 def test_closing_edge():
@@ -458,13 +485,60 @@ def test_interrupted():
     f = fixture()
     out = os.path.join(f['root'], 'out_again')
     os.makedirs(os.path.join(out + '.part', 'w1'))
-    open(os.path.join(out + '.part', 'w1', 'stale.npz'), 'w').close()
+    stale = os.path.join(out + '.part', 'w1', 'stale.npz')
+    open(stale, 'w').close()
+    ended = subprocess.Popen(['true'])
+    ended.wait()
+    me = socket.gethostname()
+    for who in (None, '%s %d' % (me, os.getpid()), 'another-node %d' % ended.pid, 'nonsense'):
+        if who is not None:                                                 # who writes there: not said, alive, elsewhere
+            with open(os.path.join(out + '.part', E.OWNER_NAME), 'w') as fh:
+                fh.write(who + '\n')
+        assert E.main(['--dataset', f['ds'], '--out', out]) == 2, who
+        assert os.path.isfile(stale) and not os.path.exists(out), who
+    with open(os.path.join(out + '.part', E.OWNER_NAME), 'w') as fh:
+        fh.write('%s %d\n' % (me, ended.pid))                              # killed, on this machine
     assert E.main(['--dataset', f['ds'], '--out', out]) == 0
+    assert sorted(os.listdir(out)) == sorted(os.listdir(f['out']))
     assert not os.path.exists(out + '.part') and not os.path.exists(os.path.join(out, 'w1', 'stale.npz'))
     assert open(os.path.join(out, loading.RECORDED_INDEX_NAME)).read() == \
         open(os.path.join(f['out'], loading.RECORDED_INDEX_NAME)).read()
     os.makedirs(os.path.join(f['root'], 'empty'))
     assert E.main(['--dataset', f['ds'], '--out', os.path.join(f['root'], 'empty')]) == 0      # an empty folder is taken
+
+
+def test_two_exports():
+    f = fixture()
+    cmd = [sys.executable, os.path.join(HERE, 'export_region_windows.py'), '--dataset', f['ds'], '--out']
+    index = open(os.path.join(f['out'], loading.RECORDED_INDEX_NAME)).read()
+    for k in range(4):
+        out = os.path.join(f['root'], 'both_%d' % k)
+        if k % 2:                                                           # over what a killed export left
+            os.makedirs(os.path.join(out + '.part', 'w1'))
+            ended = subprocess.Popen(['true'])
+            ended.wait()
+            with open(os.path.join(out + '.part', E.OWNER_NAME), 'w') as fh:
+                fh.write('%s %d\n' % (socket.gethostname(), ended.pid))
+        ps = [subprocess.Popen(cmd + [out], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for _ in range(3)]
+        said = [p.communicate()[0] for p in ps]
+        assert sorted(p.returncode for p in ps) == [0, 2, 2] and not any('Traceback' in x for x in said), said
+        assert open(os.path.join(out, loading.RECORDED_INDEX_NAME)).read() == index
+        assert all(os.path.isfile(os.path.join(out, x)) for x in pd.read_csv(os.path.join(out, loading.RECORDED_INDEX_NAME))['file'])
+        assert not [x for x in os.listdir(f['root']) if x.startswith('both_%d.' % k)]      # no working folder left
+
+
+def test_out():
+    f = fixture()
+    real, link = os.path.join(f['root'], 'scratch'), os.path.join(f['root'], 'linked')
+    os.makedirs(real)
+    os.symlink(real, link)
+    assert E.main(['--dataset', f['ds'], '--out', link]) == 0
+    assert os.path.islink(link) and os.path.isfile(os.path.join(real, loading.RECORDED_INDEX_NAME))
+    path = os.path.join(f['root'], 'a_file')
+    with open(path, 'w') as fh:
+        fh.write('mine')
+    assert E.main(['--dataset', f['ds'], '--out', path]) == 2 and open(path).read() == 'mine'
+    assert not os.path.exists(path + '.part')
 
 
 def test_determinism():

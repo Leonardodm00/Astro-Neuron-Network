@@ -248,7 +248,7 @@ echo "plan            : ${PLAN}"
 
 # --- 7. three submissions ----------------------------------------------------------------
 PROV="${CAMPAIGN}/PROVENANCE_${LAUNCH_ID}.txt"
-write_provenance() {      # also when wr_post was refused (JP=none): the runs go on
+write_provenance() {      # also when a later job was refused (its id: none): the queued ones go on
     {
         echo "Window replays, provenance (SPEC Block 23, D-023)"
         echo "tag            : ${TAG}"
@@ -277,8 +277,13 @@ if [ -z "$JR" ]; then
     JR=$(qsub "${Q_REST[@]}" -v "$V_REST" "$WORKER") || JR=""
 fi
 if [ -z "$JR" ]; then
-    echo "ERROR: wr_windows was not submitted; wr_wells (${JF}) is queued. By hand:" >&2
+    JR=none; JP=none
+    write_provenance
+    echo "ERROR: wr_windows was not submitted, nor wr_post; wr_wells (${JF}) is queued. By hand:" >&2
     echo "  qsub ${Q_REST[*]} -v \"${V_REST}\" ${WORKER}" >&2
+    echo "and, when both have ended:" >&2
+    echo "  qsub ${Q_POST[*]} -v \"${V_POST}\" ${POST_JOB}" >&2
+    echo "stop all: qdel ${JF}"
     exit 4
 fi
 echo "    wr_windows  -> ${JR}"
@@ -288,6 +293,7 @@ if [ -z "$JP" ]; then
     write_provenance
     echo "ERROR: wr_post was not submitted; the runs are queued. By hand, when they have ended:" >&2
     echo "  qsub ${Q_POST[*]} -v \"${V_POST}\" ${POST_JOB}" >&2
+    echo "stop all: qdel ${JF} ${JR}"
     exit 4
 fi
 echo "    wr_post     -> ${JP}"
