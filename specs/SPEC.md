@@ -3248,9 +3248,16 @@ on davinci. The two files are replaced by the ones below.
     remains.
 - Merging with `sci/async-receptors` (Blocks 26 and 27, not on `main`): both
   sides change the library, the two drivers, the LindaColloDUP_Full package
-  and this file. A trial merge leaves conflicts only in the docstring of
-  `smoke_test_lcf.py` and where both add an entry in this file: keep both
-  sides (8 boxes that differ from the registry and 21 free axes).
+  and this file. A trial merge with its commit e32b3bf (2026-12-22) leaves
+  conflicts only in the docstring of `smoke_test_lcf.py` and where both add an
+  entry in this file: keep both sides (8 boxes that differ from the registry
+  and 21 free axes). On the merged code [SANDBOX]: `smoke_test_astro_model.py`
+  34 passed, `smoke_test_param_recording.py` 123, `smoke_test_stoa_gate.py`
+  42, `smoke_test_lcf.py --sim` 46, `smoke_test_sic.py` 46,
+  `smoke_test_async_record.py` 47. `smoke_test_async_receptors.py` compares
+  the library with commit 5ce9071 (its `PRE_COMMIT`), whose astrocytes are the
+  former ones: 2 of its 55 checks fail until `PRE_COMMIT` names the commit of
+  `main` that is merged (b448e3b or later); with that, 55 passed.
 - Confirmed: yes (2026-12-22, D-039) for the calcium set, the removal of the
   flux and the box of O_N as defaults. Orchestrator's: the nominal 0.003, the
   former model as an explicit option, the names of the options and of the
@@ -3261,8 +3268,15 @@ on davinci. The two files are replaced by the ones below.
   smoke test of the root pipeline, of GiuliaGate (42 with `--sim`), of
   LindaColloDUP_Full (46 with `--sim`), of LindaColloDUP and of the range
   check (89) passes, except `smoke_test_cadex.py`, which fails as before
-  (section 8). Written inline by the orchestrator (one block); no independent
-  tester yet. Not run on davinci.
+  (section 8). Fourteen faults planted one at a time, each caught by
+  `smoke_test_astro_model.py`: AM as the default, the former O_N box, I_bias
+  back in the astrocyte group, another nominal O_N in the library, the wrong
+  sign of the flux term, the driven start with the flux or with the AM set,
+  the string 'off' taken for a flux, `--I_bias` accepted without it; in the
+  sweep worker the options ignored by the group or by the driven start, the
+  keys missing from the npz, I_bias not set with the flux on; the flux option
+  ignored by `build_and_run`. Written inline by the orchestrator (one block);
+  no independent tester yet. Not run on davinci.
 
 ### 5.1 Projects and where their model runs
 
