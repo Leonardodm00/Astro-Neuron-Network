@@ -26,6 +26,7 @@
 | 2026-12-21 (18:25) | D-022 added: the davinci contract ends in about a week; the output of the GiuliaGate campaign, lcdup15 n01 and n02 and the full-model campaign moves to OneDrive. Evidence: the user's message of 18:25. |
 | 2026-12-22 (14:34) | D-023 added: one 180 s simulation per parameter set of the DUP15 DIV 35 hierarchy (292 sets, the 16 wells first) and one page of rasters per recorded window (SPEC Blocks 23 and 24). Evidence: the user's message of 14:34; SBI `docs/project/HANDOFF_2026-12-22_dup15div35_sets_and_replays.md`, section 0. |
 | 2026-12-22 (15:08) | D-024 added [orchestrator]: how D-023 is carried out (one run per set without merging, the order of the jobs, n02's code as a checked copy, a clone of its own on davinci; the zooms and the cumulative IFR of the pages), and the answer to the handoff's question on g_sic. Evidence: the code of campaign n02 rebuilt and compared by sha256; a full-length run in the sandbox. |
+| 2026-12-22 (15:26) | D-025 added: no full-size rehearsal of the pages before they are launched. Also recorded in it: the 292 simulations were launched on davinci (jobs 2132683, 2132684[], 2132685), 244 finished and none failed at 15:25. Evidence: the user's messages of 15:16, 15:18, 15:25 and 15:26. |
 
 Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository; `[KB]` project knowledge or a file the user uploaded; `[SANDBOX]` run here; `[CLUSTER]` read in files the user brought back from davinci (added 2026-11-20); `[OWN]` own reasoning; `[PUBMED-FT]` PubMed, full text read (added 2026-12-04).
 
@@ -57,6 +58,7 @@ Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository
 | D-022 | 2026-12-21 | Every davinci path in the project's docs; the campaigns `cadex_hhgap_clamp_v1`, `lcdup15_rho1300_neur_n01`, `_n02`, `lcdup15_rho1700_full_f01`; any later job planned on davinci | The davinci contract ends in about a week: the output of these four campaigns is copied to OneDrive before it does | active (what else is copied: proposed, not yet answered) |
 | D-023 | 2026-12-22 | SPEC Blocks 23 and 24; the replays and figures of the 292 sets of `hier_parameter_sets.csv` (DUP15, DIV 35) | One simulation of 180 s per set, the 16 wells first; one page per recorded window (276): recording, its own set's simulation, its well's set's simulation, full length and two zooms | active |
 | D-024 | 2026-12-22 | SPEC Blocks 23 and 24; `launch_window_replays.sh`, `submit_replay.sh`, `replay_sets.py`, `hpc/replay_compare/` | [orchestrator] Equal vectors keep a run each; wells' job, then the windows' array, then the virtual MEA; n02's code as a copy checked by sha256; zooms of 20 s and 2 s by a fixed rule; cumulative IFR = the normalised pooled rate of SBI D-262 | active (the author can reverse any) |
+| D-025 | 2026-12-22 | SPEC Block 24, its launch on davinci (`launch_window_figures.sh`) | The pages are launched without a rehearsal at full size | active |
 
 ## Decisions
 
@@ -338,6 +340,16 @@ Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository
 - **The handoff's question on g_sic** (its Q2) `[REPO]`: g_sic multiplies the slow inward current from the astrocytes, which `HPC_main_sweep.py` builds only in mode Full; in mode Neuronal, the mode of n01, n02 and these runs, the value is carried in the vector and used by nothing. Any value in the column gives the same run.
 - **Evidence.** `[SANDBOX, 2026-12-22]` four of four sha256 equal; `git diff f2e4ca6..5ce9071 -- hpc/Phenomenological_finalv1` shows no change to the pipeline since n02's launch; one run at full length (159 neurons, 180 s, conn_prob 0.2, U_0_sr 0.9) in 12 min on one core, its parameters read back exactly; `smoke_test_window_replays.py --sim` 7 pass, 0 fail, 1 skip. `[REPO]` SBI `HANDOFF_2026-11-17_linddup_lcdup15_three_arms.md`: `intel` has 48-core nodes of 881 to 1007 GB and a limit of 960 cores per user.
 - **What it does not decide.** Anything on davinci: the real sets file is read there for the first time by the launcher's dry run.
+- **Status.** active.
+
+### D-025 (2026-12-22) -- No full-size rehearsal of the pages before the launch
+
+- **Binds.** SPEC Block 24; the first run of `launch_window_figures.sh` on davinci.
+- **Decision** `[USER]`, 2026-12-22 15:26, on the message that announced a trial with 276 windows of 180 s before the command was handed over: "That's not needed".
+- **Statement.** The command for the pages was given at once; the trial, begun on synthetic rasters of the real length, was stopped. Checked before the hand-over: the two smoke tests of Block 24 (raw wells of 8.1 s to pages through the job script; the bank written by SBI's own `wt_bank.py` reproduced within 3.4e-7) and one page drawn from a full-length run `[SANDBOX]`.
+- **What it implies.** The first full-size run of the export and of the pages is the one on davinci. A well whose raw rasters do not reproduce the bank is refused with its reason, so a wrong file cannot reach a page unseen.
+- **What it does not decide.** The final check by an independent agent (coding directive 9), which goes on after the hand-over.
+- **The simulations of D-023, as launched** `[CLUSTER, the user's pastes]`: jobs `2132683` (wr_wells, 16 cores), `2132684[]` (wr_windows, 6 tasks of 48 cores) and `2132685` (wr_post), queue intel. At 15:25, 8 minutes after the wells' job started: 244 of 292 runs finished, no failure record. Most runs therefore take less than 8 minutes there, against the 14.3 minutes per run and core that campaign n02's totals give as an upper bound.
 - **Status.** active.
 
 ## Ideas
