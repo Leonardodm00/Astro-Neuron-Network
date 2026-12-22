@@ -714,6 +714,46 @@ def _append_failure_jsonl(topo_dir, record: dict) -> None:
 
 
 # =============================================================================
+# SPEC Block 29: one campaign folder, one astrocyte model
+# =============================================================================
+
+def _job_astro_model(job_args):
+    """The astrocyte model of a task from its job_args.json (a dict): None for a
+    task without astrocytes (mode other than Full), else (calcium set, flux).
+    A Full-mode task without the two keys ran before they existed: ('AM', 'on')."""
+    if job_args.get('mode') != 'Full':
+        return None
+    return (job_args.get('astro_set', 'AM'), job_args.get('astro_exo_flux', 'on'))
+
+
+def refuse_mixed_astro_models(out_dir, mode, astro_set, astro_exo_flux):
+    """Stop (SystemExit) when this Full-mode task would write into a campaign
+    folder that holds Full-mode tasks of another astrocyte model.
+
+    Looked at: this task's own job_args.json, if a former run left one, and
+    those of its sibling tasks <campaign>/sweep_*_task*/ (the launchers'
+    naming). Only for an out_dir that has that naming itself; a task under
+    Neuronal has no astrocytes and is not checked. Returns the number of
+    job_args.json files read."""
+    root = Path(out_dir).resolve()
+    if mode != 'Full' or not (root.name.startswith('sweep_') and '_task' in root.name):
+        return 0
+    mine, n = (astro_set, astro_exo_flux), 0
+    for ja in sorted(root.parent.glob('sweep_*_task*/job_args.json')):
+        try:
+            other = _job_astro_model(json.loads(ja.read_text()))
+        except Exception:
+            continue
+        n += 1
+        if other is not None and other != mine:
+            raise SystemExit(
+                f'ERROR: {root.parent} holds runs of another astrocyte model: {ja.parent.name} has calcium set '
+                f'{other[0]}, exogenous IP3 flux {other[1]}; this task has {mine[0]}, {mine[1]}. Runs of two '
+                f'models are not pooled (SPEC Block 29): give the new campaign its own CAMPAIGN_TAG.')
+    return n
+
+
+# =============================================================================
 # Manifest (re)builder — walks the output tree and aggregates per-iter JSONs
 # =============================================================================
 
@@ -786,6 +826,18 @@ def rebuild_manifest(out_dir) -> dict:
     if _ja.exists():
         try:
             _jd = json.loads(_ja.read_text())
+        except Exception:
+            _jd = {}
+        # SPEC Block 29: the version, the boxes and the groups written below are
+        # those of THIS code. A Full-mode task without the astrocyte-model keys
+        # ran with the former registry (O_N on [1e-4, 1], I_bias free): its
+        # manifest is rebuilt only by the code that ran it.
+        if _jd.get('mode') == 'Full' and 'astro_set' not in _jd:
+            raise SystemExit(
+                f'ERROR: {root} is a Full-mode task of before 2026-12-22 (no astro_set in its job_args.json): '
+                f'this code would stamp its manifest with today\'s astrocyte model and O_N box. Its manifest.json '
+                f'is left as it is; rebuild it only with the pipeline copy that ran it (SPEC Block 29).')
+        try:
             sweep_group    = _jd.get('_sweep_group', sweep_group)
             active_indices   = _jd.get('_active_indices', active_indices)
             axis_declaration = _jd.get('_axis_declaration', axis_declaration)
@@ -1718,6 +1770,9 @@ def main():
         density=args.density, density_astro=args.density_astro)
 
     _print_banner(args, n_workers, seed_master)
+
+    # SPEC Block 29: before anything is written, one campaign folder, one astrocyte model
+    refuse_mixed_astro_models(args.out_dir, args.mode, args.astro_set, args.astro_exo_flux)
 
     # Surface the swept/consumed/inert split at launch, so an inert axis is
     # visible in the .o file rather than discovered months later downstream.
