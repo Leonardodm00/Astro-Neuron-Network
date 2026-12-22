@@ -1,9 +1,10 @@
-"""Configuration of the replay comparison (SPEC Blocks 16 and 17).
+"""Configuration of the replay comparison (SPEC Blocks 16, 17 and 24).
 
 Parameters only: no logic. Every default is stated with its unit and its
 source. Tags: [HANDOFF] the SBI handoff of 2026-12-04 (section 1.4);
-[ASSUMED] not confirmed against the SBI bank's sidecar; [PICK] the
-orchestrator's choice (decision log D-007), the author's to change.
+[SBI CODE] read in SBI's hpc/dsn/generate_burst_data.py, compute_ifr_trace
+(2026-12-22); [PICK] the orchestrator's choice (decision log D-007 and
+D-024), the author's to change.
 """
 from __future__ import annotations
 
@@ -16,8 +17,8 @@ class IFRConfig:
     """The instantaneous firing rate of SPEC Block 16."""
     bin_s: float = 0.01          # s, bin width Delta [HANDOFF]
     sigma_bins: float = 2.0      # bins, Gaussian standard deviation (0.02 s) [HANDOFF]
-    mode: str = 'reflect'        # boundary mode of scipy.ndimage.gaussian_filter1d [ASSUMED: scipy default]
-    truncate: float = 4.0        # kernel half-width in standard deviations [ASSUMED: scipy default]
+    mode: str = 'reflect'        # boundary mode of scipy.ndimage.gaussian_filter1d [SBI CODE: scipy's default]
+    truncate: float = 4.0        # kernel half-width in standard deviations [SBI CODE: scipy's default]
 
 
 @dataclass(frozen=True)
@@ -66,7 +67,55 @@ class FigureConfig:
 
 
 @dataclass(frozen=True)
+class ZoomConfig:
+    """The two zooms of a page (SPEC Block 24) [PICK, D-024]."""
+    long_s: float = 20.0         # s, length of zoom 1 (LindDUP's Figure A)
+    long_start_s: float = 60.0   # s, start of zoom 1 (LindDUP's Figure A) unless it holds no large burst
+    min_peak_frac: float = 0.5   # zoom 1 stays there when its highest rate is at least this share of the window's
+    round_long_s: float = 1.0    # s, grid of a moved zoom 1's start
+    short_s: float = 2.0         # s, length of zoom 2
+    round_short_s: float = 0.1   # s, grid of zoom 2's start
+
+
+@dataclass(frozen=True)
+class PageConfig:
+    """Appearance of a page (SPEC Block 24); nothing here changes a number."""
+    dpi: int = 200
+    width_in: float = 11.69              # inches, A4 landscape
+    height_in: float = 8.27
+    left_in: float = 1.45                # inches, room for the row names
+    right_in: float = 0.20
+    top_in: float = 0.60                 # title and key
+    bottom_in: float = 1.08              # tick labels, time label and the notes
+    block_gap_in: float = 0.38           # between two blocks (tick labels, the zoom's wedge)
+    row_gap_in: float = 0.05             # between two rows of a block
+    rate_row_ratio: float = 1.55         # height of the rate row, in raster rows
+    font_family: str = 'DejaVu Sans'     # ships with matplotlib: the same page on every machine
+    font_base: float = 9.0               # points: title, row names
+    font_note: float = 8.0               # points: key, texts in the panels
+    font_tick: float = 7.0               # points: tick labels, notes at the foot
+    raster_tick_frac: float = 0.80       # raster tick height, fraction of the electrode pitch
+    raster_linewidth: float = 0.6        # points
+    rate_linewidth: float = 0.9          # points
+    spine_linewidth: float = 0.6         # points
+    color_recording: str = '#333333'
+    color_recording_fill: str = '#BDBDBD'
+    color_window: str = '#0072B2'        # the simulation with the window's own set
+    color_well: str = '#C44E00'          # the simulation with its well's set
+    color_zoom: str = '#EBE6D6'          # the zoom's span
+    color_note: str = '#595959'
+    dash_well: Tuple[float, float] = (3.0, 1.2)     # on, off, in line widths
+    rate_quantile: float = 0.999         # y axis of the rate row: see SPEC Block 24
+    rate_quantile_factor: float = 1.5
+    rate_ymin: float = 2.0
+    time_ticks_s: Tuple[float, float, float] = (20.0, 2.0, 0.2)   # s, one per block
+    image_format: str = 'png'
+
+
+@dataclass(frozen=True)
 class Config:
     ifr: IFRConfig = field(default_factory=IFRConfig)
     compare: CompareConfig = field(default_factory=CompareConfig)
     figure: FigureConfig = field(default_factory=FigureConfig)
+    zoom: ZoomConfig = field(default_factory=ZoomConfig)
+    page: PageConfig = field(default_factory=PageConfig)

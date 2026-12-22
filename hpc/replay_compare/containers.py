@@ -1,11 +1,11 @@
-"""Data containers shared by the replay comparison (SPEC Blocks 16 and 17).
+"""Data containers shared by the replay comparison (SPEC Blocks 16, 17 and 24).
 
 No logic. Loading fills them, analysis and plotting read them.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Optional
+from typing import Optional, Tuple
 
 import numpy as np
 
@@ -46,6 +46,64 @@ class IFRResult:
     rate_hz: np.ndarray
     bin_s: float
     n_channels: int
+
+
+@dataclass(frozen=True)
+class NormalisedIFR:
+    """Output of ifr.normalised_ifr() for one SpikeWindow (SPEC Block 16,
+    amendment 2).
+
+    t_centers  (K,) float64, s, centre of bin k.
+    x          (K,) float64, no unit: each firing channel's smoothed count
+               divided by its own mean count per bin, averaged over the
+               channels that fired. Mean over the bins: 1.
+    n_fired    number of channels with at least one spike.
+    bin_s      the bin width used, s.
+    """
+    t_centers: np.ndarray
+    x: np.ndarray
+    n_fired: int
+    bin_s: float
+
+
+@dataclass(frozen=True)
+class Zooms:
+    """The two spans of a page (SPEC Block 24), s from the window start.
+
+    long   (a, a + L1), zoom 1.
+    short  (b, b + L2), zoom 2, inside zoom 1.
+    moved  True when zoom 1 left its default start.
+    """
+    long: Tuple[float, float]
+    short: Tuple[float, float]
+    moved: bool
+
+
+@dataclass(frozen=True)
+class PageRow:
+    """One of the three rasters of a page (SPEC Block 24) and its pooled trace.
+
+    spikes   the nine electrodes' spikes; None when there is no such run.
+    trace    their normalised pooled rate; None when nothing fired or spikes is None.
+    note     the line under the row's name (rate, electrodes that fired).
+    missing  what the row says when spikes is None.
+    """
+    spikes: Optional[SpikeWindow]
+    trace: Optional[NormalisedIFR]
+    note: str = ''
+    missing: str = ''
+
+
+@dataclass(frozen=True)
+class PageData:
+    """Everything a page shows (SPEC Block 24)."""
+    title: str
+    recording: PageRow
+    window: PageRow                          # the simulation with the window's own set
+    well: PageRow                            # the simulation with its well's set
+    zooms: Zooms
+    duration_s: float
+    foot: str = ''                           # the files behind the page
 
 
 @dataclass(frozen=True)

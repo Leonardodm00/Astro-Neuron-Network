@@ -84,5 +84,27 @@ C=$PWD/campaign_replay_dup15div35_hier; J=$(qsub -N wr_again -q intel -l select=
    A run that fails twice is in the report as "failed" with its reason in
    sweep_replay_task<kkkk>/topo_00000/_failures.jsonl.
 
+W5. the pages (SPEC Block 24), one per recorded window. One job; launched while
+   the runs are still going, it waits for the last of them. Expect "waits for  :
+   <wr_post's id>" or "nothing", then "window_pages -> <id>":
+cd ~/ANN/ANN_dup15div35 && { module load proxy 2>/dev/null || true; } && git pull && bash hpc/replay_compare/launch_window_figures.sh
+   When it has ended (expect "[regions] wrote 276 window(s) of 16 well(s); 0
+   well(s) refused", "[pages] wrote 276 page(s) of 276 window(s); 0 with a
+   missing simulation; ..." and "[pages-job] export exit 0, pages exit 0, ..."):
+grep -E "^\[(regions|pages|pages-job)\]|REFUSED|ERROR|WARNING" ~/window_pages.o* | tail -20
+   A REFUSED well: the raw recording does not reproduce the bank; the line says
+   on what. Its pages are not drawn, the others are.
+   After W4, whose jobs the PROVENANCE file does not name: AFTER=<wr_post's id>.
+   Draw again (another version of the page): the same command; the recorded
+   windows are kept, the pages overwritten.
+   Output, in campaign_replay_dup15div35_hier/:
+     recorded_windows/export_report.txt    which raw folder each well is
+     window_pages/<plate>/w<ww>_<name>_region<s>_window<j>.png
+     window_pages/window_pages.csv         sets, runs, rates and zooms of each page
+
+W6. one archive to take away (davinci's contract ends about 2026-12-28, D-022):
+   the pages, the recorded windows, the runs' index, plan and virtual MEA:
+cd ~/ANN/ANN_dup15div35/hpc/Phenomenological_finalv1/LindaColloDUP/campaign_replay_dup15div35_hier && tar czf ~/dup15div35_window_pages.tar.gz window_pages recorded_windows mea replay_index.csv replay_report.txt replay_plan.json PROVENANCE_*.txt && ls -lh ~/dup15div35_window_pages.tar.gz
+
 CHANGELOG
-  2026-12-22  first version.
+  2026-12-22  first version; later the same day W5 and W6 (the pages).

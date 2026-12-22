@@ -102,6 +102,10 @@ check of that day)
 - the replays of a hierarchy's sets file (Block 23):
   `LindaColloDUP/launch_window_replays.sh`, `smoke_test_window_replays.py`
   and amendment 5 of Block 15 in `replay_sets.py` and `submit_replay.sh`
+- the pages of the recorded windows (Block 24), in `hpc/replay_compare/`:
+  `datasets/`, `dataset.py`, `export_region_windows.py`, `zoom.py`,
+  `page_plotting.py`, `make_window_figures.py`, `submit_window_figures.sh`,
+  `launch_window_figures.sh`, `smoke_runner.py`, the two smoke tests
 
 Everything else in the repository is not specified yet and is out of scope
 for the tester.
@@ -3063,6 +3067,169 @@ on davinci. The two files are replaced by the ones below.
   (159 neurons, 180 s, conn_prob 0.2, U_0_sr 0.9) and its virtual MEA ran in
   the sandbox: 12 min on one core, then 7 s. Nothing run on davinci yet.
 
+### Block 24: one page per recorded window, beside its two simulations (D-023, D-024)
+
+- Modules (in `hpc/replay_compare/`): `datasets/dup15div35.json` (where the
+  data set's files are), `dataset.py` (reads it), `export_region_windows.py`
+  (the recorded windows, from the raw rasters), `zoom.py` (the two zooms),
+  `page_plotting.py` (the page, drawing only), `make_window_figures.py` (the
+  entry point), `submit_window_figures.sh`, `launch_window_figures.sh`,
+  `smoke_test_region_export.py`, `smoke_test_window_pages.py`; amended:
+  `ifr.py`, `containers.py`, `config.py` (Block 16, amendment 2 below). The
+  steps are in `LindaColloDUP/APPLY_WINDOW_REPLAYS.txt`.
+- Purpose (the author, D-023): for each of the 276 recorded windows, one page
+  with three rasters on the same time axis: the recorded window, the
+  simulation with the window's own parameter set, the simulation with its
+  well's set; each at full length and at two zooms, the same spans on the
+  three. The pooled firing rate of the three is on the same page.
+- **Block 16, amendment 2: the normalised pooled rate** (SBI D-262; Sbi-extractor
+  `sim_observable.build_normalised_ifr`). A window has n_e channels, length T
+  [s] and K = T / Delta bins of Delta = `bin_s` = 0.01 s. For each channel
+  e in {0, ..., n_e - 1} and each bin k in {0, ..., K - 1}:
+  - C_e[k] = number of spikes of channel e with k Delta <= t < (k + 1) Delta;
+  - s_e[k] = max(S_e[k], 0), S_e = `gaussian_filter1d(C_e)` with Block 16's
+    sigma_b = 2 bins (0.02 s), mode 'reflect', truncate 4;
+  - m_e = (1 / K) sum over k of C_e[k], spikes per bin;
+  - F = {e : m_e > 0}, n_F = the number of channels in F;
+  - x[k] = (1 / n_F) sum over e in F of s_e[k] / m_e.
+  x has no unit and its mean over the K bins is 1. n_F = 0: ValueError (x is
+  undefined). `ifr.normalised_ifr(window: SpikeWindow, cfg: IFRConfig) ->
+  NormalisedIFR(t_centers (K,), x (K,) float64, n_fired int, bin_s)`. "Cumulative
+  IFR" in SBI's documents is this pooled trace: pooled over the electrodes,
+  not summed over time. IFRConfig's boundary mode and truncation, until now
+  tagged ASSUMED, are those of SBI's `compute_ifr_trace` `[SBI CODE: read
+  2026-12-22, hpc/dsn/generate_burst_data.py]`.
+- **The recorded windows** (`export_region_windows.py`), for a bank built by
+  SBI's `wt_bank.py`. Its definitions, restated `[SBI CODE: sci/coarse 41e0d9c,
+  wt_bank.py, wt_pool.py]`: `well` = the position of the well in the cohort
+  manifest's `wells`; its raw folder = `raw_root` / `raw_path_new` of the
+  recordings map's row whose `extracted_path` is `recordings_map_root` /
+  `out_dir`; region `rank` of a well = the 9 electrodes `member_ids` of its row
+  of `patches.csv`; with w = `w_size` = 0.01 s, W = round(180 s / w) = 18,000
+  and K_rec = int(T_rec / w), window j of a region = the bins
+  [j W, (j + 1) W) of the recording, j = 0, 1, ... An electrode's spike times
+  are (index of a 1 in its raster) / fs_raw.
+  - Exported: every window of `hier_windows.csv`, in Block 16's format
+    (`recorded_windows_index.csv` and one npz per window, `w<well>/s<rank>_win<j>.npz`):
+    det_t = t - j W w for the spikes with j W w <= t < (j + 1) W w; det_ch = the
+    position of the electrode in `member_ids`; `subregion` = rank; `condition` =
+    the class name. Extra index columns: `row` (of `hier_windows.csv`),
+    `plate`, `well_name` (the last part of the raw folder, without
+    `ptrain_`), `raw_folder`, `t0_s` = j W w, `electrodes`, `n_spikes`,
+    `n_fired`, `rate_hz` = n_spikes / (n_e T), `bank_max_dev`.
+  - Checks, per well; a well that fails one is refused (reason in
+    `export_report.txt`, no file of it left), the others go on:
+    - **x1** the class of `out_dir` is `class_names`[cls], and cls is the
+      one of `patches.csv` and `hier_windows.csv`; every raster of the well's
+      regions has the same length n and |n / fs_raw - T_rec of the manifest|
+      <= w (when the manifest gives it). The manifest's `culture` is compared
+      with `patches.csv`'s: a difference is a WARNING in the report, because x2
+      and x4 identify the recording from its data;
+    - **x2** each member's rate n_spikes / T_rec equals its `member_mfrs`
+      within 1e-9 relative;
+    - **x3** for each window, n_spikes / (n_e W) equals `mbar` within 1e-9
+      relative and n_F equals `n_fired` of `windows.csv`;
+    - **x4** for each window, the bank's stored x (float32, `bank_shard`, the
+      row with the same well, subregion and window_idx) is reproduced on
+      all W bins from the raw rasters: each electrode's counts over the whole
+      recording smoothed as above, cut to the window, divided by m_e of the
+      window and averaged over F; max |difference| <= 1e-4 max(x) + 1e-6;
+    - **x5** the bins of the exported det_t (Block 16's edges) differ from the
+      recording's bins only for spikes within 1e-9 s of a bin edge.
+    Before any well: the windows of `hier_windows.csv` are those of
+    `windows.csv` with kept = 1 (else exit 2).
+  - Last line `[regions] wrote <n> window(s) of <w> well(s); <r> well(s)
+    refused`; exit 0 when none is refused, 1 otherwise, 2 for a refused start.
+  - The report prints one line per well: well, plate, raw folder, class; it
+    answers the handoff's Q3 (the well order).
+- **The two zooms** (`zoom.choose_zooms(rate_hz, bin_s, duration_s, cfg:
+  ZoomConfig) -> Zooms`), from the recorded window's plain pooled rate r
+  (Block 16's `rate_hz`; not x, in which one spike of a nearly silent
+  electrode can be the largest value). With r* = max over k of r[k] at t* (the
+  first bin centre that attains it), L1 = min(20 s, T), L2 = min(2 s, L1), a0 =
+  min(60 s, T - L1):
+  - zoom 1 = [a, a + L1): a = a0 when the largest r[k] with a0 <= t_k <
+    a0 + L1 is >= r* / 2; otherwise a = t* - L1 / 2 rounded to a whole second,
+    then limited to [0, T - L1];
+  - zoom 2 = [b, b + L2): b = t2 - L2 / 2 rounded to 0.1 s, then limited to
+    [a, a + L1 - L2], with t2 the first bin centre of zoom 1 that attains the
+    largest r in it.
+  `Zooms(long=(a, a + L1), short=(b, b + L2), moved=bool)`. The same spans on
+  the three rasters.
+- **The page** (`page_plotting.window_page(page: PageData, cfg: PageConfig) ->
+  Figure`): three blocks of the full width, one above the other: the whole
+  window, zoom 1, zoom 2; thin lines join each zoom's span to the block below.
+  Each block has four rows on one time axis: the recorded raster, the raster of
+  the simulation with the window's own set, the raster of the simulation with
+  the well's set, and x of the three (the recording as a filled area, the
+  window's set as a solid line, the well's set as a dashed line; the same
+  colours as the rasters). Raster rows are the nine electrodes, recorded or
+  virtual. Beside each raster's name in the first block: the mean rate over the
+  180 s in Hz per electrode, n_spikes / (n_e T), and how many of the nine fired.
+  - x axis of the rate row, common to the three blocks: [0, 1.05 y], y =
+    min(largest value of the three traces, 1.5 times the largest of their 0.999
+    quantiles), at least 2; when y cuts a trace, the row says so with the
+    largest value.
+  - A raster with no spike in a span says "no spikes in this span"; a
+    simulation that is missing (its run not `ok`, or no virtual-MEA file) says
+    so in its rows, and the page is drawn all the same.
+  - Time ticks: every 20 s, 2 s and 0.2 s.
+- **The entry point** (`make_window_figures.py --campaign DIR --recordings DIR
+  --dataset JSON --out DIR [--mea DIR] [--workers N] [--only SUBSTRING ...]`):
+  one page per row of the recorded index, `<out>/<plate>/w<ww>_<name>_region<s>_window<j>.png`;
+  the window's own run is the row of `replay_index.csv` with kind 'window' and
+  the same (well, source_subregion, source_window_idx); the well's run the row
+  with kind 'well' and the same well. Both must be unique (ValueError). It
+  writes `<out>/window_pages.csv`: the identifiers, the two set_ids and
+  sweep folders, the status of the two runs, the rate and the number of
+  electrodes that fired of the three, the two spans, `zoom_moved`, the file.
+  Last line `[pages] wrote <n> page(s) of <m> window(s); <q> with a missing
+  simulation; table <path>`; exit 0, or 1 when q > 0, 2 for a refused start.
+- **The job.** `submit_window_figures.sh` (`#PBS -N window_pages`, `#PBS -k eo`;
+  CAMPAIGN, REPO_DIR, DATASET, optional RECORDINGS (default
+  `<CAMPAIGN>/recorded_windows`), OUT (default `<CAMPAIGN>/window_pages`),
+  WORKERS, CONDA_ENV, DRYRUN, SKIP_CONDA): exports the windows when RECORDINGS
+  holds no index, then draws. Last line `[pages-job] export exit <a>, pages exit
+  <b>, pages in <folder>`. `launch_window_figures.sh` (login node) submits it;
+  when the campaign has no `replay_index.csv` yet it makes the job wait for the
+  last job named in the campaign's newest PROVENANCE file (`depend=afterany`).
+- Library calls relied on: `scipy.io.loadmat` (the rasters are MATLAB v5
+  files), `numpy.histogram`, `scipy.ndimage.gaussian_filter1d`, matplotlib.
+  Custom code: the normalised pooling (four lines, no library has it) and the
+  zoom rule. Sbi-extractor's own functions are the reference of the tests, not
+  a dependency: the export needs numpy, scipy and pandas only.
+- Test oracles.
+  - `smoke_test_region_export.py`: raw wells of planted spikes at fs 10110.09 Hz,
+    one of them on a bin edge; known answer: every planted spike of a member
+    inside a window is exported once, and nothing else; reference: the bank,
+    `patches.csv` and `windows.csv` written by SBI's own `wt_bank.py` (skipped
+    without the two clones) and, always, by an independent implementation in
+    the test; refusals: another well's folder (x2), a shifted raster (x3, x4), a
+    changed bank row (x4), a wrong class (x1), a missing raster, window tables
+    that differ (exit 2); the 48-wide grid's numbering is not used.
+  - `smoke_test_window_pages.py`: x against a hand-computed case, against
+    Sbi-extractor's `build_normalised_ifr` when its clone is present, mean 1, a
+    silent electrode left out, no spike refused; the zoom rule on planted
+    bursts (kept at 60 s, moved, clipped at both ends, ties, short windows);
+    the page: three blocks of four rows, equal spans in a block, the plotted
+    offsets equal to the spikes, the texts of the empty and missing cases, no
+    clipped or overlapping text; the entry point and the job on a synthetic
+    campaign: 1 page per window, the right run beside each window (each planted
+    with its own spike count), the table; a missing run; bash -n, DRYRUN, the
+    launcher with a stub qsub.
+- Data flow: consumes Block 23's `replay_index.csv` and `mea/`, SBI's
+  `patches.csv`, `windows.csv`, `hier_windows.csv`, bank shard, recordings map
+  and cohort manifest, and the raw rasters.
+- Confirmed: yes, 2026-12-22 (D-023) for the content of a page; the spans, the
+  layout and the checks are the orchestrator's (D-024).
+- Status: smoke-tested 2026-12-22: `smoke_test_region_export.py` 7 pass (the
+  bank written by SBI's own `wt_bank.py` reproduced within 3.4e-7),
+  `smoke_test_window_pages.py` 9 pass (raw rasters to pages through the job
+  script; x equal to Sbi-extractor's within 6.5e-8 of its maximum), both with
+  the two clones; the suites of Blocks 16, 17 and 20 unchanged and passing.
+  Nothing run on davinci yet; no rehearsal at full scale (the author,
+  2026-12-22: not needed).
+
 ### 5.1 Projects and where their model runs
 
 The tester can check only what is in the repository. The cluster folders
@@ -3124,6 +3291,8 @@ campaign's `job_args.json` `lib_dir`).
 | `REFRACTORY_CLAMP=yes DRYRUN=1 bash simulate_windows.sh`, then without `DRYRUN=1` | Block 19: the replay job and the dependent post-processing job (verify, virtual MEA, figures) | the LindaColloDUP folder on davinci after `APPLY_LCDUP.txt` steps 0-5a, brian_final active | hours (not timed on davinci) |
 | `python3 smoke_test_window_replays.py` (`--sim` adds the compiled runs) | Block 23 (6 pass, 2 skip; 7 and 1 with `--sim`) | the LindaColloDUP folder of the clone; numpy, pandas, matplotlib, Brian2; `--sim` also a C++ compiler | about 35 s; about 2 min with `--sim` |
 | `DRYRUN=1 bash launch_window_replays.sh`, then without `DRYRUN=1` (the steps: `LindaColloDUP/APPLY_WINDOW_REPLAYS.txt`) | Block 23: the wells' job, the windows' array, the job after them (read back, virtual MEA) | the LindaColloDUP folder of a clone on davinci, brian_final active; HIER_DIR holding the two files of the hierarchy | seconds to submit; the jobs: not timed on davinci |
+| `python3 smoke_test_region_export.py` and `python3 smoke_test_window_pages.py` | Block 24 (7 pass; 9 pass; one check of each skips without the two clones) | `hpc/replay_compare`; numpy, scipy, pandas, matplotlib; `SBI_PIPELINE_DIR` = SBI `sci/coarse`'s `hpc/pipeline`, `SBIX_DIR` = Sbi-extractor | seconds; about 30 s |
+| `bash launch_window_figures.sh` (first with `DRYRUN=1`) | Block 24: one job, the recorded windows exported and checked, then one page per window | `hpc/replay_compare` of a clone on davinci; a campaign of Block 23 | seconds to submit; the job: not timed on davinci |
 | `python3 specs/roadmap/roadmap.py status --yaml specs/roadmap/ANN.yaml` | the roadmap (stages coloured from git, SPEC, reports, markers) | a clone with origin | seconds |
 
 ## 7. Not executable in the sandbox
@@ -3149,6 +3318,10 @@ campaign's `job_args.json` `lib_dir`).
   Substitutes (2026-12-22): the two files written by SBI's `look_hier.py`
   (sci/coarse 41e0d9c) from a synthetic posterior; one run at full length; a
   stub `qsub`.
+- Block 24 on davinci: the real rasters, tables and bank of DUP15 DIV 35, 276
+  pages. Substitutes (2026-12-22): raw wells of 8.1 s on an 8 x 8 grid and
+  SBI's own `wt_bank.py` on them; pages of 180 s windows from synthetic
+  spikes and from one full-length run.
 
 ## 8. Open questions
 

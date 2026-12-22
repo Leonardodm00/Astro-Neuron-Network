@@ -1,0 +1,16 @@
+{
+ "_comment": "DUP15 at DIV 35 (ANN D-023; SBI HANDOFF_2026-12-22_dup15div35_sets_and_replays.md): where its recorded windows come from. regions_root and bank_shard are written by SBI's wt_bank.py on projects/dup15div35/dup15div35_regions.json (sci/coarse); the raw rasters are ptrain_<k>.mat.",
+ "name": "dup15div35",
+ "label": "DUP15 DIV 35",
+ "class_names": ["plate1481", "plate2013", "plate2816"],
+ "raw_root": "/davinci-1/home/ldellamea/DUP15Div35/Dup15 Div35",
+ "cohort_manifest": "/davinci-1/home/ldellamea/DUP15Div35/extracted_dup15div35_p3/cohort_manifest.json",
+ "recordings_map": "/davinci-1/home/ldellamea/SBI_coarse/hpc/pipeline/projects/dup15div35/dup15div35_recordings_map.csv",
+ "recordings_map_root": "extracted_dup15div35_p3",
+ "patches_csv": "/davinci-1/home/ldellamea/runs/dup15div35/regions_p3/patches.csv",
+ "windows_csv": "/davinci-1/home/ldellamea/runs/dup15div35/regions_p3/windows.csv",
+ "bank_shard": "/davinci-1/home/ldellamea/runs/dup15div35/regions_p3/banks/N/linddupn_real/shard_0000.npz",
+ "hier_windows_csv": "/davinci-1/home/ldellamea/runs/dup15div35/regions_p3/looks/N/hier/hier_windows.csv",
+ "t_win_s": 180.0,
+ "n_electrodes": 9
+}
