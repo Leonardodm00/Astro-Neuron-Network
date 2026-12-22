@@ -2960,6 +2960,15 @@ on davinci. The two files are replaced by the ones below.
     the library's LOG_PARAMS. If the two disagree for a design axis the tool
     stops with exit status 2 and names the axis (a copy without campaign
     n02's patch has Sigma logarithmic and must not be used silently).
+    [amendment 1 of this contract, 2026-12-22, on the implementer's report,
+    verified in the registry: the parenthesis is wrong. In the root registry
+    Sigma is linear ([3, 15] mV, log10(15/3) < 1); it would be logarithmic
+    only in a copy whose Sigma box was widened to [1, 15] without the line
+    that keeps it linear. The check stands as written and guards against
+    that case. A copy without campaign n02's patch is accepted: every axis
+    of a replay is frozen at the row's value, so the copy's boxes do not
+    enter, and the implementer found the generated files and the plan of
+    chunk 0 identical for a patched and an unpatched copy.]
   - Levels, l = 0 .. n - 1, n = 5: x_l = lo + l (hi - lo) / (n - 1) on a
     linear axis; x_l = exp(ln lo + l (ln hi - ln lo) / (n - 1)) on a
     logarithmic one. A logarithmic axis needs 0 < lo < hi, a linear one
@@ -2995,8 +3004,9 @@ on davinci. The two files are replaced by the ones below.
     every `params37_*` equal to the set's, the set_id parsed by Block 21's
     `parse_set_id` into (set, `base`, 0); G4 counts: (7 x 5 + 1) rows per
     set, every row of a set on its seed_master, chunks by base vector; G5 a
-    library in which Sigma is logarithmic is refused with exit status 2 and
-    the axis named; a logarithmic axis with lo <= 0 and a linear one with
+    library in which Sigma is logarithmic (the patched copy with the line
+    that keeps Sigma linear removed) is refused with exit status 2 and the
+    axis named; a logarithmic axis with lo <= 0 and a linear one with
     lo >= hi are refused; G6 the synaptic design writes byte for byte the
     files it wrote before this amendment (compared with the generator of
     commit e32b3bf run on the same input; skipped without git); G7 Block
