@@ -3621,9 +3621,46 @@ campaign's `job_args.json` `lib_dir`).
     releases), with 'AM' in none. At O_N 0.087 and 0.29 the linked astrocytes
     stay on the plateau with 'FM' too, and only astrocytes without a link
     release. With 'AM', the bursting network and O_N 0.3, I_bias 0.8, F 2
-    give 64 releases after 2 s.
+    give 64 releases after 2 s [added 17:00: one each by 64 astrocytes, all
+    between 6 and 9 s].
   - So the campaign holds releasing runs, but few. With 'AM', less glutamate
     gives more pulses and fewer releases; with 'FM' it gives more of both,
     down to O_N of about 1e-3.
-  - Open with the author: the calcium set of the next Full-mode campaign and
-    the upper end of its O_N box.
+  - [2026-12-22, 17:00] The exogenous IP3 flux ("the bias", J_ex, dossier 04
+    eq. A4). The author asked whether to just remove it. Tested in copies of
+    the library with J_ex = 0 in the IP3 equation (`I_exogenous`) and in the
+    driven start (`astro_driven_state`); the code of this repository is
+    unchanged. F = 0 is not the same, since the gap junctions read the same
+    F; nor is I_bias = 0, which leaves a flux that drains IP3.
+    - Sources: Goldberg et al. 2010 and the ring of Stimberg et al. 2019 give
+      the flux to one astrocyte, as an external stimulus; the IP3 equations of
+      Wallach et al. 2014 (eq. 5) and De Pitta & Brunel 2016 (eq. A.4) have
+      none [KB, passages read; PUBMED-FT: PMC4852535]. In the stimulated
+      cultures of Wallach et al. 2014 the astrocytes' calcium activity
+      disappeared under TTX and under mGluR1/5 antagonists [KB, full text].
+    - One uncoupled astrocyte, the same 3,600 points with the recorded
+      glutamate repeated to 198 s, counted from 30 s on [SANDBOX:
+      check_astrocyte_glutamate.py, sha256 5309a64b...; computed with a
+      compiled copy, equal to the script at 288 of 288 points compared].
+      Share that releases, in brackets by decade of O_N as above:
+      AM 3.3 % with the flux (0, 2.1, 5.7, 5.7), 6.6 % without (0, 4.8, 14.0,
+      7.8), 79 % of the latter in the one network whose glutamate comes and
+      goes; FM 59.8 % with (59.5, 85.6, 61.0, 34.3), 47.8 % without (39.3,
+      87.4, 56.3, 10.7). With I_bias = 0: AM 1.6 %, FM 20.1 %. Over O_N below
+      0.1 alone, FM without the flux releases in 60.5 %.
+    - The same astrocyte without any glutamate (800 points, 178 s): with the
+      flux it pulses in 27.0 % (AM) and releases in 32.5 % (FM); without the
+      flux it does neither at any point.
+    - Full networks [SANDBOX], run 0 of the six networks, 30 s, astrocytes of
+      648 that release after 2 s: AM 0 with the flux, 68 without (3 networks,
+      one release each); FM 337 with, 237 without (six networks both times).
+      The network with O_N 0.88 goes from 100 releasing astrocytes to 4 with
+      FM: without the flux 107 of 108 stay on the plateau. Of the 61
+      astrocytes without a link 18 (AM) and 32 (FM) pulse with the flux, 22
+      and 30 without: their gap-junction neighbours drive them.
+    - So the flux is not what keeps the releases rare; the calcium set is.
+      Without it the astrocytes are active only through the neurons and each
+      other, and the top decade of O_N saturates them.
+  - Open with the author: the calcium set of the next Full-mode campaign, the
+    upper end of its O_N box, and the exogenous flux (without it I_bias leaves
+    the free axes and F sets the gap junctions alone).
