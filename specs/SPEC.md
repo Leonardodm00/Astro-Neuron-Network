@@ -99,6 +99,14 @@ check of that day)
 - the replay chain in one command (Block 19):
   `LindaColloDUP/simulate_windows.sh`, `submit_windows_post.sh`,
   `smoke_test_simulate_windows.py`
+- [added 2026-12-22, final check S3] the export of the recorded windows
+  (Block 20): `hpc/replay_compare/export_recorded_windows.py`,
+  `submit_recorded_windows.sh`, `smoke_test_recorded_export.py`
+- [added 2026-12-22, final check S3] the synaptic sweep (Block 21):
+  `LindaColloDUP/synaptic_sweep_sets.py`, `synaptic_sweep_analysis.py`,
+  `smoke_test_synaptic_sweep.py`
+- [added 2026-12-22, final check S3] the LindaColloDUP_Full campaign package
+  (Block 22): `hpc/Phenomenological_finalv1/LindaColloDUP_Full/`
 - the astrocyte check of a Full-mode campaign (Block 25):
   `hpc/Phenomenological_finalv1/astro_inspect.py`,
   `astro_inspect_plots.py`, `submit_astro_inspect.sh` and
@@ -112,7 +120,9 @@ check of that day)
   `HPC_single_run.py` and `HPC_main_sweep.py`, `smoke_test_async_record.py`,
   and `hpc/async_receptors/` (`apply_async_receptors.py`, its smoke test);
   the two blocks as the patcher wrote them into `hpc/ASD_fun_BD_cpp.py` and
-  `hpc/Phenomenological_finalv1/Giulia/ASD_fun_BD_cpp.py`
+  `hpc/Phenomenological_finalv1/Giulia/ASD_fun_BD_cpp.py`; and [amendment 3,
+  2026-12-22] the record-key lines of the seven older drivers and of
+  `sic_demo.py` that Block 27 lists
 
 Everything else in the repository is not specified yet and is out of scope
 for the tester.
@@ -1651,7 +1661,12 @@ first said Sigma on [2, 15] mV with a SIGMA_FLOOR check, D-007, superseded]
   otherwise; True with a mode other than Full raises ValueError. Off: the
   neuron equations are those before Block 12 (the same parsed equations;
   the string differs only in indentation), so a run with the SIC off is
-  spike-for-spike the run before Block 12 (smoke_test_sic.py). The
+  spike-for-spike the run before Block 12 (smoke_test_sic.py). [corrected
+  2026-12-22, D-035; final check F4: true with the asynchronous pathway off
+  (U_0_ar = 0) in both runs. Since Block 26 a released quantum opens the
+  receptors, so at the nominal U_0_ar the current model differs from the run
+  before Block 12 by design. S11 passes `--U_0_ar 0` to both codes, and runs
+  the current code in Neuronal mode once more for it: 46 checks, not 45.] The
   pipeline has no flag: Full mode always builds the SIC; `sic=False` exists
   for tests and ablations only. In Full mode both entry points build
   `Astro_to_Neuron_SIC(GT, N, [SIC_i, SIC_j])`, which raises ValueError if
@@ -2942,7 +2957,7 @@ on davinci. The two files are replaced by the ones below.
   - `submit_LCF.sh`: defaults C_MAX 350, DENSITY and DENSITY_ASTRO 850; PBS name lcf_campaign; the roadmap marker only when LCF_ROADMAP_STAGE is set (no stage yet).
   - `pilot_report.py CAMPAIGN [--csv]`: every `sweep_*/topo_*/iter_*.json` (frac_active, mean_FR_Hz, conn_prob), failures from `_failures.jsonl` and unreadable sidecars; class per run (D-004: silent frac_active < 0.1, saturated rate >= 300 Hz, high > 20 Hz, active); shares overall and per conn_prob third; rate quantiles; wall time per topology from file times (max iter mtime - min mtime of the other files of the topology); last line `[pilot] <n> runs: silent <a> %, active <b> %, high <c> %, saturated <d> %; <f> failed`.
 - Test oracles: `smoke_test_lcf.py` G1-G8 updated to these values (22 free axes; the 7 boxes that differ from the registry [corrected 2026-12-22: 8, with x0]; Sigma linear by the override with its discard line; LOG_PARAMS 19 of the 22; cfd 192 x 1 and cpu 48 x 7; 850/850; PILOT=1 one cpu job with 4 topologies; the discard line removed fails --check-applied); `apply_prior_patch.py --self-test` adds the override checks; `pilot_report.py` checked on a fabricated campaign (classes, a failure counted).
-- Status: smoke-tested 2026-12-04 [SANDBOX]: self-test PASS; `smoke_test_lcf.py` 38 passed, 1 skipped; with `--sim` 41 passed (2 runs of 2 s, Full, 120 um, no NaN in neurons or astrocytes); the dry run printed 48 cfd and 332 cpu tasks; `pilot_report.py` on a fabricated campaign: the expected class shares. Written inline by the orchestrator (one package); no independent tester. Not run on davinci.
+- Status: smoke-tested 2026-12-04 [SANDBOX]: self-test PASS; `smoke_test_lcf.py` 38 passed, 1 skipped; with `--sim` 41 passed (2 runs of 2 s, Full, 120 um, no NaN in neurons or astrocytes); the dry run printed 48 cfd and 332 cpu tasks; `pilot_report.py` on a fabricated campaign: the expected class shares. Written inline by the orchestrator (one package); no independent tester. Not run on davinci. [2026-12-22: with the x0 box of D-030 the count with `--sim` is 42 passed (final check S3); the fallback of `submit_LCF.sh` for CONN_PROB_LO, used only when the worker is submitted by hand, was 0.05 (GiuliaGate's) and is 0.01 (D-017; final check F6, D-035).]
 
 ### Block 25: astro_inspect, the astrocytes' event activity in a Full-mode campaign (D-026)
 
@@ -3077,6 +3092,15 @@ on davinci. The two files are replaced by the ones below.
   author]. Its numbers and how to read them: section 8, the last item.
 
 ### Block 26: asynchronous release opens the postsynaptic receptors (rule A)
+
+- Numbering [2026-12-22 16:20]: this entry was written as Block 23, and Block
+  27 as Block 24, in a branch that was not pushed; Blocks 23 and 24 are the
+  window replays' (branch `sci/dup15div35-replay`) and Block 25 is
+  `astro_inspect`, so the two were renumbered before the first push. Commit
+  subjects and messages to the author before that time use 23 and 24. The two
+  begin markers below carried "(SPEC Block 23)" until then and carry no
+  number now, so that a renumbering cannot touch code; no copy outside this
+  branch ever held the earlier markers.
 
 - Modules: `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py` (the two marked
   blocks of this entry and nothing else in the file) and
@@ -3301,7 +3325,21 @@ on davinci. The two files are replaced by the ones below.
     4.0e-5, 4.4e-5 and 4.6e-5 for r_ampa, x_r_nmda and x_S and 5.0e-4 mM for
     Y_S, the same for x_S and Y_S with the operation switched off. The new
     tolerances are four times those and three orders of magnitude below one
-    release's effect.]
+    release's effect.] [corrected 2026-12-22, D-035; final check S2,
+    verified here: the attribution in amendment 1 is wrong in one point. It
+    is the numpy target that carries the error, not both. The compiled
+    targets (cython, cpp_standalone) hold the intermediate of the pool's
+    step in double precision and agree with the float64 step to about 3e-8.
+    The numpy target adds x_S to -(1 - x0 k / (Omega_d dt)) in float32,
+    where the spacing of float32 numbers is 1.2e-4 at 2000 and 1.6e-2 at
+    2e5. Measured in one step with one quantum of x0 = 0.2, from x_S = 0.9
+    and 0.6137: numpy off by 2.4e-5 and 5.3e-5 at Omega_d = 2 /s and by
+    6.3e-3 and 4.3e-3 at Omega_d = 0.02 /s, cython off by at most 2e-8 in
+    the four cases; the final check found at most 2.1e-4 at 2 /s and 9.9e-3
+    at 0.02 /s over its runs. So A12's tolerances hold at the nominal
+    Omega_d = 2 /s and x0 = 0.2 of the check and not at the low end of
+    Block 22's box of Omega_d, and a numpy run is not a reference for the
+    pool at small Omega_d. Campaigns run compiled and are not concerned.]
   - A13 the pipeline, pathway off (cpp_standalone, needs git, not with
     `--no-sim`): `HPC_single_run.main()` with its figures switched off, 2 s,
     `--U_0_ar 0`, modes Full and Neuronal: the spike times and indices of
@@ -3325,6 +3363,13 @@ on davinci. The two files are replaced by the ones below.
     its means at most 0.25 %; the handoff's Brian2 prototype gave 0.3254 and
     0.4614 for r_nmda; 3 % is the handoff's criterion and more than four
     standard errors of the difference of two such runs). (O6.)
+- The three copies differ outside the blocks [2026-12-22, final check S5]:
+  `hpc/ASD_fun_BD_cpp.py` (the Hodgkin-Huxley copy) has `tau_decay_ampa` =
+  2 ms, the root library and Giulia's 5 ms (read in the three files). The
+  rule's two lines and the values of A1 at the step of the quantum are the
+  same in the three; the decay that follows is each copy's own. The
+  equations of the pool, of the two release probabilities and of the decays
+  have no entry of their own yet (section 8).
 - Data flow: consumes the sampler passed to `Neuronal_Network` and the state
   the existing equations update; feeds the neurons' AMPA and NMDA currents
   through the summed variables `r_ampa_tot` and `r_nmda_tot` (unchanged);
@@ -3345,7 +3390,10 @@ on davinci. The two files are replaced by the ones below.
   `hpc/Phenomenological_finalv1/HPC_main_sweep.py`;
   `hpc/Phenomenological_finalv1/smoke_test_async_record.py`;
   `hpc/async_receptors/apply_async_receptors.py` (standard library only) and
-  `hpc/async_receptors/smoke_test_apply_async_receptors.py`.
+  `hpc/async_receptors/smoke_test_apply_async_receptors.py`. [amendment 3,
+  2026-12-22, D-035: also the record-key lines of the seven older drivers
+  and of `sic_demo.py` listed in amendment 3 below.]
+- Numbering: written as Block 24 (see Block 26's note).
 - Purpose (D-029, D-030 point 5). (a) Every run's records name the receptor
   rule of the library that produced them, so that a bank simulated before
   rule A and one simulated after it can be told apart from the records alone.
@@ -3373,7 +3421,9 @@ on davinci. The two files are replaced by the ones below.
   - Reading rule (for every consumer): a record with
     `async_receptor_scheme == 'ruleA-v1-2026-12-22'` comes from Block 26's
     rule; a record without the key comes from the earlier behaviour (only a
-    presynaptic spike incremented the receptors).
+    presynaptic spike incremented the receptors). [corrected 2026-12-22,
+    D-035; final check F1: true only of a record written by a driver that
+    writes the key; restated in amendment 3 below.]
   - The comment above the sampler in both drivers says the loop that builds
     q^n is short because n <= floor(1/x0) = 5; with the box of D-030 n
     reaches 100 at x0 = 0.01. The comment is corrected; the sampler's code is
@@ -3416,7 +3466,8 @@ on davinci. The two files are replaced by the ones below.
     RULE A (the four markers present, both blocks byte-identical to the
     reference's, each at its place as Block 26 defines it);
     STALE (the four markers present and well-formed, a block that differs
-    from the reference's or is misplaced);
+    from the reference's or is misplaced); [corrected 2026-12-22, D-035:
+    a misplaced block is REFUSED, amendment 3 below;]
     EARLIER (a Hill increment, no marker, and both anchors exactly once: a
     line starting with `def Neuronal_Network(`, and a line starting with
     `    S = Synapses(N, N, model=eqs_Syn,` followed, within 12 lines, by a
@@ -3442,7 +3493,9 @@ on davinci. The two files are replaced by the ones below.
     SKIP, RULE A or PATCHED; 3 in report mode with at least one EARLIER or
     STALE file and nothing worse; 1 when any row is REFUSED, HELD, FAILED or
     GIT CLONE, when a root is missing, or when no file was found; 2 for a
-    bad reference or bad arguments.
+    bad reference or bad arguments. [amendment 3 below: also 1 for a
+    keyless driver; a PATH that does not exist stops the call before any
+    row.]
   - Application in the repository (done by the orchestrator at the merge,
     with the reference of the merged commit):
     `python3 hpc/async_receptors/apply_async_receptors.py --apply
@@ -3453,6 +3506,69 @@ on davinci. The two files are replaced by the ones below.
     scan, the git-clone test, the hold on recent campaign output, the backup
     and the atomic write follow `hpc/refractory_audit/clamp_cadex_copies.py`
     (Block 5), without its qstat part.
+- Amendment 3 (2026-12-22, D-035 [orchestrator]; final check F1, F5, S4).
+  Where it and the text above differ, it wins.
+  - Why. A library that carries rule A, run by a driver that does not write
+    the key, gives records without the key, and the reading rule above
+    attributes them to the earlier behaviour. The final check produced three
+    such records, each from a run that exits 0: a folder of commit 5ce9071
+    after `--apply`; `Giulia/HPC_single_run.py` with its own library; and
+    `hpc/Multiple Sweeps/HPC_single_run.py` with `hpc/ASD_fun_BD_cpp.py`.
+  - Driver. A file named `HPC_*.py` whose bytes contain `ASD_fun_BD_cpp`.
+    It writes the key when its bytes contain `async_receptor_scheme`, letter
+    case ignored; otherwise it is keyless.
+  - Part (a): every tracked driver writes the key. Besides the two root
+    drivers, which stay as they are:
+    `hpc/Phenomenological_finalv1/Giulia/HPC_single_run.py`,
+    `hpc/Phenomenological_finalv1/Giulia/HPC_main_sweep.py`,
+    `hpc/Phenomenological_finalv1/Burst Tests/HPC_main_sweep.py`,
+    `hpc/Multiple Sweeps/HPC_single_run.py`,
+    `hpc/Multiple Sweeps/HPC_main_sweep.py`,
+    `hpc/Single Test Run/HPC_single_run.py`,
+    `hpc/Single Test Run/TEST TIME/HPC_single_run_test.py`, and the
+    demonstration `hpc/Phenomenological_finalv1/sic_demo.py` (not a driver by
+    the rule above; its records get the key all the same). In these eight
+    files the scheme is read from the library module the file runs,
+    `getattr(<that module>, 'ASYNC_RECEPTOR_SCHEME', None)`. When it is not
+    None, `async_receptor_scheme = str(scheme)` goes into every file in which
+    the script stores the results of a run: the results `.npz` (not the
+    topology file) and the run's sidecar JSON where the script writes one.
+    When it is None (a library without the rule) no key is written and the
+    script runs as before. Nothing else in these files changes; every line
+    added is pure ASCII.
+  - Reading rule, restated. A record with `async_receptor_scheme ==
+    'ruleA-v1-2026-12-22'` comes from Block 26's rule. A record without the
+    key comes from the earlier behaviour if the driver that wrote it writes
+    the key, which every tracked driver does from this amendment on. A
+    record written by a keyless driver says nothing about the rule: the
+    library that ran it decides.
+  - Part (b): the patcher looks at the drivers of every copy. For each
+    library file it lists, whatever its status except SKIP and REFUSED, its
+    drivers are the drivers in the file's folder and below it, descending at
+    most D levels with the finder's folder skips, and not entering a
+    subfolder that holds its own `ASD_fun_BD_cpp.py`. Under the file's row
+    it prints one line per keyless driver: `NO KEY`, the driver's path, and
+    "does not write async_receptor_scheme". With `--apply`, an EARLIER or
+    STALE file with at least one keyless driver is not edited and gets no
+    backup: its row says `NO KEY` (tested after GIT CLONE and before HELD).
+    `--allow-keyless-driver` lifts both: the file is edited as before, the
+    driver lines are still printed, marked "(allowed)", and they no longer
+    change the exit status. The verdict line gives the number of keyless
+    drivers when there is at least one, and does not say that no copy runs
+    the earlier behaviour without saying it. Exit status 1 when a `NO KEY`
+    line or row was printed without `--allow-keyless-driver`.
+  - Part (b): a misplaced block. A file whose four markers are present and
+    well-formed but with a block that is not at its place is REFUSED, reason
+    "misplaced block: restore the file by hand"; it is never edited and gets
+    no backup. Replacing the lines of a misplaced block cannot move it, and
+    `--apply` ended FAILED with one more backup at each attempt (F5). STALE
+    is now: the four markers present and well-formed, each block at its
+    place, at least one block different from the reference's. The script's
+    docstring says the same.
+  - Part (b): a PATH that does not exist is an error of the call: the
+    message names it, no PATH is processed, no row and no verdict line is
+    printed, exit status 1 (S4: this is what the tool did; it is now stated).
+  - The patcher's own files stay standard library only, pure ASCII, LF.
 - Test oracles.
   - `smoke_test_async_record.py` (in `hpc/Phenomenological_finalv1/`): R1
     `async_receptor_record_keys('x') == {'async_receptor_scheme': 'x'}`,
@@ -3500,14 +3616,52 @@ on davinci. The two files are replaced by the ones below.
     each file compiling and RULE A, and applied to the root copy of 5ce9071
     with the root file of the working tree as reference it gives the root
     file of the working tree byte for byte; P10 pure ASCII, no CR in both
-    files.
+    files. [amendment 3] P11 a scratch folder with an EARLIER library and a
+    file `HPC_single_run.py` that contains `ASD_fun_BD_cpp` and not the key:
+    in report mode the row is EARLIER, a `NO KEY` line names the driver,
+    nothing is written, exit 1; P12 the same with `--apply`: the row is `NO
+    KEY`, the library's bytes and modification time are unchanged, no backup
+    exists, exit 1; with `--apply --allow-keyless-driver`: PATCHED, the
+    driver line marked "(allowed)", exit 0; P13 a RULE A library with a
+    keyless driver beside it: row RULE A, a `NO KEY` line, exit 1, and the
+    verdict line gives the count; once the driver contains
+    `ASYNC_RECEPTOR_SCHEME` (upper case), no such line and exit 0; P14
+    attribution: a keyless driver three folders below the library is listed;
+    one in a subfolder that has its own `ASD_fun_BD_cpp.py` is listed under
+    that file and not under the parent's; one in a folder named `campaign_x`
+    or `scratch_y` is not listed; a file `HPC_notes.py` without
+    `ASD_fun_BD_cpp` and a file `run_model.py` with it are not drivers; P15
+    a misplaced block (the module block moved to the end of a RULE A file):
+    REFUSED with its reason in report mode and with `--apply`, bytes
+    unchanged, no backup (this replaces the misplaced case of STALE in P1 and
+    P4); P16 two PATHs of which one does not exist: no row, no verdict line,
+    exit 1, nothing written; P17 (in a clone; skipped elsewhere) the report
+    on the working tree's `hpc/` folder: REFERENCE 1, RULE A 2, no `NO KEY`
+    line, exit 0. `--self-test` gains the cases of P11 and P12.
+    `smoke_test_async_record.py` gains R6: every tracked file named
+    `HPC_*.py` whose bytes contain `ASD_fun_BD_cpp` (from `git ls-files`;
+    without git, the nine files named in this entry) contains the key, so
+    does `sic_demo.py`, each of the eight files of amendment 3 compiles, and
+    every line they gained since commit 5c8c92a is pure ASCII (skipped
+    without git); and R7 (not with `--no-sim`; a run that cannot be made in
+    the sandbox is skipped with its reason): `Giulia/HPC_single_run.py` with
+    its own library, and `hpc/Multiple Sweeps/HPC_single_run.py` with
+    `hpc/ASD_fun_BD_cpp.py`, each exit 0 with a results `.npz` whose
+    `async_receptor_scheme` equals that library's constant; the second
+    driver with the library of commit 5ce9071 (`git show
+    5ce9071:hpc/ASD_fun_BD_cpp.py` in a scratch folder): exit 0 and no key
+    in the `.npz`.
 - Data flow: consumes `ASYNC_RECEPTOR_SCHEME` and the two marked blocks of
   Block 26; feeds every record of `HPC_single_run.py` and
   `HPC_main_sweep.py`. The readers of those records (`aggregate_sweep.py`,
   the inspection of Block 14, the SBI extractor) are not changed: the first
   two do not name `sic_scheme`, the key Block 12 added the same way; the SBI
-  extractor was not read for this block.
-- Status: smoke-tested 2026-12-22 [SANDBOX]: `smoke_test_async_record.py`
+  extractor was not read for this block. [amendment 3: also every record
+  of the seven older drivers and of `sic_demo.py`.]
+- Status: drafted [amendment 3, 2026-12-22: reopened for the final check's
+  F1, F5 and S4; the report is
+  `specs/test_reports/2026-12-22_1445_incremental.md`]. Before amendment 3:
+  smoke-tested 2026-12-22 [SANDBOX]: `smoke_test_async_record.py`
   24 passed, 0 failed; `apply_async_receptors.py --self-test` PASS and
   `smoke_test_apply_async_receptors.py` 52 passed, 0 failed under Python
   3.13 and 3.11 (3.8, the oldest the script is written for, is not
@@ -3565,7 +3719,7 @@ campaign's `job_args.json` `lib_dir`).
 | `python3 smoke_test_gg.py` (`--sim` adds G8) | Block 9 | the repository; G8 needs Brian2 and a C++ compiler | 30 s; about 1 min with `--sim` |
 | `python3 smoke_test_astro_drive.py` (`--no-sim` skips A3 and A4) | Block 10 (13 checks) | the root folder; A2 needs Brian2, A3 and A4 also a C++ compiler | seconds; about 1.5 min with A3, A4 and A4b |
 | `SIZING_CONFIRMED=1 REFRACTORY_CLAMP=yes DRYRUN=1 bash launch_GG.sh` | Block 9 dry run | the GiuliaGate folder after steps 0-4 | seconds |
-| `python3 smoke_test_sic.py` (`--no-sim` skips the compiled runs) | Block 12 (45 checks) | the root folder; Brian2; S10 and S11 also a C++ compiler, S3 and S11 git | about 2-3 min on two cores; about 40 s with `--no-sim` |
+| `python3 smoke_test_sic.py` (`--no-sim` skips the compiled runs) | Block 12 (45 checks) [corrected 2026-12-22: 46; S11 runs with `--U_0_ar 0`, D-035] | the root folder; Brian2; S10 and S11 also a C++ compiler, S3 and S11 git | about 2-3 min on two cores; about 40 s with `--no-sim` |
 | `python3 sic_demo.py --out DIR` then `python3 sic_demo_plots.py DIR` | Block 12: SIC on/off twins (regimes nominal, oscillating, quiet_strong, repeated) and their figures | the root folder, Brian2 and a C++ compiler | about 2.5 min per 40 s run on one core (sandbox): about 12-15 min for the four regimes (eight runs) with `--jobs 2` |
 | `python3 smoke_test_astro_ic.py` (`--no-sim` skips A7) | Block 13 (32 checks) | the root folder; Brian2; A7 also a C++ compiler | about 15 s with `--no-sim`; about 2-3 min with A7 |
 | `python3 smoke_test_campaign_inspect.py` | Block 14 | the root folder; numpy, pandas, matplotlib | seconds |
@@ -3582,6 +3736,7 @@ campaign's `job_args.json` `lib_dir`).
 | `python3 apply_n02_ranges_patch.py --self-test` and `python3 smoke_test_n02_ranges.py` | Block 18 (6 pass, 1 skip) | embedded fixture; a scratch copy of the root pipeline (numpy, Brian2 for the import) | under a minute |
 | `python3 smoke_test_simulate_windows.py` (`--sim` adds the compiled chain) | Block 19 (7 pass, 2 skip; 8 and 1 with `--sim`) | the LindaColloDUP folder of the clone (the test builds its own scratch folder); numpy, pandas, matplotlib, Brian2; `--sim` also a C++ compiler | about 35 s; about 2 min with `--sim` |
 | `REFRACTORY_CLAMP=yes DRYRUN=1 bash simulate_windows.sh`, then without `DRYRUN=1` | Block 19: the replay job and the dependent post-processing job (verify, virtual MEA, figures) | the LindaColloDUP folder on davinci after `APPLY_LCDUP.txt` steps 0-5a, brian_final active | hours (not timed on davinci) |
+| `python3 smoke_test_lcf.py` (`--sim` adds the compiled runs) [row added 2026-12-22, final check S3] | Block 22 (38 pass, 1 skip; 42 with `--sim`) | the LindaColloDUP_Full folder of the clone (the test builds its own patched copy); numpy, Brian2 for the import; `--sim` also a C++ compiler | about 30 s; about 1 min with `--sim` |
 | `python3 smoke_test_async_receptors.py` (`--no-sim` leaves out the compiled checks; `--stat` adds A15 when it is not in the default run) | Block 26 | `hpc/Phenomenological_finalv1`; numpy, Brian2 2.10.1; the compiled checks also a C++ compiler and git | minutes |
 | `python3 smoke_test_async_record.py` (`--no-sim` leaves out the compiled runs) | Block 27, the record key | `hpc/Phenomenological_finalv1`; numpy, Brian2, a C++ compiler | about two minutes |
 | `python3 apply_async_receptors.py --self-test` and `python3 smoke_test_apply_async_receptors.py` | Block 27, the patcher | `hpc/async_receptors`; standard library; git for the checks on commit 5ce9071 | seconds |
@@ -3619,12 +3774,40 @@ campaign's `job_args.json` `lib_dir`).
   O_beta, O_3K, Omega_5P, I_Theta and omega_I) all returned, the longest in
   3.0 s. What to do (a limit that discards the run, or a proper treatment
   of the switch at I = I_bias) is the author's to decide; nothing was
-  changed.
+  changed. [2026-12-22, final check F2: with `--sweep_group all`, which is
+  the default of the option, 7 of 60 draws took more than 20 s, none with
+  `tripartite` (longest 4.6 s) or with the LindaColloDUP_Full axes (longest
+  1.3 s); one of the seven, run alone, had not returned after 300 s, its
+  memory growing by about 19 MB/s because the dense output is kept; a real
+  sweep of 2 workers was stopped after 300 s with 1 of 2 runs written, and
+  its orphaned worker reached 13.7 GB before the kernel killed it.
+  Reproducer, in the root folder: `timeout 300 python -c "import
+  ASD_fun_BD_cpp as M; M.astro_driven_state(dict(O_beta=1.208, O_3K=2.076,
+  Omega_5P=0.01208, I_bias=0.3116, F=4.232, O_N=0.4477, I_Theta=0.4042,
+  omega_I=0.1735), 0.0)"; echo $?` prints 124. Block 13 states a cost of
+  0.04 to 0.4 s per run and no case without a result. Still the author's to
+  decide.]
 - The synapse variables are float32: in the compiled target the pool's
   update at a release carries a rounding error of up to about 1e-4 (the
   step goes through 1 - x0 k / (Omega_d dt)), which is why a compiled run
   and a numpy run are not bit-identical once a quantum is released (raised
-  2026-12-22, D-032; not changed).
+  2026-12-22, D-032; not changed). [corrected 2026-12-22, D-035; final
+  check S2, verified here: the error is in the numpy target, not in the
+  compiled one, which agrees with the float64 step to about 3e-8. It grows
+  as 1 / Omega_d: up to about 2e-4 in x_S at Omega_d = 2 /s and about 1e-2
+  at 0.02 /s, the low end of Block 22's box (Block 26, A12). The two
+  targets are still not bit-identical once a quantum is released.
+  Consequence: a numpy run is not a reference for the pool at small Omega_d;
+  campaigns, which are compiled, are not concerned. Not changed.]
+- A sweep cannot switch the asynchronous pathway off (raised 2026-12-22,
+  final check S6): U_0_ar is a log axis and the freeze refuses a value that
+  is not positive, while a single run accepts `--U_0_ar 0`. It matters only
+  if a pathway-off campaign is wanted; not changed.
+- The binomial sampler `Binomial_fun`, with its three implementations, is
+  written out in both root drivers (raised 2026-12-22, final check F7), so a
+  change has to be made twice, as its comment was in Block 27. Moving it to
+  one place is a refactoring of Block 11's code; not done, the author's to
+  order.
 
 - Confirm Block 2's thresholds (t_early = 1 s; the late rule) (raised 2026-10-30).
 - LindaColloDUP: the VA/VR option and I_inj (raised 2026-10-29).
@@ -3985,7 +4168,8 @@ campaign's `job_args.json` `lib_dir`).
   seed-related, and the sweep worker draws no figure. Not checked: matplotlib
   on davinci. Candidate fix, not applied: draw that figure inside
   try/except so that a figure cannot stop a run. Decision pending with the
-  author.
+  author. [2026-12-22, final check F3: seen again, in 3 of 5 runs of
+  `smoke_test_astro_drive.py` on unchanged code. Still pending.]
 - [2026-11-04] Two self-consistent behaviours of the astrocyte-neuron loop
   (Block 13's evidence, [SANDBOX]: GiuliaGate geometry, gate 1, seed 7,
   20 s). At O_N 1e-4 with C_Theta 0.3 uM the driven start leaves every
