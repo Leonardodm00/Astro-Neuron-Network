@@ -57,7 +57,8 @@ random cells of its 7-bin grid.
       exit 2. For SETUP=giulia (a really patched GiuliaGate copy; the stub
       python hands apply_prior_patch.py to the real python3): the freeze list,
       the conn_prob box 0.05-0.4 and the gate box 0.2-1 come from
-      prior_config.tsv, with Full, tripartite and the densities 1200/1200 on
+      prior_config.tsv, with Full, tripartite, the FM calcium set without the
+      exogenous IP3 flux (SPEC Block 29) and the densities 1200/1200 on
       300 um; level lists given with ':' (CORNER_LEVELS=1,
       INTERIOR_LEVELS=4:5:6) run those levels; an unpatched copy and a folder
       without prior_config.tsv exit 2 before any range_check.py call, and the
@@ -75,12 +76,13 @@ random cells of its 7-bin grid.
       exits 2; a refused third submission names the two jobs to qdel; the
       giulia setup launches on four nodes, and an unpatched GiuliaGate copy
       fails the precheck
-  R11 the GiuliaGate design (patched copy): the 16 free axes of
-      prior_config.tsv + conn_prob = 17 dimensions (15 + conn_prob before
-      g_sic, 2026-11-04), a two-level fraction of 16,384 corners of
+  R11 the GiuliaGate design (patched copy): the 15 free axes of
+      prior_config.tsv + conn_prob = 16 dimensions (17 with I_bias, until
+      2026-12-22), a two-level fraction of 16,384 corners of
       resolution >= 5 (8,192 per level), interior 2,352 cells per level with
       conn_prob at 0.075 in bin 0 of [0.05, 0.4]; Sigma linear in [2, 10] mV,
-      g_ampa and g_nmda log in [0.05, 10] nS, g_sic log in [4, 400] nS; the
+      g_ampa and g_nmda log in [0.05, 10] nS, g_sic log in [4, 400] nS, O_N log
+      in [0.001, 0.1] 1/(uM s); the
       fixed axes at their TSV values in every vector
 
 Run:  python3 smoke_test_range_check.py | tail -1        (about 4 min with R6, R6b)
@@ -677,13 +679,13 @@ def r9(tmp):
     cor, inte = split(calls)
     pp = [c for c in calls if 'apply_prior_patch.py' in c]
     ok = check(r.returncode == 0 and len(cor) == 2 and len(inte) == 7 and len(pp) == 4
-               and all(('--mode Full --sweep_group tripartite --freeze %s ' % freeze) in c
+               and all(('--mode Full --sweep_group tripartite --astro_set FM --astro_exo_flux off --freeze %s ' % freeze) in c
                        and '--density 1200 --density_astro 1200 --c_max 300 ' in c
                        and '--conn_prob_lo 0.05 --conn_prob_hi 0.4 ' in c
                        and '--stoa_gate_lo 0.2 --stoa_gate_hi 1 --seed_stoa_gate 71 ' in c
                        and '--rc-like' not in c and c.endswith('--rc-subset 3') for c in cor + inte),
                'giulia: freeze list, conn_prob box 0.05-0.4 and gate box 0.2-1 from prior_config.tsv; Full, '
-               'tripartite, 1200/1200 on 300 um; EXTRA last (%d range_check calls, %d patcher calls)'
+               'tripartite, FM without the flux, 1200/1200 on 300 um; EXTRA last (%d range_check calls, %d patcher calls)'
                % (len(cor + inte), len(pp)))
     explain(ok, r, calls)
     r, calls, _ = job(SETUP='giulia', LIB_DIR=gg, CORNER_LEVELS='1', INTERIOR_LEVELS='4:5:6')
@@ -887,12 +889,12 @@ print(json.dumps(out))
     if not check(d is not None, 'design built'):
         return
     import math
-    check(sorted(d['names']) == free_tsv and len(free_tsv) == 16,
-          'the 16 free axes of prior_config.tsv are the free axes of the design')
+    check(sorted(d['names']) == free_tsv and len(free_tsv) == 15,
+          'the 15 free axes of prior_config.tsv are the free axes of the design')
     ci = d['corners']['info']
-    check(ci['d'] == 17 and ci['kind'] == 'fraction' and ci['n_runs'] == 16384 and ci['resolution'] >= 5
+    check(ci['d'] == 16 and ci['kind'] == 'fraction' and ci['n_runs'] == 16384 and ci['resolution'] >= 5
           and d['corners']['n_design'] == 8192 and d['corners']['conn'] == 0.05,
-          '17 dimensions: a fraction of 16384 corners, resolution %s; level 0: 8192 corners at conn_prob 0.05'
+          '16 dimensions: a fraction of 16384 corners, resolution %s; level 0: 8192 corners at conn_prob 0.05'
           % ci['resolution'])
     check(d['interior']['n_design'] == 2352 and abs(d['interior']['conn'] - 0.075) < 1e-12,
           'interior: 2352 cells per level, conn_prob 0.075 in bin 0 of [0.05, 0.4]')
@@ -903,6 +905,8 @@ print(json.dumps(out))
               for n in ('g_ampa', 'g_nmda')), 'g_ampa, g_nmda log in [0.05, 10] nS')
     check('g_sic' in d['log'] and abs(d['lo']['g_sic'] - math.log(4.0)) < 1e-12
           and abs(d['hi']['g_sic'] - math.log(400.0)) < 1e-12, 'g_sic log in [4, 400] nS (SPEC Block 12)')
+    check('O_N' in d['log'] and abs(d['lo']['O_N'] - math.log(0.001)) < 1e-12
+          and abs(d['hi']['O_N'] - math.log(0.1)) < 1e-12, 'O_N log in [0.001, 0.1] 1/(uM s) (SPEC Block 29)')
     bad = [(ph, n, v) for ph in ('corners', 'interior') for n, v in d[ph]['vals'].items()
            if len(v) != 1 or abs(v[0] - fixed[n]) > 1e-6 * max(1.0, abs(fixed[n]))]
     check(not bad and d['gate'] == [0.2, 1.0],

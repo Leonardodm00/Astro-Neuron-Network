@@ -4,7 +4,7 @@
 #
 # Giulia's design on the 38-D default pipeline (decided 2026-10-31; 37-D
 # until g_sic, 2026-11-04): MODE Full, neurons fixed at the default cell,
-# 16 free axes (prior_config.tsv; 15 before g_sic),
+# 15 free axes (prior_config.tsv; 16 until I_bias left, 2026-12-22, D-039),
 # the astrocyte contact gate drawn per network, the refractory hold.
 # Derived from LindaColloDUP/launch_LCDUP.sh. Run from anywhere:
 #
@@ -45,6 +45,11 @@ for f in "${REPO_DIR}/HPC_main_sweep.py" "${REPO_DIR}/HPC_single_run.py" \
 done
 if ! command -v python3 >/dev/null 2>&1; then
     echo "ERROR: python3 not found: it reads prior_config.tsv and allocates the seeds." >&2
+    exit 2
+fi
+if ! grep -q -- "--astro_exo_flux" "${REPO_DIR}/HPC_single_run.py"; then
+    echo "ERROR: the pipeline copy in ${REPO_DIR} is from before 2026-12-22: its astrocytes have the AM" >&2
+    echo "       calcium set and the exogenous IP3 flux. Copy the pipeline in again (APPLY_GG.txt step 0)." >&2
     exit 2
 fi
 if ! grep -q "def _apply_freeze(" "${REPO_DIR}/HPC_main_sweep.py"; then
@@ -94,12 +99,20 @@ DENSITY="${DENSITY:-1200}"           # neurons/mm^2
 DENSITY_ASTRO="${DENSITY_ASTRO:-1200}"   # astrocytes/mm^2 (Na = Nn, decided June 2026)
 
 # --- campaign configuration ---------------------------------------------------
-CAMPAIGN_TAG="${CAMPAIGN_TAG:-cadex_hhgap_clamp_v1}"
+# (cadex_hhgap_clamp_v1: the campaign of before 2026-12-22, AM with the exogenous flux)
+CAMPAIGN_TAG="${CAMPAIGN_TAG:-cadex_hhgap_clamp_fm_v1}"
 CONDA_ENV="${CONDA_ENV:-brian_final}"
 MODE="Full"                          # the gate and the astrocytes are read only in Full mode
-SWEEP_GROUP="tripartite"             # minus the freeze list of prior_config.tsv: 16 free axes
+SWEEP_GROUP="tripartite"             # minus the freeze list of prior_config.tsv: 15 free axes
 CONN_RULE="${CONN_RULE:-flat}"
 CONN_PERIODIC="${CONN_PERIODIC:-0}"
+
+# --- the astrocyte model (D-039, SPEC Block 29) -------------------------------
+# FM calcium set, no exogenous IP3 flux. Passed to the worker explicitly, so a
+# pipeline copy from before 2026-12-22 (AM, with the flux, no such options) stops
+# at its command line instead of running the former model.
+ASTRO_SET="${ASTRO_SET:-FM}"             # FM | AM
+ASTRO_EXO_FLUX="${ASTRO_EXO_FLUX:-off}"  # off | on
 
 # --- Queues: "name:ncpus:concurrency" -------------------------------------------
 # Decided 2026-11-02: five 48-core intel nodes and four 48-core cpu nodes at
@@ -225,6 +238,7 @@ echo "mode/group/rule: ${MODE} / ${SWEEP_GROUP} / ${CONN_RULE} (periodic=${CONN_
 echo "freeze         : ${FREEZE}"
 echo "boxes          : ${BOXES} (changed from the registry; the rest as the registry)"
 echo "V clamp (t_ref): ${CLAMP_STATE}   [${DV_LINE}]"
+echo "astrocytes     : calcium set ${ASTRO_SET}, exogenous IP3 flux ${ASTRO_EXO_FLUX}"
 echo "conn_prob      : U[${CONN_PROB_LO}, ${CONN_PROB_HI}] per topology"
 echo "contact gate   : U[${STOA_GATE_LO}, ${STOA_GATE_HI}] per topology"
 echo "well / simtime : ${C_MAX} um / ${SIMTIME} s"
@@ -263,6 +277,7 @@ for q in "${QUEUES[@]}"; do
     VARS="${VARS},CONN_RULE=${CONN_RULE},CONN_PERIODIC=${CONN_PERIODIC}"
     VARS="${VARS},CONN_PROB_LO=${CONN_PROB_LO},CONN_PROB_HI=${CONN_PROB_HI}"
     VARS="${VARS},STOA_GATE_LO=${STOA_GATE_LO},STOA_GATE_HI=${STOA_GATE_HI}"
+    VARS="${VARS},ASTRO_SET=${ASTRO_SET},ASTRO_EXO_FLUX=${ASTRO_EXO_FLUX}"
     VARS="${VARS},ROADMAP_N_TASKS=${ntasks}"     # array size, for the roadmap marker
 
     if [ "$DRYRUN" = "1" ]; then
@@ -311,6 +326,7 @@ mkdir -p "${REPO_DIR}/campaign_${CAMPAIGN_TAG}"
     echo "boxes          : ${BOXES}"
     echo "v_clamp_tref   : ${CLAMP_STATE}"
     echo "dV/dt line     : ${DV_LINE}"
+    echo "astrocytes     : calcium set ${ASTRO_SET}, exogenous IP3 flux ${ASTRO_EXO_FLUX}"
     echo "density / well : ${DENSITY} neurons + ${DENSITY_ASTRO} astrocytes per mm^2, Nn=${NN_EXP}, Na=${NA_EXP} / ${C_MAX} um"
     echo "simtime        : ${SIMTIME} s"
     echo "conn_prob      : U[${CONN_PROB_LO}, ${CONN_PROB_HI}] (${CONN_RULE})"

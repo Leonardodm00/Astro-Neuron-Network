@@ -2,14 +2,15 @@
 # decided by the author on 2026-12-04 (decision log D-017). Copied from GiuliaGate/prior_config.tsv:
 # fixed rows unchanged (LindaColloDUP's values: VA -48, VR -58.2, I_inj 4, Cm 17.25, ...), free rows
 # set to the author's ranges: the 16 free axes of GiuliaGate plus gbarA, tauA, delta_gA, U_0_ar,
-# U_max, Omega_f_ar (22), and conn_prob, stoa_gate_p.
+# U_max, Omega_f_ar (22), and conn_prob, stoa_gate_p. Since 2026-12-22 (D-039, SPEC Block 29: the
+# astrocytes' FM calcium set, no exogenous IP3 flux) I_bias is fixed and O_N is [0.001, 0.1]: 21 free.
 # Read by apply_prior_patch.py: it patches the boxes of the free axes into this folder's copy of
 # HPC_main_sweep.py and gives the launchers the freeze list (the fixed axes, NAME=VALUE).
 # scale (free rows) is AUTHORITATIVE in this folder: it must equal the registry rule (log when
 # low > 0 and high/low >= 10, else lin), except that "lin" may override a rule "log": the patch
 # then takes the axis out of LOG_PARAMS (Sigma on [1, 15] mV stays linear, D-017). "log" where the
 # rule says lin is refused. Natural units (unit column). Rows of the group neuron_frozen, and
-# I_Theta and omega_I, are outside the sweep group: their value must equal the registry.
+# I_Theta, omega_I and I_bias, are outside the sweep group: their value must equal the registry.
 axis	group	unit	status	low	high	value	scale	registry	giulia_copy	meaning
 Sigma	neuron	mV	free	1	15	-	lin	nominal 4; box [3, 15] lin	free [2, 10]	membrane noise amplitude (diffusion noise, sigma_V)
 gbarA	neuron	nS	free	0.01	10	-	log	nominal 0.9; box [0.01, 10] log	fixed 10	maximal subthreshold adaptation conductance
@@ -40,14 +41,14 @@ Omega_G	synapse	1/s	free	0.001	0.1	-	log	nominal 0.00833; box [0.001, 0.1] log	f
 O_beta	astro	uM/s	fixed	-	-	1	-	nominal 1; box [0.1, 5] log	free [0.1, 5]	astrocyte IP3 production by PLCbeta (gain)
 O_3K	astro	uM/s	fixed	-	-	4.5	-	nominal 4.5; box [1, 15] log	free [1, 15]	astrocyte IP3 degradation by IP3-3K (rate)
 Omega_5P	astro	1/s	fixed	-	-	0.1	-	nominal 0.1; box [0.01, 1] log	free [0.01, 1]	astrocyte IP3 degradation by IP3-5P (rate)
-I_bias	astro	uM	free	0.3	1	-	lin	nominal 0.8; box [0.3, 1] lin	free [0.3, 1]	astrocyte exogenous IP3 set-point
-F	astro	uM/s	free	0.1	10	-	log	nominal 2; box [0.1, 10] log	free [0.1, 10]	permeability of the astrocyte IP3 flux through gap junctions and from the exogenous source
+I_bias	astro	uM	fixed	-	-	0.8	-	nominal 0.8; in no sweep group since 2026-12-22 (box [0.3, 1] lin before)	free [0.3, 1]	set-point of the astrocyte exogenous IP3 flux; read by nothing: the flux is off (D-039)
+F	astro	uM/s	free	0.1	10	-	log	nominal 2; box [0.1, 10] log	free [0.1, 10]	permeability of the astrocyte IP3 flux through gap junctions (and of the exogenous flux when it is on)
 I_Theta	astro	uM	fixed	-	-	0.3	-	nominal 0.3; box [0.1, 1] log	fixed 0.3	IP3-gradient threshold of that flux (tanh)
 omega_I	astro	uM	fixed	-	-	0.05	-	nominal 0.05; box [0.01, 0.5] log	fixed 0.05	steepness of that flux (tanh)
 C_Theta	astro	uM	fixed	-	-	0.5	-	nominal 0.5; box [0.1, 2] log	free [0.1, 2]	astrocyte Ca2+ threshold for gliotransmitter exocytosis (and for an astrocyte event)
 U_A	astro	1	free	0.1	0.9	-	lin	nominal 0.6; box [0.1, 0.9] lin	free [0.1, 0.9]	gliotransmitter release probability
 G_T	astro	mM	free	50	1000	-	log	nominal 200; box [50, 1000] log	free [50, 1000]	total gliotransmitter in the astrocyte
-O_N	astro	1/(uM*s)	free	0.0001	1	-	log	nominal 0.3; box [0.0001, 1] log (was [0.03, 3] until 2026-10-31)	free [0.03, 3]	astrocyte mGluR glutamate binding rate (neuron-to-astrocyte coupling)
+O_N	astro	1/(uM*s)	free	0.001	0.1	-	log	nominal 0.003; box [0.001, 0.1] log (nominal 0.3, box [0.0001, 1] until 2026-12-22; [0.03, 3] until 2026-10-31)	free [0.03, 3]	astrocyte mGluR glutamate binding rate (neuron-to-astrocyte coupling)
 g_sic	astro	nS	free	4	400	-	log	nominal 40.6; box [4, 400] log (axis added 2026-11-04)	absent (no SIC)	slow inward current: conductance per astrocyte-neuron pair of the extrasynaptic NMDA receptors driven by the astrocyte's released glutamate G_A (astrocyte-to-neuron coupling)
 conn_prob	topology	1	free	0.01	0.4	-	lin	MEAMA [0.1, 0.6]; LindaColloDUP [0.01, 0.5]	free [0.05, 0.6]	flat rule: each directed neuron pair wired with this probability, one draw per network
 stoa_gate_p	topology	1	free	0.2	1	-	lin	MEAMA [0.2, 1.0]	absent (p = 1)	contact gate: each viable contact (a synapse and its nearest astrocyte within stoa_cutoff) kept with this probability, one draw per network; uptake and gliotransmission gated together

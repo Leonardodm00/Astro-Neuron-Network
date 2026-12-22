@@ -16,10 +16,14 @@ WHAT THIS PROVES
         - swept / consumed / fixed / inert are mutually consistent;
         - conn_prob is INERT (and fixed) under weibull, CONSUMED under flat;
         - the kernel axes are the mirror image;
-        - the 12 astrocyte axes (g_sic included since 2026-11-04) are
+        - the 11 astrocyte axes (g_sic since 2026-11-04; I_bias not any
+          more since 2026-12-22, D-039) are
           declared INERT under mode=Neuronal when
           they were swept (SWEEP_GROUP=all), and FIXED when they were not
           (SWEEP_GROUP=neuron_synapse);
+        - I_bias is FIXED under mode=Full, and also INERT unless the
+          exogenous IP3 flux is on (SPEC Block 29); the declaration says
+          which astrocyte model runs, and says nothing under Neuronal;
         - neuron_synapse resolves to 23 axes, not 24.
   T5  No formatting/serialisation path crashes now that conn_prob is
       rule-dependent: the whole declaration round-trips through json.
@@ -229,8 +233,8 @@ def t4_axis_declaration(verbose=False):
     check(d['n_swept'] == 26, f"n_swept == 26 (got {d['n_swept']})")
     # Astro axes were NOT swept here, so they are fixed, not inert.
     astro_fixed = [n for n in S._ASTRO_FREE if n in d['fixed_axes']]
-    check(len(astro_fixed) == 12,   # 12 since g_sic (2026-11-04); 11 since the O_N port (2026-08; was 10)
-          f'neuron_synapse: all 12 astro axes FIXED at nominal '
+    check(len(astro_fixed) == 11,   # 11 without I_bias (2026-12-22); 12 since g_sic (2026-11-04)
+          f'neuron_synapse: all 11 astro axes FIXED at nominal '
           f'(got {len(astro_fixed)})')
     check(not any(n in d['inert_axes'] for n in S._ASTRO_FREE),
           'neuron_synapse: no astro axis marked inert (they were never drawn)')
@@ -255,8 +259,8 @@ def t4_axis_declaration(verbose=False):
     idx_all = S.resolve_sweep_group('all')
     d_all = S.build_axis_declaration(args_all, idx_all)
     astro_inert = [n for n in S._ASTRO_FREE if n in d_all['inert_axes']]
-    check(len(astro_inert) == 12,   # 12 since g_sic (2026-11-04); 11 since the O_N port (2026-08; was 10)
-          f'mode=Neuronal + sweep_group=all: all 12 astro axes declared '
+    check(len(astro_inert) == 11,   # 11 without I_bias (2026-12-22); 12 since g_sic (2026-11-04)
+          f'mode=Neuronal + sweep_group=all: all 11 astro axes declared '
           f'INERT (got {len(astro_inert)})')
     check(not any(n in d_all['consumed_axes'] for n in S._ASTRO_FREE),
           'mode=Neuronal + all: no astro axis claimed as consumed')
@@ -268,6 +272,21 @@ def t4_axis_declaration(verbose=False):
           'mode=Full: astro axes are NOT inert (astrocytes are instantiated)')
     check(all(n in d_full['consumed_axes'] for n in S._ASTRO_FREE),
           'mode=Full: every astro axis is consumed')
+
+    # --- the set-point of the exogenous IP3 flux (SPEC Block 29) ----------
+    check('I_bias' in d_full['fixed_axes'] and 'I_bias' in d_full['inert_axes']
+          and 'I_bias' not in d_full['swept_axes'],
+          'mode=Full, flux off (default): I_bias fixed and declared INERT')
+    check((d_full['astro_set'], d_full['astro_exo_flux']) == ('FM', 'off'),
+          'mode=Full: the declaration names the default astrocyte model, FM / off')
+    args_on = make_args(conn_rule='weibull', mode='Full', sweep_group='all')
+    args_on.astro_set, args_on.astro_exo_flux = 'AM', 'on'
+    d_on = S.build_axis_declaration(args_on, idx_all)
+    check('I_bias' in d_on['fixed_axes'] and 'I_bias' not in d_on['inert_axes']
+          and (d_on['astro_set'], d_on['astro_exo_flux']) == ('AM', 'on'),
+          'mode=Full, AM with the flux: I_bias fixed, not inert; the declaration names the model')
+    check('astro_set' not in d_all and 'astro_exo_flux' not in d_all and 'I_bias' not in d_all['inert_axes'],
+          'mode=Neuronal: no astrocyte model named, I_bias fixed like every unswept astro axis')
 
     # --- structural invariants across every configuration -----------------
     for rule in ('flat', 'weibull'):

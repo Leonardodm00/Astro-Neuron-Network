@@ -388,7 +388,8 @@ def check_sets_against_library(sets: pd.DataFrame, lib: Library,
     data problem. Tolerances of amendment 2 (each check catches a wrong
     column, order, scale or unit, not the file's printing precision):
 
-    (a) Every axis outside lib.group_idx (DeltaT, VT, gL) must equal the
+    (a) Every axis outside lib.group_idx (DeltaT, VT, gL; I_bias since SPEC
+        Block 29, 0.8 uM in every neurons-only campaign) must equal the
         library's nominal value n in every row, |v - n| <= 1e-9 max(1, |n|)
         (they cannot be frozen by value; vector_38 then stores n itself).
     (b) theta_check, when the columns theta37_* exist: for each axis j < 37,

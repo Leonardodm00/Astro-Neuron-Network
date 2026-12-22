@@ -43,7 +43,8 @@ with contract amendments 1 to 3 and the clarifications of the two final
 checks of that day; Block 18 rewritten for the handoff's extended ranges
 and Block 19 (the replay chain in one command) on top of c49de50,
 2026-12-04, D-009, with contract amendments 4 and 5 and the third final
-check of that day)
+check of that day; Block 29 (the astrocytes' default model) on top of ed241dc,
+2026-12-22, D-039)
 
 ## 0. Coverage
 
@@ -76,6 +77,9 @@ check of that day)
   `astro_ic_phases`, `astro_ic_jitter`, `astro_driven_ics`, `ASTRO_IC_SCHEME` in
   `ASD_fun_BD_cpp.py`; their run_args in `build_and_run` and in the sweep
   worker; `smoke_test_astro_ic.py`
+- the astrocytes' calcium set, the switch of their exogenous IP3 flux and the
+  box of O_N (Block 29): the options, defaults, records and package settings
+  that Block 29 lists, and `smoke_test_astro_model.py`
 - the root pipeline's registry (37-D; 38-D since 2026-11-04), sweep groups and astrocyte contact gate
   (Block 8): `hpc/Phenomenological_finalv1/HPC_main_sweep.py` and
   `HPC_single_run.py` as far as Block 8 describes them, and the `O_N` lines
@@ -310,7 +314,8 @@ calibrated rule) and "fully silenced early" when every spiking neuron is early.
     every Full campaign from now on. Option (b), the exact per-step update
     of Gamma_A, is not adopted. [corrected 2026-10-31] The median, not the
     mean (the entry below).
-  - 2026-10-31 [author]: GiuliaGate's O_N box is [0.0001, 1] per (uM s),
+  - 2026-10-31 [author] [superseded 2026-12-22: [0.001, 0.1], Block 29]:
+    GiuliaGate's O_N box is [0.0001, 1] per (uM s),
     log-uniform. Asked first for the upper bound, the author chose 2 (the
     recommended cap, inside RK4's stability bound under the mean drive);
     asked for the lower bound, the author answered "do also 0.0001 up to 1,
@@ -329,7 +334,8 @@ calibrated rule) and "fully silenced early" when every spiking neuron is early.
     every Full campaign started from the clone runs it (GiuliaGate, MEAMA's
     rerun, `launch_campaign.sh`). The model copies outside the root keep the
     sum and run no rerun (section 8).
-  - 2026-10-31 [author]: MEAMA's O_N box is [0.0001, 1] per (uM s),
+  - 2026-10-31 [author] [superseded 2026-12-22: [0.001, 0.1], Block 29]:
+    MEAMA's O_N box is [0.0001, 1] per (uM s),
     log-uniform ("MEAMA: set the box as discussed here", the box of
     GiuliaGate above), set as the registry's row 36 (Block 8, commit
     823a9ac), so it is the default of every setup that does not patch it.
@@ -368,6 +374,16 @@ calibrated rule) and "fully silenced early" when every spiking neuron is early.
     of Block 8); the nominal 0.15 lies inside. The range checks of
     LindaColloDUP and GiuliaGate covered [0.1, 1]; [0.01, 0.1) is new to
     the calibration (Block 6).
+  - 2026-12-22 [author]: the astrocytes' defaults: "I would definitely switch
+    to FM, remove the bias lowering ON from [0.001 0.1]. Now implement these
+    as defaults." Read as: (1) the calcium set is 'FM' (K_P 0.05 uM, O_delta
+    0.05 uM/s), no longer 'AM' (0.1, 0.01); (2) no exogenous IP3 flux: the
+    term J_ex of the IP3 equation is absent in every astrocyte, which is not
+    the same as I_bias = 0 (that would drain IP3); (3) O_N's box is [0.001,
+    0.1] 1/(uM s), log-uniform. Block 29 (D-039). It supersedes the two O_N
+    boxes of 2026-10-31 below and I_bias as a free axis. No campaign ran on
+    davinci at that time ("NOting is running I've stopped everyting"), so the
+    packages change in place, under new campaign tags.
   - 2026-11-04 [author], on Block 12's results (section 8): "Rerun please
     with the g_sic which will be the further searched parameter in Giulia
     gate": g_sic becomes a free axis of GiuliaGate and so axis 37 of the
@@ -1022,6 +1038,13 @@ first said Sigma on [2, 15] mV with a SIGMA_FLOOR check, D-007, superseded]
   synapses and 333 SIC pairs (sandbox twins, SIC on/off, Block 12's demo);
   the share falls as the synapse count grows (inferred), so the four-node
   estimate of section 6 holds within that margin; not timed on davinci.
+  [2026-12-22] GiuliaGate has 15 free axes again (I_bias left, Block 29): 16
+  dimensions with conn_prob, O_N log in [0.001, 0.1]; the giulia settings pass
+  `--astro_set FM --astro_exo_flux off`. `range_check.py` prints a NOTE when
+  `--rc-like` points to a Full-mode campaign without the astrocyte-model
+  record (a campaign of before Block 29: AM with the flux), because the design
+  would then run today's model, not that campaign's. The range check of the
+  new model has not been run.
 
 ### Block 7: the seed guard across ~/ANN
 
@@ -1117,10 +1140,12 @@ first said Sigma on [2, 15] mV with a SIGMA_FLOOR check, D-007, superseded]
   second`. [corrected 2026-11-04] 38-D: `g_sic` at index 37 (unit nS,
   nominal 40.6, box (4.0, 400.0) log-uniform, in `ASTRO_PARAMS`; Block 12);
   `assert PARAM_BOUNDS.shape == (38, 2)`; the stale-registry repair also
-  appends `g_sic`.
+  appends `g_sic`. [corrected 2026-12-22] `O_N`: box (0.001, 0.1)
+  log-uniform, nominal 0.003; `I_bias` in no sweep group (Block 29).
 - Sweep groups: `tripartite` = the free neuron, synapse and astrocyte axes
   minus `I_Theta` and `omega_I` (held at their nominals 0.3 uM and 0.05 uM):
-  32 axes. `neuron_synapse` 23 (unchanged), `all` 34.
+  32 axes. `neuron_synapse` 23 (unchanged), `all` 34. [2026-11-04: 33 and 35
+  with `g_sic`; 2026-12-22: 32 and 34 again without `I_bias`, Block 29.]
 - Astrocyte contact gate (a topology-level axis). CLI of the sweep:
   `--stoa_gate_lo`, `--stoa_gate_hi` (default 1.0 each: off) and
   `--seed_stoa_gate` (default 71); of the single run: `--stoa_gate_p`,
@@ -1324,6 +1349,15 @@ first said Sigma on [2, 15] mV with a SIGMA_FLOOR check, D-007, superseded]
   tasks gives "running" after the first and "done" (n_done 2) after the
   second. Smoke-tested [SANDBOX]: 34 passed + 1 skipped, 38 passed with
   `--sim`.
+  [2026-12-22] The astrocytes' new default (Block 29, D-039): I_bias fixed
+  (`prior_config.tsv`: 0.8 uM, read by nothing), O_N free in [0.001, 0.1]
+  1/(uM s), so 15 free axes, "BOXES OK: 15 free axes"; default tag
+  `cadex_hhgap_clamp_fm_v1`; ASTRO_SET=FM and ASTRO_EXO_FLUX=off in the
+  launcher's banner, the qsub line and the PROVENANCE file, and as options of
+  the worker; exit 2 on a pipeline copy of before Block 29. The campaign
+  `cadex_hhgap_clamp_v1` (stopped by the author before 2026-12-22, 17:08) ran
+  the former model. Smoke-tested
+  [SANDBOX]: 37 passed + 1 skipped, 42 passed with `--sim`.
 
 ### Block 10: the astrocyte's glutamate drive is the median over its links
 
@@ -1825,6 +1859,13 @@ first said Sigma on [2, 15] mV with a SIGMA_FLOOR check, D-007, superseded]
   the aim (the author, 2026-11-04); the construction (driven state, Y_ref,
   no jitter, phases on a cycle, refractory start) is inferred, proposed by
   Claude and not yet reviewed by the author.
+- [2026-12-22] The driven state follows the run's astrocyte model (Block 29):
+  by default FM without the exogenous flux, so I_bias, F, I_Theta and omega_I
+  no longer enter it. The construction and its label are unchanged. At 1.7 mM
+  and the nominal O_N 0.003 it is now a cycle that crosses C_Theta (pulses),
+  and an astrocyte without a link starts at rest. The integration can fail to
+  return only with the flux on (Block 29, evidence). The numbers above and
+  `smoke_test_astro_ic.py` are for the former model (AM, the flux, O_N 0.3).
 
 ### Block 14: campaign_inspect, the behaviour of a finished campaign (activity classes)
 
@@ -2027,7 +2068,10 @@ first said Sigma on [2, 15] mV with a SIGMA_FLOOR check, D-007, superseded]
     (Block 7) with span = the number of vectors.
   The three axes outside `all` (DeltaT, VT, gL; degenerate boxes) cannot be
   frozen by value: the driver refuses unless the vector's values equal the
-  library's nominal ones.
+  library's nominal ones. [2026-12-22, Block 29] Four axes: I_bias is outside
+  `all` too, so check (a) compares four columns; a set of a neurons-only
+  campaign holds it at the nominal 0.8 uM and passes, a set that varies it is
+  refused.
   [amendment 2, 2026-12-04; Block 15] Tolerances of the three consistency
   checks of `check_sets_against_library` (the sets file was never read
   here and the number of digits it prints is not known; each check exists
@@ -2925,6 +2969,7 @@ on davinci. The two files are replaced by the ones below.
 
 - Modules (in `hpc/Phenomenological_finalv1/LindaColloDUP_Full/`): copies of GiuliaGate's package (Block 9 and its amendments) renamed `launch_LCF.sh`, `submit_LCF.sh`, `smoke_test_lcf.py`, `APPLY_LCF.txt`, with `prior_config.tsv`, `apply_prior_patch.py`, `apply_freeze_patch.py`, `seed_alloc.py`, `.gitignore`; new `pilot_report.py`.
 - Purpose: campaign `lcdup15_rho1700_full_f01` of D-017 (the full model on LindaColloDUP's culture, 22 free axes, conn_prob and the contact gate per network) and its prior-predictive pilot.
+- [2026-12-22, Block 29, D-039] The next campaign of this package: the astrocytes' new default (FM, no exogenous flux), I_bias fixed and O_N [0.001, 0.1], so 21 free axes (LOG_PARAMS 19 of them), tag `lcdup15_rho1700_full_fm01`; `submit_LCF.sh`'s by-hand default tag was GiuliaGate's by mistake and is now this one. Campaign f01 ran the former model. Smoke-tested [SANDBOX]: `smoke_test_lcf.py` 41 passed, 1 skipped; 46 passed with `--sim`.
 - Differences from Block 9, all else as there:
   - `prior_config.tsv`: the 22 free rows and boxes of D-017 (Sigma [1, 15] lin, gbarA [0.01, 10], delta_gA [0.005, 30], tauA [3, 20000], U_0_ar [1e-4, 0.05], U_max [0.1, 1], U_0_sr [0.01, 1], Omega_f_sr and Omega_f_ar [0.1, 4.5], Omega_d [0.02, 4.5], alpha_syn [0.1, 1], g_ampa and g_nmda [0.01, 20], x0 [0.05, 0.5], O_G [0.1, 10], Omega_G [0.001, 0.1], I_bias [0.3, 1], F [0.1, 10], U_A [0.1, 0.9], G_T [50, 1000], O_N [1e-4, 1], g_sic [4, 400]; conn_prob [0.01, 0.4]; stoa_gate_p [0.2, 1]); the fixed rows unchanged.
   - `apply_prior_patch.py` (MARK `[LindaColloDUP_Full box 2026-12-04]`): the scale column of a free row is required and authoritative: equal to the rule (log iff low > 0 and high/low >= 10), or `lin` over a rule `log`, which inserts `LOG_PARAMS.discard(k)   # <MARK> <name> stays linear (prior_config.tsv scale lin)` right after the closing `}` of `LOG_PARAMS = {`; `log` over a rule `lin` is refused; `--check-applied` also requires every such line once and prints "linear against the rule: <names>"; a discard line of the MARK not asked for is refused.
@@ -3066,6 +3111,159 @@ on davinci. The two files are replaced by the ones below.
   `astro_inspect_20261222T143358Z/` [CLUSTER: the report, pasted by the
   author]. Its numbers and how to read them: section 8, the last item.
 
+### Block 29: the astrocytes' default model: FM calcium set, no exogenous IP3 flux, O_N on [0.001, 0.1] (D-039)
+
+- Numbering: Blocks 23, 24, 26, 27 and 28 are in use on branches that are not
+  on `main` (decision log, row of 2026-12-22, 17:20).
+- Modules: `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py`
+  (`get_Astroparam`, `Astrocyte_Group`, `astro_driven_state`,
+  `astro_driven_ics`, `_astro_constants_um`, `_check_exo_flux`, the constants
+  `ASTRO_SETS`, `ASTRO_SET_DEFAULT`, `ASTRO_EXO_FLUX_DEFAULT`);
+  `HPC_single_run.py`; `HPC_main_sweep.py`; the packages `GiuliaGate/` and
+  `LindaColloDUP_Full/` (prior table, prior patcher, launcher, worker script,
+  smoke test); `hpc/range_check/submit_range_check.sh` and `range_check.py`;
+  `smoke_test_astro_model.py`.
+- Purpose (decided by the author on 2026-12-22, section 4). The Full-mode
+  campaigns ran the 'AM' calcium set with an exogenous IP3 flux on every
+  astrocyte; with it a connected astrocyte rarely releases (section 8, the
+  item of 2026-12-22, 16:25). The default becomes the 'FM' set without that
+  flux, with a narrower box for O_N. The former model stays available, only
+  as an explicit choice.
+- Notation. a = 0, ..., N_a - 1 indexes the astrocytes; t >= 0 is time [s].
+  Gamma_A,a(t) in [0, 1] is the activated fraction of the astrocyte's
+  glutamate receptors, I_a(t) its IP3 [uM], C_a(t) its calcium [uM]; J_gj,a(t)
+  [uM/s] is the net IP3 flux into astrocyte a through its gap junctions, which
+  reads F, I_Theta and omega_I and is unchanged. chi in {0, 1} is the switch
+  of the exogenous flux (code `exo_flux`: False is 0, True is 1). The
+  constants O_beta, O_delta, O_3K, F [uM/s], K_delta, K_D, K_3K, I_bias,
+  I_Theta, omega_I [uM] and Omega_5P [1/s] are those of `get_Astroparam`
+  (meaning and values: `docs/project/ANN_model_dossier/`, file 04, section 6).
+- Equation. For each astrocyte a and all t >= 0:
+
+      dI_a(t)/dt = O_beta Gamma_A,a(t)
+                   + [O_delta / (1 + I_a(t)/K_delta)] C_a(t)^2 / (C_a(t)^2 + K_delta^2)
+                   - O_3K [C_a(t)^4 / (C_a(t)^4 + K_D^4)] I_a(t) / (I_a(t) + K_3K)
+                   - Omega_5P I_a(t) + J_gj,a(t) + chi J_ex,a(t)               (29.1)
+      J_ex,a(t) = -(F/2) [1 + tanh((|I_a(t) - I_bias| - I_Theta) / omega_I)]
+                  sign(I_a(t) - I_bias)                                        (29.2)
+
+  Reading: (29.1) is the IP3 balance of the code as before, production by the
+  receptors and by PLC-delta, degradation by the 3-kinase and the
+  5-phosphatase, exchange with the neighbours; the only change is the switch
+  chi in front of (29.2), the flux that pulls every astrocyte's IP3 towards
+  the set-point I_bias. Default: chi = 0, so J_ex,a(t) = 0 for every a and all
+  t, I_bias enters no equation, and F, I_Theta, omega_I act through the gap
+  junctions alone. With chi = 1 the group holds the term, its two definitions
+  and the per-astrocyte constant I_bias, as before; with chi = 0 none of them
+  exists.
+- Calcium sets (`oscillations`): FM (default) K_P = 0.05 uM, O_delta = 0.05
+  uM/s; AM K_P = 0.10 uM, O_delta = 0.01 uM/s. Every other constant is common
+  to both (the sets also give different I_bias, which only chi = 1 reads and
+  which every run overwrites with registry axis 23).
+- O_N: box [0.001, 0.1] 1/(uM s), log-uniform (registry row 36, and the
+  prior tables of the two packages); nominal 0.003 1/(uM s) in the registry
+  and in the library [orchestrator]: the former nominal 0.3 lies outside the
+  new box; 0.003 is where the default network's astrocytes pulse (evidence
+  below).
+- API. `get_Astroparam(oscillations='FM')`: ValueError for any other name
+  than 'FM', 'AM'. `Astrocyte_Group(..., oscillations='FM', exo_flux=False)`,
+  `astro_driven_state(..., oscillations=, exo_flux=)` and
+  `astro_driven_ics(..., oscillations=, exo_flux=)` take the same two
+  arguments, which must agree within a run; `exo_flux` other than a bool is a
+  TypeError (the drivers' option is the string 'off', which is true in
+  Python). `HPC_single_run.py` and `HPC_main_sweep.py`: `--astro_set {FM,AM}`
+  (default FM) and `--astro_exo_flux {off,on}` (default off), passed to the
+  group and to the driven start by `build_and_run` and by the sweep worker.
+  `--I_bias` in the single run without `--astro_exo_flux on` stops with an
+  error.
+- Registry and groups. The vector stays 38-D with the same indices. `I_bias`
+  (23) is in no sweep group (`EXO_FLUX_PARAMS`): it stays at its value and is
+  declared inert while the flux is off. Free axes: neuron 9, synapse 14, astro
+  11 (12 before), neuron_synapse 23, tripartite 32 (33), all 34 (35).
+- Records. In Full mode `astro_set` ('FM' or 'AM') and `astro_exo_flux`
+  ('off' or 'on') are written in every run's npz and sidecar, in the failure
+  record, in `job_args.json`, in the axis declaration and so in the manifest
+  (`manifest_version` 7), and in the single run's npz and run_summary.txt;
+  absent under Neuronal, except from `job_args.json`, which lists every
+  option of the command line. A Full-mode record without them comes from a run of
+  before this block: AM, with the flux. Runs of the two models are not
+  pooled.
+- Packages. GiuliaGate: 15 free axes (16 before), 17 dimensions with
+  conn_prob and the gate, tag `cadex_hhgap_clamp_fm_v1`. LindaColloDUP_Full:
+  21 (22), tag `lcdup15_rho1700_full_fm01`. In both, the launcher and the
+  worker script pass the two options explicitly and print them, the prior
+  patcher refuses a free I_bias, and the launcher refuses (exit 2) a pipeline
+  copy without `--astro_exo_flux`, that is one copied before this block.
+- What keeps the former model: `sic_demo.py` and `sic_demo_plots.py` (their
+  regimes were chosen for it) and the tests written for it
+  (`smoke_test_astro_ic.py`, S11 of `smoke_test_sic.py`, A4b of
+  `smoke_test_astro_drive.py`) name it explicitly, O_N 0.3 included. The
+  replay of prescribed vectors (Block 15, Neuronal) now counts I_bias among
+  the axes that must be at the nominal. The two
+  older copies of the library, `hpc/ASD_fun_BD_cpp.py` and
+  `Giulia/ASD_fun_BD_cpp.py`, are unchanged: 'AM', with the flux, no option.
+  An older driver (`hpc/Single Test Run/`, `hpc/Multiple Sweeps/`, `Burst
+  Tests/`) given today's library stops with an AttributeError when it sets
+  the group's I_bias: it cannot run the new model unnoticed.
+  MEAMA and `launch_campaign.sh` take the new default from the parser;
+  LindaColloDUP is Neuronal and has no astrocytes.
+- Test oracles: `smoke_test_astro_model.py` M1 to M7 (its docstring). M2 and
+  M6, M7 compare the former model of today's code with commit 5c13c1d, the
+  last before this block: the equations, the namespace and the constants as
+  text and numbers, the calcium of 27 astrocytes and the spikes of a single
+  run and of the sweep worker bit for bit. M3: the driven start of the default
+  model against the live equations (a fixed point holds to 1e-6 relative over
+  12 s; a cycle's phase 0.5 is phase 0 half a period later to 5e-3 uM).
+- Library calls: as Blocks 11 to 13. Custom code: none.
+- Data flow: consumes the registry (Block 8) and the driven start (Block 13);
+  feeds every Full-mode run, the packages of Blocks 9 and 22, the giulia setup
+  of Block 6, and the reading of the records by Block 25.
+- Evidence [SANDBOX, 2026-12-22].
+  - The former model from today's code against the runs stored before the
+    change, networks 0, 2 and 4 of Block 25's status, 30 s, 108 + 108 cells:
+    the sweep worker with AM and the flux gives the stored spikes of neurons
+    and astrocytes exactly in 6 of 6 runs. `build_and_run` with the new
+    default gives, in 3 of 3 networks, exactly the calcium and the release
+    times of section 8's runs with FM and J_ex = 0 in a copy of the library.
+  - One connected astrocyte, the glutamate recorded in 12 networks, 3,600
+    points of GiuliaGate's prior, counted from 30 to 198 s (the method of
+    section 8, item of 17:00): releases at 71.2 % of the points with the new
+    default and O_N on [0.001, 0.1] (95 % interval over the networks 59 to 84
+    %; 89.5 % for O_N below 0.01, 53.0 % above); 47.8 % with O_N on [0.0001,
+    1]; 3.3 % with the former model and its box. By quarter decade of O_N from
+    0.001 up: 89, 92, 100, 77, 74, 60, 42, 37 %.
+  - The nominal network (108 + 108 cells, 300 um, conn_prob 0.225, gate 0.6,
+    30 s; 101 of the 108 astrocytes linked), releases after 2 s: 107
+    astrocytes at O_N 0.003 (3 on the plateau, that is above 0.2 uM for more
+    than 90 % of the time), 29 at O_N 0.01 (90 on the plateau), 0 with the
+    former model at its nominal O_N 0.3 (108 on the plateau).
+  - The driven start returns. The former model's (29.2) is discontinuous at
+    I_a = I_bias, and LSODA can stop advancing there (found in the chat of
+    D-034, its point 5). 80 draws of the registry's box of the eight astrocyte
+    parameters (O_N on its former box), each in its own process under a 20 s
+    limit, glutamate 1.7 mM:
+    the former model does not return in 15, the new default returns in all
+    (longest 0.8 s); 600 further draws of the new default, with and without
+    glutamate: all return (longest 0.7 s). With `exo_flux=True` the exposure
+    remains.
+- Merging with `sci/async-receptors` (Blocks 26 and 27, not on `main`): both
+  sides change the library, the two drivers, the LindaColloDUP_Full package
+  and this file. A trial merge leaves conflicts only in the docstring of
+  `smoke_test_lcf.py` and where both add an entry in this file: keep both
+  sides (8 boxes that differ from the registry and 21 free axes).
+- Confirmed: yes (2026-12-22, D-039) for the calcium set, the removal of the
+  flux and the box of O_N as defaults. Orchestrator's: the nominal 0.003, the
+  former model as an explicit option, the names of the options and of the
+  records, I_bias outside every group, the new campaign tags, the launchers'
+  refusal.
+- Status: smoke-tested 2026-12-22 [SANDBOX: Python 3.13.18, numpy 2.5.3, scipy
+  1.18.1, brian2 2.11.0]: `smoke_test_astro_model.py` 34 passed; every other
+  smoke test of the root pipeline, of GiuliaGate (42 with `--sim`), of
+  LindaColloDUP_Full (46 with `--sim`), of LindaColloDUP and of the range
+  check (89) passes, except `smoke_test_cadex.py`, which fails as before
+  (section 8). Written inline by the orchestrator (one block); no independent
+  tester yet. Not run on davinci.
+
 ### 5.1 Projects and where their model runs
 
 The tester can check only what is in the repository. The cluster folders
@@ -3100,7 +3298,8 @@ campaign's `job_args.json` `lib_dir`).
 | `python3 clamp_cadex_copies.py <repository root>` | the repository invariant of Block 1 | the repository | seconds |
 | `python3 smoke_test_seed_allocation.py` | Block 7 (and the allocator's older groups) | numpy, the root pipeline | seconds |
 | `python3 smoke_test_stoa_gate.py` | Block 8: the contact gate and the 38-D registry (42 checks) | the root folder | seconds |
-| `python3 smoke_test_param_recording.py` | Block 8: axis declaration and records under the 38-D registry (119 checks) | the root folder | seconds |
+| `python3 smoke_test_astro_model.py` (`--no-sim` skips M6 and M7) | Block 29: the astrocytes' default model, the former one as an option, the records (34 checks) | the root folder; Brian2 and git; M6 and M7 also a C++ compiler | about 30 s with `--no-sim`; about 4 min with M6 and M7 |
+| `python3 smoke_test_param_recording.py` | Block 8: axis declaration and records under the 38-D registry (123 checks; 119 before Block 29) | the root folder | seconds |
 | `python3 seed_alloc.py --root . --ledger artifacts/seed_ledger.tsv --scan-tree /davinci-1/home/ldellamea/ANN --report` | Block 7 on davinci: what the guard sees | a launch folder | seconds (not timed on davinci) |
 | `python3 smoke_test_range_check.py` | Block 6 | the repository pipeline, Brian2 and a C++ compiler | minutes |
 | `qsub -v SETUP=...,LIB_DIR=...,OUT=... submit_range_check.sh` | Block 6 on a setup, one node | the setup's folder on davinci | hours (not timed on davinci) |
@@ -3663,4 +3862,13 @@ campaign's `job_args.json` `lib_dir`).
       other, and the top decade of O_N saturates them.
   - Open with the author: the calcium set of the next Full-mode campaign, the
     upper end of its O_N box, and the exogenous flux (without it I_bias leaves
-    the free axes and F sets the gap junctions alone).
+    the free axes and F sets the gap junctions alone). [closed 2026-12-22,
+    17:01] Decided: FM, no flux, O_N in [0.001, 0.1], as defaults (D-039,
+    Block 29). The campaigns run before that keep the former model.
+- [2026-12-22] After Block 29, open with the author: whether and where a
+  campaign with the new default runs before the davinci contract ends (D-022);
+  its range check, not run (GiuliaGate's of 2026-11-02 had the former
+  astrocytes and no SIC); the box of F, which now sets the gap junctions
+  alone; which model the paper's Methods and inference describe (the GiuliaGate
+  campaign that ran is AM with the flux and 18 dimensions, a new one FM
+  without it and 17; D-002).

@@ -560,8 +560,32 @@ def unfold_ADJ(ADJ):
 
 
 
-def get_Astroparam(oscillations = 'AM',**kwargs):
-    
+# ---------------- THE ASTROCYTE'S CALCIUM SET AND IP3 SOURCES (SPEC Block 29) ----------------
+# Decided by the author on 2026-12-22 (D-039): the FM calcium set and no
+# exogenous IP3 flux are the default. Every Full-mode run before that date used
+# 'AM' with the flux; both stay available as explicit choices, to repeat such a
+# run or to compare with it. HPC_single_run.py and HPC_main_sweep.py pass their
+# own options (--astro_set, --astro_exo_flux), whose defaults are these.
+ASTRO_SETS = ('FM', 'AM')
+ASTRO_SET_DEFAULT = 'FM'
+ASTRO_EXO_FLUX_DEFAULT = False
+
+
+def _check_exo_flux(exo_flux):
+    """exo_flux as a bool. The drivers' option is the string 'off' or 'on', and
+    'off' is true in Python: anything but a bool is refused, so that passing the
+    option as it stands can never switch the flux on."""
+    if not isinstance(exo_flux, (bool, np.bool_)):
+        raise TypeError('exo_flux must be True or False, got %r' % (exo_flux,))
+    return bool(exo_flux)
+
+
+def get_Astroparam(oscillations = ASTRO_SET_DEFAULT,**kwargs):
+    # oscillations: the calcium set, 'FM' (K_P 0.05 uM, O_delta 0.05 uM/s) or
+    # 'AM' (K_P 0.1 uM, O_delta 0.01 uM/s).
+    if oscillations not in ASTRO_SETS:
+        raise ValueError('get_Astroparam: oscillations must be one of %s, got %r'
+                         % (ASTRO_SETS, oscillations))
     
     params = {
         # ----Input
@@ -600,10 +624,11 @@ def get_Astroparam(oscillations = 'AM',**kwargs):
         # work in ALL modes, not only AM/FM. The AM/FM branches below still override
         # these with mode-specific values. Defaults here are the AM nominals.
         'Omega_5P': 0.1/second,    # IP_3-5P degradation rate (base fallback)
-        'I_bias': 0.8*umole,       # IP_3 exogenous set-point (base fallback)
+        'I_bias': 0.8*umole,       # IP_3 exogenous set-point (base fallback); read only with exo_flux=True
         # --- Agonist-dependent IP_3 production
         'O_beta': 1.*umole/second,  # Maximal rate of IP_3 production by PLCbeta
-        'O_N': 0.3/umole/second,   # Agonist binding rate
+        'O_N': 0.003/umole/second,  # Agonist binding rate (0.3 until 2026-12-22; D-039: inside the registry's
+                                    # box [0.001, 0.1], where the nominal network's astrocytes pulse)
         'Omega_N': 1.8/second,     # Inactivation rate of GPCR signalling
         'K_KC': 0.5*umole,         # Ca^2+ affinity of PKC
         'zeta': 2.,                # Maximal reduction of receptor affinity by PKC
@@ -1494,7 +1519,8 @@ def _astrocyte_steady_state(params_astroGT, t_max=300.0):
 
         dGamma_A = 0.0
         # NOTE: I_exogenous is intentionally OMITTED here (notes §4). This routine
-        # computes the isolated-cell quiescent IC; the live dI/dt includes
+        # computes the isolated-cell quiescent IC; with exo_flux=True (off by
+        # default since 2026-12-22, SPEC Block 29) the live dI/dt includes
         # + I_exogenous, so for I_bias far from this IC the live model exhibits a
         # startup transient toward I_bias. This is accepted behavior — do NOT add
         # I_exogenous to this integrator (it would pull the IC and defeat its purpose).
@@ -1535,9 +1561,9 @@ ASTRO_IC_PARAMS = ('O_beta', 'O_3K', 'Omega_5P', 'I_bias', 'F', 'I_Theta',
                    'omega_I', 'O_N')
 
 
-def _astro_constants_um():
-    """get_Astroparam() as plain floats in the units of the registry (uM, s)."""
-    p = get_Astroparam()
+def _astro_constants_um(oscillations=ASTRO_SET_DEFAULT):
+    """get_Astroparam(oscillations) as plain floats in the units of the registry (uM, s)."""
+    p = get_Astroparam(oscillations)
     c = dict(
         d_1=p['d_1'] / umole, O_2=p['O_2'] * umole * second, d_2=p['d_2'] / umole,
         d_3=p['d_3'] / umole, d_5=p['d_5'] / umole, C_T=p['C_T'] / umole,
@@ -1557,11 +1583,13 @@ def _astro_constants_um():
 # astrocyte's own 4-variable ODE. Checked: scipy.optimize.fsolve/root (a fixed
 # point only: no cycle, and no stability), the existing _astrocyte_steady_state
 # (the isolated cell: no drive). Integrated with scipy.integrate.solve_ivp.
-def astro_driven_state(astro_params=None, Y_uM=ASTRO_IC_Y_REF_UM, T=600.0, tail=100.0, n_cycle=1000):
+def astro_driven_state(astro_params=None, Y_uM=ASTRO_IC_Y_REF_UM, T=600.0, tail=100.0, n_cycle=1000,
+                       oscillations=ASTRO_SET_DEFAULT, exo_flux=ASTRO_EXO_FLUX_DEFAULT):
     """
     SPEC Block 13: the state of one astrocyte driven as in the network -- the
-    live equations of Astrocyte_Group, the exogenous IP3 drive toward I_bias
-    included, no gap-junction flux, a constant glutamate drive Y_extra = Y_uM
+    live equations of Astrocyte_Group(oscillations=, exo_flux=) (the exogenous
+    IP3 drive toward I_bias only with exo_flux=True, SPEC Block 29), no
+    gap-junction flux, a constant glutamate drive Y_extra = Y_uM
     (Y_bias = 0) -- after T seconds from the quiescent guess (Gamma_A, I, C, h)
     = (0, 0.1 uM, 0.05 uM, 0.9). If C still varies by more than 1e-4 uM over
     the last `tail` seconds, the driven state is a limit cycle: the last full
@@ -1571,14 +1599,17 @@ def astro_driven_state(astro_params=None, Y_uM=ASTRO_IC_Y_REF_UM, T=600.0, tail=
     minimum of C, with no cycle).
 
     astro_params : dict name -> value in registry units for any of
-        ASTRO_IC_PARAMS (missing ones take get_Astroparam()'s values).
+        ASTRO_IC_PARAMS (missing ones take get_Astroparam(oscillations)'s
+        values). I_bias, F, I_Theta and omega_I act only through the exogenous
+        drive here: with exo_flux=False they are accepted and not used.
     Returns dict Gamma_A, I [uM], C [uM], h, oscillating (bool), C_min, C_max
     (uM, over the tail window), period (s, or None) and cycle (array
     n_cycle x 4 of Gamma_A, I [uM], C [uM], h over one period starting at the
     trough, or None).
     """
     from scipy.integrate import solve_ivp
-    c = _astro_constants_um()
+    c = _astro_constants_um(oscillations)
+    exo_flux = _check_exo_flux(exo_flux)
     for k, v in (astro_params or {}).items():
         if k not in ASTRO_IC_PARAMS:
             raise KeyError('astro_driven_state: %r is not one of %s' % (k, ASTRO_IC_PARAMS))
@@ -1594,8 +1625,11 @@ def astro_driven_state(astro_params=None, Y_uM=ASTRO_IC_Y_REF_UM, T=600.0, tail=
         Q2 = c['d_2'] * (I + c['d_1']) / (I + c['d_3'])
         h_inf = Q2 / (Q2 + C)
         tau_h = 1.0 / (c['O_2'] * (Q2 + C))
-        dI_b = I - c['I_bias']
-        I_exo = -c['F'] / 2.0 * (1.0 + np.tanh((abs(dI_b) - c['I_Theta']) / c['omega_I'])) * np.sign(dI_b)
+        if exo_flux:
+            dI_b = I - c['I_bias']
+            I_exo = -c['F'] / 2.0 * (1.0 + np.tanh((abs(dI_b) - c['I_Theta']) / c['omega_I'])) * np.sign(dI_b)
+        else:
+            I_exo = 0.0
         dG = drive * (1.0 - G) - c['Omega_N'] * (1.0 + c['zeta'] * C / (C + c['K_KC'])) * G
         dI = (c['O_beta'] * G + c['O_delta'] / (1.0 + I / c['K_delta']) * C**2 / (C**2 + c['K_delta']**2)
               - c['O_3K'] * C**4 / (C**4 + c['K_D']**4) * I / (I + c['K_3K']) - c['Omega_5P'] * I + I_exo)
@@ -1648,10 +1682,12 @@ def astro_ic_phases(N_astro, seed_astro=None):
     return np.random.default_rng(ss).random(int(N_astro))
 
 
-def astro_driven_ics(astro_params, linked, phases, Y_ref_uM=ASTRO_IC_Y_REF_UM):
+def astro_driven_ics(astro_params, linked, phases, Y_ref_uM=ASTRO_IC_Y_REF_UM,
+                     oscillations=ASTRO_SET_DEFAULT, exo_flux=ASTRO_EXO_FLUX_DEFAULT):
     """
     SPEC Block 13: the initial (Gamma_A, I, C, h) of every astrocyte for one
-    run. A linked astrocyte (at least one synapse link) takes the driven state
+    run; oscillations and exo_flux must be those of the run's Astrocyte_Group
+    (SPEC Block 29). A linked astrocyte (at least one synapse link) takes the driven state
     astro_driven_state(astro_params, Y_ref_uM), an unlinked one
     astro_driven_state(astro_params, 0). A fixed point is taken as it is, by
     every astrocyte of that kind (no jitter: a perturbation of a few per cent
@@ -1673,7 +1709,8 @@ def astro_driven_ics(astro_params, linked, phases, Y_ref_uM=ASTRO_IC_Y_REF_UM):
     states = {}
     for flag in (True, False):
         if np.any(linked == flag):
-            states[flag] = astro_driven_state(astro_params, Y_ref_uM if flag else 0.0)
+            states[flag] = astro_driven_state(astro_params, Y_ref_uM if flag else 0.0,
+                                              oscillations=oscillations, exo_flux=exo_flux)
     ics = {k: np.empty(len(linked)) for k in ('Gamma_A', 'I', 'C', 'h')}
     for flag, st in states.items():
         m = linked == flag
@@ -1786,7 +1823,9 @@ def Astrocyte_Group(N_astro, Simulated_network, seed_astro=None, ics='steady',
                     connections=None,
                     topology_mode='distance',
                     Neuron_group=None,
-                    gj_max_dist=150.0):
+                    gj_max_dist=150.0,
+                    oscillations=ASTRO_SET_DEFAULT,
+                    exo_flux=ASTRO_EXO_FLUX_DEFAULT):
     """
     Build the astrocyte NeuronGroup ('Astrocyte') and the gap-junction Synapses
     group ('Gap_junctions'). In `'Astrocytic'` mode additionally builds a
@@ -1820,6 +1859,12 @@ def Astrocyte_Group(N_astro, Simulated_network, seed_astro=None, ics='steady',
         Required when `topology_mode='wallach'` and `connections is True`.
     gj_max_dist : float
         Soft cap in µm for the Wallach branch (ignored in 'distance' mode).
+    oscillations : {'FM', 'AM'}
+        The calcium set of get_Astroparam (SPEC Block 29).
+    exo_flux : bool
+        False (default since 2026-12-22, D-039): no exogenous IP3 flux; the
+        group has no variable I_bias. True: every astrocyte also gets the flux
+        toward I_bias, the model of every run before that date.
 
     Returns
     -------
@@ -1828,21 +1873,29 @@ def Astrocyte_Group(N_astro, Simulated_network, seed_astro=None, ics='steady',
     """
 
     # ------ Astrocyte core equations ------
+    # The exogenous IP3 flux (SPEC Block 29): its term in dI/dt, its two
+    # definitions and its set-point I_bias exist only with exo_flux=True.
+    exo_flux = _check_exo_flux(exo_flux)
+    exo_term, exo_eqs, exo_par = '', '', ''
+    if exo_flux:
+        exo_term = ' + I_exogenous'
+        exo_eqs = '''
+        # Exogenous tonic drive toward I_bias (de Pitta soft set-point, threshold-gated):
+        delta_I_bias = I - I_bias : mole
+        I_exogenous  = -F/2 * (1 + tanh((abs(delta_I_bias) - I_Theta)/omega_I)) * sign(delta_I_bias) : mole/second
+'''
+        exo_par = 'I_bias   : mole'
 
     eqs_A = Equations('''
         # Fraction of activated astrocyte receptors:
         dGamma_A/dt = O_N * (Y_bias+Y_extra*spill_over)**n * (1 - Gamma_A) -
                       Omega_N*(1 + zeta * C/(C + K_KC)) * Gamma_A : 1 
     
-        # IP_3 dynamics (de Pittà form + exogenous tonic drive toward I_bias):
+        # IP_3 dynamics (de Pittà form; + the exogenous drive toward I_bias with exo_flux=True):
         dI/dt = O_beta * Gamma_A + O_delta/(1 + I/K_delta) * C**2/(C**2 + K_delta**2) -
                 O_3K * C**4/(C**4 + K_D**4) * I/(I + K_3K) - Omega_5P*I +
-                I_coupling_tot + I_exogenous : mole 
-    
-        # Exogenous tonic drive toward I_bias (de Pittà soft set-point, threshold-gated):
-        delta_I_bias = I - I_bias : mole
-        I_exogenous  = -F/2 * (1 + tanh((abs(delta_I_bias) - I_Theta)/omega_I)) * sign(delta_I_bias) : mole/second
-    
+                I_coupling_tot''' + exo_term + ''' : mole 
+    ''' + exo_eqs + '''
         # diffusion between astrocytes:
         I_coupling_tot : mole/second
        
@@ -1871,7 +1924,7 @@ def Astrocyte_Group(N_astro, Simulated_network, seed_astro=None, ics='steady',
         O_beta   : mole/second
         O_3K     : mole/second
         Omega_5P : 1/second
-        I_bias   : mole
+        ''' + exo_par + '''
         F        : mole/second
         I_Theta  : mole
         omega_I  : mole
@@ -1885,7 +1938,7 @@ def Astrocyte_Group(N_astro, Simulated_network, seed_astro=None, ics='steady',
        
        
        
-    Params_astroGT = get_Astroparam()
+    Params_astroGT = get_Astroparam(oscillations)
 
     # The definition of a threshold and reset mechanism in the astrocyte group
     # allows to use SpikeMonitors to estimate the frequency of oscillations
@@ -1910,7 +1963,8 @@ def Astrocyte_Group(N_astro, Simulated_network, seed_astro=None, ics='steady',
     Astro.O_beta   = Params_astroGT['O_beta']
     Astro.O_3K     = Params_astroGT['O_3K']
     Astro.Omega_5P = Params_astroGT['Omega_5P']
-    Astro.I_bias   = Params_astroGT['I_bias']
+    if exo_flux:
+        Astro.I_bias = Params_astroGT['I_bias']
     Astro.F        = Params_astroGT['F']
     Astro.I_Theta  = Params_astroGT['I_Theta']
     Astro.omega_I  = Params_astroGT['omega_I']

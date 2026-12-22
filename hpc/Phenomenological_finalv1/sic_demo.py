@@ -10,8 +10,13 @@ differ only in the SIC: on (the pipeline) and off (build_and_run(sic=False),
 the ablation). Same topology, same network seeds, same run seed, so the
 random streams are the same until the dynamics differ.
 
+The astrocytes are those of the time of this demonstration (2026-11-04), passed
+explicitly: the AM calcium set with the exogenous IP3 flux. It was the default
+until 2026-12-22 (D-039, SPEC Block 29); under FM without the flux the regimes
+below would not do what their descriptions say.
+
 Regimes (registry nominal values except where named):
-  nominal      the registry nominal point: O_N 0.3 1/(uM s); the astrocytes
+  nominal      the registry nominal point of then: O_N 0.3 1/(uM s); the astrocytes
                sit in a calcium plateau below C_Theta (SPEC section 8), so few
                or no releases are expected and the twins should barely differ
   oscillating  O_N 1e-4: the astrocytes oscillate and release; G0 = rho_e G_T
@@ -55,7 +60,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 REGIMES = {
-    'nominal': {},
+    'nominal': {'O_N': 0.3},
     'oscillating': {'O_N': 1e-4},
     'quiet_strong': {'Sigma': 3.0, 'U_0_sr': 0.1, 'O_N': 1e-4, 'O_G': 10.0,
                      'Omega_G': 0.001, 'G_T': 1000.0, 'U_A': 0.9},
@@ -72,7 +77,8 @@ def build_args(opts, out_dir):
             '--conn_prob', str(opts.conn_prob), '--conn_rule', 'flat',
             '--topology_mode', 'wallach', '--stoa_gate_p', str(opts.gate),
             '--seed_run', str(opts.seed_run), '--seed_neuron', str(opts.seed_topo),
-            '--seed_synapse', str(opts.seed_topo + 1), '--seed_astro', str(opts.seed_topo + 2)]
+            '--seed_synapse', str(opts.seed_topo + 1), '--seed_astro', str(opts.seed_topo + 2),
+            '--astro_set', 'AM', '--astro_exo_flux', 'on']          # the model of 2026-11-04 (docstring)
     args = R.build_parser().parse_args(argv)
     args.Nn, args.Na = R.resolve_population_from_density(
         args.Nn, args.Na, args.c_max, density=args.density, density_astro=args.density_astro)

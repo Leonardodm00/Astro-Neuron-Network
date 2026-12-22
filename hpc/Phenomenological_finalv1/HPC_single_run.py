@@ -125,8 +125,8 @@ NOMINAL_PARAMS = np.array([
     1.0,        # 20 O_beta         uM/s  PLCbeta gain
     4.5,        # 21 O_3K           uM/s  IP3-3K rate
     0.1,        # 22 Omega_5P       1/s   IP3-5P degradation
-    0.8,        # 23 I_bias         uM    IP3 exogenous set-point
-    2.0,        # 24 F              uM/s  GJ + exogenous permeability
+    0.8,        # 23 I_bias         uM    IP3 exogenous set-point (read only with --astro_exo_flux on)
+    2.0,        # 24 F              uM/s  GJ permeability (and of the exogenous flux when it is on)
     0.3,        # 25 I_Theta        uM    tanh threshold
     0.05,       # 26 omega_I        uM    tanh steepness
     0.5,        # 27 C_Theta        uM    exocytosis Ca2+ threshold
@@ -138,7 +138,7 @@ NOMINAL_PARAMS = np.array([
     -58.2,      # 33 VR             mV    (reset potential; shifted -3.2 to track El -55->-58.2)
     4.0,        # 34 I_inj          pA    (per-neuron bias SCALE; mid of [1,7.5])
     17.25,      # 35 Cm             pF    (SWEPT; nominal tau_m=15 ms at gl=1.15 nS)
-    0.3,        # 36 O_N            1/(uM*s)  astrocyte mGluR glutamate-binding rate (De Pitta default; Giulia table)
+    0.003,      # 36 O_N            1/(uM*s)  astrocyte mGluR glutamate-binding rate (0.3, De Pitta's default, until 2026-12-22: SPEC Block 29)
     40.6,       # 37 g_sic          nS    SIC conductance per pair (SPEC Block 12; calibrated to Kovacs & Pal 2017)
 ])
 
@@ -155,8 +155,13 @@ FROZEN_PARAMS  = ['DeltaT', 'VT', 'gL']                      # Bucket-A quartet,
 SYNAPSE_PARAMS = ['EC50_ampa', 'EC50_nmda', 'U_0_ar', 'U_max', 'U_0_sr',
                   'Omega_f_sr', 'Omega_f_ar', 'Omega_d', 'alpha_syn',
                   'g_ampa', 'g_nmda', 'x0', 'O_G', 'Omega_G']
-ASTRO_PARAMS   = ['O_beta', 'O_3K', 'Omega_5P', 'I_bias', 'F', 'I_Theta',
+ASTRO_PARAMS   = ['O_beta', 'O_3K', 'Omega_5P', 'F', 'I_Theta',
                   'omega_I', 'C_Theta', 'U_A', 'G_T', 'O_N', 'g_sic']
+# The set-point of the exogenous IP3 flux. The flux is off by default (D-039,
+# 2026-12-22; SPEC Block 29), so no equation contains I_bias and it belongs to no
+# sweep group: a free axis that nothing reads would enter theta and mean nothing.
+# It keeps its index, so vectors of earlier campaigns still line up.
+EXO_FLUX_PARAMS = ['I_bias']
 
 
 def _grp_idx(names):
@@ -171,8 +176,8 @@ SWEEP_GROUPS = {
     'neuron_synapse': _grp_idx(NEURON_PARAMS + SYNAPSE_PARAMS),
 }
 
-# Partition sanity: neuron + synapse + astro + frozen must tile {0..N-1} exactly once.
-assert sorted(_grp_idx(NEURON_PARAMS + SYNAPSE_PARAMS + ASTRO_PARAMS + FROZEN_PARAMS)) \
+# Partition sanity: neuron + synapse + astro + exo flux + frozen must tile {0..N-1} exactly once.
+assert sorted(_grp_idx(NEURON_PARAMS + SYNAPSE_PARAMS + ASTRO_PARAMS + EXO_FLUX_PARAMS + FROZEN_PARAMS)) \
        == list(range(len(PARAM_NAMES))), "sweep-group partition does not tile PARAM_NAMES"
 
 
@@ -182,6 +187,45 @@ def resolve_sweep_group(name):
         raise ValueError(
             f"unknown --sweep_group {name!r}; choices: {sorted(SWEEP_GROUPS)}")
     return sorted(SWEEP_GROUPS[name])
+
+
+# =============================================================================
+# The astrocyte model (SPEC Block 29): calcium set and exogenous IP3 flux
+# =============================================================================
+# The same defaults as ASD_fun_BD_cpp.ASTRO_SET_DEFAULT and
+# ASTRO_EXO_FLUX_DEFAULT (smoke_test_astro_model.py holds them together).
+ASTRO_SET_DEFAULT = 'FM'           # 'FM' | 'AM'
+ASTRO_EXO_FLUX_DEFAULT = 'off'     # 'off' | 'on'
+
+
+def add_astro_model_args(p):
+    """--astro_set and --astro_exo_flux, for the single run and the sweep."""
+    p.add_argument('--astro_set', default=ASTRO_SET_DEFAULT, choices=['FM', 'AM'],
+                   help='Calcium set of the astrocytes (Full mode): FM (K_P 0.05 uM, '
+                        'O_delta 0.05 uM/s) or AM (K_P 0.1 uM, O_delta 0.01 uM/s), '
+                        'the set of every run before 2026-12-22 (default: %(default)s).')
+    p.add_argument('--astro_exo_flux', default=ASTRO_EXO_FLUX_DEFAULT, choices=['off', 'on'],
+                   help='Exogenous IP3 flux toward I_bias on every astrocyte (Full mode). '
+                        'on: the model of every run before 2026-12-22 '
+                        '(default: %(default)s).')
+
+
+def astro_model_kwargs(astro_set, astro_exo_flux):
+    """The two options as keyword arguments of the library's Astrocyte_Group,
+    astro_driven_state and astro_driven_ics."""
+    if astro_exo_flux not in ('off', 'on'):
+        raise ValueError("astro_exo_flux must be 'off' or 'on', got %r" % (astro_exo_flux,))
+    return dict(oscillations=astro_set, exo_flux=(astro_exo_flux == 'on'))
+
+
+def astro_model_record_keys(mode, astro_set, astro_exo_flux):
+    """The astrocyte-model keys of a run's records (SPEC Block 29):
+    {'astro_set': 'FM'|'AM', 'astro_exo_flux': 'off'|'on'} in Full mode, {}
+    (absent) under Neuronal. A Full-mode record without them comes from a run
+    before Block 29: AM, with the flux."""
+    if mode == 'Full':
+        return {'astro_set': str(astro_set), 'astro_exo_flux': str(astro_exo_flux)}
+    return {}
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -211,6 +255,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument('--mode', default='Full',
                    choices=['Full', 'Neuronal'],
                    help='Network mode (default: %(default)s).')
+    add_astro_model_args(p)
 
     # ── Population sizes ─────────────────────────────────────────────────────
     p.add_argument('--Nn', type=int, default=100,
@@ -347,7 +392,9 @@ def build_parser() -> argparse.ArgumentParser:
     g.add_argument('--O_beta',     type=float, default=None, metavar='uM/s')
     g.add_argument('--O_3K',       type=float, default=None, metavar='uM/s')
     g.add_argument('--Omega_5P',   type=float, default=None, metavar='1/s')
-    g.add_argument('--I_bias',     type=float, default=None, metavar='uM')
+    g.add_argument('--I_bias',     type=float, default=None, metavar='uM',
+                   help='Set-point of the exogenous IP3 flux; refused unless '
+                        '--astro_exo_flux on (nothing else reads it).')
     # NB: --F_gj (not --F) to avoid collision with argparse abbreviation / builtins;
     # maps internally to params[24] and net['Astrocyte'].F.
     g.add_argument('--F_gj',       type=float, default=None, metavar='uM/s',
@@ -367,6 +414,9 @@ def build_parser() -> argparse.ArgumentParser:
 
 def resolve_params(args) -> np.ndarray:
     """Merge CLI-supplied values onto the nominal parameter vector."""
+    if args.I_bias is not None and args.astro_exo_flux != 'on':
+        raise SystemExit('ERROR: --I_bias %g has no effect without the exogenous IP3 flux: '
+                         'add --astro_exo_flux on, or drop it (SPEC Block 29)' % args.I_bias)
     p = NOMINAL_PARAMS.copy()
     cli_values = [
         args.Sigma, args.g_AHP,
@@ -969,7 +1019,11 @@ def build_and_run(topo: dict, args, params: np.ndarray, sic=None,
     dict with spk_N_t, spk_N_i, spk_A_t, spk_A_i (numpy arrays),
          plus t_compile_s and t_run_s (floats), n_sic_pairs, sic_scheme,
          sic_on, and 'record' when record is given.
+
+    The astrocyte model (SPEC Block 29) is args.astro_set and
+    args.astro_exo_flux (build_parser's defaults: FM, off).
     """
+    astro_kw = astro_model_kwargs(args.astro_set, args.astro_exo_flux)
     if sic not in (None, False):
         raise ValueError('build_and_run: sic must be None (on in Full mode) or False, '
                          'got %r' % (sic,))
@@ -1146,6 +1200,7 @@ double Binomial_fun(int n, double p, int _vectorisation_idx) {
             seed_astro=net_seeds['seed_ic_astro'],
             ics='steady',
             connections=[topo['GJ_i'], topo['GJ_j']],
+            **astro_kw,                      # calcium set, exogenous flux: Block 29
         )
         # Override astrocyte positions with pass-1 values.
         Astro.x_astro = topo['A_pos'][:, 0] * um
@@ -1251,7 +1306,6 @@ double Binomial_fun(int n, double p, int _vectorisation_idx) {
             net['Astrocyte'].O_beta:     params[20] * umole / second,
             net['Astrocyte'].O_3K:       params[21] * umole / second,
             net['Astrocyte'].Omega_5P:   params[22] / second,
-            net['Astrocyte'].I_bias:     params[23] * umole,
             net['Astrocyte'].F:          params[24] * umole / second,
             net['Astrocyte'].I_Theta:    params[25] * umole,
             net['Astrocyte'].omega_I:    params[26] * umole,
@@ -1260,6 +1314,8 @@ double Binomial_fun(int n, double p, int _vectorisation_idx) {
             net['Gliot_release'].G_T:     params[29] * mmole,
             net['Astrocyte'].O_N:         params[36] / umole / second,
         })
+        if astro_kw['exo_flux']:         # SPEC Block 29: axis 23, read only with the flux on
+            run_args[net['Astrocyte'].I_bias] = params[23] * umole
         if sic_on:                       # SPEC Block 12: the SIC conductance, axis 37
             run_args[net['Neuron'].g_sic] = params[37] * nS
         if astro_ic == 'driven':         # SPEC Block 13: the driven initial state
@@ -1267,7 +1323,8 @@ double Binomial_fun(int n, double p, int _vectorisation_idx) {
             linked[np.unique(np.asarray(topo['StoA_j'], dtype=np.int64))] = True
             a_par = {n: float(params[PARAM_NAMES.index(n)]) for n in ASTRO_IC_PARAMS}
             ics, _ = astro_driven_ics(a_par, linked,
-                                      astro_ic_phases(args.Na, net_seeds['seed_ic_astro']))
+                                      astro_ic_phases(args.Na, net_seeds['seed_ic_astro']),
+                                      **astro_kw)
             run_args.update({
                 net['Astrocyte'].Gamma_A: ics['Gamma_A'],
                 net['Astrocyte'].I:       ics['I'] * umole,
@@ -2129,6 +2186,8 @@ def write_summary(path, args, params, topo, results):
         '',
         '  Network',
         f'    Mode              : {args.mode}',
+        *([f'    Astrocyte model   : calcium set {args.astro_set}, exogenous IP3 flux '
+           f'{args.astro_exo_flux}'] if args.mode == 'Full' else []),
         f'    Nn / Na           : {args.Nn} / {args.Na}',
         f'    Synapses          : {n_syn}  '
         f'(p_eff = {n_syn / max(args.Nn*(args.Nn-1), 1):.4f}, '
@@ -2166,7 +2225,9 @@ def write_summary(path, args, params, topo, results):
     ]
 
     for name, unit, val in zip(PARAM_NAMES, PARAM_UNITS, params):
-        lines.append(f'    {name:<14s} = {val:>12.6g}  [{unit}]')
+        note = ('  (not read: the exogenous IP3 flux is off)'
+                if name in EXO_FLUX_PARAMS and args.astro_exo_flux == 'off' else '')
+        lines.append(f'    {name:<14s} = {val:>12.6g}  [{unit}]{note}')
 
     Nn, Na = args.Nn, args.Na
     spk_N_t = results['spk_N_t']
@@ -2332,6 +2393,9 @@ def main():
         seed_ic_astro=np.int64(results['seed_ic_astro']),
         seed_device=np.int64(args.seed_device),
         rng_scheme=np.array(RNG_SCHEME),
+        # SPEC Block 29: the astrocyte model (absent under Neuronal)
+        **{_k: np.array(_v) for _k, _v in
+           astro_model_record_keys(args.mode, args.astro_set, args.astro_exo_flux).items()},
         # SPEC Block 12: SIC provenance (absent under Neuronal)
         **{_k: np.array(_v) for _k, _v in
            sic_record_keys(args.mode, results['n_sic_pairs'],

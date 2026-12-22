@@ -795,13 +795,15 @@ def test_tolerances():
     assert not df["theta37_1"].equals(good["theta37_1"]), "rounding changed nothing"
     plan = plan_of(df, "six")
     ch = plan["checks"]
-    assert ch["a"]["n_columns"] == 3 and ch["b"]["n_columns"] == 37 and ch["c"]["n_columns"] == 13, ch
+    # (a): DeltaT, VT, gL and, since SPEC Block 29 (2026-12-22), I_bias are in no sweep group
+    assert {lib.param_names[j] for j in range(37) if j not in lib.group_idx} == {"DeltaT", "VT", "gL", "I_bias"}
+    assert ch["a"]["n_columns"] == 4 and ch["b"]["n_columns"] == 37 and ch["c"]["n_columns"] == 13, ch
     assert 0.0 < ch["b"]["max_frac"] <= 1.0 and 0.0 < ch["c"]["max_frac"] <= 1.0, ch
     assert ch["a"]["max_frac"] == 0.0, ch
     lines = R.plan_summary(plan)
     chk = [x for x in lines if x.startswith("[replay] check (")]
     assert len(chk) == 3 and all("largest deviation" in x for x in chk), chk
-    assert "3 columns" in chk[0] and "37 columns" in chk[1] and "13 columns" in chk[2], chk
+    assert "4 columns" in chk[0] and "37 columns" in chk[1] and "13 columns" in chk[2], chk
     # the vectors are the file's params, untouched by the rounding of the other columns
     p0 = [v for v in plan["vectors"] if "w3_J" in v["set_ids"]][0]["params"]
     assert np.array_equal(np.array(p0[:37]), good.loc[0, R.params_columns()].to_numpy(dtype=float))

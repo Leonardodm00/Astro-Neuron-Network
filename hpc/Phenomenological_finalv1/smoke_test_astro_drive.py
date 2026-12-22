@@ -27,8 +27,10 @@ NumPy for the runtime device).
      warning, the record says the astrocytes started from the driven state
      (astro_ic, SPEC Block 13). Then (A4b, about 40 s) the same network from
      the quiescent start of before Block 13 (build_and_run(...,
-     astro_ic='quiescent')), where a healthy astrocyte crosses C_osc once
-     after the start: an event from at least half of the 48 astrocytes. With
+     astro_ic='quiescent')) and with the astrocyte model of before Block 29
+     (AM, the exogenous IP3 flux, O_N 0.3), where a healthy astrocyte crosses
+     C_osc once after the start (the flux and the glutamate switch on
+     together): an event from at least half of the 48 astrocytes. With
      the summed drive of before 2026-10-31 that run gave four NaN warnings
      (Gamma_A, I, C, h) and one astrocyte event in all. (From the driven
      start the astrocytes begin above C_osc and refractory, so an event count
@@ -178,15 +180,17 @@ topo = R.build_topology(
     topology_mode=args.topology_mode, gj_max_dist=args.gj_max_dist, conn_rule=args.conn_rule,
     p0_conn=args.p0_conn, d0_conn=args.d0_conn, beta_conn=args.beta_conn,
     conn_periodic=args.conn_periodic, stoa_gate_p=args.stoa_gate_p, seed_stoa_gate=args.seed_stoa_gate)
-res = R.build_and_run(topo, args, R.resolve_params(args).astype(np.float64), astro_ic='quiescent')
+params = R.resolve_params(args).astype(np.float64)
+params[R.PARAM_NAMES.index('O_N')] = 0.3        # the nominal of before Block 29
+res = R.build_and_run(topo, args, params, astro_ic='quiescent')
 print('A4B ' + json.dumps(dict(active=int(np.unique(res['spk_A_i']).size), n_a=int(res['spk_A_t'].size),
                               n_n=int(res['spk_N_t'].size), Na=int(args.Na), ic=res['astro_ic'])))
 '''
 
 
 def a4b(tmp, cmd, n_astro):
-    print('\n[A4b] the same network from the quiescent start (before Block 13)')
-    argv = cmd[2:]
+    print('\n[A4b] the same network from the quiescent start (before Block 13), AM with the flux (before Block 29)')
+    argv = cmd[2:] + ['--astro_set', 'AM', '--astro_exo_flux', 'on']
     out = os.path.join(tmp, 'out_a4b')
     argv[argv.index('--out_dir') + 1] = out
     r = subprocess.run([sys.executable, '-c', A4B % dict(here=HERE, argv=argv)], capture_output=True,
