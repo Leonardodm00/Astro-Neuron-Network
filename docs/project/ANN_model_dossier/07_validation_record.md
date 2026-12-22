@@ -3,6 +3,7 @@
 | Date | Change |
 |---|---|
 | 2026-12-18 | v1. Compiled from `specs/SPEC.md` (Blocks 1, 6, 8, 10-13, section 8), `specs/test_reports/2026-11-13_2146_full.md`, the decision log (D-004, D-005, D-007, D-011, D-019), the handoffs of 2026-11-17, 2026-12-12 and 2026-12-16, `docs/project/LindaColloDUP15_SBI_brief.md`, and project knowledge (`New_Synapse_Model_Report.md`). Re-run here: `scripts/check_model_numbers.py` (sections A-I). Everything else is reported from those records and was **not** re-run. |
+| 2026-12-22 | Section 5 (last item) and section 11 (one row): what the astrocytes do in 24 sandbox draws of GiuliaGate's prior, calcium and releases recorded. Evidence: SPEC section 8 (2026-12-22), decision log D-026. |
 
 Tags are defined in `00_README_index.md`. "Sandbox" = a run made in a cloud session of this project on small networks, recorded in the SPEC or the log at the date given; "cluster" = davinci.
 
@@ -60,6 +61,7 @@ Readings recorded with it `[SPEC: Block 13 and section 8]`:
 - **Where the driven state is a fixed point below $C_\Theta$, the astrocytes do not release at all in 20 s and then do not act on the neurons**: the three driven runs above give identical spikes. At the registry nominal point this is the case (04 section 5).
 - **Two self-consistent behaviours.** At $O_N$ = 1e-4 with $C_\Theta$ = 0.3 uM the same network is quiet from the driven start and keeps releasing from the quiescent start (a release drives bursts, bursts raise the drive, calcium crosses the threshold again). Where both exist the start decides which one a 20-s run shows; this was not mapped over the parameter box and is an open question for the author.
 - Status of the construction: proposed by Claude, **not yet reviewed by the author**; 32 checks pass `[SPEC: Block 13]`.
+- **[added 2026-12-22] Releases over GiuliaGate's prior** `[SPEC: section 8, 2026-12-22; LOG: D-026; sandbox]`. In 24 draws of the prior on 6 networks (108 + 108 cells, 30 s each, driven start, SIC on) the astrocytes released in 3 runs, 11 releases in all, every one between 1.3 and 1.9 s after the start; none in [2 s, 30 s] in any run. In 12 of the 13 runs with events in fewer than 10 % of the astrocytes, most astrocytes sat on the calcium plateau between $C_{\mathrm{osc}}$ and $C_\Theta$. Not measured for the campaign's 180 s runs, whose files do not hold the releases.
 
 ## 6. The slow inward current
 
@@ -111,7 +113,7 @@ Standard procedure (author, 2026-10-30): the corners of the prior box (a two-lev
 |---|---|---|
 | core equations never specified or tested against a specification | section 1 | open (S9 of the integration report) |
 | driven astrocyte start: construction not reviewed by the author; two self-consistent behaviours not mapped | section 5 | open |
-| network effect of the SIC and of the presynaptic route with the driven start | sections 6, 7 | not measured |
+| network effect of the SIC and of the presynaptic route with the driven start | sections 6, 7 | not measured **[added 2026-12-22: releases in 3 of 24 sandbox draws of GiuliaGate's prior, all in the first 2 s (section 5); their effect on the neurons was not measured]** |
 | bouton-distance table does not follow the profile its documentation names | 01 section 4 | open, to settle before the paper describes the rule |
 | `spill_over` = 0.75 multiplies the astrocyte's glutamate where De Pitta & Brunel 2016 use $(1 - \zeta)$ = 0.25 | 04 section 6 | open: the author's to settle; absorbed by the free axis $O_N$ |
 | $K_\delta$ in place of $\kappa_\delta$; one $F$ for the gap-junction and the exogenous flux (both inherited from `astrocyte_models.py`); $K_P$ and $O_\delta$ differ from the published table of De Pitta & Brunel 2016 | 04 sections 2, 6, 8 | as coded; to be stated in the Methods |
