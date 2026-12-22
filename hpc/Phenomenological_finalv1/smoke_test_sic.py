@@ -43,7 +43,9 @@ tessellation (capped at gj_max_dist), always on in Full mode.
       off: the 3-D figure fails at random, SPEC section 8), Full mode, 2 s: exit 0,
       sic_scheme and n_sic_pairs (= len(topology.npz SIC_i) > 0) recorded;
       Neuronal mode: the keys absent, SIC_i empty
-  S11 SIC off = before Block 12 (cpp_standalone, about 2 min; needs git):
+  S11 SIC off = before Block 12, with the asynchronous pathway off (U_0_ar = 0)
+      in both codes, since Block 23 changes the model wherever a quantum is
+      released (cpp_standalone, about 2 min; needs git):
       HPC_single_run.py of PRE_SIC_COMMIT and the current one with the SIC
       switched off (build_and_run sic=False) and the astrocytes' initial
       state of before (astro_ic='quiescent', Block 13) give the same spikes,
@@ -67,6 +69,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PRE_SIC_COMMIT = '6c50aed'          # last commit before Block 12
+ASYNC_OFF = ['--U_0_ar', '0']       # S11: asynchronous pathway off in both codes (Block 23)
 RESULTS = {'passed': 0, 'failed': 0, 'skipped': 0}
 
 # Block 12 values (specs/SPEC.md)
@@ -511,8 +514,8 @@ R.main()
 '''
 
 
-def _drive(code_dir, mode, out, cwd, variant='on'):
-    argv = ['--out_dir', out, '--lib_dir', code_dir, '--mode', mode] + RUN_ARGS
+def _drive(code_dir, mode, out, cwd, variant='on', extra=()):
+    argv = ['--out_dir', out, '--lib_dir', code_dir, '--mode', mode] + RUN_ARGS + list(extra)
     return _run([sys.executable, '-c', DRIVER % dict(code_dir=code_dir, variant=variant, argv=argv)], cwd)
 
 
@@ -568,9 +571,13 @@ def s11(tmp, new_runs):
             return
         open(os.path.join(old_dir, f), 'wb').write(r.stdout)
     keys = ('spk_N_t', 'spk_N_i', 'spk_A_t', 'spk_A_i')
+    # Since Block 23 (2026-12-22) an asynchronous quantum opens the receptors, so at the
+    # nominal U_0_ar the current model differs from PRE_SIC_COMMIT by design. S11 is
+    # therefore run with the asynchronous pathway off (U_0_ar = 0) in both codes: the
+    # statement tested is about the SIC, not about asynchronous release.
     for mode in ('Full', 'Neuronal'):
         out_old = os.path.join(tmp, 'old_' + mode)
-        code, log = _drive(old_dir, mode, out_old, old_dir)
+        code, log = _drive(old_dir, mode, out_old, old_dir, extra=ASYNC_OFF)
         z_old = _spikes(out_old)
         if not check(code == 0 and z_old is not None, '%s, %s mode: exit 0' % (PRE_SIC_COMMIT, mode)):
             print(log[-3000:])
@@ -580,16 +587,18 @@ def s11(tmp, new_runs):
             for variant, label in (('off', 'Full mode: current code with the SIC off (sic=False)'),
                                    ('zero', 'Full mode: current code with the SIC terms but r_sic_tot = 0')):
                 out_new = os.path.join(tmp, 'new_Full_sic_' + variant)
-                code, log = _drive(HERE, 'Full', out_new, tmp, variant=variant)
+                code, log = _drive(HERE, 'Full', out_new, tmp, variant=variant, extra=ASYNC_OFF)
                 z_new = _spikes(out_new)
                 if not check(code == 0 and z_new is not None, 'current code, Full mode, SIC %s: exit 0' % variant):
                     print(log[-3000:])
                     continue
                 pairs.append((label, z_new))
         else:
-            z_new = new_runs.get('Neuronal')
-            if z_new is None:
-                skip('Neuronal comparison: the current Neuronal run failed (S10)')
+            out_new = os.path.join(tmp, 'new_Neuronal_async_off')
+            code, log = _drive(HERE, 'Neuronal', out_new, tmp, extra=ASYNC_OFF)
+            z_new = _spikes(out_new)
+            if not check(code == 0 and z_new is not None, 'current code, Neuronal mode: exit 0'):
+                print(log[-3000:])
                 continue
             pairs = [('Neuronal mode: current code', z_new)]
         for label, z_new in pairs:
@@ -599,7 +608,7 @@ def s11(tmp, new_runs):
         if mode == 'Full' and 'Full' in new_runs:
             z_on = new_runs['Full']
             same_on = all(np.array_equal(z_old[k], z_on[k]) for k in keys)
-            print('  info: with the SIC on, the same 2 s run %s the pre-Block-12 spikes '
+            print('  info: with the SIC on and the nominal U_0_ar, the 2 s run %s the pre-Block-12 spikes at U_0_ar = 0 '
                   '(%d vs %d neuron spikes, %d astrocyte events)'
                   % ('reproduces' if same_on else 'differs from', len(z_on['spk_N_t']),
                      len(z_old['spk_N_t']), len(z_on['spk_A_t'])))
