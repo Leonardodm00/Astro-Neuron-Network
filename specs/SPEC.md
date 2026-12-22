@@ -3879,7 +3879,30 @@ on davinci. The two files are replaced by the ones below.
   one seed, a network's change over five levels contains seed-to-seed
   variation, which adds to S, to D2 and to rho2: E and N are biased upward
   for every axis alike, so the thresholds are read against the references'
-  scores. The verdict is about these twelve read-outs. Correlated read-outs
+  scores. [corrected 2026-12-22, independent check F1 to F3, S1, S2: not so,
+  on three counts. (i) N is also biased DOWNWARD. Where a reference is
+  active at one level and silent at the next, its curve is interpolated
+  across the four to five decades between them, through states that no
+  simulation at those values shows, and those points count as imitation
+  (real runs of the tester: between gbarA's levels 2 and 3 the curve gave
+  9.8 and 0.23 Hz where simulations at the same values gave 53.1 and
+  38.5 Hz; U of four levels of tauA was 0.25 to 0.62 with the curves as
+  specified and 0.66 to 0.93 with Sigma and gbarA kept to their non-silent
+  range). `N_no_floor` does not show it: its flag looks at the level and
+  the base run, not at the references. (ii) A silent run has no burst
+  duration, no inter-burst interval, no CV of it and no share of spikes
+  outside bursts, so one silent reference run takes these four read-outs
+  out of N for its whole network; Sigma = 1 mV, the lowest level of every
+  network's design, was silent in 6 of 6 runs of two vectors at 159
+  neurons. (iii) The references' own N says how different the references
+  are from one another, not how large the noise is, so it is no yardstick
+  for it; with a run-to-run spread of 0.8 minimal effects a planted axis
+  whose true change is below the minimal effect everywhere had E 1.00 and
+  N 0.50 and was freed (spread measured by the tester on 60 s runs, three
+  seeds: 0.09 to 0.64 in four networks, 2.2 in a low-rate bursting one; at
+  180 s not measured). How N is computed is therefore open and is the
+  author's to decide (section 8). The runs of the sweep do not depend on
+  it.] The verdict is about these twelve read-outs. Correlated read-outs
   (the five electrode statistics) weigh more than once in the norm.
   [added 2026-12-22, contract amendment 2, on the implementer's observation,
   by reasoning, not simulated: the test across the vectors sees a level
@@ -4040,6 +4063,7 @@ on davinci. The two files are replaced by the ones below.
   `sweep_level`, `sweep_value`, `params37_<j>`; manifest keys `design`,
   `axes.<name>.index|scale|box|levels`); feeds the author's decision on the
   free list of the campaigns.
+- Independent check [2026-12-22]: `specs/test_reports/2026-12-22_1836_incremental.md` on 2c2ae87, by an integration tester on Opus that wrote none of the code: PASS WITH ISSUES. The code does what this entry and Block 21's amendment 2 say: 48 of 48 tests derived from the specification pass, the synaptic design is byte-identical to the generator before the amendment, and a real sweep of 36 runs went through the generator, both job scripts, the virtual MEA and the analysis, every parameter exact and the read-outs recomputed independently; R13 step b gave every expected line. Three findings of MAJOR severity are about the method of N that this entry prescribes, not about the code (F1 to F3; the correction under "What the numbers can and cannot say"): they are put to the author and nothing is applied until the answer. Recorded for the rework that follows the answer (the triage column of the report): "not assessed" in place of "no" and of E = 0 where nothing was tested (F4); the search ends in a side minimum on about one level in twelve when the curves are not monotone, always with U too large (F5; 15 of 180 levels off by more than 0.01, at most 0.134; none on monotone curves); `test_timing` asserts a time and failed once on the busy machine (F6); sizes below 1 are not refused by the generator (F8). The smoke test has 12 checks passing and 2 skipped without statsmodels, 13 and 1 with it (S3).
 - Status: smoke-tested 2026-12-22 [SANDBOX], written by an implementer agent
   (commits 9421d9b and, for contract amendment 2, 0062b8a), read against
   this entry by the orchestrator. `smoke_test_neuron_sweep.py`: 12 pass, 0
@@ -4125,7 +4149,7 @@ campaign's `job_args.json` `lib_dir`).
 | `REFRACTORY_CLAMP=yes DRYRUN=1 bash simulate_windows.sh`, then without `DRYRUN=1` | Block 19: the replay job and the dependent post-processing job (verify, virtual MEA, figures) | the LindaColloDUP folder on davinci after `APPLY_LCDUP.txt` steps 0-5a, brian_final active | hours (not timed on davinci) |
 | `python3 smoke_test_lcf.py` (`--sim` adds the compiled runs) [row added 2026-12-22, final check S3] | Block 22 (38 pass, 1 skip; 42 with `--sim`) | the LindaColloDUP_Full folder of the clone (the test builds its own patched copy); numpy, Brian2 for the import; `--sim` also a C++ compiler | about 30 s; about 1 min with `--sim` |
 | `python3 synaptic_sweep_sets.py --design neuron --sets <sets csv> --base_plan <replay_plan.json> --lib_dir . --out_dir neursweep_sets`, then one `simulate_windows.sh` per chunk with `REPLAY_TAG=neursweep_c<k> N_SEEDS=1 FIG_ARGS="--no_fig_a --no_fig_b"`, then `python3 neuron_sweep_analysis.py --campaigns 'campaign_replay_neursweep_c*' --sets 'neursweep_sets/neursweep_c*.csv' --manifest neursweep_sets/neursweep_manifest.json --out neursweep_results` | Blocks 21 (amendment 2) and 28: the neuron sweep | the LindaColloDUP folder on davinci, prepared from the root pipeline that holds rule A, brian_final active | 2,016 runs of 180 s, about 480 core-hours; the analysis minutes |
-| `python3 smoke_test_neuron_sweep.py` | Block 28 | the LindaColloDUP folder; numpy, scipy, pandas, matplotlib | under a minute [corrected 2026-12-22: about 5 minutes on a free core, 8 on a busy one; the planted population of N2 takes most of it] |
+| `python3 smoke_test_neuron_sweep.py` | Block 28 | the LindaColloDUP folder; numpy, scipy, pandas, matplotlib | under a minute [corrected 2026-12-22: about 5 minutes on a free core, 8 on a busy one; the planted population of N2 takes most of it; 12 pass and 2 skip without statsmodels, 13 and 1 with it] |
 | `python3 smoke_test_async_receptors.py` (`--no-sim` leaves out the compiled checks; `--stat` adds A15 when it is not in the default run) | Block 26 | `hpc/Phenomenological_finalv1`; numpy, Brian2 2.10.1; the compiled checks also a C++ compiler and git | minutes |
 | `python3 smoke_test_async_record.py` (`--no-sim` leaves out the compiled runs) | Block 27, the record key | `hpc/Phenomenological_finalv1`; numpy, Brian2, a C++ compiler | about two minutes |
 | `python3 apply_async_receptors.py --self-test` and `python3 smoke_test_apply_async_receptors.py` | Block 27, the patcher | `hpc/async_receptors`; standard library; git for the checks on commit 5ce9071 | seconds |
@@ -4738,3 +4762,18 @@ campaign's `job_args.json` `lib_dir`).
   c shows it before anything runs: a chunk with fewer than 252 distinct
   vectors. Repair, if it happens: from the sets files, give the missing
   set_id the run of its twin (no new simulation needed).
+- [2026-12-22] How N is computed in the neuron sweep's analysis (Block 28;
+  independent check, F1 to F3, S1, S2). Open, the author's to decide; the
+  2,016 runs of the sweep are not affected. The three problems are in Block
+  28 under "What the numbers can and cannot say". Options seen: (1) a noise
+  unit from replicate runs of the 56 base vectors with the same code (two
+  more seeds each, or the tester's proposal of one more), so that a
+  displacement is counted in run-to-run spreads of its own network and
+  read-out, and rms_min follows from it; (2) a reference's curve used only
+  between levels at which the network is not silent, silence being a state
+  of its own that an axis either reaches or does not; (3) the burst-structure
+  read-outs kept by leaving a silent reference level out of the curve
+  instead of leaving the read-outs out of the network; (4) more starts for
+  the search. E is touched by the noise as well: once a read-out is
+  significant across the networks, its range over five single runs exceeds
+  the minimal effect by noise where the spread is near one minimal effect.
