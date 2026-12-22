@@ -105,6 +105,8 @@ check of that day)
 - [added 2026-12-22, final check S3] the synaptic sweep (Block 21):
   `LindaColloDUP/synaptic_sweep_sets.py`, `synaptic_sweep_analysis.py`,
   `smoke_test_synaptic_sweep.py`
+- the neuron sweep (Block 28, and Block 21's amendment 2):
+  `LindaColloDUP/neuron_sweep_analysis.py`, `smoke_test_neuron_sweep.py`
 - [added 2026-12-22, final check S3] the LindaColloDUP_Full campaign package
   (Block 22): `hpc/Phenomenological_finalv1/LindaColloDUP_Full/`
 - the astrocyte check of a Full-mode campaign (Block 25):
@@ -2944,6 +2946,67 @@ on davinci. The two files are replaced by the ones below.
   D-016 (one vector, Omega_d over [0.02, 0.05] 1/s); checked in the sandbox:
   5 rows, a plan of 5 vectors x 3 seeds on the base seed_master, and one
   2 s run at Omega_d = 0.02 1/s ok (the freeze notes it is outside the box).
+- [amendment 2, 2026-12-22, D-035, D-037; feeds Block 28] The generator
+  takes `--design NAME`. `synaptic` (the default) is everything above,
+  unchanged in every byte it writes. `neuron` is the sweep of D-035 and
+  D-037:
+  - Axes and boxes, in the registry's natural units: Cm [9.2, 34.5] pF,
+    VR [-68.2, -53] mV, VA [-73, -38] mV (the candidates); Sigma [1, 15] mV,
+    gbarA [0.01, 10] nS, delta_gA [0.005, 30] nS, tauA [3, 20000] ms (the
+    references, campaign n02's boxes).
+  - Scale of an axis: the entry's, checked against the library that is
+    loaded: Cm, VR, VA and Sigma linear, gbarA, delta_gA and tauA
+    logarithmic. An axis is logarithmic in the library when its index is in
+    the library's LOG_PARAMS. If the two disagree for a design axis the tool
+    stops with exit status 2 and names the axis (a copy without campaign
+    n02's patch has Sigma logarithmic and must not be used silently).
+  - Levels, l = 0 .. n - 1, n = 5: x_l = lo + l (hi - lo) / (n - 1) on a
+    linear axis; x_l = exp(ln lo + l (ln hi - ln lo) / (n - 1)) on a
+    logarithmic one. A logarithmic axis needs 0 < lo < hi, a linear one
+    lo < hi (negative values allowed).
+  - Row of a level: as in the synaptic design (the row's `params37_<j>` of
+    the axis, its named column and `u_<axis>` = l / (n - 1) are set;
+    set_id `<set_id>__<axis>_l<l>`; seed_master of the base set), with the
+    `theta37_<j>` column equal to ln x_l on a logarithmic axis and to x_l on
+    a linear one (Block 15's check (b)), and a new column `sweep_value` =
+    x_l.
+  - `--with_base` (always on in the neuron design, off by default in the
+    synaptic one): one more row per base set, the set unchanged, set_id
+    `<set_id>__base_l0`, sweep_base the set, sweep_axis `base`, sweep_level
+    0, sweep_value empty.
+  - Files: `<out_dir>/<prefix>_c<k>.csv` and `<out_dir>/<prefix>_manifest.json`,
+    prefix `synsweep` for the synaptic design and `neursweep` for the neuron
+    design. In the neuron design the manifest holds `design`, and for each
+    axis `index` (registry index j), `scale` (`linear` or `log`), `box` and
+    `levels`; the synaptic design's manifest is unchanged.
+  - `--axes`, `--bases`, `--box`, `--n_levels`, `--n_chunks` work on the
+    chosen design's axes as before. Last line: `[synsweep] wrote <n> rows
+    (<s> sets, <v> distinct base vectors, x <a> axes x <n_levels> levels
+    [+ base]) in <c> chunk(s)`.
+  - Size: (7 x 5 + 1) rows per base set; on the 56 replay vectors 2,016
+    runs with one seed. Each chunk is a replay campaign as above with
+    REPLAY_TAG `neursweep_c<k>` and N_SEEDS 1 (D-037: one run per point).
+  - Test oracles, added to `smoke_test_synaptic_sweep.py`: G1 the neuron
+    design's levels: the ends equal the box, the spacing is even on the
+    axis's scale (linear axes: equal differences to 1e-12 relative;
+    logarithmic: equal ratios), VR and VA all negative; G2 a row's
+    `theta37_<j>` is x_l (linear) or ln x_l (logarithmic) and its
+    `sweep_value` is x_l, to 1e-15 relative; G3 the base rows: one per set,
+    every `params37_*` equal to the set's, the set_id parsed by Block 21's
+    `parse_set_id` into (set, `base`, 0); G4 counts: (7 x 5 + 1) rows per
+    set, every row of a set on its seed_master, chunks by base vector; G5 a
+    library in which Sigma is logarithmic is refused with exit status 2 and
+    the axis named; a logarithmic axis with lo <= 0 and a linear one with
+    lo >= hi are refused; G6 the synaptic design writes byte for byte the
+    files it wrote before this amendment (compared with the generator of
+    commit e32b3bf run on the same input; skipped without git); G7 Block
+    15's `check_sets_against_library` accepts a neuron-design chunk (checks
+    (a), (b) and (c)); G8 (`--sim`, Brian2 and a C++ compiler, about two
+    minutes; skipped otherwise): on a scratch copy of the patched folder,
+    one base vector with the axis Cm at two levels and its base row, planned
+    and run through `replay_sets.py` for 2 s: the three runs are `ok`, the
+    plan's freeze text of each run holds `Cm=<its value>`, and the spike
+    trains of the two Cm levels differ (the axis does reach the simulation).
 - Status: smoke-tested 2026-12-04 [SANDBOX]: `smoke_test_synaptic_sweep.py` 3 pass (28 discoveries, 1 on the null axis); `smoke_test_replay.py` 10 pass, 2 skip after amendment 4; the chain run for real on a scratch copy: the generator on the synthetic sets (2,100 rows, 56 base vectors), a plan of 1 base vector x 2 axes x 5 levels with checks (a)-(c) passed and every vector on the base seed_master 5000, 20 of 20 runs ok (2 s, c_max 120 um), every level with the same two run seeds, the analysis writing its five files (electrode statistics absent there: no virtual MEA run in the scratch check). Quick check by the user's word (D-015): no independent tester. Not run on davinci.
 
 ### Block 22: the LindaColloDUP_Full campaign package (D-017)
@@ -3694,6 +3757,173 @@ on davinci. The two files are replaced by the ones below.
   `hpc/ASD_fun_BD_cpp.py`, whose neuron model Block 26's harness cannot
   drive, by a minimal run of one synapse in both modes). Not run on davinci.
 
+### Block 28: the neuron sweep, should Cm, VR or VA be freed (D-035, D-037)
+
+- Modules (in `hpc/Phenomenological_finalv1/LindaColloDUP/`):
+  `neuron_sweep_analysis.py`, `smoke_test_neuron_sweep.py`. The swept sets
+  come from Block 21's generator with `--design neuron` (its amendment 2).
+- Purpose. Seven neuron parameters are fixed in the campaigns. Before one
+  is freed, a one-at-a-time sweep says whether it changes the activity and
+  whether that change is something the free neuron axes cannot imitate
+  (D-035). Confirmed: yes (2026-12-22, the author): the design, one seed
+  per point, the reading across the 56 vectors, the two thresholds of the
+  rule (D-037 points 1 to 3). The orchestrator's, stated to the author and
+  open to correction: how the two shares are computed without replicate
+  seeds, the two settings rms_min and u_min, the references' boxes and the
+  base runs (D-037 points 4 and 5).
+- Design. Base vectors b = 1 .. B, B = 56 (the replay vectors: neurons
+  only, 159 neurons, 180 s). Axes a: candidates C = {Cm, VR, VA},
+  references R = {Sigma, gbarA, delta_gA, tauA}. For every b and a, levels
+  l = 0 .. 4 with value x_{a,l} (Block 21, amendment 2), one run each on
+  b's replay topology and run seed, and one run of b unchanged (its base
+  run). The code is the one with rule A (Block 26).
+- Read-outs. For a run, y_j, j = 1 .. 12: Block 21's read-outs (mean_FR_Hz,
+  frac_active, pr_burst_rate_per_min, pr_burst_dur_mean_s, pr_nibi_mean_s,
+  pr_nibi_cv, pr_frac_spikes_outside_burst from the neuron raster; mean_hz,
+  q05_hz, q50_hz, q95_hz, max_hz from the electrodes). On Block 21's scale:
+  z_j = log10(max(y_j, 0) + 1e-3) for the nine that are rates or durations,
+  z_j = y_j for frac_active, pr_nibi_cv and pr_frac_spikes_outside_burst
+  (the "linear" read-outs). Minimal effect e_j: log10(1.2) for the nine,
+  0.05 for the three. z_j(b, a, l) is the value of the run of level l of
+  axis a of vector b, z_j(b, base) that of b's base run. A read-out that is
+  NaN in a run is missing there. If a set_id has more than one run with
+  status ok, their mean on this scale is used and the count is reported.
+- (a) Effect share E_a (dimensionless, in [0, 1]).
+  - Test across the vectors, for each axis a and read-out j: the vectors b
+    in which z_j(b, a, l) is finite at the five levels form the blocks; with
+    at least 10 of them, the Friedman test of the level effect
+    (`scipy.stats.friedmanchisquare`, one sample per level, blocks in the
+    same order) gives p_{a,j}; with fewer, or when the statistic is not
+    finite because every value is tied, p_{a,j} is NaN (not tested) or 1
+    (all tied). q_{a,j}: Benjamini-Hochberg over the tested axes within each
+    read-out (`scipy.stats.false_discovery_control`).
+  - Size in a network: S_j(b, a) = max_l z_j(b, a, l) - min_l z_j(b, a, l)
+    over the finite levels (at least two; else missing).
+  - Network b has an effect of axis a when there is a read-out j with
+    q_{a,j} < 0.05 and S_j(b, a) >= e_j. E_a = (number of such b) / (number
+    of b with at least one S_j(b, a) defined).
+- (b) Share not imitated by the references, N_a.
+  - Displacement, in units of the minimal effect: Delta_j(b, a, l) =
+    (z_j(b, a, l) - z_j(b, base)) / e_j.
+  - Coordinate of an axis: s_a(x) = x on a linear axis, ln x on a
+    logarithmic one. x_a(b): the value of axis a in the base vector b.
+  - Displacement curve of a reference r in vector b, g_r(b; t) in R^J for
+    t in [t_lo, t_hi]: the shape-preserving cubic interpolant
+    (`scipy.interpolate.PchipInterpolator`, each read-out separately)
+    through the points (s_r(x_{r,l}), Delta(b, r, l)), l = 0 .. 4, and
+    (s_r(x_r(b)), 0); t_lo and t_hi are the smallest and largest of these
+    six coordinates. If the base coordinate is within 1e-9 (t_hi - t_lo) of
+    a level's coordinate, the base point is left out.
+  - For an axis c tested against a set of references Q (Q = R for a
+    candidate; Q = R without r for a reference r, the yardstick), a vector b
+    and a level l: the read-outs used, J(b, c, l), are those finite in b's
+    base run, in every run of every axis of Q of vector b and in the run
+    (b, c, l); the level is assessed if there are at least 6. With all
+    vectors restricted to these read-outs,
+    rho2(b, c, l) = min over t in the box of Q of
+    || Delta(b, c, l) - sum over r in Q of g_r(b; t_r) ||_2^2,
+    D2(b, c, l) = || Delta(b, c, l) ||_2^2, U(b, c, l) = rho2 / D2 (0 when
+    D2 = 0), rms(b, c, l) = sqrt(D2 / |J(b, c, l)|).
+    The minimum is searched with `scipy.optimize.least_squares` (bounds =
+    the box of Q) from these starts, the smallest result kept: every t_r at
+    its base coordinate; and, for each r in Q and each of its five levels,
+    t_r at that level and the others at their base coordinates (1 + 5 |Q|
+    starts). Hypothesis of the measure: the displacements of the references
+    add on the z scale. A one-at-a-time sweep cannot test it.
+  - Level l of c in vector b is new when rms(b, c, l) >= rms_min = 1 and
+    U(b, c, l) >= u_min = 0.5. N_c = (number of b with at least one new
+    level) / (number of b with at least one assessed level).
+- Decision. A candidate c is freed when E_c >= 0.5 and N_c >= 0.25 (D-037).
+  The same two scores are reported for each reference (role `reference`),
+  as the yardstick; no decision is attached to them.
+- What the numbers can and cannot say (written in report.txt too). With
+  one seed, a network's change over five levels contains seed-to-seed
+  variation, which adds to S, to D2 and to rho2: E and N are biased upward
+  for every axis alike, so the thresholds are read against the references'
+  scores. The verdict is about these twelve read-outs. Correlated read-outs
+  (the five electrode statistics) weigh more than once in the norm.
+- CLI: `python3 neuron_sweep_analysis.py --campaigns
+  'campaign_replay_neursweep_c*' --sets 'neursweep_sets/neursweep_c*.csv'
+  --manifest neursweep_sets/neursweep_manifest.json --out neursweep_results
+  [--runs_csv FILE] [--candidates Cm,VR,VA]
+  [--references Sigma,gbarA,delta_gA,tauA]`. `--runs_csv` reads a runs
+  table written earlier in place of the campaigns (same columns as Block
+  21's runs.csv). Exit status 0; 2 for bad arguments, a missing input, an
+  axis of the call that is not in the manifest, or no base run at all.
+- Functions (no file access; all take and return pandas or numpy objects):
+  `SweepRule` (frozen dataclass: q_max 0.05, fold_min 1.2, diff_min 0.05,
+  min_blocks 10, min_readouts 6, rms_min 1.0, u_min 0.5, e_min 0.5,
+  n_min 0.25); `z_table(runs) -> DataFrame` (base, axis, level, n_runs and
+  the twelve z columns; base runs have axis `base`); `axis_tests(z, rule)
+  -> DataFrame` (axis, readout, n_blocks, statistic, p, q);
+  `network_effects(z, tests, rule) -> DataFrame` (base, axis, effect,
+  n_readouts_effect, largest_readout, largest_size);
+  `imitation(z, axis_values, manifest, axis, against, rule) -> DataFrame`
+  (base, axis, level, n_readouts, rms, D2, rho2, U, new, and the best t of
+  each reference); `scores(effects, imit, candidates, references, rule) ->
+  DataFrame` (axis, role, E, n_E, N, n_N, freed). `axis_values`: a
+  DataFrame with one row per base vector and one column per axis, its value
+  in the base vector, read from the base rows of the sets files
+  (`params37_<index>`).
+- Outputs in `--out`: runs.csv (Block 21's function), z.csv,
+  axis_tests.csv, network_effects.csv, imitation.csv, scores.csv,
+  scores.png (E against N for the seven axes, the two thresholds drawn,
+  candidates and references told apart by marker and label), report.txt;
+  last line `[neursweep-analysis] <n> runs, <b> base vectors; freed: <axes
+  or none>; summary in <out>`.
+- Library calls relied on: scipy.stats.friedmanchisquare,
+  scipy.stats.false_discovery_control, scipy.interpolate.PchipInterpolator,
+  scipy.optimize.least_squares; Block 21's `runs_of_campaign`,
+  `burst_readouts` and `parse_set_id`.
+- Custom code: the imitation measure (rho2, U and their search). No
+  library offers "how much of this displacement can a sum of one-parameter
+  curves reproduce"; it is built from the interpolant and the least-squares
+  solver above. Checked: scikit-learn's regressors (they would fit across
+  vectors, not the curve family of one vector).
+- Test oracles (`smoke_test_neuron_sweep.py`; planted tables, fixed seeds,
+  no simulation).
+  - N1 known answer, exact. One vector, 12 read-outs, no noise: references
+    whose curves are g_r(t) = h_r(t) d_r with fixed directions d_r and
+    smooth monotone h_r. A candidate level whose Delta equals
+    g_1(t1) + g_2(t2) for t1, t2 at interior level coordinates: rho2 <=
+    1e-8 D2, and the returned t_1, t_2 within 1e-4 of the width of their
+    boxes from t1, t2. A candidate level whose Delta is orthogonal to every
+    d_r: U >= 1 - 1e-8.
+  - N2 planted population, B = 40 vectors, noise of standard deviation 0.2
+    minimal effects on every z: a redundant candidate (Delta a mix of two
+    references' curves inside their boxes, rms about 3), a new candidate
+    (rms about 3 along a direction orthogonal to all d_r), a null candidate
+    (noise only). Expected: redundant E >= 0.9 and N <= 0.1; new E >= 0.9
+    and N >= 0.9; null E <= 0.05 and N <= 0.05; every reference, scored
+    against the other three, N >= 0.9 (the planted directions d_r are
+    mutually orthogonal); `freed` true for the new candidate only. The whole
+    analysis of this table takes under two minutes on one core (on the 56
+    vectors of the real sweep: under 15 minutes; the Jacobian of the
+    residual may come from the interpolants' derivatives).
+  - N3 the test across vectors: for the planted axes every affected
+    read-out has q < 0.05; for the null axis no read-out has (at most one
+    false discovery among its 12 tests is tolerated, as BH bounds the share).
+  - N4 missing values: a read-out that is NaN in one reference run of a
+    vector is left out for that vector only (n_readouts drops by one there,
+    the other vectors keep 12); a vector without a base run is not assessed
+    and is counted in report.txt; fewer than 6 usable read-outs: not
+    assessed; with fewer than 10 complete blocks p is NaN.
+  - N5 contract: the six functions' output columns and dtypes; `freed` is
+    False for every reference row; z_table of Block 21's `LINEAR` read-outs
+    is the identity and of the others log10(y + 1e-3); a second call gives
+    identical frames (no randomness: the starts are fixed).
+  - N6 the CLI on a fabricated runs table (`--runs_csv`), sets files and
+    manifest in a temporary folder: exit 0, the eight files written, the
+    last line as specified, scores.csv equal to the functions' result.
+  - N7 pure ASCII, no CR in the two files.
+- Data flow: consumes the chunk campaigns of Block 19's chain (through
+  Block 21's `runs_of_campaign`), the sets files and the manifest of Block
+  21's generator (columns `set_id`, `sweep_base`, `sweep_axis`,
+  `sweep_level`, `sweep_value`, `params37_<j>`; manifest keys `design`,
+  `axes.<name>.index|scale|box|levels`); feeds the author's decision on the
+  free list of the campaigns.
+- Status: drafted.
+
 ### 5.1 Projects and where their model runs
 
 The tester can check only what is in the repository. The cluster folders
@@ -3756,6 +3986,8 @@ campaign's `job_args.json` `lib_dir`).
 | `python3 smoke_test_simulate_windows.py` (`--sim` adds the compiled chain) | Block 19 (7 pass, 2 skip; 8 and 1 with `--sim`) | the LindaColloDUP folder of the clone (the test builds its own scratch folder); numpy, pandas, matplotlib, Brian2; `--sim` also a C++ compiler | about 35 s; about 2 min with `--sim` |
 | `REFRACTORY_CLAMP=yes DRYRUN=1 bash simulate_windows.sh`, then without `DRYRUN=1` | Block 19: the replay job and the dependent post-processing job (verify, virtual MEA, figures) | the LindaColloDUP folder on davinci after `APPLY_LCDUP.txt` steps 0-5a, brian_final active | hours (not timed on davinci) |
 | `python3 smoke_test_lcf.py` (`--sim` adds the compiled runs) [row added 2026-12-22, final check S3] | Block 22 (38 pass, 1 skip; 42 with `--sim`) | the LindaColloDUP_Full folder of the clone (the test builds its own patched copy); numpy, Brian2 for the import; `--sim` also a C++ compiler | about 30 s; about 1 min with `--sim` |
+| `python3 synaptic_sweep_sets.py --design neuron --sets <sets csv> --base_plan <replay_plan.json> --lib_dir . --out_dir neursweep_sets`, then one `simulate_windows.sh` per chunk with `REPLAY_TAG=neursweep_c<k> N_SEEDS=1 FIG_ARGS="--no_fig_a --no_fig_b"`, then `python3 neuron_sweep_analysis.py --campaigns 'campaign_replay_neursweep_c*' --sets 'neursweep_sets/neursweep_c*.csv' --manifest neursweep_sets/neursweep_manifest.json --out neursweep_results` | Blocks 21 (amendment 2) and 28: the neuron sweep | the LindaColloDUP folder on davinci, prepared from the root pipeline that holds rule A, brian_final active | 2,016 runs of 180 s, about 480 core-hours; the analysis minutes |
+| `python3 smoke_test_neuron_sweep.py` | Block 28 | the LindaColloDUP folder; numpy, scipy, pandas, matplotlib | under a minute |
 | `python3 smoke_test_async_receptors.py` (`--no-sim` leaves out the compiled checks; `--stat` adds A15 when it is not in the default run) | Block 26 | `hpc/Phenomenological_finalv1`; numpy, Brian2 2.10.1; the compiled checks also a C++ compiler and git | minutes |
 | `python3 smoke_test_async_record.py` (`--no-sim` leaves out the compiled runs) | Block 27, the record key | `hpc/Phenomenological_finalv1`; numpy, Brian2, a C++ compiler | about two minutes |
 | `python3 apply_async_receptors.py --self-test` and `python3 smoke_test_apply_async_receptors.py` | Block 27, the patcher | `hpc/async_receptors`; standard library; git for the checks on commit 5ce9071 | seconds |

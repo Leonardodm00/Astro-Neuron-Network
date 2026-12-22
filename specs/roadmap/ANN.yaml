@@ -235,3 +235,12 @@ implementation:
     needs_theory: []
     needs_hpc: false
     jobs: []
+  - id: I19
+    title: "Neuron sweep: should Cm, VR or VA be freed"
+    summary: "One-at-a-time sweep of Cm, VR and VA with Sigma, gbarA, delta_gA and tauA as reference on the 56 replay vectors, one seed per point (D-035, D-037): the share of networks in which an axis has an effect and the share in which the references cannot imitate it; the generator is Block 21's with the neuron design"
+    block: 28
+    parent: S4
+    depends_on: [I17]
+    needs_theory: []
+    needs_hpc: false
+    jobs: []
