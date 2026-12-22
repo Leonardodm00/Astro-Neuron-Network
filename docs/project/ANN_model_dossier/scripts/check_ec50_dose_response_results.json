@@ -1,0 +1,148 @@
+{
+ "config": {
+  "kappa_mM": 2.5,
+  "ec50_ampa_mM": 8.6,
+  "ec50_nmda_mM": 3.0,
+  "n_ampa": 1.4,
+  "n_nmda": 1.9,
+  "tau_ys_ms": 2.0,
+  "kon_per_uM_s": 5.0,
+  "koff_per_s": 5.0,
+  "clements_c0_mM": 1.1,
+  "clements_tau_ms": 1.2,
+  "dj_c0_mM": 1.5,
+  "dj_tau_ms": 0.4,
+  "oracle_double_bound": 0.97,
+  "f_liu": 0.41,
+  "dj_open_at_peak": 0.39,
+  "dj_max_po": 0.57,
+  "p1_2a": 0.73,
+  "p2_2a": 0.87,
+  "p1_2b": 0.25,
+  "p2_2b": 0.52,
+  "ampa_ec50_uM": 482.0,
+  "nmda_ec50_uM": [
+   0.9,
+   7.7
+  ],
+  "t_end_ms": 30.0,
+  "rtol": 1e-09,
+  "atol": 1e-12
+ },
+ "A_model": {
+  "q50_ampa_vesicles": 3.44,
+  "q50_nmda_vesicles": 1.2,
+  "H_ampa_1ves": 0.15063106697049086,
+  "H_nmda_1ves": 0.41425302415392373,
+  "H_ampa_2ves": 0.31880825123878775,
+  "H_nmda_2ves": 0.7252328342914449,
+  "H_ampa_3ves": 0.4522452929281393,
+  "H_nmda_3ves": 0.8508079963688394,
+  "ratio_2over1_ampa": 2.116484053726071,
+  "ratio_2over1_nmda": 1.7507001566800164
+ },
+ "B_nmda_binding": {
+  "double_bound_clements": 0.9858185201168369,
+  "double_bound_diamond_jahr": 0.8894852292339903,
+  "double_bound_one_model_quantum": 0.9986571614047233,
+  "Kd_per_site_uM": 1.0,
+  "equilibrium_half_double_occupancy_uM": 2.414213562373096,
+  "half_dose": {
+   "tau_0.1_ms": {
+    "c0_half_mM_numeric": 2.471940209712872,
+    "c0_half_mM_no_unbinding": 2.4558943545990317,
+    "c0_half_mM_numeric_koff0": 2.455894355192583,
+    "no_unbinding_underestimates_by": 0.006491198715402602,
+    "exposure_half_mM_ms": 0.2471940209712872,
+    "ratio_to_equilibrium": 1023.9111602384639
+   },
+   "tau_0.4_ms": {
+    "c0_half_mM_numeric": 0.6268388856711634,
+    "c0_half_mM_no_unbinding": 0.6139735886497579,
+    "c0_half_mM_numeric_koff0": 0.6139735887981171,
+    "no_unbinding_underestimates_by": 0.020524088909434024,
+    "exposure_half_mM_ms": 0.2507355542684654,
+    "ratio_to_equilibrium": 259.6451678678338
+   },
+   "tau_1.2_ms": {
+    "c0_half_mM_numeric": 0.21514678720693262,
+    "c0_half_mM_no_unbinding": 0.20465786288609494,
+    "c0_half_mM_numeric_koff0": 0.20465786293746424,
+    "no_unbinding_underestimates_by": 0.048752409724571955,
+    "exposure_half_mM_ms": 0.2581761446483191,
+    "ratio_to_equilibrium": 89.11671716210977
+   },
+   "tau_2.0_ms": {
+    "c0_half_mM_numeric": 0.13224634698914917,
+    "c0_half_mM_no_unbinding": 0.12279475529315217,
+    "c0_half_mM_numeric_koff0": 0.1227947553095522,
+    "no_unbinding_underestimates_by": 0.07146958620167021,
+    "exposure_half_mM_ms": 0.26449269397829833,
+    "ratio_to_equilibrium": 54.77823049720389
+   }
+  },
+  "model_ec50_nmda_over_binding_half_dose_at_tau_ys": 22.684936622454686,
+  "integrator_vs_analytic_koff0_max_rel_err": 2.5100077571948987e-10
+ },
+ "C_ampa_implied": {
+  "f_diamond_jahr": 0.6842105263157896,
+  "measured_over_model_liu": 2.721882067530733,
+  "measured_over_model_diamond_jahr": 4.542293565840763,
+  "liu1999_n1.0": {
+   "q50_vesicles": 1.4390243902439028,
+   "ec50_model_units_mM": 3.597560975609757
+  },
+  "liu1999_n1.4": {
+   "q50_vesicles": 1.2968980132415322,
+   "ec50_model_units_mM": 3.2422450331038304
+  },
+  "liu1999_n1.6": {
+   "q50_vesicles": 1.2554302728917694,
+   "ec50_model_units_mM": 3.1385756822294235
+  },
+  "diamond_jahr1997_n1.0": {
+   "q50_vesicles": 0.4615384615384613,
+   "ec50_model_units_mM": 1.1538461538461533
+  },
+  "diamond_jahr1997_n1.4": {
+   "q50_vesicles": 0.5756367315741845,
+   "ec50_model_units_mM": 1.4390918289354613
+  },
+  "diamond_jahr1997_n1.6": {
+   "q50_vesicles": 0.6167795081393244,
+   "ec50_model_units_mM": 1.541948770348311
+  }
+ },
+ "D_nmda_implied": {
+  "NR2A": {
+   "ratio_2over1": 1.1917808219178083,
+   "q50_vesicles": 0.513401414373405,
+   "ec50_model_units_mM": 1.2835035359335125,
+   "H_one_vesicle": 0.7801815697370653
+  },
+  "NR2B": {
+   "ratio_2over1": 2.08,
+   "q50_vesicles": 1.5990463761476346,
+   "ec50_model_units_mM": 3.9976159403690863,
+   "H_one_vesicle": 0.29072322433017395
+  }
+ },
+ "E_equilibrium_ec50_in_kick": {
+  "H_ampa_one_quantum": 0.9092525616121446,
+  "H_nmda_one_quantum": [
+   0.999999713598936,
+   0.9999830862847118
+  ],
+  "H_ampa_tenth_quantum": 0.2851461063168689,
+  "H_nmda_tenth_quantum": [
+   0.9999772508658602,
+   0.9986582757578075
+  ]
+ },
+ "checks": {
+  "B1 oracle: doubly bound at 1.1 mM, 1.2 ms within 0.02 of 0.97": true,
+  "B3 integrator vs analytic solution, unbinding off, rel. err < 1e-4": true,
+  "C round trip: implied EC50 returns f = 0.41": true,
+  "D round trip: implied q50 returns the NR2A ratio": true
+ }
+}

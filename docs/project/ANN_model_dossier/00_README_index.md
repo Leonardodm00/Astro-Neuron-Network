@@ -10,6 +10,7 @@
 | 2026-12-22 (12:47) | Section 7 (item 4) and section 8 (one row): the rule is decided (D-030: rule A, both receptors, both increments in a shared step, outright replacement); not implemented, nothing re-run. |
 | 2026-12-22 (19:19) | Section 7 (item 4) and section 8 (one row): rule A is implemented on the branch `sci/async-receptors` (SPEC Blocks 26 and 27, D-032 to D-034, D-036, D-042), not yet on `main`; the box of x0 of the next full-model campaign is [0.01, 0.5] (D-031). Evidence: the smoke tests and the independent check of 2026-12-22 in the sandbox. |
 | 2026-12-22 (22:38) | Rule A is on `main` (merge 462ffc3 of `sci/async-receptors`, the author's word, D-044), together with the astrocytes' default model of D-039; the 2 mark(s) of the row above say so. Evidence: the merge and the tests run on the merged branch. |
+| 2026-12-22 (23:06) | Section 7, new item 18, and section 8, one new row: the two half-activation constants of the receptors are doses in vesicles, not receptor affinities, and the AMPA one gives a smaller activation per quantum than two measurements (03 section 7; the referee's point W5, D-045). A second check script, `scripts/check_ec50_dose_response.py`, with its output; two tags added (section 3). No statement about the model's equations or values changed. Evidence: that script's run of 2026-12-22 (4 checks pass) and the references added to file 08. |
 
 ## 1. What this is and how to use it
 
@@ -36,6 +37,7 @@ Three rules for whoever writes from it:
 | `07_validation_record.md` | what was tested and how, the four defects found and fixed, calibration results, behaviour at campaign scale, open items | Methods: verification; limitations |
 | `08_references_and_attributions.md` | each reference with identifiers, what the model takes from it, whether it was read; wrong or unresolved citations of the code; attribution owed | reference list |
 | `scripts/check_model_numbers.py` | standalone script recomputing the derived numbers quoted in files 01-06 (sections A-I); `scripts/check_model_numbers_output.json` is its output of 2026-12-18 | re-checking a number |
+| `scripts/check_ec50_dose_response.py` | standalone script for 03 section 7: the model's increments per vesicle, the binding of two glutamate molecules during a brief transient, and the half-activation doses implied by published activations per quantum (sections A-E, 4 checks); `scripts/check_ec50_dose_response_results.json` is its output of 2026-12-22. Run: `python3 docs/project/ANN_model_dossier/scripts/check_ec50_dose_response.py` (NumPy, SciPy; writes the JSON into the current directory) | re-checking a number of 03 section 7 |
 | `scripts/registry_table_from_code.md`, `scripts/campaign_axes_table.md` | the registry table as dumped from the code and the per-campaign axis table as generated | source of the tables in file 05 |
 
 Run the check (about 10 s; needs numpy, scipy, pandas, brian2 and the plotting imports of the model module):
@@ -59,6 +61,8 @@ python3 docs/project/ANN_model_dossier/scripts/check_model_numbers.py --repo . -
 | `[DIGEST n]` | section n of `docs/project/ts1_digest/TS1_SIC_evidence_digest.md` (papers read in full on 2026-11-30, not re-read here) |
 | `[THEORY.md section n]` | `hpc/MEA Traces/THEORY.md`, the mathematical note of the virtual MEA |
 | `[RUN: section X]` | computed for this dossier by `scripts/check_model_numbers.py`, section X |
+| `[RUN-EC50: X]` | computed by `scripts/check_ec50_dose_response.py`, section X (2026-12-22) |
+| `[FT-web]` | full text read through the web fetch tool on 2026-12-22 (class "FT (web)" of file 08, section 1): check the number against the PDF before the paper quotes it |
 | `[CLUSTER]` | measured on the cluster by the author's runs, as recorded in the document cited next to it |
 | `[TXT]` | textbook-level knowledge stated from memory |
 | `[OWN]` | reasoning of the writer of this dossier (Claude), not checked against a source |
@@ -131,6 +135,7 @@ Each item is established in the section named.
 15. **Campaigns are not interchangeable**: n01 has a seed defect and a 37-axis vector; n01 and n02 have different priors and are not poolable; GiuliaGate fixes the adaptation and asynchronous-release axes; two of the four prior boxes were never range-checked (05 sections 5-7). **[added 2026-12-22]** A Full-mode campaign with the astrocytes' new default is a different model from the two that ran, with one free axis fewer (17 dimensions for GiuliaGate, not 18); its runs carry the keys `astro_set` and `astro_exo_flux`, the earlier ones do not (D-039).
 16. **`Sigma` is sampled on a linear scale in every campaign**, although its box in n02 and in the full-model campaign spans more than a decade (05 section 5).
 17. **Citations to correct**: "Mossink et al. 2019" is Frega et al. 2019; "Tsodyks (2005)" should be Tsodyks, Pawelzik & Markram 1998 with Wang et al. 2016; the Jahr-Stevens constants and the Pankratov-Krishtal values were not checked in the papers (08 sections 2, 3).
+18. **`EC50_ampa` and `EC50_nmda` are doses, not receptor affinities [added 2026-12-22 (23:06)]**: 8.6 and 3.0 mM are 3.44 and 1.20 vesicles in the model's unit of 2.5 mM per vesicle, the releases that give half of the largest receptor increment; glutamate half-activates NMDA receptors at micromolar and AMPA receptors at sub-millimolar concentrations when applied as a step, and the paper must not present the two constants as such concentrations. One vesicle gives 0.414 of the largest NMDA increment, inside what was read, and 0.151 of the largest AMPA increment, below two measurements in cultured hippocampal neurons (0.41 and about two-thirds) (03 section 7).
 
 ## 8. Decisions the author still has to take before the corresponding paragraph is written
 
@@ -146,6 +151,7 @@ Each item is established in the section named.
 | How the comparison with recordings is described, given that detection is not aligned | 06 section 8 |
 | Do the cultures contain inhibitory neurons? (needed to justify a purely excitatory model) **[added 2026-12-22: the author's statement of 2026-06-18 says Ngn2 glutamatergic neurons with glia, to be confirmed per culture; inhibition is to be added to the model (D-028)]** | 01 section 1 |
 | Closing roadmap topics T1 and T2 (SIC kinetic scheme and biology) | 04 section 10 |
+| **[added 2026-12-22 (23:06)]** The two receptor half-activation constants (the referee's point W5): are they kept at 3.44 and 1.20 vesicles and described as doses; is the AMPA one lowered towards the 0.58-1.30 vesicles that two measurements correspond to; are they freed in a campaign (registry boxes [2, 150] and [0.5, 50] mM, fixed so far)? Needs the full text of Pankratov & Krishtal 2003, asked of the author | 03 section 7 |
 
 ## 9. Where the excluded material lives
 
