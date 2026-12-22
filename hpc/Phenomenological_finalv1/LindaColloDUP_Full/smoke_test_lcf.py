@@ -8,29 +8,32 @@ no simulation unless --sim.
 
   G1 prior_config.tsv: apply_prior_patch.py --self-test PASS (also with an
      unusable TMPDIR/__pycache__); the 38 registry axes plus conn_prob and
-     stoa_gate_p; 22 free axes, each with 0 < low < high; the scale column
-     follows the registry rule except Sigma, kept lin on [1, 15] mV (the rule
-     says log); I_bias and U_A linear by the rule
+     stoa_gate_p; 21 free axes (22 until I_bias left, D-039), each with
+     0 < low < high; the scale column follows the registry rule except Sigma,
+     kept lin on [1, 15] mV (the rule says log); U_A linear by the rule
   G2 patches on the copy: apply_freeze_patch.py PATCHED; --check CHECK OK;
      PATCHED with the 8 boxes that differ from the registry (Sigma, delta_gA,
      tauA, U_0_sr, Omega_d, g_ampa, g_nmda, and x0 since D-031) and Sigma
      linear; a second run
-     ALREADY APPLIED; --check-applied BOXES OK with 22 free axes and Sigma
+     ALREADY APPLIED; --check-applied BOXES OK with 21 free axes and Sigma
      linear; the file compiles; the mark on the 8 rows and the discard line
-  G3 the patched module: N_DIMS 38; tripartite minus the freeze list = the 22
-     free axes; PARAM_BOUNDS = the TSV boxes; LOG_PARAMS: Sigma, I_bias, U_A
-     linear, the other 19 log
+  G3 the patched module: N_DIMS 38; tripartite minus the freeze list = the 21
+     free axes; PARAM_BOUNDS = the TSV boxes; LOG_PARAMS: Sigma, U_A linear,
+     the other 19 log
   G4 refusals: a TSV edited after patching (Sigma [3, 9]) fails
      --check-applied and the patcher refuses; the discard line removed fails
-     --check-applied; DeltaT fixed off the registry is refused
+     --check-applied; DeltaT fixed off the registry and a free I_bias (D-039)
+     are refused
   G5 launch_LCF.sh dry run: Nn=104, Na=104, conn_prob U[0.01, 0.4], gate
      U[0.2, 1], the freeze list, clamp yes; two qsub lines (cfd 192 cores,
      cpu 48 cores, 7 at once) with the densities 850/850, SIMTIME=180,
      N_TOPOLOGIES=48; PILOT=1: one qsub line, cpu, no -J, N_TOPOLOGIES=4,
      tag <tag>_pilot; refusals without SIZING_CONFIRMED, with
-     REFRACTORY_CLAMP=no, on an unpatched copy, with PILOT=2
+     REFRACTORY_CLAMP=no, on an unpatched copy, with PILOT=2, on a pipeline
+     copy from before Block 29 (no --astro_exo_flux)
   G6 submit_LCF.sh with a stub python: --check-applied first, then
-     HPC_main_sweep.py with Full, tripartite, the freeze list, the boxes,
+     HPC_main_sweep.py with Full, tripartite, FM without the exogenous flux
+     (SPEC Block 29), the freeze list, the boxes,
      850/850, 180 s, 48 topologies, seed SEED_BASE + index; refusals
   G7 bytes: every file of the package pure ASCII, LF only
   G8 (--sim) the real worker on a tiny Full network (2 runs of 2 s, 120 um)
@@ -53,13 +56,13 @@ PIPELINE = ('HPC_main_sweep.py', 'HPC_single_run.py', 'ASD_fun_BD_cpp.py', 'aggr
             'burst_metrics.py', 'burst_plots.py', 'synapse_pdist.csv')
 PACKAGE = ('launch_LCF.sh', 'submit_LCF.sh', 'apply_prior_patch.py', 'apply_freeze_patch.py', 'seed_alloc.py',
            'prior_config.tsv', 'smoke_test_lcf.py', 'APPLY_LCF.txt', '.gitignore', 'pilot_report.py')
-# O_N [0.0001, 1] equals the registry box since 2026-10-31 (specs/SPEC.md Block 10), so it is not patched;
-# nor is g_sic [4, 400] nS, the registry box since the axis was added (2026-11-04, Block 12)
+# O_N [0.001, 0.1] (2026-12-22, D-039) and g_sic [4, 400] nS (2026-11-04) are the registry's own boxes, so
+# they are not patched
 CHANGED = {'Sigma': (1.0, 15.0), 'delta_gA': (0.005, 30.0), 'tauA': (3.0, 20000.0), 'U_0_sr': (0.01, 1.0),
            'Omega_d': (0.02, 4.5), 'g_ampa': (0.01, 20.0), 'g_nmda': (0.01, 20.0),
            'x0': (0.01, 0.5)}            # x0: D-031 (2026-12-22), for the campaign after f01
 MARK = '[LindaColloDUP_Full box 2026-12-04]'
-LINEAR = {'Sigma', 'I_bias', 'U_A'}
+LINEAR = {'Sigma', 'U_A'}
 RESULTS = {'passed': 0, 'failed': 0, 'skipped': 0}
 
 
@@ -138,8 +141,12 @@ def g1(tmp):
     check(sorted(axes) == sorted(list(names) + ['conn_prob', 'stoa_gate_p']) and len(axes) == 40,
           'the 38 registry axes plus conn_prob and stoa_gate_p, once each')
     free = [x for x in rows if x['status'] == 'free' and x['group'] != 'topology']
-    check(len(free) == 22 and all(0 < float(x['low']) < float(x['high']) for x in free),
-          '22 free axes, each with 0 < low < high')
+    check(len(free) == 21 and all(0 < float(x['low']) < float(x['high']) for x in free),
+          '21 free axes, each with 0 < low < high')
+    row = {x['axis']: x for x in rows}
+    check((row['O_N']['status'], float(row['O_N']['low']), float(row['O_N']['high'])) == ('free', 0.001, 0.1)
+          and (row['I_bias']['status'], row['I_bias']['value']) == ('fixed', '0.8'),
+          'O_N free in [0.001, 0.1] 1/(uM s), I_bias fixed (decided 2026-12-22, D-039)')
     gs = [x for x in free if x['axis'] == 'g_sic']
     check(len(gs) == 1 and (float(gs[0]['low']), float(gs[0]['high'])) == (4.0, 400.0),
           'g_sic free in [4, 400] nS (decided 2026-11-04)')
@@ -148,7 +155,7 @@ def g1(tmp):
     sig = [x for x in free if x['axis'] == 'Sigma'][0]
     check(rule and {x['axis'] for x in free if x['scale'] == 'lin'} == LINEAR
           and sig['scale'] == 'lin' and float(sig['high']) / float(sig['low']) >= 10,
-          'scale column: the rule, except Sigma lin on [1, 15] (rule log); I_bias, U_A linear; 19 log')
+          'scale column: the rule, except Sigma lin on [1, 15] (rule log); U_A linear; 19 log')
     return {x['axis']: (float(x['low']), float(x['high'])) for x in free}
 
 
@@ -165,8 +172,8 @@ def g2(tmp):
     check(r3.returncode == 0 and 'PATCHED' in r3.stdout and all(n in r3.stdout for n in CHANGED),
           'apply_prior_patch.py: PATCHED, with %s' % ', '.join(CHANGED))
     check(r4.returncode == 0 and 'ALREADY APPLIED' in r4.stdout, 'a second run: ALREADY APPLIED, nothing written')
-    check(r5.returncode == 0 and 'BOXES OK: 22 free axes' in r5.stdout and 'linear against the rule: Sigma' in r5.stdout,
-          '--check-applied: BOXES OK: 22 free axes, Sigma linear against the rule')
+    check(r5.returncode == 0 and 'BOXES OK: 21 free axes' in r5.stdout and 'linear against the rule: Sigma' in r5.stdout,
+          '--check-applied: BOXES OK: 21 free axes, Sigma linear against the rule')
     r6 = run([sys.executable, '-m', 'py_compile', 'HPC_main_sweep.py'], cwd=lib)
     txt = open(os.path.join(lib, 'HPC_main_sweep.py')).read()
     n_mark = txt.count(MARK)
@@ -183,12 +190,12 @@ def g3(lib, free_tsv):
     if not check(d is not None, 'module imported, freeze list parsed by _apply_freeze'):
         return
     check(d['n'] == 38 and sorted(d['active']) == sorted(free_tsv),
-          'N_DIMS 38; tripartite minus the freeze list = the 22 free axes of the TSV')
+          'N_DIMS 38; tripartite minus the freeze list = the 21 free axes of the TSV')
     check(all(abs(d['bounds'][n][0] - lo) < 1e-12 and abs(d['bounds'][n][1] - hi) < 1e-12
               for n, (lo, hi) in free_tsv.items()), 'PARAM_BOUNDS of the free axes = the TSV boxes')
     act_log = set(d['active']) & set(d['log'])
     check(act_log == set(free_tsv) - LINEAR and len(act_log) == 19,
-          'LOG_PARAMS: Sigma, I_bias, U_A linear, the other 19 log')
+          'LOG_PARAMS: Sigma, U_A linear, the other 19 log')
 
 
 def g4(tmp):
@@ -213,6 +220,9 @@ def g4(tmp):
     open(tsv, 'w').write(re.sub(r'^(DeltaT\t[^\t]*\t[^\t]*\tfixed\t-\t-\t)2\t', r'\g<1>2.5\t', text, flags=re.M))
     c = run([sys.executable, 'apply_prior_patch.py', '--freeze-list'], cwd=lib)
     check(c.returncode == 1 and 'REFUSED' in c.stdout, 'DeltaT fixed off the registry (2.5): refused')
+    open(tsv, 'w').write(re.sub(r'^(I_bias\t[^\t]*\t[^\t]*\t)fixed\t-\t-\t0.8\t-', r'\g<1>free\t0.3\t1\t-\tlin', text, flags=re.M))
+    e = run([sys.executable, 'apply_prior_patch.py', '--freeze-list'], cwd=lib)
+    check(e.returncode == 1 and 'I_bias lies outside the sweep group' in e.stdout, 'I_bias free: refused (D-039)')
 
 
 def stub_dir(tmp):
@@ -240,13 +250,14 @@ def g5(tmp):
     enc = freeze.replace(',', ':').replace('=', '@')
     ok = check(r.returncode == 0 and 'Nn=104, Na=104' in out and 'conn_prob      : U[0.01, 0.4]' in out
                and 'contact gate   : U[0.2, 1]' in out and ('freeze         : ' + freeze) in out
-               and 'V clamp (t_ref): yes' in out and 'N_TOPOLOGIES=48' in out and 'kept linear    : Sigma ' in out,
-               'banner: Nn=104 Na=104, conn_prob U[0.01, 0.4], gate U[0.2, 1], the freeze list, clamp yes, 48 topologies')
+               and 'V clamp (t_ref): yes' in out and 'N_TOPOLOGIES=48' in out and 'kept linear    : Sigma ' in out
+               and 'astrocytes     : calcium set FM, exogenous IP3 flux off' in out,
+               'banner: FM without the flux, Nn=104 Na=104, conn_prob U[0.01, 0.4], gate U[0.2, 1], the freeze list, clamp yes, 48 topologies')
     if not ok:
         print(out[-2000:], r.stderr[-1500:])
     need = ['FREEZE_ENC=' + enc, 'CONN_PROB_LO=0.01', 'CONN_PROB_HI=0.4', 'STOA_GATE_LO=0.2', 'STOA_GATE_HI=1',
             'DENSITY=850', 'DENSITY_ASTRO=850', 'SIMTIME=180', 'N_TOPOLOGIES=48', 'MODE=Full',
-            'SWEEP_GROUP=tripartite', 'CAMPAIGN_TAG=lcdup15_rho1700_full_f01']
+            'SWEEP_GROUP=tripartite', 'CAMPAIGN_TAG=lcdup15_rho1700_full_fm01', 'ASTRO_SET=FM', 'ASTRO_EXO_FLUX=off']
     jl = re.findall(r'-J 0-\d+%(\d+)', out)
     check(len(q) == 2 and '-q cfd -l select=1:ncpus=192' in q[0] and '-q cpu -l select=1:ncpus=48' in q[1]
           and len(v) == 2 and jl == ['1', '7'] and all(all(n in x.split(',') for n in need) for x in v),
@@ -258,7 +269,7 @@ def g5(tmp):
     qp = [ln for ln in rp.stdout.splitlines() if '[dry run] qsub' in ln]
     vp = re.findall(r'-v "([^"]+)"', rp.stdout)
     check(rp.returncode == 0 and len(qp) == 1 and '-q cpu -l select=1:ncpus=48' in qp[0] and '-J' not in rp.stdout.split('[dry run] qsub', 1)[1].split('submit_LCF.sh')[0]
-          and len(vp) == 1 and 'N_TOPOLOGIES=4' in vp[0].split(',') and 'CAMPAIGN_TAG=lcdup15_rho1700_full_f01_pilot' in vp[0].split(','),
+          and len(vp) == 1 and 'N_TOPOLOGIES=4' in vp[0].split(',') and 'CAMPAIGN_TAG=lcdup15_rho1700_full_fm01_pilot' in vp[0].split(','),
           'PILOT=1: one cpu job, no array, 4 topologies x 48 workers = 192 draws, tag ..._pilot')
     rb = run(['bash', os.path.join(lib, 'launch_LCF.sh')], env=dict(base, SIZING_CONFIRMED='1', REFRACTORY_CLAMP='yes',
                                                                     PILOT='2'))
@@ -268,6 +279,12 @@ def g5(tmp):
     r3 = run(['bash', os.path.join(raw, 'launch_LCF.sh')], env=dict(base, SIZING_CONFIRMED='1', REFRACTORY_CLAMP='yes'))
     check(r1.returncode != 0 and r2.returncode != 0 and r3.returncode == 2 and 'boxes of prior_config.tsv' in r3.stderr,
           'refuses without SIZING_CONFIRMED, with REFRACTORY_CLAMP=no, and on an unpatched copy')
+    old = make_copy(os.path.join(tmp, 'g5', 'LindaColloDUP_Full_old'))
+    one = os.path.join(old, 'HPC_single_run.py')
+    open(one, 'w').write(open(os.path.join(ROOT, 'HPC_single_run.py')).read().replace('--astro_exo_flux', '--gone'))
+    r4 = run(['bash', os.path.join(old, 'launch_LCF.sh')], env=dict(base, SIZING_CONFIRMED='1', REFRACTORY_CLAMP='yes'))
+    check(r4.returncode == 2 and 'before 2026-12-22' in r4.stderr and 'qsub' not in r4.stdout,
+          'refuses a pipeline copy without --astro_exo_flux (before 2026-12-22: AM with the flux)')
 
 
 def g6(tmp):
@@ -300,10 +317,12 @@ def g6(tmp):
         print(r.stdout[-1500:], r.stderr[-1500:], calls)
     m = main[0] if main else ''
     check(('--mode Full' in m and '--sweep_group tripartite' in m and ('--freeze ' + freeze + ' ') in m
+           and '--astro_set FM --astro_exo_flux off' in m
            and '--conn_prob_lo 0.05 --conn_prob_hi 0.4' in m and '--stoa_gate_lo 0.2 --stoa_gate_hi 1' in m
            and '--density 850 --density_astro 850' in m and '--simtime 180' in m and '--n_topologies 48' in m
            and '--seed_master 5003' in m and '--seed_stoa_gate 71' in m),
-          'Full, tripartite, the decoded freeze list, the boxes, 850/850, 180 s, 48 topologies, seed 5000 + 3')
+          'Full, tripartite, FM without the flux, the decoded freeze list, the boxes, 850/850, 180 s, 48 topologies, '
+          'seed 5000 + 3')
     r2, calls2 = job(raw, 2)
     check(r2.returncode == 2 and not any(c.split(' ', 1)[0].endswith('HPC_main_sweep.py') for c in calls2),
           'an unpatched copy exits 2 before HPC_main_sweep.py')
@@ -343,6 +362,8 @@ def g8(tmp):
     check(len(sides) == 2 and all(str(s.get('sic_scheme', '')).startswith('sic-v1') and s.get('n_sic_pairs', 0) > 0
                                   and str(s.get('astro_ic', '')).startswith('driven-v1') for s in sides),
           'the sidecars carry the SIC (sic_scheme, n_sic_pairs > 0) and the driven astrocyte start (astro_ic)')
+    check(len(sides) == 2 and all((s.get('astro_set'), s.get('astro_exo_flux')) == ('FM', 'off') for s in sides),
+          'the sidecars say which astrocyte model ran: FM, no exogenous IP3 flux (Block 29)')
     n_v = len(re.findall(r"variable 'V' has NaN", out))
     n_a = len(re.findall(r"Astrocyte's variable '\w+' has NaN", out))
     print('    NaN warnings: neurons %d, astrocytes %d' % (n_v, n_a))

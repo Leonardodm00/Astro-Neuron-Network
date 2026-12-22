@@ -52,6 +52,15 @@ DECIDED 2026-11-04 (specs/SPEC.md section 4, Blocks 12 and 13): the
   start of a run); the range check runs again, with all of it, before the
   launch (20 s per run, as before; 17 design dimensions).
 
+DECIDED 2026-12-22 (specs/SPEC.md section 4, Block 29; decision D-039), after
+  the check of the astrocytes of campaign cadex_hhgap_clamp_v1: the astrocytes
+  take the FM calcium set in place of AM, have no exogenous IP3 flux ("the
+  bias"), and O_N is free in [0.001, 0.1] 1/(uM s). I_bias is then read by
+  nothing and is fixed: 15 free axes in all, 17 dimensions with conn_prob and
+  the gate. The next campaign is cadex_hhgap_clamp_fm_v1; the one that ran,
+  cadex_hhgap_clamp_v1, keeps the former astrocytes, and the two are not
+  pooled.
+
 KNOWN PROBLEM, 2026-10-31 (specs/SPEC.md section 8): with the model as it is,
 the astrocytes go non-finite (NaN) about 27 ms into a Full run, at nominal
 parameters too, and stay so: no astrocyte events, no gliotransmission. The
@@ -76,6 +85,11 @@ campaign that is running: it keeps its copies.
 (specs/SPEC.md Blocks 12 and 13; the decisions above). Step 0 copies them:
 run steps 0-8 again, then the range check (BEFORE STEP 9) again. Expected
 outputs below are those of this version (38-D, 16 free axes).
+[CHANGED 2026-12-22] The astrocytes (DECIDED 2026-12-22 above). Step 0 copies
+them: run steps 0-8 again, then the range check again. The launcher refuses
+the copy of before ("ERROR: the pipeline copy in ... is from before
+2026-12-22"). Expected outputs below are those of this version (38-D, 15 free
+axes).
 
 ORDER OF OPERATIONS (paste one line at a time)
 
@@ -95,9 +109,9 @@ conda activate brian_final && python -c "import HPC_main_sweep as S; print(S.N_D
 
 4. freeze patch and prior patch (expect "CHECK OK" and "PATCHED" for the
    freeze patch; "CHECK OK", then "PATCHED: ... Sigma [2, 10]; g_ampa [0.05, 10];
-   g_nmda [0.05, 10]" for the prior; then "BOXES OK: 16 free axes as in
+   g_nmda [0.05, 10]" for the prior; then "BOXES OK: 15 free axes as in
    prior_config.tsv; changed from the registry: Sigma [2, 10]; g_ampa [0.05, 10];
-   g_nmda [0.05, 10]" (O_N's [0.0001, 1] and g_sic's [4, 400] are the
+   g_nmda [0.05, 10]" (O_N's [0.001, 0.1] and g_sic's [4, 400] are the
    registry boxes):
 python apply_freeze_patch.py --check && python apply_freeze_patch.py && python apply_prior_patch.py --check && python apply_prior_patch.py && python apply_prior_patch.py --check-applied
 
@@ -105,7 +119,7 @@ python apply_freeze_patch.py --check && python apply_freeze_patch.py && python a
    value only), then step 0 (a fresh copy) and step 4 again. A copy patched to
    other boxes is refused ("REFUSED ... copy the file in again").
 
-5. smoke test of the package, about 30 s (expect "RESULT: 34 passed, 0 failed, 1 skipped"):
+5. smoke test of the package, about 30 s (expect "RESULT: 37 passed, 0 failed, 1 skipped"):
 python smoke_test_gg.py | tail -1
 
 6. the model holds V during t_ref (expect the dV/dt line ending in
@@ -120,7 +134,10 @@ grep -E '^[[:space:]]*dV/dt' ASD_fun_BD_cpp.py
    the astrocyte count was above 0), then clean up:
 mkdir -p artifacts && GG_NO_ENV=1 NODETAG=probe CAMPAIGN_TAG=probe_check SEED_BASE=1000 N_TOPOLOGIES=1 C_MAX=120 SIMTIME=2 PBS_NCPUS=2 FREEZE_ENC=$(python apply_prior_patch.py --freeze-list | tr ',=' ':@') bash submit_GG.sh > artifacts/probe_check.log 2>&1; grep -E "run seeds, each applied|topo_00000 done" artifacts/probe_check.log; echo "NaN warnings: neurons $(grep -c "variable 'V' has NaN" artifacts/probe_check.log), astrocytes $(grep -c "Astrocyte's variable" artifacts/probe_check.log)"; rm -rf campaign_probe_check
 
-8. dry run (expect the freeze list, "boxes : Sigma [2, 10]; g_ampa [0.05, 10];
+8. dry run (expect "GiuliaGate campaign : cadex_hhgap_clamp_fm_v1", a line
+   "astrocytes     : calcium set FM, exogenous IP3 flux off", the freeze list
+   (17 values; I_bias is outside the group, so not among them),
+   "boxes : Sigma [2, 10]; g_ampa [0.05, 10];
    g_nmda [0.05, 10]", "V clamp (t_ref): yes", "conn_prob : U[0.05, 0.4] per
    topology", "contact gate : U[0.2, 1] per topology", "Nn=108, Na=108",
    "N_TOPOLOGIES=48", a "[seed_alloc] scan of /davinci-1/home/ldellamea/ANN: ..."
@@ -132,8 +149,8 @@ SIZING_CONFIRMED=1 REFRACTORY_CLAMP=yes DRYRUN=1 bash launch_GG.sh
    BEFORE STEP 9: the prior range calibration on FOUR nodes, from the
    range_check folder of the clone (README_RANGE_CHECK.txt there), with the
    fixed model (KNOWN PROBLEM above): the 16,384 corners of the box
-   (resolution-8 fraction of the 17 dimensions since g_sic; 16 before) split
-   by conn_prob level over
+   (resolution-8 fraction of the 16 dimensions: 15 free axes and conn_prob;
+   17 between 2026-11-04 and 2026-12-22) split by conn_prob level over
    two intel nodes, the 7-bin interior (16,464 cells) split over two cpu
    nodes, and the analysis, with the astrocyte outcomes. It reads the prior
    from this folder's prior_config.tsv; steps 0-4 must be done. First the dry
@@ -149,15 +166,20 @@ cd ~/ANN/Astro-Neuron-Network/hpc/range_check && NODES=4 SETUP=giulia bash launc
    discussed the same day (operations doc, section 6b).
    [2026-11-04] Run it again, with the SIC, g_sic and the astrocyte start
    (same two commands, after steps 0-8 of this version).
+   [2026-12-22] Run it again with the new astrocytes (same two commands,
+   after steps 0-8 of this version): no range check has seen them yet.
 
-9. launch (keep the "stop all: qdel ..." line; the launch also writes
-   campaign_<tag>/PROVENANCE_<launch id>.txt):
-mkdir -p artifacts && SIZING_CONFIRMED=1 REFRACTORY_CLAMP=yes bash launch_GG.sh 2>&1 | tee artifacts/launch_cadex_hhgap_clamp_v1_$(date -u +%Y%m%dT%H%M%SZ).log
+9. launch. First the job logs of the former campaign out of the way (they are
+   kept, in a folder of their own): step 11 counts the logs in ~ and must
+   count the new campaign's alone. Then the launch (keep the "stop all: qdel
+   ..." line; it also writes campaign_<tag>/PROVENANCE_<launch id>.txt):
+mkdir -p ~/logs_cadex_hhgap_clamp_v1 && mv -n ~/gg_campaign.[oe]* ~/logs_cadex_hhgap_clamp_v1/; ls ~/logs_cadex_hhgap_clamp_v1 | wc -l
+mkdir -p artifacts && SIZING_CONFIRMED=1 REFRACTORY_CLAMP=yes bash launch_GG.sh 2>&1 | tee artifacts/launch_cadex_hhgap_clamp_fm_v1_$(date -u +%Y%m%dT%H%M%SZ).log
 
-10. once the first task has started: free axes, freeze list, population
-    (expect "free 16", the freeze list, "Nn 108 Na 108 mode Full simtime 180.0
-    gate 0.2 1.0"):
-python -c "import json,glob; f=sorted(glob.glob('campaign_cadex_hhgap_clamp_v1/sweep_*/job_args.json'))[0]; d=json.load(open(f)); print(f); print('free', len(d['_active_param_names']), d['_active_param_names']); print('freeze', d['freeze']); print('Nn', d['Nn'], 'Na', d['Na'], 'mode', d['mode'], 'simtime', d['simtime'], 'gate', d['stoa_gate_lo'], d['stoa_gate_hi'])"
+10. once the first task has started: free axes, astrocyte model, freeze list,
+    population (expect "free 15", "astrocytes FM off", the freeze list, "Nn 108
+    Na 108 mode Full simtime 180.0 gate 0.2 1.0"):
+python -c "import json,glob; f=sorted(glob.glob('campaign_cadex_hhgap_clamp_fm_v1/sweep_*/job_args.json'))[0]; d=json.load(open(f)); print(f); print('free', len(d['_active_param_names']), d['_active_param_names']); print('astrocytes', d['astro_set'], d['astro_exo_flux']); print('freeze', d['freeze']); print('Nn', d['Nn'], 'Na', d['Na'], 'mode', d['mode'], 'simtime', d['simtime'], 'gate', d['stoa_gate_lo'], d['stoa_gate_hi'])"
 
 11. after 2-3 h, the real wall time per topology (sizing check, operations
     doc section 5): 48 topologies fit 20 h below ~1,500 s each and 24 h below
@@ -167,25 +189,27 @@ python -c "import json,glob; f=sorted(glob.glob('campaign_cadex_hhgap_clamp_v1/s
     [corrected 2026-12-22] The zeros mean "no NaN" only while the logs are in
     ~ (with no log there the greps print 0 too), so the line starts with the
     number of error logs, which must reach the number of campaign tasks.
-    [done 2026-12-22, astrocytes only] 352 error logs, 352 tasks, 0 with an
-    astrocyte NaN:
+    [done 2026-12-22, astrocytes only, for cadex_hhgap_clamp_v1] 352 error
+    logs, 352 tasks, 0 with an astrocyte NaN:
 grep -h "topo_.* done:" ~/gg_campaign.o* | tail -5
-echo "error logs $(ls ~/gg_campaign.e* 2>/dev/null | wc -l), campaign tasks $(ls -d campaign_cadex_hhgap_clamp_v1/sweep_* 2>/dev/null | wc -l); with a NaN: neurons $(grep -l "variable 'V' has NaN" ~/gg_campaign.e* 2>/dev/null | wc -l), astrocytes $(grep -l "Astrocyte's variable" ~/gg_campaign.e* 2>/dev/null | wc -l)"
+echo "error logs $(ls ~/gg_campaign.e* 2>/dev/null | wc -l), campaign tasks $(ls -d campaign_cadex_hhgap_clamp_fm_v1/sweep_* 2>/dev/null | wc -l); with a NaN: neurons $(grep -l "variable 'V' has NaN" ~/gg_campaign.e* 2>/dev/null | wc -l), astrocytes $(grep -l "Astrocyte's variable" ~/gg_campaign.e* 2>/dev/null | wc -l)"
 
 12. progress:
-python aggregate_sweep.py campaign_cadex_hhgap_clamp_v1 --target 1000000 | tail -3
+python aggregate_sweep.py campaign_cadex_hhgap_clamp_fm_v1 --target 1000000 | tail -3
 
 13. what the astrocytes do, from the events saved with every run (specs/SPEC.md
     Block 25, decision D-026 of 2026-12-22): the plan, then the job (intel, 48
     cores; it can run while the campaign does, topologies with unfinished
     runs are left out). The report is printed in ~/astro_inspect.o<job id> and
     kept, with the per-run table and the figure, in
-    campaign_cadex_hhgap_clamp_v1/astro_inspect_<UTC>/.
-    [done 2026-12-22] job 2132714, astro_inspect_20261222T143358Z: 798,768
-    runs read in about 3 min. How to read it: specs/SPEC.md section 8, the
-    last item:
-cd ~/ANN/Astro-Neuron-Network && git pull && cd hpc/Phenomenological_finalv1 && DRYRUN=1 bash submit_astro_inspect.sh
-cd ~/ANN/Astro-Neuron-Network/hpc/Phenomenological_finalv1 && qsub -q intel submit_astro_inspect.sh
+    campaign_cadex_hhgap_clamp_fm_v1/astro_inspect_<UTC>/. (Without CAMPAIGN
+    the script reads the former campaign.)
+    [done 2026-12-22, for cadex_hhgap_clamp_v1] job 2132714,
+    astro_inspect_20261222T143358Z: 798,768 runs read in about 3 min. How to
+    read it: specs/SPEC.md section 8, the item "The 10 % rule and the
+    astrocytes without a synaptic contact":
+cd ~/ANN/Astro-Neuron-Network && git pull && cd hpc/Phenomenological_finalv1 && CAMPAIGN=GiuliaGate/campaign_cadex_hhgap_clamp_fm_v1 DRYRUN=1 bash submit_astro_inspect.sh
+cd ~/ANN/Astro-Neuron-Network/hpc/Phenomenological_finalv1 && qsub -q intel -v CAMPAIGN=GiuliaGate/campaign_cadex_hhgap_clamp_fm_v1 submit_astro_inspect.sh
 
 If step 4 prints REFUSED, nothing was written: send the printed lines back in
 the chat.

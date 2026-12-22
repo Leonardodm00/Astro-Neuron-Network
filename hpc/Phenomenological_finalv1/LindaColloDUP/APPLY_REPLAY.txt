@@ -90,7 +90,8 @@ REFRACTORY_CLAMP=yes DRYRUN=1 bash launch_replay.sh
    If it stops with "ERROR: the plan was refused": the lines above it name
    every problem (a missing column prints the columns found). Send them back
    in the chat. The three checks compare the file with the registry:
-   (a) DeltaT, VT, gL equal to the nominal; (b) theta37 against params37
+   (a) DeltaT, VT, gL and (since 2026-12-22) I_bias equal to the nominal;
+   (b) theta37 against params37
    (column order and log/linear scales); (c) the named columns (Sigma_mV, ...)
    against params37. If only (c) fails because a named column is in another
    unit or rounded to fewer than 3 digits, the vectors themselves

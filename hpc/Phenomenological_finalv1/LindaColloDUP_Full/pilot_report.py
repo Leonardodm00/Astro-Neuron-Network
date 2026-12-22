@@ -9,7 +9,7 @@ the same shares by conn_prob third; the mean-rate quantiles; and the wall
 time per topology estimated from the files' modification times (a sizing
 check of the campaign's 48 topologies per task, launch_LCF.sh).
 
-    python3 pilot_report.py campaign_lcdup15_rho1700_full_f01_pilot [--csv runs.csv]
+    python3 pilot_report.py campaign_lcdup15_rho1700_full_fm01_pilot [--csv runs.csv]
 
 Last line: "[pilot] <n> runs: silent <a> %, active <b> %, high <c> %, saturated <d> %; <f> failed".
 Pure ASCII, LF line endings; standard library and numpy.

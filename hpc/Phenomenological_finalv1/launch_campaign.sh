@@ -21,9 +21,11 @@ WORKER="./submit_sweep_mixed.sh"
 #   In MODE=Full     'neuron' sweeps only the 9 CAdEx axes (this comment read
 #                    "10" until 2026-08; the registry resolves to 9).
 #   'tripartite' (THIS campaign) = neuron(9) + synapse(14) + the Giulia astro
-#                    table: O_beta O_3K Omega_5P I_bias(<=1.0) F C_Theta U_A
-#                    G_T O_N swept; I_Theta/omega_I frozen at nominal. 32
-#                    run_args axes; + conn_prob + stoa_gate_p at topology
+#                    table: O_beta O_3K Omega_5P F C_Theta U_A G_T O_N g_sic
+#                    swept; I_Theta/omega_I frozen at nominal; I_bias in no
+#                    group since 2026-12-22 (D-039, SPEC Block 29: FM calcium
+#                    set, no exogenous IP3 flux, both the pipeline's defaults).
+#                    32 run_args axes; + conn_prob + stoa_gate_p at topology
 #                    level = 34 swept axes total under CONN_RULE=flat.
 #   In MODE=Neuronal astro axes are inert and synaptic axes are ALWAYS swept, so
 #                    'all'/'neuron'/'neuron_synapse' all sweep neuron+synapse (23
@@ -31,9 +33,9 @@ WORKER="./submit_sweep_mixed.sh"
 #                    This comment read "24" until 2026-08. The registry has
 #                    always resolved to 23 and manifest.json's active_indices
 #                    was the correct number; only the comment was wrong.
-#   WARNING: under MODE=Neuronal, SWEEP_GROUP=all DRAWS the 10 astrocyte axes
+#   WARNING: under MODE=Neuronal, SWEEP_GROUP=all DRAWS the 11 astrocyte axes
 #            while instantiating no astrocyte, gliotransmission or
-#            synapse-to-astrocyte group -- 10 causally inert axes at once.
+#            synapse-to-astrocyte group -- 11 causally inert axes at once.
 #            Use neuron_synapse. HPC_main_sweep now declares any such axis in
 #            manifest.json 'axis_declaration'.inert_axes and prints it at launch.
 MODE="Full"

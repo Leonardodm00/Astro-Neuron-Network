@@ -38,7 +38,8 @@ tessellation (capped at gj_max_dist), always on in Full mode.
   S8  sic_record_keys: Full -> sic_scheme, n_sic_pairs; Neuronal -> absent
   S9  Astro_to_Neuron_SIC refuses a neuron group without r_sic_tot, index
       arrays of different length, and an index out of range
-  S10 cpp_standalone (about 30 s): the stand-in of S4-S6 compiled gives the
+  S10 cpp_standalone (about 30 s; the default model: FM astrocytes without the
+      exogenous flux, SPEC Block 29): the stand-in of S4-S6 compiled gives the
       numpy values (rel. 1e-8); HPC_single_run.main() (its figures switched
       off: the 3-D figure fails at random, SPEC section 8), Full mode, 2 s: exit 0,
       sic_scheme and n_sic_pairs (= len(topology.npz SIC_i) > 0) recorded;
@@ -47,8 +48,9 @@ tessellation (capped at gj_max_dist), always on in Full mode.
       in both codes, since Block 26 changes the model wherever a quantum is
       released (cpp_standalone, about 2 min; needs git):
       HPC_single_run.py of PRE_SIC_COMMIT and the current one with the SIC
-      switched off (build_and_run sic=False) and the astrocytes' initial
-      state of before (astro_ic='quiescent', Block 13) give the same spikes,
+      switched off (build_and_run sic=False), the astrocytes' initial state of
+      before (astro_ic='quiescent', Block 13) and the astrocyte model of before
+      (AM, the exogenous flux, O_N 0.3; Block 29) give the same spikes,
       Full mode 2 s; so does the current one with the SIC terms in the
       neuron equations but no SIC drive (r_sic_tot = 0); and Neuronal mode
       (where the SIC never exists)
@@ -493,6 +495,8 @@ RUN_ARGS = ['--simtime', '2', '--density', '1200', '--density_astro', '1200', '-
 #          r_sic_tot, no SIC group, the astrocytes' initial state of before (Block 13)
 #   'zero' the SIC terms in the neuron equations, but an inert group in place of
 #          the SIC synapses, so r_sic_tot stays 0; astro_ic='quiescent'
+# 'off' and 'zero' also take the astrocyte model of PRE_SIC_COMMIT (SPEC Block 29):
+# AM with the exogenous flux and the nominal O_N of then, 0.3 1/(uM s).
 DRIVER = r'''
 import sys, functools
 sys.path.insert(0, %(code_dir)r)
@@ -506,10 +510,14 @@ elif %(variant)r == 'zero':
     def _no_sic(GT, N, connections, params=None):
         return Synapses(GT, N, model='', name='ecs_astro_to_neuron_sic')
     M.Astro_to_Neuron_SIC = _no_sic
+OLD_ASTRO = []
+if %(variant)r != 'on':
+    R.NOMINAL_PARAMS[R.PARAM_NAMES.index('O_N')] = 0.3
+    OLD_ASTRO = ['--astro_set', 'AM', '--astro_exo_flux', 'on']
 for _f in ('plot_spatial_layout', 'plot_3d_layered_topology', 'plot_neuronal_raster',
            'plot_astrocyte_raster'):
     setattr(R, _f, lambda *a, **k: None)
-sys.argv = ['HPC_single_run.py'] + %(argv)r
+sys.argv = ['HPC_single_run.py'] + %(argv)r + OLD_ASTRO
 R.main()
 '''
 

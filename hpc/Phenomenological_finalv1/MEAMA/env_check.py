@@ -248,7 +248,8 @@ def t_pipeline():
               'if 37, this copy predates the g_sic axis (SPEC Block 12, '
               '2026-11-04); if 36, it predates the O_N port')
         n = len(S.resolve_sweep_group('tripartite'))
-        check(n == 33, f"sweep group 'tripartite' has 33 axes (got {n})")
+        check(n == 32, f"sweep group 'tripartite' has 32 axes (got {n}); 33 = a pipeline from "
+              'before 2026-12-22 (I_bias still free: the AM astrocytes with the exogenous flux)')
         check(hasattr(S, 'stoa_gate_record_keys'),
               'astrocyte contact gate present (stoa_gate_record_keys)')
     except Exception as e:

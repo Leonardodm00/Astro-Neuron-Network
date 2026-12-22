@@ -38,8 +38,10 @@
 #         conn_prob box and the gate box, and checks that HPC_main_sweep.py holds
 #         its boxes. The rest are launch_GG.sh's settings, written out below:
 #         Full, tripartite, 1200 neurons and 1200 astrocytes per mm^2 on 300 um
-#         (16 free axes + conn_prob since g_sic, 2026-11-04: a resolution-8
-#         fraction of 16,384 corners; 15 + conn_prob before).
+#         (15 free axes + conn_prob since 2026-12-22, when I_bias left (D-039);
+#         16 + conn_prob since g_sic, 2026-11-04; 15 + conn_prob before: a
+#         resolution-8 fraction of 16,384 corners each time), the FM calcium set
+#         without the exogenous IP3 flux (SPEC Block 29).
 #         The gate is drawn per topology from its box, as in the campaign; it is
 #         not a design dimension.
 # Any variable below can be overridden with qsub -v NAME=value (EXTRA is a
@@ -208,7 +210,7 @@ if [ "$SETUP" = "giulia" ]; then
         echo "ERROR: empty freeze list from prior_config.tsv: refusing to run the full tripartite group." >&2
         exit 2
     fi
-    SETTINGS=(--mode Full --sweep_group tripartite
+    SETTINGS=(--mode Full --sweep_group tripartite --astro_set FM --astro_exo_flux off
               --freeze "$FREEZE"
               --density 1200 --density_astro 1200 --c_max 300 --Nn 115 --Na 115
               --conn_rule flat --conn_prob_lo "$C_LO" --conn_prob_hi "$C_HI"

@@ -4,8 +4,8 @@
 #PBS -k eo
 ##########################################################################
 # LindaColloDUP_Full campaign worker (SPEC Block 22, D-017; copied from GiuliaGate) -- MODE Full (neurons and astrocytes), neurons
-# fixed at the default cell, 16 free axes (the rest frozen with --freeze;
-# 15 before g_sic, 2026-11-04),
+# with the fixed axes of prior_config.tsv, 21 free axes (the rest frozen with --freeze;
+# 22 until I_bias left, 2026-12-22, D-039),
 # the astrocyte contact gate drawn per network.
 #
 # Derived from LindaColloDUP/submit_LCDUP.sh (2026-10-31). DO NOT qsub this
@@ -19,7 +19,8 @@
 #   SEED_BASE           SEED_MASTER = SEED_BASE + PBS_ARRAY_INDEX
 #   CAMPAIGN_TAG, N_TOPOLOGIES, N_PARAMS_PER_WORKER, C_MAX, SIMTIME,
 #   DENSITY, DENSITY_ASTRO, MODE, SWEEP_GROUP, CONN_RULE, CONN_PERIODIC,
-#   CONN_PROB_LO, CONN_PROB_HI, STOA_GATE_LO, STOA_GATE_HI, CONDA_ENV
+#   CONN_PROB_LO, CONN_PROB_HI, STOA_GATE_LO, STOA_GATE_HI, CONDA_ENV,
+#   ASTRO_SET, ASTRO_EXO_FLUX (SPEC Block 29)
 # The defaults below equal the launcher's and are only used if this file
 # is submitted by hand. Spec: specs/SPEC.md Block 22 (from Block 9). ROADMAP_N_TASKS (the
 # array size, for the roadmap marker) also comes from the launcher.
@@ -51,7 +52,7 @@ fi
 IDX="${PBS_ARRAY_INDEX:-0}"
 
 # --- injected settings (defaults = launch_LCF.sh defaults) ------------------
-CAMPAIGN_TAG="${CAMPAIGN_TAG:-cadex_hhgap_clamp_v1}"
+CAMPAIGN_TAG="${CAMPAIGN_TAG:-lcdup15_rho1700_full_fm01}"
 N_TOPOLOGIES="${N_TOPOLOGIES:-48}"
 N_PARAMS_PER_WORKER="${N_PARAMS_PER_WORKER:-1}"
 C_MAX="${C_MAX:-350}"
@@ -66,6 +67,8 @@ CONN_PROB_LO="${CONN_PROB_LO:-0.01}"
 CONN_PROB_HI="${CONN_PROB_HI:-0.4}"
 STOA_GATE_LO="${STOA_GATE_LO:-0.2}"
 STOA_GATE_HI="${STOA_GATE_HI:-1}"
+ASTRO_SET="${ASTRO_SET:-FM}"             # SPEC Block 29
+ASTRO_EXO_FLUX="${ASTRO_EXO_FLUX:-off}"
 FREEZE="$(printf '%s' "$FREEZE_ENC" | tr ':@' ',=')"
 
 # --- fixed simulator configuration (as MEAMA) ------------------------------
@@ -174,6 +177,7 @@ echo "density n / a          : ${DENSITY} / ${DENSITY_ASTRO} per mm^2"
 echo "MODE / SWEEP_GROUP     : $MODE / $SWEEP_GROUP"
 echo "FREEZE                 : $FREEZE"
 echo "dV/dt (model variant)  : $(grep -m1 -E '^[[:space:]]*dV/dt[[:space:]]*=' "${REPO_DIR}/ASD_fun_BD_cpp.py" | sed 's/^[[:space:]]*//')"
+echo "astrocytes             : calcium set $ASTRO_SET, exogenous IP3 flux $ASTRO_EXO_FLUX"
 echo "CONN_RULE / conn_prob  : $CONN_RULE (periodic=$CONN_PERIODIC) / U[${CONN_PROB_LO}, ${CONN_PROB_HI}]"
 echo "contact gate           : U[${STOA_GATE_LO}, ${STOA_GATE_HI}] per topology"
 echo "LAUNCH_ID              : ${LAUNCH_ID:-<not set>}"
@@ -194,6 +198,8 @@ ARGS=(
     --simtime              "$SIMTIME"
     --mode                 "$MODE"
     --sweep_group          "$SWEEP_GROUP"
+    --astro_set            "$ASTRO_SET"
+    --astro_exo_flux       "$ASTRO_EXO_FLUX"
     --freeze               "$FREEZE"
     --Nn                   "$NN"
     --Na                   "$NA"

@@ -288,7 +288,12 @@ def main(argv=None):
     parser = S.build_parser()
     base = []
     if rc.rc_like:
-        base = args_from_job_args(parser, json.load(open(rc.rc_like)))
+        like = json.load(open(rc.rc_like))
+        base = args_from_job_args(parser, like)
+        if like.get('mode') == 'Full' and 'astro_set' not in like:      # SPEC Block 29
+            print('[range_check] NOTE: that campaign is from before 2026-12-22: its astrocytes were AM '
+                  'with the exogenous IP3 flux; this check runs %s, flux %s, unless told otherwise'
+                  % (parser.get_default('astro_set'), parser.get_default('astro_exo_flux')))
         print('[range_check] from %s: %s' % (rc.rc_like, ' '.join(base)))
     args = parser.parse_args(base + rest + ['--out_dir', 'x', '--n_params_per_worker', '1'])
     n_workers = resolve_n_workers(S, args)

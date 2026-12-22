@@ -23,7 +23,7 @@
 | 20 | O_beta | uM/s | 1 | 0.1 | 5 | log | astro |
 | 21 | O_3K | uM/s | 4.5 | 1 | 15 | log | astro |
 | 22 | Omega_5P | 1/s | 0.1 | 0.01 | 1 | log | astro |
-| 23 | I_bias | uM | 0.8 | 0.3 | 1 | lin | astro |
+| 23 | I_bias | uM | 0.8 | 0.3 | 1 | lin | none |
 | 24 | F | uM/s | 2 | 0.1 | 10 | log | astro |
 | 25 | I_Theta | uM | 0.3 | 0.1 | 1 | log | astro |
 | 26 | omega_I | uM | 0.05 | 0.01 | 0.5 | log | astro |
@@ -36,5 +36,5 @@
 | 33 | VR | mV | -58.2 | -68.2 | -48.2 | lin | neuron |
 | 34 | I_inj | pA | 4 | 4.5 | 7.5 | lin | neuron |
 | 35 | Cm | pF | 17.25 | 9.2 | 34.5 | lin | neuron |
-| 36 | O_N | 1/(uM*s) | 0.3 | 0.0001 | 1 | log | astro |
+| 36 | O_N | 1/(uM*s) | 0.003 | 0.001 | 0.1 | log | astro |
 | 37 | g_sic | nS | 40.6 | 4 | 400 | log | astro |

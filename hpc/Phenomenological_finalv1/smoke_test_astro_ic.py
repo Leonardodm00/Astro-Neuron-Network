@@ -7,6 +7,12 @@ its own phase on the driven limit cycle -- and starts refractory, so that no
 astrocyte releases at the onset of a run only because the exogenous IP3
 drive and the glutamate drive switch on at t = 0.
 
+Every check here uses the astrocyte model Block 13 was built on, passed
+explicitly: the AM calcium set with the exogenous IP3 flux and the nominal O_N
+of then, 0.3 1/(uM s) ("nominal" below). It was the default until 2026-12-22
+(D-039); the driven start under today's default, FM without the flux, is
+checked in smoke_test_astro_model.py (SPEC Block 29).
+
   A1 astro_driven_state returns a fixed point of the LIVE equations: the
      equations of the library's Astrocyte_Group (its user_equations, in
      float64), run uncoupled on Brian2's runtime device with a constant
@@ -65,6 +71,8 @@ RESULTS = {'passed': 0, 'failed': 0, 'skipped': 0}
 Y_REF = 1700.0          # uM, ASTRO_IC_Y_REF_UM of the library (checked in A6)
 C_THETA = 0.5           # uM, registry nominal C_Theta
 UNITS = None            # filled by _units(): registry name -> Brian2 unit
+MODEL = dict(oscillations='AM', exo_flux=True)     # the model of Block 13 (docstring)
+NOMINAL = {'O_N': 0.3}  # 1/(uM s), the nominal O_N until 2026-12-22; every other value: get_Astroparam
 
 
 def check(cond, label):
@@ -106,13 +114,13 @@ def live_run(cells, T_s, dt_ms=0.5, rec_dt_ms=5.0):
     b2.set_device('runtime')
     b2.prefs.codegen.target = 'numpy'
     b2.defaultclock.dt = dt_ms * ms
-    lib_astro, _gj = M.Astrocyte_Group(1, 'Full', seed_astro=11, ics=None, connections=None)
-    ns = M.get_Astroparam()
+    lib_astro, _gj = M.Astrocyte_Group(1, 'Full', seed_astro=11, ics=None, connections=None, **MODEL)
+    ns = M.get_Astroparam(MODEL['oscillations'])
     N = len(cells)
     A = b2.NeuronGroup(N, lib_astro.user_equations, method='rk4', namespace=ns,
                        dtype=np.float64, name='live_astro')
     for k, u in UNITS.items():
-        setattr(A, k, np.array([float(c['params'].get(k, ns[k] / u)) for c in cells]) * u)
+        setattr(A, k, np.array([float(c['params'].get(k, NOMINAL.get(k, ns[k] / u))) for c in cells]) * u)
     A.Y_bias = 0 * umole
     A.Y_extra = np.array([float(c['Y']) for c in cells]) * umole
     A.I_coupling_tot = 0 * umole / second
@@ -135,17 +143,22 @@ def live_run(cells, T_s, dt_ms=0.5, rec_dt_ms=5.0):
                 rel=[np.asarray(trains[k] / second) for k in range(N)])
 
 
+def driven(params, Y):
+    """astro_driven_state of the library for MODEL, `params` over NOMINAL."""
+    import ASD_fun_BD_cpp as M
+    return M.astro_driven_state(dict(NOMINAL, **params), Y, **MODEL)
+
+
 def quiescent_state():
     """The start before Block 13: the isolated-cell state of ics='steady'."""
     import ASD_fun_BD_cpp as M
     from brian2 import umole
-    ss = M._astrocyte_steady_state(M.get_Astroparam())
+    ss = M._astrocyte_steady_state(M.get_Astroparam(MODEL['oscillations']))
     return dict(Gamma_A=float(ss['Gamma_A']), I=float(ss['I'] / umole), C=float(ss['C'] / umole),
                 h=float(ss['h']))
 
 
 def a1_to_a3():
-    import ASD_fun_BD_cpp as M
     print('\n[A1-A3] the live equations, uncoupled, constant drive (one 12 s run)')
     st = {
         'nominal, linked': ({}, Y_REF),
@@ -154,11 +167,11 @@ def a1_to_a3():
         'O_N 1, linked': ({'O_N': 1.0}, Y_REF),
         'I_bias 0.3, linked': ({'I_bias': 0.3}, Y_REF),
     }
-    states = {k: M.astro_driven_state(p, Y) for k, (p, Y) in st.items()}
+    states = {k: driven(p, Y) for k, (p, Y) in st.items()}
     for k, s in states.items():
         print('    %-20s oscillating %-5s Gamma_A %.4f I %.4f C %.4f h %.4f (C range %.4f-%.4f)'
               % (k, s['oscillating'], s['Gamma_A'], s['I'], s['C'], s['h'], s['C_min'], s['C_max']))
-    planted = M.astro_driven_state({'I_bias': 0.808}, Y_REF)    # 1 % off, run at 0.8
+    planted = driven({'I_bias': 0.808}, Y_REF)                 # 1 % off, run at 0.8
     q = quiescent_state()
     keys = list(st)
     cyc = states['I_bias 0.3, linked']['cycle']
@@ -214,10 +227,10 @@ def a1_to_a3():
     tqu = out['rel'][jqu]
     print('    (quiescent start, nominal, Y = 0: C peaks at %.3f uM, %s)'
           % (out['C'][jqu].max(), ('release at %.2f s' % tqu[0]) if len(tqu) else 'no release'))
-    driven = [keys.index(k) for k in ('nominal, linked', 'nominal, unlinked', 'O_N 1e-4, linked', 'O_N 1, linked')]
-    early = [len(out['rel'][j][out['rel'][j] < 5.0]) for j in driven]
+    drv = [keys.index(k) for k in ('nominal, linked', 'nominal, unlinked', 'O_N 1e-4, linked', 'O_N 1, linked')]
+    early = [len(out['rel'][j][out['rel'][j] < 5.0]) for j in drv]
     check(sum(early) == 0, 'driven start: no release in the first 5 s (C max %s uM)'
-          % ', '.join('%.3f' % out['C'][j][t < 5.0].max() for j in driven))
+          % ', '.join('%.3f' % out['C'][j][t < 5.0].max() for j in drv))
 
 
 def a4_refractory_start():
@@ -229,7 +242,7 @@ def a4_refractory_start():
     b2.set_device('runtime')
     b2.prefs.codegen.target = 'numpy'
     b2.defaultclock.dt = 0.05 * ms
-    Astro, _gj = M.Astrocyte_Group(2, 'Full', seed_astro=11, ics='steady', connections=None)
+    Astro, _gj = M.Astrocyte_Group(2, 'Full', seed_astro=11, ics='steady', connections=None, **MODEL)
     GT = M.Gliotransmission(2, Astro, ics='jitter', seed_astro=11)
     check(not np.any(Astro.not_refractory[:]) and not np.any(GT.not_refractory[:]),
           'right after construction: not_refractory False for every astrocyte and release unit')
@@ -259,7 +272,7 @@ def a5_jitter():
     check(all(np.all(np.abs(a - 1.0) <= 0.05) for a in new), 'every factor within 1 +- 0.05')
     b2.start_scope()
     b2.set_device('runtime')
-    Astro, _gj = M.Astrocyte_Group(N, 'Full', seed_astro=seed, ics='steady', connections=None)
+    Astro, _gj = M.Astrocyte_Group(N, 'Full', seed_astro=seed, ics='steady', connections=None, **MODEL)
     q = quiescent_state()
     ok = (np.allclose(np.asarray(Astro.I[:] / umole), np.float32(q['I'] * new[0]), rtol=1e-6)
           and np.allclose(np.asarray(Astro.C[:] / umole), np.float32(q['C'] * new[1]), rtol=1e-6)
@@ -278,17 +291,17 @@ def a6_driven_ics():
           and not any(np.allclose(ph, (j - 1.0) / 0.1 + 0.5) for j in M.astro_ic_jitter(5, 7)),
           'astro_ic_phases: in [0, 1), the same for the same seed, another for another seed, not the jitter stream')
     linked = np.array([True, False, True, True, False])
-    p = {'I_bias': 1.0, 'F': 10.0}                        # fixed points for both kinds
-    sl, su = M.astro_driven_state(p, Y_REF), M.astro_driven_state(p, 0.0)
-    ics, states = M.astro_driven_ics(p, linked, ph)
+    p = dict(NOMINAL, I_bias=1.0, F=10.0)                 # fixed points for both kinds
+    sl, su = M.astro_driven_state(p, Y_REF, **MODEL), M.astro_driven_state(p, 0.0, **MODEL)
+    ics, states = M.astro_driven_ics(p, linked, ph, **MODEL)
     ok = not sl['oscillating'] and not su['oscillating']
     for k in ('Gamma_A', 'I', 'C', 'h'):
         ok = ok and np.array_equal(ics[k], np.where(linked, sl[k], su[k]))
     check(ok and set(states) == {True, False},
           'fixed points: linked -> the Y_ref state, unlinked -> the Y = 0 state, exactly (no jitter)')
-    pc = {'I_bias': 0.3}                                  # a cycle for the linked kind
+    pc = dict(NOMINAL, I_bias=0.3)                        # a cycle for the linked kind
     phc = np.array([0.0, 0.5, 0.25, 0.999, 0.5])
-    icc, stc = M.astro_driven_ics(pc, np.ones(5, bool), phc)
+    icc, stc = M.astro_driven_ics(pc, np.ones(5, bool), phc, **MODEL)
     cyc = stc[True]['cycle']
     exp = cyc[np.minimum((phc * len(cyc)).astype(int), len(cyc) - 1), 2]
     check(set(stc) == {True} and np.array_equal(icc['C'], exp) and icc['C'][0] == stc[True]['C']
@@ -322,7 +335,8 @@ def a7_worker(mode, out_dir):
     argv = ['--out_dir', out_dir, '--lib_dir', HERE, '--mode', 'Full', '--simtime', '6',
             '--density', '1200', '--density_astro', '1200', '--c_max', '150', '--conn_prob', '0.10',
             '--conn_rule', 'flat', '--topology_mode', 'wallach', '--stoa_gate_p', '1.0',
-            '--seed_run', '7', '--seed_neuron', '101', '--seed_synapse', '102', '--seed_astro', '103']
+            '--seed_run', '7', '--seed_neuron', '101', '--seed_synapse', '102', '--seed_astro', '103',
+            '--astro_set', 'AM', '--astro_exo_flux', 'on']                 # = MODEL
     args = R.build_parser().parse_args(argv)
     args.Nn, args.Na = R.resolve_population_from_density(
         args.Nn, args.Na, args.c_max, density=args.density, density_astro=args.density_astro)
@@ -335,6 +349,7 @@ def a7_worker(mode, out_dir):
         p0_conn=args.p0_conn, d0_conn=args.d0_conn, beta_conn=args.beta_conn,
         conn_periodic=args.conn_periodic, stoa_gate_p=args.stoa_gate_p, seed_stoa_gate=args.seed_stoa_gate)
     params = R.resolve_params(args).astype(np.float64)
+    params[R.PARAM_NAMES.index('O_N')] = NOMINAL['O_N']                    # no command-line option
     rec = dict(neurons=np.array([0], dtype=np.int32), dt_ms=5.0, all_dt_ms=5.0)
     res = R.build_and_run(topo, args, params, record=rec, astro_ic=mode)
     r = res['record']
@@ -342,7 +357,7 @@ def a7_worker(mode, out_dir):
     linked[np.unique(np.asarray(topo['StoA_j'], dtype=np.int64))] = True
     seed_ic = R.derive_network_seeds(args.seed_device, 0)['seed_ic_astro']
     a_par = {k: float(params[R.PARAM_NAMES.index(k)]) for k in M.ASTRO_IC_PARAMS}
-    exp, _ = M.astro_driven_ics(a_par, linked, M.astro_ic_phases(args.Na, seed_ic))
+    exp, _ = M.astro_driven_ics(a_par, linked, M.astro_ic_phases(args.Na, seed_ic), **MODEL)
     np.savez(os.path.join(out_dir, 'a7_%s.npz' % mode), t_astro=r['t_astro'], C=r['C'], rel_t=r['rel_t'],
              rel_i=r['rel_i'], exp_C=exp['C'], linked=linked, astro_ic=np.array(res['astro_ic']),
              Na=np.int64(args.Na), n_spk=np.int64(res['spk_N_t'].size))

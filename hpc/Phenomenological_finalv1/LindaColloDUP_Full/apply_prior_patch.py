@@ -28,8 +28,8 @@ after the closing '}' of 'LOG_PARAMS = {', and --check-applied requires it. This
 
 Rules checked on every call: the TSV lists exactly the axes of PARAM_BOUNDS plus
 conn_prob and stoa_gate_p; status is free or fixed; a free row has
-0 < high - low, a fixed row a number; DeltaT, VT, gL, I_Theta and omega_I lie
-outside the group, so they must be fixed at the registry value (the freeze list
+0 < high - low, a fixed row a number; DeltaT, VT, gL, I_Theta, omega_I and
+I_bias lie outside the group, so they must be fixed at the registry value (the freeze list
 cannot move them); topology boxes satisfy 0 <= LOW <= HIGH <= 1.
 
 Writing: timestamped backup, write through a temporary file, re-read, check,
@@ -56,7 +56,8 @@ import tempfile
 import time
 
 MARK = '[LindaColloDUP_Full box 2026-12-04]'
-OUTSIDE_GROUP = ('DeltaT', 'VT', 'gL', 'I_Theta', 'omega_I')   # not in 'tripartite'
+OUTSIDE_GROUP = ('DeltaT', 'VT', 'gL', 'I_Theta', 'omega_I',   # not in 'tripartite'
+                 'I_bias')                                     # since 2026-12-22 (SPEC Block 29)
 TOPOLOGY = ('conn_prob', 'stoa_gate_p')
 NUM = re.compile(r'^-?(\d+(\.\d*)?|\.\d+)([eE]-?\d+)?$')       # as the launchers' FREEZE check
 BLOCK = re.compile(r"^PARAM_BOUNDS\s*=\s*np\.array\(\[[ \t]*\n(?P<body>.*?)^\][ \t]*,[ \t]*dtype", re.M | re.S)

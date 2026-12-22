@@ -50,7 +50,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO_DIR = 'hpc/Phenomenological_finalv1'
 LIB_FILE = 'ASD_fun_BD_cpp.py'
-PRE_COMMIT = '5ce9071'              # last commit before Block 26
+PRE_COMMIT = 'b448e3b'              # main without Block 26 (5ce9071 until main's Block 29 was merged, 2026-12-22)
 OP_NAME = 'Synapse_async_receptors'
 SCHEME = 'ruleA-v1-2026-12-22'
 RESULTS = {'passed': 0, 'failed': 0, 'skipped': 0}

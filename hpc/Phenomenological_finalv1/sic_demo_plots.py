@@ -42,7 +42,7 @@ plt.rcParams.update({
     'font.size': 9, 'axes.titlesize': 9.5, 'legend.frameon': False, 'lines.linewidth': 1.2})
 
 B60 = 1.0 / (1.0 + np.exp(0.062 * 60.0) / 3.57)     # Mg block at -60 mV
-LABEL = {'nominal': 'registry nominal (O_N 0.3)',
+LABEL = {'nominal': 'nominal until 2026-12-22 (O_N 0.3)',
          'oscillating': 'oscillating astrocytes (O_N 1e-4), G0 78 uM',
          'quiet_strong': 'quiet network, G0 585 uM (G_T 1000, U_A 0.9)',
          'repeated': 'repeated releases (O_N 1e-4, C_Theta 0.3 uM), G0 78 uM'}

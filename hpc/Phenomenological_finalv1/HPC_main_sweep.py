@@ -94,6 +94,9 @@ from HPC_single_run import (                                         # noqa: E40
     resolve_population_from_density,
     PARAM_NAMES, PARAM_UNITS, NOMINAL_PARAMS,
     SWEEP_GROUPS, resolve_sweep_group,
+    # SPEC Block 29: the astrocyte model (calcium set, exogenous IP3 flux)
+    ASTRO_SET_DEFAULT, ASTRO_EXO_FLUX_DEFAULT, EXO_FLUX_PARAMS,
+    add_astro_model_args, astro_model_kwargs, astro_model_record_keys,
     # SPEC Block 11: per-network seeds and the per-run seed applied in main()
     derive_network_seeds, validate_run_seed, install_run_seed, check_run_seed,
     SeedNotAppliedError, RNG_SCHEME, RUN_SEED_HOLDER,
@@ -126,7 +129,7 @@ if 'Cm' not in PARAM_NAMES:                          # stale 35-D registry -> re
 if 'O_N' not in PARAM_NAMES:                         # stale 36-D registry -> repair
     PARAM_NAMES.append('O_N')
     PARAM_UNITS.append('1/(uM*s)')
-    NOMINAL_PARAMS = np.append(NOMINAL_PARAMS, 0.3)   # idx 36 O_N nominal (De Pitta default; Giulia table)
+    NOMINAL_PARAMS = np.append(NOMINAL_PARAMS, 0.003)  # idx 36 O_N nominal (0.3 until 2026-12-22; SPEC Block 29)
 if 'g_sic' not in PARAM_NAMES:                       # stale 37-D registry -> repair (SPEC Block 12)
     PARAM_NAMES.append('g_sic')
     PARAM_UNITS.append('nS')
@@ -306,6 +309,16 @@ def build_axis_declaration(args, active_idx):
                        'state' % args.mode)
     consumed.extend(n for n in active_names if n not in astro_inert)
 
+    # The set-point of the exogenous IP3 flux (SPEC Block 29) is in no sweep
+    # group: fixed above, and with the flux off also read by nothing.
+    # getattr defaults keep callers with hand-made args (smoke tests) valid.
+    astro_set      = getattr(args, 'astro_set', ASTRO_SET_DEFAULT)
+    astro_exo_flux = getattr(args, 'astro_exo_flux', ASTRO_EXO_FLUX_DEFAULT)
+    if args.mode == 'Full' and astro_exo_flux == 'off':
+        for name in EXO_FLUX_PARAMS:
+            inert[name] = ('fixed and never read: the exogenous IP3 flux is off '
+                           '(--astro_exo_flux off), so no equation contains it')
+
     # ---- topology-level connectivity axes ----------------------------------
     if args.conn_rule not in CONN_AXES_BY_RULE:
         raise ValueError(f"unknown conn_rule {args.conn_rule!r}")
@@ -380,6 +393,9 @@ def build_axis_declaration(args, active_idx):
         'schema_version':          1,
         'generated_by':            'HPC_main_sweep.build_axis_declaration',
         'mode':                    args.mode,
+        # SPEC Block 29: absent under Neuronal; a Full-mode declaration without
+        # them comes from a campaign before 2026-12-22 (AM, with the flux)
+        **astro_model_record_keys(args.mode, astro_set, astro_exo_flux),
         'sweep_group':             args.sweep_group,
         'conn_rule':               args.conn_rule,
         'n_swept':                 len(swept),
@@ -430,8 +446,10 @@ PARAM_BOUNDS = np.array([
     (1.0,    15.0),     # 21 O_3K       [uM/s]  IP3-3K rate
     (0.01,   1.0),      # 22 Omega_5P   [1/s]   IP3-5P degradation
     (0.3,    1.0),      # 23 I_bias     [uM]    IP3 exogenous set-point; CAPPED 1.5->1.0
-                        #                       per the Giulia table ('keep astro neuron-driven')
-    (0.1,    10.0),     # 24 F          [uM/s]  GJ + exogenous permeability
+                        #                       per the Giulia table ('keep astro neuron-driven').
+                        #                       In no sweep group since 2026-12-22 (D-039): the
+                        #                       exogenous flux is off, nothing reads it (Block 29).
+    (0.1,    10.0),     # 24 F          [uM/s]  GJ permeability (and the exogenous flux when on)
     (0.1,    1.0),      # 25 I_Theta    [uM]    tanh threshold
     (0.01,   0.5),      # 26 omega_I    [uM]    tanh steepness
     (0.1,    2.0),      # 27 C_Theta    [uM]    exocytosis Ca2+ threshold
@@ -443,11 +461,12 @@ PARAM_BOUNDS = np.array([
     (-68.2,  -48.2),    # 33 VR         [mV]   reset potential V_R                     (linear; shifted -3.2 to track El)
     (4.5,    7.5),      # 34 I_inj      [pA]   restored to the v1-v9 box (was lo 2: 'Doorn scale dV=I_inj*u/g_L')  (linear)
     (9.2,    34.5),     # 35 Cm         [pF]   SWEPT: tau_m=Cm/gl in [8,30] ms at gl=1.15 nS (linear -> uniform tau_m)
-    (0.0001, 1.0),      # 36 O_N        [1/(uM*s)]  astrocyte mGluR binding -- KEY neuron->astro axis
-                        #                       (4-decade span -> log). Was (0.03, 3.0) (Giulia table)
-                        #                       until 2026-10-31: with the median drive of specs/SPEC.md
-                        #                       Block 10 this box spans the receptor's curve at nominal
-                        #                       activity and stays below RK4's bound (O_N < ~2.2).
+    (0.001,  0.1),      # 36 O_N        [1/(uM*s)]  astrocyte mGluR binding -- KEY neuron->astro axis
+                        #                       (2-decade span -> log). Set by the author on 2026-12-22
+                        #                       (D-039, SPEC Block 29), with the FM calcium set and no
+                        #                       exogenous flux. Was (0.0001, 1.0) from 2026-10-31 and
+                        #                       (0.03, 3.0) (Giulia table) before. RK4's bound: O_N < ~2.2
+                        #                       with the median drive of Block 10.
     (4.0,    400.0),    # 37 g_sic      [nS]  SIC conductance per astrocyte-neuron pair (log): a decade
                         #                       either side of the calibrated 40.6 nS (author, 2026-11-04;
                         #                       specs/SPEC.md Block 12). Read only in Full mode.
@@ -775,10 +794,12 @@ def rebuild_manifest(out_dir) -> dict:
             pass
 
     manifest = {
-        'manifest_version':                 6,        # v1=14-D HH; v2=30-D HH; v3=34-D CAdEx;
+        'manifest_version':                 7,        # v1=14-D HH; v2=30-D HH; v3=34-D CAdEx;
                                                       # v4=+axis_declaration, rule-dependent conn keys
                                                       # v5=37-D (+O_N), +stoa contact gate axis
                                                       # v6=38-D (+g_sic), the SIC and driven astro ICs
+                                                      # v7=the astrocyte model recorded (Block 29); FM,
+                                                      #    no exogenous flux and I_bias in no group
         'n_dims':                           int(N_DIMS),
         'updated_at':                       time.strftime('%Y-%m-%dT%H:%M:%S'),
         'job_id':                           os.environ.get('PBS_JOBID', ''),
@@ -882,6 +903,10 @@ def _worker_entry(pack: dict) -> list:
     if len(seed_runs) != len(params_list):
         raise ValueError('pack has %d seed_runs for %d parameter vectors'
                          % (len(seed_runs), len(params_list)))
+    # SPEC Block 29: the astrocyte model of this sweep (calcium set, exogenous flux)
+    astro_set      = cli.get('astro_set', ASTRO_SET_DEFAULT)
+    astro_exo_flux = cli.get('astro_exo_flux', ASTRO_EXO_FLUX_DEFAULT)
+    astro_kw       = astro_model_kwargs(astro_set, astro_exo_flux)
 
     # ── Brian2 device init (per the exact pattern requested) ─────────────────
     worker_scratch = os.path.join(scratch_root, f'worker_{worker_id:03d}')
@@ -1038,6 +1063,7 @@ double Binomial_fun(int n, double p, int _vectorisation_idx) {
             seed_astro=net_seeds['seed_ic_astro'],   # IC jitter, Block 11
             ics='steady',
             connections=[topo['GJ_i'], topo['GJ_j']],
+            **astro_kw,                              # calcium set, exogenous flux: Block 29
         )
         Astro.x_astro = topo['A_pos'][:, 0] * um
         Astro.y_astro = topo['A_pos'][:, 1] * um
@@ -1146,7 +1172,6 @@ double Binomial_fun(int n, double p, int _vectorisation_idx) {
                 net['Astrocyte'].O_beta:      params[20] * umole / second,
                 net['Astrocyte'].O_3K:        params[21] * umole / second,
                 net['Astrocyte'].Omega_5P:    params[22] / second,
-                net['Astrocyte'].I_bias:      params[23] * umole,
                 net['Astrocyte'].F:           params[24] * umole / second,
                 net['Astrocyte'].I_Theta:     params[25] * umole,
                 net['Astrocyte'].omega_I:     params[26] * umole,
@@ -1156,6 +1181,8 @@ double Binomial_fun(int n, double p, int _vectorisation_idx) {
                 net['Astrocyte'].O_N:         params[36] / umole / second,
                 net['Neuron'].g_sic:          params[37] * nS,   # SIC, SPEC Block 12
             })
+            if astro_kw['exo_flux']:     # SPEC Block 29: axis 23, read only with the flux on
+                run_args[net['Astrocyte'].I_bias] = params[23] * umole
 
         # ──────────────────────────────────────────────────────────────────
         # Per-parameter try/except: a crash here MUST NOT abort the rest of
@@ -1172,7 +1199,7 @@ double Binomial_fun(int n, double p, int _vectorisation_idx) {
                 # for this run's parameters (no synchronous onset release); a
                 # failure here discards the run like any other.
                 _a_par = {n: float(params[PARAM_NAMES.index(n)]) for n in ASTRO_IC_PARAMS}
-                _ics, _ = astro_driven_ics(_a_par, astro_linked, astro_phases)
+                _ics, _ = astro_driven_ics(_a_par, astro_linked, astro_phases, **astro_kw)
                 run_args.update({
                     net['Astrocyte'].Gamma_A: _ics['Gamma_A'],
                     net['Astrocyte'].I:       _ics['I'] * umole,
@@ -1221,6 +1248,7 @@ double Binomial_fun(int n, double p, int _vectorisation_idx) {
                 **conn_record_keys(conn_rule, conn_prob,
                                    p0_conn, d0_conn, beta_conn),
                 **stoa_gate_record_keys(cli['mode'], stoa_gate_p),
+                **astro_model_record_keys(cli['mode'], astro_set, astro_exo_flux),
                 'params':      params.tolist(),
                 'theta':       theta.tolist(),
                 'param_names': PARAM_NAMES,
@@ -1324,6 +1352,9 @@ double Binomial_fun(int n, double p, int _vectorisation_idx) {
             seed_ic_synapse=np.int64(net_seeds['seed_ic_synapse']),
             seed_ic_astro=np.int64(net_seeds['seed_ic_astro']),
             rng_scheme=np.array(RNG_SCHEME),
+            # SPEC Block 29: the astrocyte model (ABSENT under Neuronal)
+            **{_k: np.array(_v) for _k, _v in
+               astro_model_record_keys(cli['mode'], astro_set, astro_exo_flux).items()},
             # SPEC Block 12: SIC provenance; Block 13: the astrocytes' initial
             # state (both ABSENT under Neuronal)
             **{_k: np.array(_v) for _k, _v in
@@ -1388,6 +1419,8 @@ double Binomial_fun(int n, double p, int _vectorisation_idx) {
             'seed_ic_synapse':    int(net_seeds['seed_ic_synapse']),
             'seed_ic_astro':      int(net_seeds['seed_ic_astro']),
             'rng_scheme':         RNG_SCHEME,
+            # SPEC Block 29: the astrocyte model
+            **astro_model_record_keys(cli['mode'], astro_set, astro_exo_flux),
             # SPEC Blocks 12 and 13
             **sic_record_keys(cli['mode'], n_sic_pairs, SIC_SCHEME),
             **astro_ic_record_keys(cli['mode'], ASTRO_IC_SCHEME),
@@ -1561,6 +1594,7 @@ def build_parser() -> argparse.ArgumentParser:
     # Simulation --------------------------------------------------------------
     p.add_argument('--simtime', type=float, default=180.0, metavar='SECONDS')
     p.add_argument('--mode', default='Full', choices=['Full', 'Neuronal'])
+    add_astro_model_args(p)      # --astro_set, --astro_exo_flux (SPEC Block 29)
     p.add_argument('--sweep_group', default='all',
                    choices=sorted(SWEEP_GROUPS.keys()),
                    help="Which parameter group is FREE (drawn from the prior); "
@@ -1640,6 +1674,8 @@ def _print_banner(args, n_workers, seed_master) -> None:
           f'gj_max_dist={args.gj_max_dist} '
           f'stoa_cutoff={args.stoa_cutoff} stoa_sigma={args.stoa_sigma}')
     if args.mode == 'Full':
+        print(f'  astrocyte model      : calcium set {args.astro_set}, exogenous IP3 '
+              f'flux {args.astro_exo_flux}')
         _glo, _ghi = float(args.stoa_gate_lo), float(args.stoa_gate_hi)
         print('  stoa contact gate    : '
               + (f'stoa_gate_p ~ U[{_glo}, {_ghi}] per topology'
@@ -1936,6 +1972,8 @@ def main():
             'seed_neuron':   int(args.seed_neuron),
             'seed_synapse':  int(args.seed_synapse),
             'seed_astro':    int(args.seed_astro),
+            'astro_set':      args.astro_set,         # SPEC Block 29
+            'astro_exo_flux': args.astro_exo_flux,
         }
         for w in range(n_workers):
             chunk_idxs = list(range(w, sims_per_topo, n_workers))

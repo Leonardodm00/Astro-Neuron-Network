@@ -54,9 +54,11 @@ depends on where `MEAMA/` sits relative to any other checkout.
 cd /davinci-1/home/ldellamea/ANN/Phenomenological/MEAMA
 
 # 0. prerequisites (the O_N port, the g_sic axis and the contact gate must
-#    already be in place; 37-D / 32 axes before 2026-11-04, SPEC Block 12)
+#    already be in place; 32 axes since 2026-12-22, when I_bias left the
+#    groups: FM calcium set, no exogenous IP3 flux, SPEC Block 29; 33 = an
+#    older pipeline)
 python -c "import HPC_main_sweep as S; assert S.N_DIMS==38; \
-           assert len(S.resolve_sweep_group('tripartite'))==33; print('prereqs OK')"
+           assert len(S.resolve_sweep_group('tripartite'))==32; print('prereqs OK')"
 
 # 1. size it  (~2-4 h wall; 6 configs x 2 topologies x 12 workers x 3 params)
 bash launch_bench.sh
