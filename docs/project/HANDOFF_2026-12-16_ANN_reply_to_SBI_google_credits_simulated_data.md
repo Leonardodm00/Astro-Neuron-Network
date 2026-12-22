@@ -3,6 +3,7 @@
 | Date | Change |
 |---|---|
 | 2026-12-16 | v1. Reply to `HANDOFF_to_Astro-Neuron_network_chat_simulated_data.md` (from the "Write Google credits proposal for SBI tool" thread, 2026-12-13, uploaded by the user). Built from this repository at `main` 01ca0cc, the ANN decision log (D-001 to D-020), the project-knowledge campaign operations docs, past chats of this project, and the full texts of Doorn et al. 2025, van Hugte et al. 2023, Hommersom et al. 2025 and Frega et al. 2017 (PubMed Central). Nothing was run on davinci for it; section 13 holds the commands that measure what is still "not measured". |
+| 2026-12-22 | GiuliaGate's run count added in the two places that said "not measured". Evidence: the report of `astro_inspect.py` on davinci (job 2132714), pasted by the user. |
 
 Reader: the SBI project (the Google-credits thread; the HPC-applications chat).
 
@@ -26,7 +27,7 @@ Format as requested: quantity, value with unit, source, date. "not measured" whe
 | A1 | neurons-only campaign, previous pipeline | `lcdup15_rho1300_neur_n01`, 475,439 kept runs | `[LOG D-005; CLUSTER]` inspection | 2026-11-20 |
 | A1 | n02 topology folders with metadata | 6,392 | `[CLUSTER]` | 2026-12-14 |
 | A1 | n02 task folders | 203 of 1303 planned | `[CLUSTER]` | 2026-12-14 |
-| A1 | co-culture campaign (108 + 108) | `cadex_hhgap_clamp_v1`, launched on 432 cores; run count **not measured** | `[LOG; KB]` GiuliaGate ops doc | 2026-11-05 |
+| A1 | co-culture campaign (108 + 108) | `cadex_hhgap_clamp_v1`, launched on 432 cores; run count **not measured** **[corrected 2026-12-22: 799,067 runs saved by 2026-12-22, 15:34]** | `[LOG; KB]` GiuliaGate ops doc | 2026-11-05 |
 | A1 | raw spike records exist per run | yes: `spk_N_t` (float32 s), `spk_N_i` (int32) in every `iter_*.npz` | `[REPO]` | 2026-12-16 |
 | A1 | campaign size on disk | **not measured** (no campaign's `du` is on record) | `[KB]` resource document | 2026-11-26 |
 | A1 | storage from the record format, 180,000 runs at 50 Hz | 2.06 TB (8 B/spike, before compression) | `[RUN]` | 2026-12-16 |
@@ -92,7 +93,7 @@ The activity floor: no floor was applied at simulation time. What n01 looked lik
 
 | campaign | geometry | free axes | state |
 |---|---|---|---|
-| `cadex_hhgap_clamp_v1` (GiuliaGate) | 300 um, 108 + 108, 1200 + 1200 per mm^2 | 16 + conn_prob + stoa_gate_p = 18 | launched 2026-11-05 on 432 cores; progress **not measured** |
+| `cadex_hhgap_clamp_v1` (GiuliaGate) | 300 um, 108 + 108, 1200 + 1200 per mm^2 | 16 + conn_prob + stoa_gate_p = 18 | launched 2026-11-05 on 432 cores; progress **not measured** **[corrected 2026-12-22: 799,067 of the 1,000,000 target by 2026-12-22, 15:34]** |
 | `lcdup15_rho1700_full_f01` | 350 um, 104 + 104, 850 + 850 per mm^2 | 22 + conn_prob + stoa_gate_p | launched 2026-12-05; still running as far as is known here (D-020 stopped n02 only) |
 
 The proposal's "108 + 108 cells, d_theta = 18" is GiuliaGate exactly. **Worth a decision before block F starts** `[OWN]`: the combined campaign shares LindaColloDUP's 350 um patch and its fixed neuron values, so a co-culture estimator built on it reads the same geometry as the neurons-only estimator, and the two posteriors become comparable axis by axis. GiuliaGate's 300 um patch at a different density does not have that property. Against it: 22 free axes rather than 18, and its own run count is unknown.

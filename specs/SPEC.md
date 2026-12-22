@@ -3058,7 +3058,13 @@ on davinci. The two files are replaced by the ones below.
   threshold); 13 runs astro-silent, 9 of them without any event. What those
   runs' calcium does: section 8, 2026-12-22. Written inline as one block; no
   independent tester. Not run on davinci (the queue, brian_final, the read
-  time of the campaign).
+  time of the campaign). [corrected 2026-12-22, 15:42] Run there once: job
+  2132714 (dvnode084, 48 processes; brian_final, numpy 2.5.2, pandas 3.0.5) on
+  `campaign_cadex_hhgap_clamp_v1`: 352 tasks, 16,641 complete networks,
+  798,768 runs read in 187 s, none unreadable, the 299 runs of 15 partial
+  networks left out; output in the campaign folder,
+  `astro_inspect_20261222T143358Z/` [CLUSTER: the report, pasted by the
+  author]. Its numbers and how to read them: section 8, the last item.
 
 ### 5.1 Projects and where their model runs
 
@@ -3555,3 +3561,25 @@ campaign's `job_args.json` `lib_dir`).
     simulation of a sample, with the releases recorded; the sweep does not
     save them), and what follows for an inference from the neurons' activity
     (D-001, D-002).
+- [2026-12-22] The 10 % rule and the astrocytes without a synaptic contact.
+  No decision taken. Block 25's report on the GiuliaGate campaign (798,768
+  runs of 180 s, 108 astrocytes each, window from 2 s) [CLUSTER]:
+  - astro-silent 51.31 % of the runs (no event at all 27.75 %), astro-active
+    48.69 %. Quantiles (5, 25, 50, 75, 95 %) of p(n) over all runs: 0, 0,
+    9.3, 81.5, 100 %; over the astro-active runs: 11.1, 17.6, 83.3, 98.1,
+    100 %; of the events per astrocyte per minute over the astro-active runs:
+    0.125, 0.509, 1.19, 5.71, 9.58.
+  - From these: 1 to 19 of the 108 astrocytes have events in at least 35.7 %
+    of the runs, 20 or more in at most 36.5 %. The class limit (11 of 108)
+    lies inside the first group.
+  - An astrocyte with no link from any synapse (StoA) has no glutamate drive.
+    1,000 networks drawn as the sweep draws them, without simulating (the six
+    stored networks of Block 25's status came out again link by link), hold
+    11 such astrocytes in the median (5 to 95 %: 4 to 28); 53.7 % of them
+    hold 11 or more, enough for p(n) >= 0.1 on their own [SANDBOX].
+  - In the 5 of Block 25's 24 sandbox runs with 1 to 19 active astrocytes, 34
+    of the 36 active ones have no link; in the 10 runs with 20 or more, linked
+    astrocytes are active in each [SANDBOX]. The same in the campaign: likely,
+    not measured. The report does not split p(n) by link; `topology.npz`
+    (StoA_j) and the saved events are enough to do it for every run.
+  - Open with the author: the same report over the linked astrocytes alone.

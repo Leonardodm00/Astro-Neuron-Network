@@ -3,6 +3,7 @@
 | Date | Change |
 |---|---|
 | 2026-12-18 | v1. Registry table generated from the code at `main` 23bce19 (`scripts/check_model_numbers.py`, section H; copy in `scripts/registry_table_from_code.md`). Campaign table generated from `GiuliaGate/prior_config.tsv`, `LindaColloDUP_Full/prior_config.tsv` and, for the two neurons-only campaigns, from `HANDOFF_2026-12-12_ANN_reply_to_SBI_n02_facts.md` section 2 (copy in `scripts/campaign_axes_table.md`). Counts and states from the decision log and `HANDOFF_2026-12-16_...md`. |
+| 2026-12-22 | Section 6, state of GiuliaGate: its run count, until now "not measured". Evidence: the report of `astro_inspect.py` on davinci (job 2132714), pasted by the author. |
 
 Tags are defined in `00_README_index.md`. The equations that use each parameter are in files 02 (neuron), 03 (synapse), 04 (astrocyte, gliotransmission, SIC); this file is the lookup table.
 
@@ -150,7 +151,7 @@ Points that are easy to get wrong:
 | model features | refractory hold, median drive, two-level seeds, SIC, driven astrocyte start | refractory hold; **per-run seed not applied** (below) | refractory hold, two-level seeds | as GiuliaGate |
 | runs per topology | 48 | 192 or 48 | 48 | 192 or 48 |
 | launched | 2026-11-05 `[handoff 2026-12-16; KB]` | before 2026-11-19 | 2026-12-05 `[LOG: D-019]` | 2026-12-05 `[LOG: D-019]` |
-| state | run count **not measured** | stopped by the author; 475,439 kept runs `[LOG: D-005; CLUSTER]` | stopped 2026-12-14 at about 306,530 runs, 6,392 topologies `[LOG: D-020; CLUSTER]` | running as far as is known here; run count **not measured** |
+| state | **[corrected 2026-12-22]** 799,067 runs saved by 2026-12-22, 15:34 (352 tasks; 16,641 complete networks and 15 partial ones) `[CLUSTER: astro_inspect report; SPEC: Block 25]`; whether tasks were still running then is not known here | stopped by the author; 475,439 kept runs `[LOG: D-005; CLUSTER]` | stopped 2026-12-14 at about 306,530 runs, 6,392 topologies `[LOG: D-020; CLUSTER]` | running as far as is known here; run count **not measured** |
 | target at launch | 1,000,000 | 1,000,000 | 1,000,000 (dropped, D-020) | 600,000 |
 
 - **n01's seed defect** `[SPEC: section 8, Block 11; docs/project/LindaColloDUP15_SBI_brief.md section 5]`: n01 was launched with code in which the per-run seed never reached the compiled binary, so every run started its in-simulation random stream (membrane noise, asynchronous release) from the same build seed, and $V_i(0)$ and the bias pattern were the same in every network. The recorded `seed_run` is not the seed that ran. Fixed by the two-level seeding of 2026-11-04; n02 records `seed_verified` per run.
