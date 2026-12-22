@@ -99,7 +99,7 @@ from HPC_single_run import (                                         # noqa: E40
     SeedNotAppliedError, RNG_SCHEME, RUN_SEED_HOLDER,
     # SPEC Block 12: the SIC keys of the records; Block 13: the astrocyte IC key
     sic_record_keys, astro_ic_record_keys,
-    async_receptor_record_keys,   # SPEC Block 24: the receptor-rule key
+    async_receptor_record_keys,   # SPEC Block 27: the receptor-rule key
 )
 
 # ---------------------------------------------------------------------------
@@ -916,7 +916,7 @@ def _worker_entry(pack: dict) -> list:
                                 Astro_to_Neuron_SIC, SIC_SCHEME,   # Block 12
                                 astro_driven_ics, astro_ic_phases,  # Block 13
                                 ASTRO_IC_SCHEME, ASTRO_IC_PARAMS,
-                                ASYNC_RECEPTOR_SCHEME)              # Blocks 23, 24
+                                ASYNC_RECEPTOR_SCHEME)              # Blocks 26, 27
 
     # ── Binomial_fun (BINV: inverse-transform sampling) ─────────────────────
     # Draws k ~ Binomial(n, p) by inverting the Binomial CDF with a SINGLE
@@ -932,7 +932,7 @@ def _worker_entry(pack: dict) -> list:
     # x0 = 0.01), no <cmath>/pow needed. At small x0 n is almost never 0, so the
     # sampler draws for every synapse at almost every step and makes the run
     # longer; one pow call costs about as much as the loop, so the code is
-    # deliberately left as it is (specs/SPEC.md Block 24; D-027, D-028).
+    # deliberately left as it is (specs/SPEC.md Block 27; D-031, D-032).
     def _binom_py(n, p, _vectorisation_idx):
         n = int(n)
         if n <= 0 or p <= 0.0:
@@ -1330,7 +1330,7 @@ double Binomial_fun(int n, double p, int _vectorisation_idx) {
                sic_record_keys(cli['mode'], n_sic_pairs, SIC_SCHEME).items()},
             **{_k: np.array(_v) for _k, _v in
                astro_ic_record_keys(cli['mode'], ASTRO_IC_SCHEME).items()},
-            # SPEC Block 24: the receptor rule of the library (in both modes)
+            # SPEC Block 27: the receptor rule of the library (in both modes)
             **{_k: np.array(_v) for _k, _v in
                async_receptor_record_keys(ASYNC_RECEPTOR_SCHEME).items()},
             spk_N_t=spk_N_t, spk_N_i=spk_N_i,
@@ -1391,7 +1391,7 @@ double Binomial_fun(int n, double p, int _vectorisation_idx) {
             # SPEC Blocks 12 and 13
             **sic_record_keys(cli['mode'], n_sic_pairs, SIC_SCHEME),
             **astro_ic_record_keys(cli['mode'], ASTRO_IC_SCHEME),
-            **async_receptor_record_keys(ASYNC_RECEPTOR_SCHEME),   # Block 24
+            **async_receptor_record_keys(ASYNC_RECEPTOR_SCHEME),   # Block 27
             'n_neuronal_spikes':  int(len(spk_N_t)),
             'n_astrocyte_events': int(len(spk_A_t)),
             'mean_FR_Hz':         float(len(spk_N_t) / (cli['simtime'] * max(Nn, 1))),

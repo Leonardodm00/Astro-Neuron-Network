@@ -892,7 +892,7 @@ def get_SICparam(**kwargs):
     return params
 
 
-# >>> [async receptors rule A] module block (SPEC Block 23) >>>
+# >>> [async receptors rule A] module block >>>
 # ---------- ASYNCHRONOUS RELEASE OPENS THE RECEPTORS (rule A) ----------
 # In every step in which a synapse releases at least one asynchronous quantum,
 # its AMPA open fraction and its NMDA reservoir get the Hill increment that a
@@ -912,7 +912,7 @@ def async_hill_function():
 
     Stateless and deterministic. The compiled versions return before the power
     when nq <= 0.5: written as int(nq > 0.5)*(...), Brian2 would evaluate the
-    power for every synapse at every step (+45 % run time, SPEC Block 23).
+    power for every synapse at every step (+45 % run time, SPEC Block 26).
     """
     # Custom: Brian2 abstract code has no conditional evaluation.
     # Checked: int(cond)*expr, and the subexpressions H_ampa and H_nmda.
@@ -1418,7 +1418,7 @@ def Neuronal_Network(Nn, Syn_pdist=None, ics=False, Simulated_network='Neuronal'
                  method='exponential_euler', dtype=float32,
                  )
 
-    # >>> [async receptors rule A] operation block (SPEC Block 23) >>>
+    # >>> [async receptors rule A] operation block >>>
     # nar*dt is the number of quanta released in this step. Slot after_groups:
     # after the state update, so Y_S already holds those quanta, and before the
     # presynaptic-spike code, which then acts on the values left here.

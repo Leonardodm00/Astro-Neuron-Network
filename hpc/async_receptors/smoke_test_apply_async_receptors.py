@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-smoke_test_apply_async_receptors.py -- checks of SPEC Block 24 (specs/SPEC.md),
+smoke_test_apply_async_receptors.py -- checks of SPEC Block 27 (specs/SPEC.md),
 part (b): apply_async_receptors.py, always called from its command line.
 
 The files under test are the repository's real ones, in scratch folders. The
 reference is synthetic: the root library with test text between the markers, so
-no check depends on what Block 23 puts in the blocks (P9b excepted, whose
+no check depends on what Block 26 puts in the blocks (P9b excepted, whose
 subject is the root library itself).
 
   P0  the tool's own --self-test

@@ -99,12 +99,12 @@ check of that day)
 - the replay chain in one command (Block 19):
   `LindaColloDUP/simulate_windows.sh`, `submit_windows_post.sh`,
   `smoke_test_simulate_windows.py`
-- asynchronous release opening the receptors (Block 23): the two blocks
+- asynchronous release opening the receptors (Block 26): the two blocks
   marked `[async receptors rule A]` and the constant `ASYNC_RECEPTOR_SCHEME`
   in `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py`, and
   `smoke_test_async_receptors.py` -- not the rest of the synapse model
 - the record key `async_receptor_scheme` and the patcher of the other copies
-  (Block 24): `async_receptor_record_keys` and its calls in
+  (Block 27): `async_receptor_record_keys` and its calls in
   `HPC_single_run.py` and `HPC_main_sweep.py`, `smoke_test_async_record.py`,
   and `hpc/async_receptors/` (`apply_async_receptors.py`, its smoke test);
   the two blocks as the patcher wrote them into `hpc/ASD_fun_BD_cpp.py` and
@@ -2932,7 +2932,7 @@ on davinci. The two files are replaced by the ones below.
 - Modules (in `hpc/Phenomenological_finalv1/LindaColloDUP_Full/`): copies of GiuliaGate's package (Block 9 and its amendments) renamed `launch_LCF.sh`, `submit_LCF.sh`, `smoke_test_lcf.py`, `APPLY_LCF.txt`, with `prior_config.tsv`, `apply_prior_patch.py`, `apply_freeze_patch.py`, `seed_alloc.py`, `.gitignore`; new `pilot_report.py`.
 - Purpose: campaign `lcdup15_rho1700_full_f01` of D-017 (the full model on LindaColloDUP's culture, 22 free axes, conn_prob and the contact gate per network) and its prior-predictive pilot.
 - Differences from Block 9, all else as there:
-  - `prior_config.tsv`: the 22 free rows and boxes of D-017 (Sigma [1, 15] lin, gbarA [0.01, 10], delta_gA [0.005, 30], tauA [3, 20000], U_0_ar [1e-4, 0.05], U_max [0.1, 1], U_0_sr [0.01, 1], Omega_f_sr and Omega_f_ar [0.1, 4.5], Omega_d [0.02, 4.5], alpha_syn [0.1, 1], g_ampa and g_nmda [0.01, 20], x0 [0.05, 0.5] [corrected 2026-12-22: x0 [0.01, 0.5], D-026, for the campaign that follows `lcdup15_rho1700_full_f01`, which ran with [0.05, 0.5]; the row is the eighth that differs from the registry, and `smoke_test_lcf.py` and `APPLY_LCF.txt` say so; the tag in `launch_LCF.sh` is still f01's and is changed when the next launch is decided], O_G [0.1, 10], Omega_G [0.001, 0.1], I_bias [0.3, 1], F [0.1, 10], U_A [0.1, 0.9], G_T [50, 1000], O_N [1e-4, 1], g_sic [4, 400]; conn_prob [0.01, 0.4]; stoa_gate_p [0.2, 1]); the fixed rows unchanged.
+  - `prior_config.tsv`: the 22 free rows and boxes of D-017 (Sigma [1, 15] lin, gbarA [0.01, 10], delta_gA [0.005, 30], tauA [3, 20000], U_0_ar [1e-4, 0.05], U_max [0.1, 1], U_0_sr [0.01, 1], Omega_f_sr and Omega_f_ar [0.1, 4.5], Omega_d [0.02, 4.5], alpha_syn [0.1, 1], g_ampa and g_nmda [0.01, 20], x0 [0.05, 0.5] [corrected 2026-12-22: x0 [0.01, 0.5], D-030, for the campaign that follows `lcdup15_rho1700_full_f01`, which ran with [0.05, 0.5]; the row is the eighth that differs from the registry, and `smoke_test_lcf.py` and `APPLY_LCF.txt` say so; the tag in `launch_LCF.sh` is still f01's and is changed when the next launch is decided], O_G [0.1, 10], Omega_G [0.001, 0.1], I_bias [0.3, 1], F [0.1, 10], U_A [0.1, 0.9], G_T [50, 1000], O_N [1e-4, 1], g_sic [4, 400]; conn_prob [0.01, 0.4]; stoa_gate_p [0.2, 1]); the fixed rows unchanged.
   - `apply_prior_patch.py` (MARK `[LindaColloDUP_Full box 2026-12-04]`): the scale column of a free row is required and authoritative: equal to the rule (log iff low > 0 and high/low >= 10), or `lin` over a rule `log`, which inserts `LOG_PARAMS.discard(k)   # <MARK> <name> stays linear (prior_config.tsv scale lin)` right after the closing `}` of `LOG_PARAMS = {`; `log` over a rule `lin` is refused; `--check-applied` also requires every such line once and prints "linear against the rule: <names>"; a discard line of the MARK not asked for is refused.
   - `launch_LCF.sh`: C_MAX 350, DENSITY = DENSITY_ASTRO = 850 (Nn = Na = 104), CAMPAIGN_TAG lcdup15_rho1700_full_f01, QUEUES cfd:192:1 and cpu:48:7, TARGET 600000, banner line "kept linear    : <names>"; `PILOT=1`: QUEUES cpu:48:1, N_TOPOLOGIES_WORKER 4, TARGET 192, HEADROOM_PCT 100, WALLTIME 06:00:00 (PILOT_WALLTIME), tag `<tag>_pilot` (one task, no -J); PILOT other than 0 or 1 exits 2.
   - `submit_LCF.sh`: defaults C_MAX 350, DENSITY and DENSITY_ASTRO 850; PBS name lcf_campaign; the roadmap marker only when LCF_ROADMAP_STAGE is set (no stage yet).
@@ -2940,12 +2940,12 @@ on davinci. The two files are replaced by the ones below.
 - Test oracles: `smoke_test_lcf.py` G1-G8 updated to these values (22 free axes; the 7 boxes that differ from the registry [corrected 2026-12-22: 8, with x0]; Sigma linear by the override with its discard line; LOG_PARAMS 19 of the 22; cfd 192 x 1 and cpu 48 x 7; 850/850; PILOT=1 one cpu job with 4 topologies; the discard line removed fails --check-applied); `apply_prior_patch.py --self-test` adds the override checks; `pilot_report.py` checked on a fabricated campaign (classes, a failure counted).
 - Status: smoke-tested 2026-12-04 [SANDBOX]: self-test PASS; `smoke_test_lcf.py` 38 passed, 1 skipped; with `--sim` 41 passed (2 runs of 2 s, Full, 120 um, no NaN in neurons or astrocytes); the dry run printed 48 cfd and 332 cpu tasks; `pilot_report.py` on a fabricated campaign: the expected class shares. Written inline by the orchestrator (one package); no independent tester. Not run on davinci.
 
-### Block 23: asynchronous release opens the postsynaptic receptors (rule A)
+### Block 26: asynchronous release opens the postsynaptic receptors (rule A)
 
 - Modules: `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py` (the two marked
   blocks of this entry and nothing else in the file) and
   `hpc/Phenomenological_finalv1/smoke_test_async_receptors.py`.
-- Purpose (decided by the author: D-024, D-025, D-026; the handoff of
+- Purpose (decided by the author: D-028, D-029, D-030; the handoff of
   2026-12-22 from the paper project). Until commit 5ce9071 the receptor
   variables of a synapse were incremented only by the presynaptic-spike code:
   an asynchronous quantum added glutamate to the cleft (`Y_S`, `Y_A`) and
@@ -2954,10 +2954,10 @@ on davinci. The two files are replaced by the ones below.
   gives its receptors the same Hill increment as a presynaptic spike does
   (rule A), for the AMPA open fraction and for the NMDA reservoir. The rule
   replaces the earlier behaviour outright: there is no argument and no switch
-  (D-025 point 5). Confirmed: yes (2026-12-22) for the rule, the two receptor
+  (D-029 point 5). Confirmed: yes (2026-12-22) for the rule, the two receptor
   types, the order when a quantum and a spike share a step, and the outright
   replacement; the form of the code (the gate, the markers) is the
-  orchestrator's (D-027).
+  orchestrator's (D-031).
 - Notation. s indexes the synapses of the `Synapses` group `Synapse`
   (s = 1, ..., N_syn). Time is discrete: t_n = n dt, n = 0, 1, 2, ...,
   dt = 0.05 ms (`defaultclock.dt`). For each synapse s:
@@ -3009,10 +3009,10 @@ on davinci. The two files are replaced by the ones below.
   `r_ampa` and `x_r_nmda`: `x_S`, `usr`, `uar`, `Y_S`, `Y_A`, `r_nmda` and
   every other variable are not written by it. When a quantum and a
   presynaptic spike fall in the same step n, both increments are applied,
-  rule A's first, then the spike code's on the values rule A left (D-025
+  rule A's first, then the spike code's on the values rule A left (D-029
   point 3). With u^ar_s = 0 for all s and all t (the axis `U_0_ar` = 0) no
   quantum is ever drawn and the model is the earlier one.
-- Form of the code (D-027, the orchestrator's). The Hill term is evaluated
+- Form of the code (D-031, the orchestrator's). The Hill term is evaluated
   only for the synapses that released a quantum in the step. Written as
   `int(nar*dt > 0.5) * (Hill expression) * (1 - r)`, Brian2 evaluates the two
   powers for every synapse at every step: measured here on the campaign's
@@ -3024,7 +3024,7 @@ on davinci. The two files are replaced by the ones below.
   when nq <= 0.5.
 - Public API (module level of `ASD_fun_BD_cpp.py`, inside the module block):
   - `ASYNC_RECEPTOR_SCHEME = 'ruleA-v1-2026-12-22'` (str): the name of the
-    rule, written by Block 24 in every run's records.
+    rule, written by Block 27 in every run's records.
   - `async_hill_function() -> brian2.Function`: a new `Function` object at
     each call, for use in abstract code as `async_hill(nq, yr, n)`. All three
     arguments and the result are dimensionless (`arg_units=[1, 1, 1]`,
@@ -3038,18 +3038,18 @@ on davinci. The two files are replaced by the ones below.
     evaluated when nq <= 0.5. Deterministic and stateless
     (`stateless=True`). It may use only names every Hill copy of the library
     has at module level: `np` (numpy) and what `from brian2 import *` gives.
-- The two blocks and their markers (the contract with Block 24, whose
+- The two blocks and their markers (the contract with Block 27, whose
   patcher copies these blocks, markers included, from this file into the other
   copies; the four marker lines are fixed and each occurs exactly once in the
   file):
   - Module block: from the line
-    `# >>> [async receptors rule A] module block (SPEC Block 23) >>>` to the
+    `# >>> [async receptors rule A] module block >>>` to the
     line `# <<< [async receptors rule A] module block <<<`, both at column 0,
     followed by exactly two empty lines and then the line that starts with
     `def Neuronal_Network(`. It holds the constant and `async_hill_function`,
     and nothing that is not needed by them.
   - Operation block: inside `Neuronal_Network`, from the line
-    `    # >>> [async receptors rule A] operation block (SPEC Block 23) >>>`
+    `    # >>> [async receptors rule A] operation block >>>`
     to the line `    # <<< [async receptors rule A] operation block <<<`
     (four spaces of indentation). It comes right after the call that builds
     the synapses: the line `                 )` (17 spaces) that closes
@@ -3105,7 +3105,7 @@ on davinci. The two files are replaced by the ones below.
     0.372509 exp(-k dt / tau_decay_ampa) for k = 1, 20, 200 (the increment is
     applied in the quantum's step only); x_r_nmda likewise with
     tau_decay_nmda; tolerance 2e-5 for k = 1 and 5e-5 for k = 20 and 200
-    [amendment 1, 2026-12-22, D-028: the tolerance at 200 steps was not
+    [amendment 1, 2026-12-22, D-032: the tolerance at 200 steps was not
     stated]. (O3.)
   - A3 a first spike of a rested synapse, no quantum (the spike code is
     unchanged): Y_S = 4.500000 mM, r_ampa = 0.287664, x_r_nmda = 0.683604.
@@ -3128,7 +3128,7 @@ on davinci. The two files are replaced by the ones below.
     synapses for at least 2 s, x_S, usr, uar, Y_S, Y_A and the quanta per
     step are bit-identical with the operation active and switched off; r_ampa
     and x_r_nmda with it active are >= those with it off minus 5e-7 at every
-    recorded step, and larger at some. [amendment 1, 2026-12-22, D-028:
+    recorded step, and larger at some. [amendment 1, 2026-12-22, D-032:
     before, ">= those with it off", exactly. In real arithmetic the increment
     r + H (1 - r) increases with r, so the order of the two runs is kept; in
     float32 it is kept to a few spacings (measured: two close values are
@@ -3157,7 +3157,7 @@ on davinci. The two files are replaced by the ones below.
     that both targets release the same quanta) gives the same quanta in every
     step in the two targets, and r_ampa, x_r_nmda and x_S equal between them
     at every recorded step within 2e-4, Y_S within 2e-3 mM. [amendment 1,
-    2026-12-22, D-028: before, all four within 1e-5, no unit for Y_S. The
+    2026-12-22, D-032: before, all four within 1e-5, no unit for Y_S. The
     two targets order the float32 arithmetic of the pool's exponential-Euler
     step differently; at a release that step goes through 1 - x0 k /
     (Omega_d dt), -1999 for one quantum of x0 = 0.2, where the float32
@@ -3174,7 +3174,7 @@ on davinci. The two files are replaced by the ones below.
     `ASD_fun_BD_cpp.py`, `burst_metrics.py`, `burst_plots.py` and
     `synapse_pdist.csv` of `hpc/Phenomenological_finalv1/`, taken with `git
     show` into a scratch folder; the driver of the working tree cannot run
-    that library once Block 24 imports the scheme constant from it). (O1 on
+    that library once Block 27 imports the scheme constant from it). (O1 on
     the whole model.)
   - A14 the pipeline, nominal (cpp_standalone, not with `--no-sim`): the same
     command without `--U_0_ar`, modes Full and Neuronal: exit 0, one `.npz`,
@@ -3192,7 +3192,7 @@ on davinci. The two files are replaced by the ones below.
 - Data flow: consumes the sampler passed to `Neuronal_Network` and the state
   the existing equations update; feeds the neurons' AMPA and NMDA currents
   through the summed variables `r_ampa_tot` and `r_nmda_tot` (unchanged);
-  `ASYNC_RECEPTOR_SCHEME` and the two marked blocks feed Block 24.
+  `ASYNC_RECEPTOR_SCHEME` and the two marked blocks feed Block 27.
 - Status: smoke-tested 2026-12-22 [SANDBOX] (Brian2 2.10.1, numpy 2.5.5,
   Python 3.13, g++ 13): `smoke_test_async_receptors.py` 55 passed, 0 failed
   (about 8 min on 2 cores); `--no-sim` 38 passed, 4 skipped. Written by an
@@ -3202,7 +3202,7 @@ on davinci. The two files are replaced by the ones below.
   nothing; A9 at x0 = 0.5 releases only 12 quanta. Not run on davinci (its
   compiler and conda environment).
 
-### Block 24: the record key `async_receptor_scheme` and the patcher of the other copies (`apply_async_receptors.py`)
+### Block 27: the record key `async_receptor_scheme` and the patcher of the other copies (`apply_async_receptors.py`)
 
 - Modules: the record-key lines of
   `hpc/Phenomenological_finalv1/HPC_single_run.py` and
@@ -3210,15 +3210,15 @@ on davinci. The two files are replaced by the ones below.
   `hpc/Phenomenological_finalv1/smoke_test_async_record.py`;
   `hpc/async_receptors/apply_async_receptors.py` (standard library only) and
   `hpc/async_receptors/smoke_test_apply_async_receptors.py`.
-- Purpose (D-025, D-026 point 5). (a) Every run's records name the receptor
+- Purpose (D-029, D-030 point 5). (a) Every run's records name the receptor
   rule of the library that produced them, so that a bank simulated before
   rule A and one simulated after it can be told apart from the records alone.
   (b) The two other tracked copies of the library that use the Hill scheme
   (`hpc/ASD_fun_BD_cpp.py`, `hpc/Phenomenological_finalv1/Giulia/ASD_fun_BD_cpp.py`)
-  and the cluster's untracked copies get the two blocks of Block 23, copied
+  and the cluster's untracked copies get the two blocks of Block 26, copied
   from the root pipeline's file, or are reported as still running the
   earlier behaviour. Confirmed: yes (2026-12-22) for the goal; the key's
-  name, the patcher's rules and its statuses are the orchestrator's (D-027).
+  name, the patcher's rules and its statuses are the orchestrator's (D-031).
 - Part (a), the record key.
   - `HPC_single_run.async_receptor_record_keys(scheme) -> dict`:
     `{'async_receptor_scheme': str(scheme)}`; raises `ValueError` when
@@ -3235,17 +3235,17 @@ on davinci. The two files are replaced by the ones below.
     `run_summary.txt`), in Neuronal mode too, where the two older helpers
     return nothing.
   - Reading rule (for every consumer): a record with
-    `async_receptor_scheme == 'ruleA-v1-2026-12-22'` comes from Block 23's
+    `async_receptor_scheme == 'ruleA-v1-2026-12-22'` comes from Block 26's
     rule; a record without the key comes from the earlier behaviour (only a
     presynaptic spike incremented the receptors).
   - The comment above the sampler in both drivers says the loop that builds
-    q^n is short because n <= floor(1/x0) = 5; with the box of D-026 n
+    q^n is short because n <= floor(1/x0) = 5; with the box of D-030 n
     reaches 100 at x0 = 0.01. The comment is corrected; the sampler's code is
     not changed (measured here, Full mode, 104 neurons, 20 s, cpp_standalone:
     replacing the loop by one `pow` call made the run slower at x0 = 0.2,
     0.0707 and 0.01, 77.7, 96.6 and 109.6 s against 64.0, 81.0 and 96.2 s,
     with the same spikes at x0 = 0.01 and the same spike counts at the other
-    two). [amendment 1, 2026-12-22, D-028: the clause "the loop is not what
+    two). [amendment 1, 2026-12-22, D-032: the clause "the loop is not what
     makes a run at small x0 longer" is withdrawn. A profile shows that the
     sampler as a whole is what makes it longer, 2.6 s of a 20-s run at
     x0 = 0.2 against 21.9 s at x0 = 0.01: with a small x0 the number of
@@ -3260,7 +3260,7 @@ on davinci. The two files are replaced by the ones below.
     nothing is written (report mode).
   - Reference: `--reference`, default
     `<folder of the script>/../Phenomenological_finalv1/ASD_fun_BD_cpp.py`.
-    It must be readable, UTF-8 without CR, and hold each of Block 23's four
+    It must be readable, UTF-8 without CR, and hold each of Block 26's four
     marker lines exactly once, begin before end, with pure-ASCII text between
     them; otherwise exit 2 and nothing else is done. The module block and the
     operation block are the reference's lines from a begin marker to its end
@@ -3278,7 +3278,7 @@ on davinci. The two files are replaced by the ones below.
     also holds `EC50_nmda`; such copies use another receptor scheme and are
     outside this block);
     RULE A (the four markers present, both blocks byte-identical to the
-    reference's, each at its place as Block 23 defines it);
+    reference's, each at its place as Block 26 defines it);
     STALE (the four markers present and well-formed, a block that differs
     from the reference's or is misplaced);
     EARLIER (a Hill increment, no marker, and both anchors exactly once: a
@@ -3334,7 +3334,7 @@ on davinci. The two files are replaced by the ones below.
     ASCII; in each driver no line holds a non-ASCII byte unless the same line
     is in the driver of the contract commit 320087d (so every line this block
     adds or changes is pure ASCII; skipped without git). [amendment 2,
-    2026-12-22, D-029: before, "pure ASCII, no CR in the two drivers and the
+    2026-12-22, D-033: before, "pure ASCII, no CR in the two drivers and the
     test". The drivers were not pure ASCII before this block: at 320087d
     `HPC_single_run.py` has 180 lines with non-ASCII bytes and
     `HPC_main_sweep.py` 76, in older comments and printed strings.]
@@ -3342,7 +3342,7 @@ on davinci. The two files are replaced by the ones below.
     `smoke_test_apply_async_receptors.py`: built on a scratch tree made from
     the repository's real files and on a synthetic reference (the root
     library with test text between the markers), so that they do not depend
-    on what Block 23 puts in the blocks. P1 each status on a file built for
+    on what Block 26 puts in the blocks. P1 each status on a file built for
     it (REFERENCE, SKIP on `ASN_fun_PRINCIPAL.py` renamed, EARLIER on `git
     show 5ce9071:hpc/ASD_fun_BD_cpp.py`, RULE A, STALE, REFUSED for CR, for
     a missing end marker, for a duplicated marker, for a Hill copy without
@@ -3366,7 +3366,7 @@ on davinci. The two files are replaced by the ones below.
     file of the working tree byte for byte; P10 pure ASCII, no CR in both
     files.
 - Data flow: consumes `ASYNC_RECEPTOR_SCHEME` and the two marked blocks of
-  Block 23; feeds every record of `HPC_single_run.py` and
+  Block 26; feeds every record of `HPC_single_run.py` and
   `HPC_main_sweep.py`. The readers of those records (`aggregate_sweep.py`,
   the inspection of Block 14, the SBI extractor) are not changed: the first
   two do not name `sic_scheme`, the key Block 12 added the same way; the SBI
@@ -3380,9 +3380,9 @@ on davinci. The two files are replaced by the ones below.
   and 2 (R5). R4 runs on the sweep group `synapse`. Applied at the merge to
   `hpc/ASD_fun_BD_cpp.py` and `hpc/Phenomenological_finalv1/Giulia/ASD_fun_BD_cpp.py`
   (66 lines added to each); on the merged code the patcher's report over
-  `hpc/` gives REFERENCE 1, RULE A 2, and the one-quantum case of Block 23's
+  `hpc/` gives REFERENCE 1, RULE A 2, and the one-quantum case of Block 26's
   A1 gives its three reference values on each of the three copies (for
-  `hpc/ASD_fun_BD_cpp.py`, whose neuron model Block 23's harness cannot
+  `hpc/ASD_fun_BD_cpp.py`, whose neuron model Block 26's harness cannot
   drive, by a minimal run of one synapse in both modes). Not run on davinci.
 
 ### 5.1 Projects and where their model runs
@@ -3444,10 +3444,10 @@ campaign's `job_args.json` `lib_dir`).
 | `python3 apply_n02_ranges_patch.py --self-test` and `python3 smoke_test_n02_ranges.py` | Block 18 (6 pass, 1 skip) | embedded fixture; a scratch copy of the root pipeline (numpy, Brian2 for the import) | under a minute |
 | `python3 smoke_test_simulate_windows.py` (`--sim` adds the compiled chain) | Block 19 (7 pass, 2 skip; 8 and 1 with `--sim`) | the LindaColloDUP folder of the clone (the test builds its own scratch folder); numpy, pandas, matplotlib, Brian2; `--sim` also a C++ compiler | about 35 s; about 2 min with `--sim` |
 | `REFRACTORY_CLAMP=yes DRYRUN=1 bash simulate_windows.sh`, then without `DRYRUN=1` | Block 19: the replay job and the dependent post-processing job (verify, virtual MEA, figures) | the LindaColloDUP folder on davinci after `APPLY_LCDUP.txt` steps 0-5a, brian_final active | hours (not timed on davinci) |
-| `python3 smoke_test_async_receptors.py` (`--no-sim` leaves out the compiled checks; `--stat` adds A15 when it is not in the default run) | Block 23 | `hpc/Phenomenological_finalv1`; numpy, Brian2 2.10.1; the compiled checks also a C++ compiler and git | minutes |
-| `python3 smoke_test_async_record.py` (`--no-sim` leaves out the compiled runs) | Block 24, the record key | `hpc/Phenomenological_finalv1`; numpy, Brian2, a C++ compiler | about two minutes |
-| `python3 apply_async_receptors.py --self-test` and `python3 smoke_test_apply_async_receptors.py` | Block 24, the patcher | `hpc/async_receptors`; standard library; git for the checks on commit 5ce9071 | seconds |
-| `python3 hpc/async_receptors/apply_async_receptors.py [PATH ...]`, then with `--apply` | Block 24: which copies of the library hold rule A, and the transplant | a clone (the reference is its root library) | seconds |
+| `python3 smoke_test_async_receptors.py` (`--no-sim` leaves out the compiled checks; `--stat` adds A15 when it is not in the default run) | Block 26 | `hpc/Phenomenological_finalv1`; numpy, Brian2 2.10.1; the compiled checks also a C++ compiler and git | minutes |
+| `python3 smoke_test_async_record.py` (`--no-sim` leaves out the compiled runs) | Block 27, the record key | `hpc/Phenomenological_finalv1`; numpy, Brian2, a C++ compiler | about two minutes |
+| `python3 apply_async_receptors.py --self-test` and `python3 smoke_test_apply_async_receptors.py` | Block 27, the patcher | `hpc/async_receptors`; standard library; git for the checks on commit 5ce9071 | seconds |
+| `python3 hpc/async_receptors/apply_async_receptors.py [PATH ...]`, then with `--apply` | Block 27: which copies of the library hold rule A, and the transplant | a clone (the reference is its root library) | seconds |
 | `python3 specs/roadmap/roadmap.py status --yaml specs/roadmap/ANN.yaml` | the roadmap (stages coloured from git, SPEC, reports, markers) | a clone with origin | seconds |
 
 ## 7. Not executable in the sandbox
@@ -3472,7 +3472,7 @@ campaign's `job_args.json` `lib_dir`).
 ## 8. Open questions
 
 - `astro_driven_state` (Block 13) does not return for some parameter draws
-  (raised 2026-12-22, D-029; found while Block 24 was tested; present before
+  (raised 2026-12-22, D-033; found while Block 27 was tested; present before
   that work). Example: O_beta 3.12, O_3K 1.19, Omega_5P 0.228, I_bias 0.909,
   F 0.285, I_Theta 0.786, omega_I 0.303, O_N 3.9e-4 with the reference
   glutamate drive (1700 uM): no return within 30 s, memory growing; with no
@@ -3486,7 +3486,7 @@ campaign's `job_args.json` `lib_dir`).
   update at a release carries a rounding error of up to about 1e-4 (the
   step goes through 1 - x0 k / (Omega_d dt)), which is why a compiled run
   and a numpy run are not bit-identical once a quantum is released (raised
-  2026-12-22, D-028; not changed).
+  2026-12-22, D-032; not changed).
 
 - Confirm Block 2's thresholds (t_early = 1 s; the late rule) (raised 2026-10-30).
 - LindaColloDUP: the VA/VR option and I_inj (raised 2026-10-29).

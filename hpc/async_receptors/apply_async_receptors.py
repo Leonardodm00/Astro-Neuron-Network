@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-apply_async_receptors.py -- SPEC Block 24 (specs/SPEC.md), part (b): bring rule A
-(asynchronous release opens the postsynaptic receptors, SPEC Block 23) into the
+apply_async_receptors.py -- SPEC Block 27 (specs/SPEC.md), part (b): bring rule A
+(asynchronous release opens the postsynaptic receptors, SPEC Block 26) into the
 other copies of the model library ASD_fun_BD_cpp.py, or report which copies
 still run the earlier behaviour.
 
@@ -60,13 +60,13 @@ import time
 import warnings
 from collections import namedtuple
 
-# The four marker lines of SPEC Block 23 (exact text of each line, without the newline).
-MODULE_BEGIN = "# >>> [async receptors rule A] module block (SPEC Block 23) >>>"
+# The four marker lines of SPEC Block 26 (exact text of each line, without the newline).
+MODULE_BEGIN = "# >>> [async receptors rule A] module block >>>"
 MODULE_END = "# <<< [async receptors rule A] module block <<<"
-OPERATION_BEGIN = "    # >>> [async receptors rule A] operation block (SPEC Block 23) >>>"
+OPERATION_BEGIN = "    # >>> [async receptors rule A] operation block >>>"
 OPERATION_END = "    # <<< [async receptors rule A] operation block <<<"
 
-# The two anchors of an EARLIER copy (SPEC Block 24).
+# The two anchors of an EARLIER copy (SPEC Block 27).
 ANCHOR_DEF = "def Neuronal_Network("                        # a line starts with this
 ANCHOR_SYNAPSES = "    S = Synapses(N, N, model=eqs_Syn,"   # a line starts with this
 ANCHOR_SYNAPSES_CLOSE = "                 )"                # a line equal to this, within 12 lines
@@ -124,7 +124,7 @@ def synapses_close(lines, k):
 
 
 def in_place(lines, spans):
-    """(module block in place, operation block in place), SPEC Block 23."""
+    """(module block in place, operation block in place), SPEC Block 26."""
     (_, me), (ob, _) = spans
     module = (lines[me + 1:me + 3] == ["", ""] and me + 3 < len(lines)
               and lines[me + 3].startswith(ANCHOR_DEF))
@@ -206,7 +206,7 @@ def load_reference(path):
     except ValueError as e:
         raise BadReference("%s: %s" % (path, e))
     if spans is None:
-        raise BadReference("%s: no marker line of SPEC Block 23" % path)
+        raise BadReference("%s: no marker line of SPEC Block 26" % path)
     module, operation = (lines[b:e + 1] for b, e in spans)
     if any(ord(ch) > 127 for ln in module + operation for ch in ln):
         raise BadReference("%s: non-ASCII text between the markers" % path)
@@ -387,7 +387,7 @@ TEST_OPERATION = [OPERATION_BEGIN, "    S.self_test = True", OPERATION_END]
 
 
 def self_test(reference):
-    """Checks P1 to P8 and P10 of SPEC Block 24 in a scratch folder; 0 or 1."""
+    """Checks P1 to P8 and P10 of SPEC Block 27 in a scratch folder; 0 or 1."""
     lines = read_lines(reference)
     (mb, me), (ob, oe) = marker_spans(lines)
     earlier = lines[:mb] + lines[me + 3:ob - 1] + lines[oe + 1:]
@@ -524,7 +524,7 @@ def _depth(text):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Report, or with --apply patch, the copies of %s that do not "
-                                             "run rule A (SPEC Blocks 23 and 24)." % TARGET)
+                                             "run rule A (SPEC Blocks 26 and 27)." % TARGET)
     ap.add_argument("paths", nargs="*", metavar="PATH", default=[DEFAULT_ROOT],
                     help="a file or a root folder (default %s)" % DEFAULT_ROOT)
     ap.add_argument("--reference", default=DEFAULT_REFERENCE, metavar="FILE",

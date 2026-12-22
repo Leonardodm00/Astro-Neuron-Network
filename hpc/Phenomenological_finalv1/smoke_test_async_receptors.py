@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-smoke_test_async_receptors.py -- checks of Block 23 (specs/SPEC.md): in every
+smoke_test_async_receptors.py -- checks of Block 26 (specs/SPEC.md): in every
 step in which a synapse releases at least one asynchronous quantum, its AMPA
 open fraction and its NMDA reservoir get the Hill increment of a presynaptic
 spike (rule A),
@@ -50,14 +50,14 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO_DIR = 'hpc/Phenomenological_finalv1'
 LIB_FILE = 'ASD_fun_BD_cpp.py'
-PRE_COMMIT = '5ce9071'              # last commit before Block 23
+PRE_COMMIT = '5ce9071'              # last commit before Block 26
 OP_NAME = 'Synapse_async_receptors'
 SCHEME = 'ruleA-v1-2026-12-22'
 RESULTS = {'passed': 0, 'failed': 0, 'skipped': 0}
 
 DT_MS = 0.05
 TAU_AMPA_MS, TAU_NMDA_MS = 5.0, 100.0
-# The registry's nominal synapse (SPEC Block 23): value, unit name
+# The registry's nominal synapse (SPEC Block 26): value, unit name
 NOMINAL = dict(Omega_d=(2.0, 'Hz'), Omega_f_sr=(2.0, 'Hz'), Omega_f_ar=(1 / 0.7, 'Hz'),
                U_0_sr=(0.15, '1'), U_0_ar=(0.003, '1'), Umax=(500.0, 'Hz'),
                x0=(0.2, '1'), Y_T=(6000.0, 'mmole'), alpha_syn=(1.0, '1'),
@@ -446,9 +446,9 @@ def a11(M):
         raw = fh.read()
     lines = raw.split(b'\n')
     tag = b'[async receptors rule A] '
-    marks = [b'# >>> ' + tag + b'module block (SPEC Block 23) >>>',
+    marks = [b'# >>> ' + tag + b'module block >>>',
              b'# <<< ' + tag + b'module block <<<',
-             b'    # >>> ' + tag + b'operation block (SPEC Block 23) >>>',
+             b'    # >>> ' + tag + b'operation block >>>',
              b'    # <<< ' + tag + b'operation block <<<']
     counts = [lines.count(m) for m in marks]
     if not check(counts == [1, 1, 1, 1] and raw.count(tag) == 4, 'each marker line occurs once: %s' % counts):

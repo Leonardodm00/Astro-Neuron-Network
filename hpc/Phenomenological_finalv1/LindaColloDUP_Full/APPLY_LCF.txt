@@ -15,7 +15,7 @@ What the campaign is
   Changed from the registry boxes: Sigma [1, 15] mV (kept LINEAR: the table's
   scale column overrides the rule, which would make it log), delta_gA
   [0.005, 30] nS, tauA [3, 20000] ms, U_0_sr [0.01, 1], Omega_d [0.02, 4.5]
-  1/s, g_ampa and g_nmda [0.01, 20] nS, and, since 2026-12-22 (D-026, for
+  1/s, g_ampa and g_nmda [0.01, 20] nS, and, since 2026-12-22 (D-030, for
   the campaign that follows f01, which ran with [0.05, 0.5]), x0 [0.01, 0.5].
   The other free boxes are the
   registry's; every axis's scale (log or linear) is written into each

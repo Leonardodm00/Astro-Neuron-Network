@@ -34,7 +34,7 @@ Omega_d	synapse	1/s	free	0.02	4.5	-	log	nominal 2; box [0.1, 4.5] log	free [0.1,
 alpha_syn	synapse	1	free	0.1	1	-	log	nominal 1; box [0.1, 1] log	free [0.1, 1]	effect of gliotransmission on release probability
 g_ampa	synapse	nS	free	0.01	20	-	log	nominal 0.3; box [0.01, 5] log	free [0.05, 5]	AMPA conductance
 g_nmda	synapse	nS	free	0.01	20	-	log	nominal 0.3; box [0.01, 5] log	free [0.05, 5]	NMDA conductance
-x0	synapse	1	free	0.01	0.5	-	log	nominal 0.2; box [0.05, 0.5] log	free [0.05, 0.5]	quantal vesicle size (fraction of the pool per release); box [0.01, 0.5] since 2026-12-22 (D-026)
+x0	synapse	1	free	0.01	0.5	-	log	nominal 0.2; box [0.05, 0.5] log	free [0.05, 0.5]	quantal vesicle size (fraction of the pool per release); box [0.01, 0.5] since 2026-12-22 (D-030)
 O_G	synapse	1/(uM*s)	free	0.1	10	-	log	nominal 1.5; box [0.1, 10] log	free [0.1, 10]	presynaptic receptor binding rate of gliotransmitter
 Omega_G	synapse	1/s	free	0.001	0.1	-	log	nominal 0.00833; box [0.001, 0.1] log	free [0.001, 0.1]	presynaptic receptor inactivation rate
 O_beta	astro	uM/s	fixed	-	-	1	-	nominal 1; box [0.1, 5] log	free [0.1, 5]	astrocyte IP3 production by PLCbeta (gain)

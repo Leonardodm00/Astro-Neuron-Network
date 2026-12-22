@@ -903,7 +903,7 @@ def _log_topology(topo: dict, elapsed: float, topology_mode: str = '') -> None:
 
 
 def async_receptor_record_keys(scheme):
-    """Receptor-rule key of a run's records (SPEC Block 24), as a dict:
+    """Receptor-rule key of a run's records (SPEC Block 27), as a dict:
     {'async_receptor_scheme': str(scheme)}, in both modes; ValueError when scheme
     is None or an empty string. A record without the key comes from the earlier
     behaviour (only a presynaptic spike incremented the receptor variables)."""
@@ -1025,7 +1025,7 @@ def build_and_run(topo: dict, args, params: np.ndarray, sic=None,
         Astro_to_Neuron_SIC, SIC_SCHEME,          # SPEC Block 12
         astro_driven_ics, astro_ic_phases,        # SPEC Block 13
         ASTRO_IC_SCHEME, ASTRO_IC_PARAMS,
-        ASYNC_RECEPTOR_SCHEME,                    # SPEC Blocks 23, 24
+        ASYNC_RECEPTOR_SCHEME,                    # SPEC Blocks 26, 27
     )
 
     # ── Binomial_fun (BINV: inverse-transform sampling) ────────────────────────
@@ -1046,7 +1046,7 @@ def build_and_run(topo: dict, args, params: np.ndarray, sic=None,
     # the generated code. At small x0 n is almost never 0, so the sampler draws
     # for every synapse at almost every step and makes the run longer; one pow
     # call costs about as much as the loop, so the code is deliberately left as
-    # it is (specs/SPEC.md Block 24; D-027, D-028). The cpp
+    # it is (specs/SPEC.md Block 27; D-031, D-032). The cpp
     # implementation returns double (matches return_unit=1 and the /dt in the
     # `nar` synapse equation); the former returned int.
     def _binom_py(n, p, _vectorisation_idx):
@@ -1333,7 +1333,7 @@ double Binomial_fun(int n, double p, int _vectorisation_idx) {
         n_sic_pairs=int(n_sic_pairs), sic_scheme=SIC_SCHEME,   # Block 12
         sic_on=bool(sic_on),
         astro_ic=(ASTRO_IC_SCHEME if astro_ic == 'driven' else 'quiescent'),   # Block 13
-        **async_receptor_record_keys(ASYNC_RECEPTOR_SCHEME),   # Block 24, both modes
+        **async_receptor_record_keys(ASYNC_RECEPTOR_SCHEME),   # Block 27, both modes
         **({'record': _harvest_record(net, sic_on)} if record is not None else {}),
     )
 
@@ -2153,7 +2153,7 @@ def write_summary(path, args, params, topo, results):
            else 'rule = weibull)'),
         f'    Gap junctions     : {n_gj}',
         f'    SIC pairs         : {len(topo.get("SIC_i", []))}  (Block 12)',
-        f'    Async receptors   : {results["async_receptor_scheme"]}  (Block 23)',
+        f'    Async receptors   : {results["async_receptor_scheme"]}  (Block 26)',
         f'    StoA links        : {n_stoa}'
         + (f'  (gate p={args.stoa_gate_p:.3f}: '
            f'{n_stoa}/{len(topo.get("StoA_viable_i", topo["StoA_i"]))} viable kept)'
@@ -2357,7 +2357,7 @@ def main():
         # SPEC Block 13: the astrocytes' initial state (absent under Neuronal)
         **{_k: np.array(_v) for _k, _v in
            astro_ic_record_keys(args.mode, results['astro_ic']).items()},
-        # SPEC Block 24: the receptor rule of the library (in both modes)
+        # SPEC Block 27: the receptor rule of the library (in both modes)
         **{_k: np.array(_v) for _k, _v in
            async_receptor_record_keys(results['async_receptor_scheme']).items()},
     )

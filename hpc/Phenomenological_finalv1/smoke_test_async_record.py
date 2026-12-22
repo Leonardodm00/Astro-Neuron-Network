@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-smoke_test_async_record.py -- checks of SPEC Block 24 (specs/SPEC.md), part (a):
+smoke_test_async_record.py -- checks of SPEC Block 27 (specs/SPEC.md), part (a):
 the record key async_receptor_scheme, which names the receptor rule of the
-library that produced a run (Block 23), in both modes.
+library that produced a run (Block 26), in both modes.
 
   R1  async_receptor_record_keys: 'x' -> {'async_receptor_scheme': 'x'};
       None and '' raise ValueError
@@ -39,7 +39,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DRIVERS = ('HPC_single_run.py', 'HPC_main_sweep.py')
-CONTRACT_COMMIT = '320087d'                # the drivers before Block 24
+CONTRACT_COMMIT = '320087d'                # the drivers before Block 27
 KEY = 'async_receptor_scheme'
 NEW = 'async_receptor_record_keys'
 OLD = {'sic_record_keys', 'astro_ic_record_keys'}

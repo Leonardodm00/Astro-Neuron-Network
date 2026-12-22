@@ -44,7 +44,7 @@ tessellation (capped at gj_max_dist), always on in Full mode.
       sic_scheme and n_sic_pairs (= len(topology.npz SIC_i) > 0) recorded;
       Neuronal mode: the keys absent, SIC_i empty
   S11 SIC off = before Block 12, with the asynchronous pathway off (U_0_ar = 0)
-      in both codes, since Block 23 changes the model wherever a quantum is
+      in both codes, since Block 26 changes the model wherever a quantum is
       released (cpp_standalone, about 2 min; needs git):
       HPC_single_run.py of PRE_SIC_COMMIT and the current one with the SIC
       switched off (build_and_run sic=False) and the astrocytes' initial
@@ -69,7 +69,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PRE_SIC_COMMIT = '6c50aed'          # last commit before Block 12
-ASYNC_OFF = ['--U_0_ar', '0']       # S11: asynchronous pathway off in both codes (Block 23)
+ASYNC_OFF = ['--U_0_ar', '0']       # S11: asynchronous pathway off in both codes (Block 26)
 RESULTS = {'passed': 0, 'failed': 0, 'skipped': 0}
 
 # Block 12 values (specs/SPEC.md)
@@ -571,7 +571,7 @@ def s11(tmp, new_runs):
             return
         open(os.path.join(old_dir, f), 'wb').write(r.stdout)
     keys = ('spk_N_t', 'spk_N_i', 'spk_A_t', 'spk_A_i')
-    # Since Block 23 (2026-12-22) an asynchronous quantum opens the receptors, so at the
+    # Since Block 26 (2026-12-22) an asynchronous quantum opens the receptors, so at the
     # nominal U_0_ar the current model differs from PRE_SIC_COMMIT by design. S11 is
     # therefore run with the asynchronous pathway off (U_0_ar = 0) in both codes: the
     # statement tested is about the SIC, not about asynchronous release.
