@@ -3,6 +3,7 @@
 | Date | Change |
 |---|---|
 | 2026-12-18 | v1. Compiled from `specs/SPEC.md` (Blocks 1, 6, 8, 10-13, section 8), `specs/test_reports/2026-11-13_2146_full.md`, the decision log (D-004, D-005, D-007, D-011, D-019), the handoffs of 2026-11-17, 2026-12-12 and 2026-12-16, `docs/project/LindaColloDUP15_SBI_brief.md`, and project knowledge (`New_Synapse_Model_Report.md`). Re-run here: `scripts/check_model_numbers.py` (sections A-I). Everything else is reported from those records and was **not** re-run. |
+| 2026-12-22 | Section 11, row on asynchronous release: no longer "to confirm": not intended, correction requested by the author (D-024), rule pending. Nothing re-run for this file. |
 
 Tags are defined in `00_README_index.md`. "Sandbox" = a run made in a cloud session of this project on small networks, recorded in the SPEC or the log at the date given; "cluster" = davinci.
 
@@ -116,7 +117,7 @@ Standard procedure (author, 2026-10-30): the corners of the prior box (a two-lev
 | `spill_over` = 0.75 multiplies the astrocyte's glutamate where De Pitta & Brunel 2016 use $(1 - \zeta)$ = 0.25 | 04 section 6 | open: the author's to settle; absorbed by the free axis $O_N$ |
 | $K_\delta$ in place of $\kappa_\delta$; one $F$ for the gap-junction and the exogenous flux (both inherited from `astrocyte_models.py`); $K_P$ and $O_\delta$ differ from the published table of De Pitta & Brunel 2016 | 04 sections 2, 6, 8 | as coded; to be stated in the Methods |
 | the 150 um gap-junction cap has no source in the paper its code comment names | 01 section 6 | to describe as this model's choice |
-| asynchronous release opens no receptors at release time | 03 section 1 | as coded; to confirm as intended |
+| asynchronous release opens no receptors at release time | 03 section 1 | as coded; to confirm as intended **[corrected 2026-12-22]** not intended: correction requested by the author (D-024); the rule and five other points pending; the four campaigns ran the code as it is |
 | detection settings of the virtual MEA not aligned with the recordings | 06 sections 3, 8 | open since D-001 |
 | n02's box and the full-model campaign's box were not range-checked | 05 section 7 | by decision (D-011, D-019) |
 | run counts of GiuliaGate `cadex_hhgap_clamp_v1` and of the full-model campaign | 05 section 6 | not measured |
