@@ -892,6 +892,12 @@ def get_SICparam(**kwargs):
     return params
 
 
+# >>> [async receptors rule A] module block (SPEC Block 23) >>>
+# Contract stub (wave 1): the constant only. Block 23 writes async_hill_function() here.
+ASYNC_RECEPTOR_SCHEME = 'ruleA-v1-2026-12-22'
+# <<< [async receptors rule A] module block <<<
+
+
 def Neuronal_Network(Nn, Syn_pdist=None, ics=False, Simulated_network='Neuronal',
                      Decay_type='Double_exp', synapse_type='neutral', conn_prob_=None,
                      seed_neu=None, seed_syn=None, connections=None,
@@ -1362,6 +1368,10 @@ def Neuronal_Network(Nn, Syn_pdist=None, ics=False, Simulated_network='Neuronal'
                  namespace={**params_Syn, 'Binomial_fun': Binomial_fun},
                  method='exponential_euler', dtype=float32,
                  )
+
+    # >>> [async receptors rule A] operation block (SPEC Block 23) >>>
+    # Contract stub (wave 1): Block 23 adds the operation Synapse_async_receptors here.
+    # <<< [async receptors rule A] operation block <<<
 
     # -------------- Connections --------------
     # Errors are NOT swallowed here: a silent connection failure would corrupt

@@ -902,6 +902,14 @@ def _log_topology(topo: dict, elapsed: float, topology_mode: str = '') -> None:
                   f'({n_sic / max(Nn, 1):.2f} astrocytes per neuron, Block 12)')
 
 
+def async_receptor_record_keys(scheme):
+    """Receptor-rule key of a run's records (SPEC Block 24), as a dict:
+    {'async_receptor_scheme': str(scheme)}, in both modes; ValueError when scheme
+    is None or an empty string. A record without the key comes from the earlier
+    behaviour (only a presynaptic spike incremented the receptor variables)."""
+    raise NotImplementedError('SPEC Block 24 (contract stub)')
+
+
 def sic_record_keys(mode, n_sic_pairs, sic_scheme):
     """Slow-inward-current keys of a run's records (SPEC Block 12), as a dict.
     Full mode: {'sic_scheme': the scheme of the library the run imported,
