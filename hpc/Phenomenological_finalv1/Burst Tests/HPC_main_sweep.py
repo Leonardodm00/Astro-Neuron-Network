@@ -809,6 +809,10 @@ def _worker_entry(pack: dict) -> list:
     from ASD_fun_BD_cpp import (Neuronal_Network, Astrocyte_Group,
                                 Gliotransmission, Synapse_to_astro,
                                 Astro_to_Syn)
+    # SPEC Block 27: the receptor rule of the library that runs, if it has one
+    import ASD_fun_BD_cpp as _library
+    _scheme = getattr(_library, 'ASYNC_RECEPTOR_SCHEME', None)
+    scheme_keys = {} if _scheme is None else {'async_receptor_scheme': str(_scheme)}
 
     # ── Binomial_fun (BINV: inverse-transform sampling) ─────────────────────
     # Draws k ~ Binomial(n, p) by inverting the Binomial CDF with a SINGLE
@@ -1166,6 +1170,7 @@ double Binomial_fun(int n, double p, int _vectorisation_idx) {
             topo_idx=np.int32(topo_idx),
             seed_run=np.int64(seed_run_saved),
             noise_mode=np.array(noise_mode),     # 'fresh' or 'paired'
+            **scheme_keys,
             spk_N_t=spk_N_t, spk_N_i=spk_N_i,
             spk_A_t=spk_A_t, spk_A_i=spk_A_i,
         )
@@ -1212,6 +1217,7 @@ double Binomial_fun(int n, double p, int _vectorisation_idx) {
             'param_names':        PARAM_NAMES,
             'seed_run':           seed_run_saved,
             'noise_mode':         noise_mode,
+            **scheme_keys,
             'n_neuronal_spikes':  int(len(spk_N_t)),
             'n_astrocyte_events': int(len(spk_A_t)),
             'mean_FR_Hz':         float(len(spk_N_t) / (cli['simtime'] * max(Nn, 1))),
