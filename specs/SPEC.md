@@ -2932,12 +2932,12 @@ on davinci. The two files are replaced by the ones below.
 - Modules (in `hpc/Phenomenological_finalv1/LindaColloDUP_Full/`): copies of GiuliaGate's package (Block 9 and its amendments) renamed `launch_LCF.sh`, `submit_LCF.sh`, `smoke_test_lcf.py`, `APPLY_LCF.txt`, with `prior_config.tsv`, `apply_prior_patch.py`, `apply_freeze_patch.py`, `seed_alloc.py`, `.gitignore`; new `pilot_report.py`.
 - Purpose: campaign `lcdup15_rho1700_full_f01` of D-017 (the full model on LindaColloDUP's culture, 22 free axes, conn_prob and the contact gate per network) and its prior-predictive pilot.
 - Differences from Block 9, all else as there:
-  - `prior_config.tsv`: the 22 free rows and boxes of D-017 (Sigma [1, 15] lin, gbarA [0.01, 10], delta_gA [0.005, 30], tauA [3, 20000], U_0_ar [1e-4, 0.05], U_max [0.1, 1], U_0_sr [0.01, 1], Omega_f_sr and Omega_f_ar [0.1, 4.5], Omega_d [0.02, 4.5], alpha_syn [0.1, 1], g_ampa and g_nmda [0.01, 20], x0 [0.05, 0.5], O_G [0.1, 10], Omega_G [0.001, 0.1], I_bias [0.3, 1], F [0.1, 10], U_A [0.1, 0.9], G_T [50, 1000], O_N [1e-4, 1], g_sic [4, 400]; conn_prob [0.01, 0.4]; stoa_gate_p [0.2, 1]); the fixed rows unchanged.
+  - `prior_config.tsv`: the 22 free rows and boxes of D-017 (Sigma [1, 15] lin, gbarA [0.01, 10], delta_gA [0.005, 30], tauA [3, 20000], U_0_ar [1e-4, 0.05], U_max [0.1, 1], U_0_sr [0.01, 1], Omega_f_sr and Omega_f_ar [0.1, 4.5], Omega_d [0.02, 4.5], alpha_syn [0.1, 1], g_ampa and g_nmda [0.01, 20], x0 [0.05, 0.5] [corrected 2026-12-22: x0 [0.01, 0.5], D-026, for the campaign that follows `lcdup15_rho1700_full_f01`, which ran with [0.05, 0.5]; the row is the eighth that differs from the registry, and `smoke_test_lcf.py` and `APPLY_LCF.txt` say so; the tag in `launch_LCF.sh` is still f01's and is changed when the next launch is decided], O_G [0.1, 10], Omega_G [0.001, 0.1], I_bias [0.3, 1], F [0.1, 10], U_A [0.1, 0.9], G_T [50, 1000], O_N [1e-4, 1], g_sic [4, 400]; conn_prob [0.01, 0.4]; stoa_gate_p [0.2, 1]); the fixed rows unchanged.
   - `apply_prior_patch.py` (MARK `[LindaColloDUP_Full box 2026-12-04]`): the scale column of a free row is required and authoritative: equal to the rule (log iff low > 0 and high/low >= 10), or `lin` over a rule `log`, which inserts `LOG_PARAMS.discard(k)   # <MARK> <name> stays linear (prior_config.tsv scale lin)` right after the closing `}` of `LOG_PARAMS = {`; `log` over a rule `lin` is refused; `--check-applied` also requires every such line once and prints "linear against the rule: <names>"; a discard line of the MARK not asked for is refused.
   - `launch_LCF.sh`: C_MAX 350, DENSITY = DENSITY_ASTRO = 850 (Nn = Na = 104), CAMPAIGN_TAG lcdup15_rho1700_full_f01, QUEUES cfd:192:1 and cpu:48:7, TARGET 600000, banner line "kept linear    : <names>"; `PILOT=1`: QUEUES cpu:48:1, N_TOPOLOGIES_WORKER 4, TARGET 192, HEADROOM_PCT 100, WALLTIME 06:00:00 (PILOT_WALLTIME), tag `<tag>_pilot` (one task, no -J); PILOT other than 0 or 1 exits 2.
   - `submit_LCF.sh`: defaults C_MAX 350, DENSITY and DENSITY_ASTRO 850; PBS name lcf_campaign; the roadmap marker only when LCF_ROADMAP_STAGE is set (no stage yet).
   - `pilot_report.py CAMPAIGN [--csv]`: every `sweep_*/topo_*/iter_*.json` (frac_active, mean_FR_Hz, conn_prob), failures from `_failures.jsonl` and unreadable sidecars; class per run (D-004: silent frac_active < 0.1, saturated rate >= 300 Hz, high > 20 Hz, active); shares overall and per conn_prob third; rate quantiles; wall time per topology from file times (max iter mtime - min mtime of the other files of the topology); last line `[pilot] <n> runs: silent <a> %, active <b> %, high <c> %, saturated <d> %; <f> failed`.
-- Test oracles: `smoke_test_lcf.py` G1-G8 updated to these values (22 free axes; the 7 boxes that differ from the registry; Sigma linear by the override with its discard line; LOG_PARAMS 19 of the 22; cfd 192 x 1 and cpu 48 x 7; 850/850; PILOT=1 one cpu job with 4 topologies; the discard line removed fails --check-applied); `apply_prior_patch.py --self-test` adds the override checks; `pilot_report.py` checked on a fabricated campaign (classes, a failure counted).
+- Test oracles: `smoke_test_lcf.py` G1-G8 updated to these values (22 free axes; the 7 boxes that differ from the registry [corrected 2026-12-22: 8, with x0]; Sigma linear by the override with its discard line; LOG_PARAMS 19 of the 22; cfd 192 x 1 and cpu 48 x 7; 850/850; PILOT=1 one cpu job with 4 topologies; the discard line removed fails --check-applied); `apply_prior_patch.py --self-test` adds the override checks; `pilot_report.py` checked on a fabricated campaign (classes, a failure counted).
 - Status: smoke-tested 2026-12-04 [SANDBOX]: self-test PASS; `smoke_test_lcf.py` 38 passed, 1 skipped; with `--sim` 41 passed (2 runs of 2 s, Full, 120 um, no NaN in neurons or astrocytes); the dry run printed 48 cfd and 332 cpu tasks; `pilot_report.py` on a fabricated campaign: the expected class shares. Written inline by the orchestrator (one package); no independent tester. Not run on davinci.
 
 ### Block 23: asynchronous release opens the postsynaptic receptors (rule A)
@@ -3104,7 +3104,9 @@ on davinci. The two files are replaced by the ones below.
     one quantum at step n0 and none later, r_ampa at step n0 + k equals
     0.372509 exp(-k dt / tau_decay_ampa) for k = 1, 20, 200 (the increment is
     applied in the quantum's step only); x_r_nmda likewise with
-    tau_decay_nmda. (O3.)
+    tau_decay_nmda; tolerance 2e-5 for k = 1 and 5e-5 for k = 20 and 200
+    [amendment 1, 2026-12-22, D-028: the tolerance at 200 steps was not
+    stated]. (O3.)
   - A3 a first spike of a rested synapse, no quantum (the spike code is
     unchanged): Y_S = 4.500000 mM, r_ampa = 0.287664, x_r_nmda = 0.683604.
   - A4 a quantum and a presynaptic spike in the same step, from rest: x_S
@@ -3125,8 +3127,13 @@ on davinci. The two files are replaced by the ones below.
     sampler (seeded) and imposed spike trains on at least 20 isolated
     synapses for at least 2 s, x_S, usr, uar, Y_S, Y_A and the quanta per
     step are bit-identical with the operation active and switched off; r_ampa
-    and x_r_nmda with it active are >= those with it off at every recorded
-    step and larger at some. (O4.)
+    and x_r_nmda with it active are >= those with it off minus 5e-7 at every
+    recorded step, and larger at some. [amendment 1, 2026-12-22, D-028:
+    before, ">= those with it off", exactly. In real arithmetic the increment
+    r + H (1 - r) increases with r, so the order of the two runs is kept; in
+    float32 it is kept to a few spacings (measured: two close values are
+    inverted by at most 6e-8 by one increment). 5e-7 is 8 float32 spacings
+    just below 1.] (O4.)
   - A9 bounds: Poisson input at 100 Hz on at least 20 synapses for 5 s, with
     U_0_ar = 0.05 and x0 = 0.01, then x0 = 0.5: r_ampa, x_r_nmda and r_nmda
     stay in [0, 1] and are finite at every recorded step. (O5.)
@@ -3147,9 +3154,18 @@ on davinci. The two files are replaced by the ones below.
   - A12 compiled = numpy (cpp_standalone, not with `--no-sim`): a
     deterministic case (imposed spikes; a sampler stub that is a
     deterministic function of its two arguments, given for numpy and C++, so
-    that both targets release the same quanta) gives r_ampa, x_r_nmda, Y_S
-    and x_S equal between the two targets at every recorded step within 1e-5
-    (float32 arithmetic compiled differently).
+    that both targets release the same quanta) gives the same quanta in every
+    step in the two targets, and r_ampa, x_r_nmda and x_S equal between them
+    at every recorded step within 2e-4, Y_S within 2e-3 mM. [amendment 1,
+    2026-12-22, D-028: before, all four within 1e-5, no unit for Y_S. The
+    two targets order the float32 arithmetic of the pool's exponential-Euler
+    step differently; at a release that step goes through 1 - x0 k /
+    (Omega_d dt), -1999 for one quantum of x0 = 0.2, where the float32
+    spacing is 1.2e-4. Measured between the targets on four cases: at most
+    4.0e-5, 4.4e-5 and 4.6e-5 for r_ampa, x_r_nmda and x_S and 5.0e-4 mM for
+    Y_S, the same for x_S and Y_S with the operation switched off. The new
+    tolerances are four times those and three orders of magnitude below one
+    release's effect.]
   - A13 the pipeline, pathway off (cpp_standalone, needs git, not with
     `--no-sim`): `HPC_single_run.main()` with its figures switched off, 2 s,
     `--U_0_ar 0`, modes Full and Neuronal: the spike times and indices of
@@ -3223,7 +3239,13 @@ on davinci. The two files are replaced by the ones below.
     replacing the loop by one `pow` call made the run slower at x0 = 0.2,
     0.0707 and 0.01, 77.7, 96.6 and 109.6 s against 64.0, 81.0 and 96.2 s,
     with the same spikes at x0 = 0.01 and the same spike counts at the other
-    two; the loop is not what makes a run at small x0 longer).
+    two). [amendment 1, 2026-12-22, D-028: the clause "the loop is not what
+    makes a run at small x0 longer" is withdrawn. A profile shows that the
+    sampler as a whole is what makes it longer, 2.6 s of a 20-s run at
+    x0 = 0.2 against 21.9 s at x0 = 0.01: with a small x0 the number of
+    trials is almost never 0, so one uniform number is drawn for every
+    synapse at every step. One `pow` call costs about as much as the loop,
+    which is why replacing the loop does not help.]
 - Part (b), `apply_async_receptors.py`.
   - CLI: `python3 apply_async_receptors.py [PATH ...] [--reference FILE]
     [--apply] [--allow-tracked] [--force-running] [--recent-hours H]
