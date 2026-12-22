@@ -3658,11 +3658,30 @@ on davinci. The two files are replaced by the ones below.
   two do not name `sic_scheme`, the key Block 12 added the same way; the SBI
   extractor was not read for this block. [amendment 3: also every record
   of the seven older drivers and of `sic_demo.py`.]
-- Status: drafted [amendment 3, 2026-12-22: reopened for the final check's
-  F1, F5 and S4; the report is
-  `specs/test_reports/2026-12-22_1445_incremental.md`]. Before amendment 3:
-  smoke-tested 2026-12-22 [SANDBOX]: `smoke_test_async_record.py`
-  24 passed, 0 failed; `apply_async_receptors.py --self-test` PASS and
+- Status: smoke-tested 2026-12-22 [SANDBOX] with amendment 3 (written for the
+  final check's F1, F5 and S4; the report is
+  `specs/test_reports/2026-12-22_1445_incremental.md`), on the merged code:
+  `smoke_test_async_record.py` 47 passed, 0 failed (R7: Giulia's single run
+  and the `Multiple Sweeps` single run write `ruleA-v1-2026-12-22`; the
+  second with the library of commit 5ce9071 exits 0 without the key);
+  `apply_async_receptors.py --self-test` PASS;
+  `smoke_test_apply_async_receptors.py` 77 passed, 0 failed (Python 3.13);
+  the report over `hpc/`: REFERENCE 1, RULE A 2, no keyless driver, exit 0.
+  Amendment 3 was written by an implementer agent and read against this
+  entry by the orchestrator. Accepted at its gate, where the entry was
+  silent: in `sic_demo.py` the key goes into the `run_*.npz` files, not into
+  `clamp.npz` (not a run of the network) nor `demo_meta.json`; in the sweeps
+  not into `_failures.jsonl`, `job_args.json`, `manifest.json` or
+  `topology_meta.json`; for a library reached through a symbolic link the
+  drivers of the link's folder and of the target's folder are both read; a
+  driver that cannot be read counts as keyless; a misplaced block is REFUSED
+  also in a file without a Hill increment; a driver line is indented and
+  holds no " | "; R7 puts the library's folder on the Python path and does
+  not pass `--seed_run` (section 8, the older drivers). By hand, not in the
+  tests: the two older sweeps and the TEST TIME driver write the key (1 s,
+  27 + 27 cells), and `sic_demo.py` writes it into both `run_*.npz`. Before
+  amendment 3: smoke-tested 2026-12-22 [SANDBOX]:
+  `smoke_test_async_record.py` 24 passed, 0 failed; `apply_async_receptors.py --self-test` PASS and
   `smoke_test_apply_async_receptors.py` 52 passed, 0 failed under Python
   3.13 and 3.11 (3.8, the oldest the script is written for, is not
   installed here). Written by an implementer agent, read against this entry
@@ -3799,6 +3818,19 @@ campaign's `job_args.json` `lib_dir`).
   targets are still not bit-identical once a quantum is released.
   Consequence: a numpy run is not a reference for the pool at small Omega_d;
   campaigns, which are compiled, are not concerned. Not changed.]
+- The older drivers (outside the coverage but for their record-key lines;
+  raised 2026-12-22 by the implementer of Block 27's amendment 3, who left
+  them alone): (1) `hpc/Multiple Sweeps/HPC_single_run.py`, its identical
+  copy in `hpc/Single Test Run/` and `TEST TIME/HPC_single_run_test.py`
+  import the library, in their default wallach mode, before `--lib_dir` is
+  put on the Python path: with the library in another folder they stop with
+  ModuleNotFoundError unless PYTHONPATH names it. (2) The same three with
+  `--seed_run N` stop under Brian2 2.10.1: `CPPStandaloneDevice.run() got an
+  unexpected keyword argument 'seed'`. (3) `Burst Tests/HPC_main_sweep.py`
+  needs an `HPC_single_run.py` with a 36-parameter registry beside it and
+  fails its own assertion with today's root and Giulia versions; it ran with
+  the single-run driver and library of commit c0173b8. Not changed: whether
+  these scripts are still used is the author's to say.
 - A sweep cannot switch the asynchronous pathway off (raised 2026-12-22,
   final check S6): U_0_ar is a log axis and the freeze refuses a value that
   is not positive, while a single run accepts `--U_0_ar 0`. It matters only
