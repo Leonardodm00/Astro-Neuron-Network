@@ -20,8 +20,8 @@ subject is the root library itself).
       --force-running, or older output, lets the patch through
   P7  a failure after the write restores the original bytes and says FAILED
   P8  exit codes 0, 1, 2, 3; the scan's depth and skipped folders
-  P9  (a) the transplant on the three Hill copies of commit 5ce9071; (b) the
-      root copy of 5ce9071 with the root library of the working tree as
+  P9  (a) the transplant on the three Hill copies of commit PRE_COMMIT; (b) the
+      root copy of PRE_COMMIT with the root library of the working tree as
       reference gives the root library of the working tree, byte for byte
   P10 pure ASCII, no CR in the tool and in this file
   P11 a keyless driver beside an EARLIER library, report mode: EARLIER, a
@@ -56,7 +56,7 @@ TOOL = os.path.join(HERE, 'apply_async_receptors.py')
 REPO = os.path.dirname(os.path.dirname(HERE))
 ROOT_LIB = 'hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py'
 HILL_COPIES = ('hpc/ASD_fun_BD_cpp.py', ROOT_LIB, 'hpc/Phenomenological_finalv1/Giulia/ASD_fun_BD_cpp.py')
-PRE_COMMIT = '5ce9071'                     # last commit before rule A
+PRE_COMMIT = 'b448e3b'                     # main without rule A (5ce9071 until main's Block 29 was merged, 2026-12-22)
 NAME = 'ASD_fun_BD_cpp.py'
 RESULTS = {'passed': 0, 'failed': 0, 'skipped': 0}
 
