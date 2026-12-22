@@ -6,6 +6,7 @@ lcdup15_rho1700_full_f01, was launched on 2026-12-05 and is stopped)
 |---|---|
 | 2026-12-04 | v1. Package copied from GiuliaGate/ and set to the author's spec of 18:18-19:24 (D-017). Sandbox: smoke_test_lcf.py 38 passed, 1 skipped; with --sim 41 passed (2 tiny Full runs, no NaN). |
 | 2026-12-22 | v2, for the campaign after f01: the astrocytes' new default (FM calcium set, no exogenous IP3 flux, O_N [0.001, 0.1]; decision D-039, SPEC Block 29). I_bias is read by nothing and fixed: 21 free axes, tag lcdup15_rho1700_full_fm01. Sandbox: smoke_test_lcf.py 41 passed, 1 skipped; with --sim 46 passed. f01 has the former astrocytes: not pooled. |
+| 2026-12-22 | v3, by the chat of rule A (author, 21:03, on the handoff of v2's chat: "Go on with that"; D-043). The campaign runs with rule A as well: asynchronous release opens the postsynaptic receptors (SPEC Blocks 26 and 27, D-030). Rule A is on the branch sci/async-receptors, not on main: step 0 has a variant that runs from a clone of that branch, step 2b stops if the folder's library lacks the rule, step 6 reads the pilot's record keys and its astrocytes. Sandbox, the merged branch at bd584b0: steps 0 to 5 rehearsed in a fresh clone, every expected line as written; a mini-pilot of 12 prior draws of 30 s (104 + 104 cells) through submit_LCF.sh run by hand: 12 of 12 ok, records 'ruleA-v1-2026-12-22 FM off'; classes silent 8.3 %, active 41.7 %, high 50.0 %, saturated 0 %; astrocytes active (10 % or more of them with a calcium event) in 6 of the 12 runs; 1.2 to 6.5 s of run time per simulated second, growing with conn_prob, about 0.20 core-hours per 180 s run on the sandbox's core (extrapolated from 30 s). Not run on davinci. |
 
 What the campaign is
   lcdup15_rho1700_full_fm01 (since v2; f01 before): MODE Full (neurons and
@@ -51,11 +52,20 @@ git-ignored, never run "git clean -x" here)
 
 Each command below is one line; run them from the folder
 ~/ANN/Astro-Neuron-Network/hpc/Phenomenological_finalv1/LindaColloDUP_Full
+(or, in the variant of step 0, ~/ANN/ANN-full/hpc/Phenomenological_finalv1/LindaColloDUP_Full)
 with brian_final active (conda activate brian_final).
 
 0. update the clone and copy the pipeline from the clone's root folder
    (expect the copied files in the listing and NO output from git status):
 cd ~/ANN/Astro-Neuron-Network && git pull && cd hpc/Phenomenological_finalv1/LindaColloDUP_Full && cp ../{HPC_main_sweep.py,HPC_single_run.py,ASD_fun_BD_cpp.py,aggregate_sweep.py,burst_metrics.py,burst_plots.py,synapse_pdist.csv} . && ls && git status --short .
+   [v3] AS LONG AS RULE A IS NOT ON main (step 2b tells), use this instead: a
+   second clone on the branch that has both the new astrocytes and rule A
+   (expect "sci/async-receptors", a commit line, the copied files, no output
+   from git status). The first clone is not touched; the campaign folders
+   are made in the second one, and the seed guard sees both (it scans ~/ANN).
+   If ~/ANN/ANN-full exists already: cd ~/ANN/ANN-full && git pull, then the
+   part from "cd hpc/..." on.
+git clone --branch sci/async-receptors "$(git -C ~/ANN/Astro-Neuron-Network remote get-url origin)" ~/ANN/ANN-full && cd ~/ANN/ANN-full && git branch --show-current && git log --oneline -1 && cd hpc/Phenomenological_finalv1/LindaColloDUP_Full && cp ../{HPC_main_sweep.py,HPC_single_run.py,ASD_fun_BD_cpp.py,aggregate_sweep.py,burst_metrics.py,burst_plots.py,synapse_pdist.csv} . && ls && git status --short .
 
 1. byte check (expect "0 CR 0 non-ASCII" eight times):
 python3 -c "import sys;[print(p, open(p,'rb').read().count(b'\r'), 'CR', sum(b>127 for b in open(p,'rb').read()), 'non-ASCII') for p in sys.argv[1:]]" launch_LCF.sh submit_LCF.sh apply_prior_patch.py apply_freeze_patch.py seed_alloc.py prior_config.tsv smoke_test_lcf.py pilot_report.py
@@ -66,6 +76,13 @@ python3 -c "import sys;[print(p, open(p,'rb').read().count(b'\r'), 'CR', sum(b>1
    [0.02, 4.5]; Sigma [1, 15]; U_0_sr [0.01, 1]; delta_gA [0.005, 30];
    g_ampa [0.01, 20]; g_nmda [0.01, 20]; tauA [3, 20000]; x0 [0.01, 0.5]"):
 python apply_freeze_patch.py && python apply_prior_patch.py && python apply_prior_patch.py --check-applied
+
+2b. [v3] RULE A in this folder's library (expect "RULE A ... | both blocks
+   identical to the reference's", "verdict: NO COPY RUNS THE EARLIER
+   BEHAVIOUR (RULE A 1; exit 0)" and "ruleA-v1-2026-12-22"). A line
+   "REFERENCE" or "EARLIER", or an error in place of the last line: this
+   clone is main without rule A; STOP and use the variant of step 0.
+python ../../async_receptors/apply_async_receptors.py . | tail -2 && python -c "import ASD_fun_BD_cpp as L; print(L.ASYNC_RECEPTOR_SCHEME)" 2>/dev/null | tail -1
 
 3. smoke test of the package, about 30 s (expect "RESULT: 41 passed, 0 failed, 1 skipped"):
 python smoke_test_lcf.py | tail -1
@@ -91,6 +108,12 @@ mkdir -p artifacts && PILOT=1 SIZING_CONFIRMED=1 REFRACTORY_CLAMP=yes bash launc
 python pilot_report.py campaign_lcdup15_rho1700_full_fm01_pilot --csv artifacts/pilot_runs.csv
    Its "wall time per topology" line re-sizes the campaign: if 48 topologies
    would take more than about 20 h, lower N_TOPOLOGIES_WORKER in step 7.
+   [v3] What the pilot's runs ran (expect "ruleA-v1-2026-12-22 FM off"):
+python -c "import glob,json; d=json.load(open(sorted(glob.glob('campaign_lcdup15_rho1700_full_fm01_pilot/sweep_*/topo_*/iter_*.json'))[0])); print(d.get('async_receptor_scheme'), d.get('astro_set'), d.get('astro_exo_flux'))"
+   [v3] What the pilot's astrocytes did (SPEC Block 25; one core, minutes;
+   expect its last line "[astro] wrote <folder>"; send the folder it
+   names, a few small files):
+python ../astro_inspect.py campaign_lcdup15_rho1700_full_fm01_pilot --workers 4 | tail -3
 
 7. the campaign, once the pilot has been discussed (keep the "stop all"
    line; the launch also writes artifacts/PROVENANCE_*):
