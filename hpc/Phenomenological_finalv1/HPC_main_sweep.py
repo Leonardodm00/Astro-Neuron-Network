@@ -929,8 +929,10 @@ def _worker_entry(pack: dict) -> list:
     # (n, p) grid and in the async-release network (KS p >= 0.3 on C_async(T)
     # and int Y_S dt). Consumes exactly ONE rand() per call regardless of n.
     # q^n built with a loop of n <= floor(1/x0) products (5 at x0 = 0.2, 100 at
-    # x0 = 0.01), no <cmath>/pow needed. One pow call instead made the run slower
-    # at x0 = 0.2, 0.0707 and 0.01 (Full mode, 20 s; specs/SPEC.md Block 24).
+    # x0 = 0.01), no <cmath>/pow needed. At small x0 n is almost never 0, so the
+    # sampler draws for every synapse at almost every step and makes the run
+    # longer; one pow call costs about as much as the loop, so the code is
+    # deliberately left as it is (specs/SPEC.md Block 24; D-027, D-028).
     def _binom_py(n, p, _vectorisation_idx):
         n = int(n)
         if n <= 0 or p <= 0.0:

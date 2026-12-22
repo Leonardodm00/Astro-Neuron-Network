@@ -1043,8 +1043,10 @@ def build_and_run(topo: dict, args, params: np.ndarray, sic=None,
     #
     # q^n is built with a loop of n = floor(x_S/x0) <= floor(1/x0) products (5 at
     # x0 = 0.2, 100 at x0 = 0.01), so no <cmath>/pow dependency is injected into
-    # the generated code. One pow call instead made the run slower at x0 = 0.2,
-    # 0.0707 and 0.01 (Full mode, 20 s; specs/SPEC.md Block 24). The cpp
+    # the generated code. At small x0 n is almost never 0, so the sampler draws
+    # for every synapse at almost every step and makes the run longer; one pow
+    # call costs about as much as the loop, so the code is deliberately left as
+    # it is (specs/SPEC.md Block 24; D-027, D-028). The cpp
     # implementation returns double (matches return_unit=1 and the /dt in the
     # `nar` synapse equation); the former returned int.
     def _binom_py(n, p, _vectorisation_idx):

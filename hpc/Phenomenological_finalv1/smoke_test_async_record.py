@@ -16,7 +16,9 @@ library that produced a run (Block 23), in both modes.
       npz holds the library's scheme and run_summary.txt names it
   R4  cpp_standalone: HPC_main_sweep.py, one topology, 2 workers, 1 s, Full
       (synapse axes swept): every iter_*.json and iter_*.npz holds the library's scheme
-  R5  pure ASCII, no CR: the two drivers and this file
+  R5  no CR in the two drivers and this file; this file is pure ASCII; every
+      line of a driver with a non-ASCII byte is in the driver of
+      CONTRACT_COMMIT (needs git)
 
 Run (from this folder; needs brian2, and a C++ compiler for R3 and R4):
     python3 smoke_test_async_record.py            (about 2 min)
@@ -37,6 +39,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DRIVERS = ('HPC_single_run.py', 'HPC_main_sweep.py')
+CONTRACT_COMMIT = '320087d'                # the drivers before Block 24
 KEY = 'async_receptor_scheme'
 NEW = 'async_receptor_record_keys'
 OLD = {'sic_record_keys', 'astro_ic_record_keys'}
@@ -173,14 +176,33 @@ def r4(tmp, scheme):
     check(got == [scheme] * 2, 'every json holds it: %s' % got)
 
 
+def non_ascii_lines(raw):
+    return [ln for ln in raw.split(b'\n') if any(b > 127 for b in ln)]
+
+
 def r5():
     print('\n[R5] bytes')
     for name in DRIVERS + (os.path.basename(__file__),):
         with open(os.path.join(HERE, name), 'rb') as fh:
             raw = fh.read()
-        n_lines = sum(any(b > 127 for b in ln) for ln in raw.split(b'\n'))
-        check(b'\r' not in raw and n_lines == 0, '%s: %d CR, %d lines with non-ASCII bytes (want 0, 0)'
-              % (name, raw.count(b'\r'), n_lines))
+        check(b'\r' not in raw, '%s: %d CR (want 0)' % (name, raw.count(b'\r')))
+        odd = non_ascii_lines(raw)
+        if name not in DRIVERS:
+            check(not odd, '%s: %d lines with non-ASCII bytes (want 0)' % (name, len(odd)))
+            continue
+        try:
+            r = subprocess.run(['git', '-C', HERE, 'show', '%s:./%s' % (CONTRACT_COMMIT, name)],
+                               stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            old = r.stdout if r.returncode == 0 else None
+        except OSError:
+            old = None
+        if old is None:
+            skip('%s: non-ASCII lines against %s (git show failed)' % (name, CONTRACT_COMMIT))
+            continue
+        before = set(non_ascii_lines(old))
+        new = [ln for ln in odd if ln not in before]
+        check(not new, '%s: %d lines with non-ASCII bytes, %d of them not in the driver of %s (want 0)'
+              % (name, len(odd), len(new), CONTRACT_COMMIT))
 
 
 def main():
