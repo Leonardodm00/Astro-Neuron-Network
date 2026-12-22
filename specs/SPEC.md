@@ -4050,12 +4050,17 @@ on davinci. The two files are replaced by the ones below.
   1.0, N 1.0, freed; the null one E 0.0, N 0.0; the four references E 1.0,
   N 1.0; N3 0 of 12 read-outs of the null axis with q < 0.05 (on 150 other
   seeds, the implementer's extra run: in 6 tables, 4 %, one or more).
-  On real runs [SANDBOX, the orchestrator's rehearsal of R13]: the loader
-  and the functions on 28 runs of 2 s (two campaigns, three sets of which
-  two share a vector, one base run present twice): see the end of this
-  status. Not checked: a campaign of 180 s runs with the virtual MEA (at
-  2 s only 3 to 5 of the 12 read-outs exist, so no level was assessed for
-  N on real runs); davinci.
+  On real runs [SANDBOX, the orchestrator's rehearsal of R13]: the CLI on
+  two campaigns of 22 and 6 runs of 2 s on a 120 um culture, made through
+  the generator and `replay_sets.py` (three sets of which two share a
+  vector; Cm and Sigma for both vectors, gbarA for one; one base run
+  present in both campaigns; the two manifests joined by hand for this
+  run): exit 0, the eight files, "runs 28, base vectors 2", the base run
+  that exists twice averaged (n_runs 2), the vector without gbarA runs not
+  assessed, last line as specified. Not checked: a campaign of 180 s runs
+  with the virtual MEA (at 2 s only 3 to 5 of the 12 read-outs exist, so
+  no level was assessed for N on real runs and no test had its 10 blocks);
+  davinci.
 
 ### 5.1 Projects and where their model runs
 
@@ -4721,3 +4726,15 @@ campaign's `job_args.json` `lib_dir`).
   - Open with the author: the calcium set of the next Full-mode campaign, the
     upper end of its O_N box, and the exogenous flux (without it I_bias leaves
     the free axes and F sets the gap junctions alone).
+- [2026-12-22] The neuron sweep: a base value equal to a level (the
+  implementer of Block 28, read in the code, not run). `replay_sets.py`
+  runs sets with identical vectors once, and Block 21's `runs_of_campaign`
+  keeps one row per run. If a base vector's own value of a swept axis
+  equals one of that axis's levels exactly (a value sitting on the end of a
+  box, for instance), the base row and that level row are one run and one
+  of the two set_ids is absent from the runs table: the vector is then not
+  assessed for N for the axes concerned (counted in report.txt). Cm, VR and
+  VA cannot be hit (17.25 pF, -58.2 mV and -48 mV are not levels). R13 step
+  c shows it before anything runs: a chunk with fewer than 252 distinct
+  vectors. Repair, if it happens: from the sets files, give the missing
+  set_id the run of its twin (no new simulation needed).
