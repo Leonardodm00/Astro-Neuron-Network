@@ -3,6 +3,7 @@
 | Date | Change |
 |---|---|
 | 2026-12-18 | v1. Registry table generated from the code at `main` 23bce19 (`scripts/check_model_numbers.py`, section H; copy in `scripts/registry_table_from_code.md`). Campaign table generated from `GiuliaGate/prior_config.tsv`, `LindaColloDUP_Full/prior_config.tsv` and, for the two neurons-only campaigns, from `HANDOFF_2026-12-12_ANN_reply_to_SBI_n02_facts.md` section 2 (copy in `scripts/campaign_axes_table.md`). Counts and states from the decision log and `HANDOFF_2026-12-16_...md`. |
+| 2026-12-22 (17:01) | The astrocytes' new defaults (D-039, SPEC Block 29): registry rows 23 (`I_bias`, in no sweep group) and 36 (`O_N`, nominal and box) and the group sizes in section 2; one row in section 3; in section 5 a row naming the astrocyte model of each campaign; in section 6 the state of the campaigns (all stopped, the author's message of 17:08). `scripts/registry_table_from_code.md` and `scripts/check_model_numbers_output.json` regenerated from the code of that day: these are the only registry rows that differ from 2026-12-18. |
 | 2026-12-22 | Section 6, state of GiuliaGate: its run count, until now "not measured". Evidence: the report of `astro_inspect.py` on davinci (job 2132714), pasted by the author. |
 
 Tags are defined in `00_README_index.md`. The equations that use each parameter are in files 02 (neuron), 03 (synapse), 04 (astrocyte, gliotransmission, SIC); this file is the lookup table.
@@ -44,7 +45,7 @@ Tags are defined in `00_README_index.md`. The equations that use each parameter 
 | 20 | O_beta | uM/s | 1 | 0.1 | 5 | log | astro | $O_\beta$, 04 |
 | 21 | O_3K | uM/s | 4.5 | 1 | 15 | log | astro | $O_{3K}$, 04 |
 | 22 | Omega_5P | 1/s | 0.1 | 0.01 | 1 | log | astro | $\Omega_{5P}$, 04 |
-| 23 | I_bias | uM | 0.8 | 0.3 | 1 | lin | astro | $I_{\mathrm{bias}}$, 04 |
+| 23 | I_bias | uM | 0.8 | 0.3 | 1 | lin | none **[2026-12-22; astro before]**: read only with the exogenous IP3 flux switched on | $I_{\mathrm{bias}}$, 04 |
 | 24 | F | uM/s | 2 | 0.1 | 10 | log | astro | $F$, 04 |
 | 25 | I_Theta | uM | 0.3 | 0.1 | 1 | log | astro | $I_\Theta$, 04 |
 | 26 | omega_I | uM | 0.05 | 0.01 | 0.5 | log | astro | $\omega_I$, 04 |
@@ -57,10 +58,10 @@ Tags are defined in `00_README_index.md`. The equations that use each parameter 
 | 33 | VR | mV | -58.2 | -68.2 | -48.2 | lin | neuron | $V_R$, 02 |
 | 34 | I_inj | pA | 4 | 4.5 | 7.5 | lin | neuron | $I_{\mathrm{inj}}$, 02 |
 | 35 | Cm | pF | 17.25 | 9.2 | 34.5 | lin | neuron | $C_m$, 02 |
-| 36 | O_N | 1/(uM s) | 0.3 | 0.0001 | 1 | log | astro | $O_N$, 04 |
+| 36 | O_N | 1/(uM s) | 0.003 **[2026-12-22; 0.3 before]** | 0.001 **[0.0001 before]** | 0.1 **[1 before]** | log | astro | $O_N$, 04 |
 | 37 | g_sic | nS | 40.6 | 4 | 400 | log | astro | $g_{\mathrm{SIC}}$, 04 |
 
-Facts read off the code `[RUN: section H]`: 38 axes; 28 of them log; sweep groups `neuron` 9 axes, `synapse` 14, `astro` 12, `neuron_synapse` 23, `tripartite` 33 (= all free axes minus `I_Theta` and `omega_I`), `all` 35. One nominal lies outside its own box: `I_inj` (4.0 pA against [4.5, 7.5]); all four campaigns fix it at 4.0 pA, so stored rows must not be tested against the registry's full box. The order of the axes is historical (the vector grew from 14 to 38 axes; indices 0-37 are stable).
+Facts read off the code `[RUN: section H]`: 38 axes; 28 of them log; sweep groups `neuron` 9 axes, `synapse` 14, `astro` 12, `neuron_synapse` 23, `tripartite` 33 (= all free axes minus `I_Theta` and `omega_I`), `all` 35 **[corrected 2026-12-22: `astro` 11, `tripartite` 32, `all` 34, without `I_bias`; D-039]**. One nominal lies outside its own box: `I_inj` (4.0 pA against [4.5, 7.5]); all four campaigns fix it at 4.0 pA, so stored rows must not be tested against the registry's full box. The order of the axes is historical (the vector grew from 14 to 38 axes; indices 0-37 are stable).
 
 **Inference coordinate.** For each axis $k$ with value $v_k$ in the unit $u_k$ of the table: $\theta_k = \ln(v_k/u_k)$ if the axis is log, $\theta_k = v_k/u_k$ otherwise (natural log; `LOG_BASE='natural'`). The prior is uniform in $\theta$ on the box image `PARAM_BOUNDS_THETA`; each run stores both `theta` and `params` (natural units) `[CODE: HPC_main_sweep.py lines 458-653]`. The simulator always receives natural units.
 
@@ -73,6 +74,7 @@ Facts read off the code `[RUN: section H]`: 38 axes; 28 of them log; sweep group
 | 2026-10-31 | 37 axes: `O_N` added (axis 36), box [1e-4, 1]; contact gate; this pipeline becomes the repository default | `[SPEC: Block 8]` |
 | 2026-11-03 | `U_0_sr` box [0.1, 1] -> [0.01, 0.7] | `[SPEC: section 4]` |
 | 2026-11-04 | 38 axes: `g_sic` added (axis 37) | `[SPEC: Block 12]` |
+| 2026-12-22 | the astrocytes' default model: calcium set FM in place of AM, no exogenous IP3 flux; `O_N` box [1e-4, 1] -> [0.001, 0.1], nominal 0.3 -> 0.003; `I_bias` in no sweep group. No campaign has run with it yet | `[LOG: D-039; SPEC: Block 29]` |
 
 ## 4. Fixed constants (not registry axes)
 
@@ -89,6 +91,7 @@ Four campaigns ran the model of this dossier (the root pipeline with the refract
 
 | axis | unit | GiuliaGate `cadex_hhgap_clamp_v1` (Full) | `lcdup15_rho1300_neur_n01` (Neuronal) | `lcdup15_rho1300_neur_n02` (Neuronal) | `lcdup15_rho1700_full_f01` (Full) |
 |---|---|---|---|---|---|
+| **astrocyte model** (not an axis) **[added 2026-12-22]** | -- | calcium set AM, exogenous IP3 flux on | no astrocytes | no astrocytes | calcium set AM, exogenous IP3 flux on |
 | Sigma | mV | free [2, 10] lin | free [3, 15] lin | free [1, 15] lin | free [1, 15] lin |
 | gbarA | nS | fixed 0.9 | free [0.01, 10] log | free [0.01, 10] log | free [0.01, 10] log |
 | delta_gA | nS | fixed 0.135 | free [0.005, 10] log | free [0.005, 30] log | free [0.005, 30] log |
@@ -131,6 +134,8 @@ Four campaigns ran the model of this dossier (the root pipeline with the refract
 | stoa_gate_p (per topology) | -- | free [0.2, 1] lin | not read | not read | free [0.2, 1] lin |
 | **free dimensions** | | **16 + 2 = 18** | **13 + 1 = 14** | **13 + 1 = 14** | **22 + 2 = 24** |
 
+**[added 2026-12-22]** The two `prior_config.tsv` in the repository now hold the prior of the next campaigns, with `I_bias` fixed and `O_N` on [0.001, 0.1] (D-039); the columns above are the campaigns that ran.
+
 Sources: GiuliaGate and the full-model campaign from their `prior_config.tsv` `[CODE]`; n01 and n02 from the boxes printed by the two patched code versions, as recorded in the handoff of 2026-12-12 section 2 `[handoff, RUN there]`; decisions `[LOG: D-009, D-016, D-017; SPEC: section 4]`. The authoritative record of a campaign is its own `job_args.json` (`_axis_declaration`) and `manifest.json` on the cluster, which were not read here.
 
 Points that are easy to get wrong:
@@ -151,7 +156,7 @@ Points that are easy to get wrong:
 | model features | refractory hold, median drive, two-level seeds, SIC, driven astrocyte start | refractory hold; **per-run seed not applied** (below) | refractory hold, two-level seeds | as GiuliaGate |
 | runs per topology | 48 | 192 or 48 | 48 | 192 or 48 |
 | launched | 2026-11-05 `[handoff 2026-12-16; KB]` | before 2026-11-19 | 2026-12-05 `[LOG: D-019]` | 2026-12-05 `[LOG: D-019]` |
-| state | **[corrected 2026-12-22]** 799,067 runs saved by 2026-12-22, 15:34 (352 tasks; 16,641 complete networks and 15 partial ones) `[CLUSTER: astro_inspect report; SPEC: Block 25]`; whether tasks were still running then is not known here | stopped by the author; 475,439 kept runs `[LOG: D-005; CLUSTER]` | stopped 2026-12-14 at about 306,530 runs, 6,392 topologies `[LOG: D-020; CLUSTER]` | running as far as is known here; run count **not measured** |
+| state | **[corrected 2026-12-22]** 799,067 runs saved by 2026-12-22, 15:34 (352 tasks; 16,641 complete networks and 15 partial ones) `[CLUSTER: astro_inspect report; SPEC: Block 25]`; whether tasks were still running then is not known here **[added 2026-12-22, 17:08: stopped by the author, D-039]** | stopped by the author; 475,439 kept runs `[LOG: D-005; CLUSTER]` | stopped 2026-12-14 at about 306,530 runs, 6,392 topologies `[LOG: D-020; CLUSTER]` | running as far as is known here; run count **not measured** **[corrected 2026-12-22, 17:08: stopped by the author, D-039]** |
 | target at launch | 1,000,000 | 1,000,000 | 1,000,000 (dropped, D-020) | 600,000 |
 
 - **n01's seed defect** `[SPEC: section 8, Block 11; docs/project/LindaColloDUP15_SBI_brief.md section 5]`: n01 was launched with code in which the per-run seed never reached the compiled binary, so every run started its in-simulation random stream (membrane noise, asynchronous release) from the same build seed, and $V_i(0)$ and the bias pattern were the same in every network. The recorded `seed_run` is not the seed that ran. Fixed by the two-level seeding of 2026-11-04; n02 records `seed_verified` per run.

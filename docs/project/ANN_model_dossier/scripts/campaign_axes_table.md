@@ -1,3 +1,5 @@
+Snapshot of 2026-12-18, of the four campaigns that ran. The prior tables of GiuliaGate and LindaColloDUP_Full were changed on 2026-12-22 for their next campaigns (I_bias fixed, O_N on [0.001, 0.1]; D-039); this table was not regenerated.
+
 | axis | unit | GiuliaGate `cadex_hhgap_clamp_v1` (Full) | `lcdup15_rho1300_neur_n01` (Neuronal) | `lcdup15_rho1300_neur_n02` (Neuronal) | `lcdup15_rho1700_full_f01` (Full) |
 |---|---|---|---|---|---|
 | Sigma | mV | free [2, 10] lin | free [3, 15] lin | free [1, 15] lin | free [1, 15] lin |

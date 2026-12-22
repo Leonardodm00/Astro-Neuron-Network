@@ -19,7 +19,9 @@ Sections
   B  stationary SD of the passive membrane under the model's noise term
   C  the SIC calibration (one release, voltage clamp at -60 mV)
   D  first-spike synaptic quantities at the nominal point
-  E  astrocyte states with the library's own functions
+  E  astrocyte states with the library's own functions, for the model of every
+     Full-mode campaign run before 2026-12-22 (AM, exogenous IP3 flux, O_N 0.3)
+     and for the default since then (FM, no flux, O_N 0.003; D-039)
   F  topology statistics with the library's own builder, three geometries
   G  the bouton-distance table (synapse_pdist.csv)
   H  the parameter registry, dumped from the code
@@ -182,12 +184,19 @@ def section_D(lib):
 
 
 def section_E(lib):
-    """Astrocyte states from the library's own routines, at the library nominal point."""
+    """Astrocyte states from the library's own routines, at the nominal point of the two astrocyte models
+    (SPEC Block 29)."""
+    return {'campaigns_AM_flux_ON_0.3': _states(lib, 0.3, 'AM', True),
+            'default_FM_no_flux_ON_0.003': _states(lib, 0.003, 'FM', False)}
+
+
+def _states(lib, O_N, cset, flux):
     from brian2 import umole
+    kw = dict(oscillations=cset, exo_flux=flux)
     with contextlib.redirect_stdout(io.StringIO()):
-        q = lib._astrocyte_steady_state(lib.get_Astroparam())
-        d_link = lib.astro_driven_state(None, lib.ASTRO_IC_Y_REF_UM)
-        d_unlk = lib.astro_driven_state(None, 0.0)
+        q = lib._astrocyte_steady_state(lib.get_Astroparam(cset))
+        d_link = lib.astro_driven_state(dict(O_N=O_N), lib.ASTRO_IC_Y_REF_UM, **kw)
+        d_unlk = lib.astro_driven_state(dict(O_N=O_N), 0.0, **kw)
     f = lambda s: dict(Gamma_A=float(s['Gamma_A']), I_uM=float(s['I']), C_uM=float(s['C']), h=float(s['h']),
                        oscillating=bool(s['oscillating']), C_min=float(s['C_min']), C_max=float(s['C_max']),
                        period_s=(None if s['period'] is None else float(s['period'])))
@@ -271,7 +280,7 @@ def section_H(sweep, outdir):
         frozen = B[i, 0] == B[i, 1]
         rows.append('| %d | %s | %s | %g | %g | %g | %s | %s |' % (
             i, n, units[i].replace('·', '*'), nom[i], B[i, 0], B[i, 1],
-            'frozen' if frozen else ('log' if i in logs else 'lin'), grp.get(i, 'frozen')))
+            'frozen' if frozen else ('log' if i in logs else 'lin'), grp.get(i, 'frozen' if frozen else 'none')))
     with open(os.path.join(outdir, 'registry_table.md'), 'w') as fh:
         fh.write('\n'.join(rows) + '\n')
     return dict(n_dims=int(sweep.N_DIMS), n_log=len(logs),
