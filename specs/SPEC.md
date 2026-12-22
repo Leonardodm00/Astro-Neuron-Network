@@ -3561,6 +3561,14 @@ campaign's `job_args.json` `lib_dir`).
 
 ## 8. Open questions
 
+- [2026-12-22] **Block 23's launcher after a merge with `main`.** It builds
+  campaign n02's code from the clone's root files and refuses when they are not
+  n02's. On `main` they no longer are since Block 29 (b448e3b, D-039): built
+  from there, three of the four files differ. This branch stands on a6bbe98,
+  where the four are n02's, and stays there until it is merged. The launcher
+  then has to take the seven pipeline files and the three patches from git at
+  f2e4ca6, the commit n02 was launched from; built from it here, the four files
+  are n02's by sha256.
 - **The parameter sets of DUP15 DIV 35 do not reproduce their recordings**
   (raised 2026-12-22 by the author on the 276 pages; D-027; with the author).
   Measured on those pages, simulated / recorded within a factor 2:
