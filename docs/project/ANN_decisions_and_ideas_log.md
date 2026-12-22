@@ -50,6 +50,7 @@
 | 2026-12-22 (20:10) | D-039, an addition: the independent check of SPEC Block 29 by a Fable agent, asked by the author at 19:44 (PASS WITH ISSUES, no BLOCKER), and how its five findings are settled `[orchestrator]`: a Full-mode sweep task refuses a campaign folder that holds another astrocyte model, the manifest of a former task is not rebuilt with today's registry, the two launchers test all three pipeline files and the two model options. Handoff to the chat of the full-model rerun: `HANDOFF_2026-12-22_ANN_astrocyte_defaults_for_the_full_model_rerun.md`. Evidence: the agent's report (in SPEC Block 29); the tests listed there. |
 | 2026-12-22 (21:24) | D-043 added: the author's go-ahead to prepare the rerun of the full-model campaign on the handoff of the chat that changed the astrocytes (the author, 21:03: "Go on with that"); D-038 is discharged. Evidence: the author's message and the handoff `docs/project/HANDOFF_2026-12-22_ANN_astrocyte_defaults_for_the_full_model_rerun.md`; `sci/async-receptors` merged with `main` once more (bd584b0), its tests passing. |
 | 2026-12-22 (22:38) | D-044 added: `sci/async-receptors` is merged into `main` at 462ffc3 and `sci/neuron-sweep` is pushed (the author, 22:34: "push everything please"); dossier 00, 03 and 07 marked. Evidence: the author's message; the merge differs from the tested branch by the log alone; on the merged tree the patcher's tests (77) and the tests that need no simulation pass. |
+| 2026-12-22 (22:46) | D-045 added: for now the rerun of the campaign is neurons only, the SIC concerns of the referee's W5 wait, and the AMPA and NMDA affinities are taken up now by a literature search (the author, 22:45); D-043 marked on hold. Evidence: the author's message. |
 
 Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository; `[KB]` project knowledge or a file the user uploaded; `[SANDBOX]` run here; `[CLUSTER]` read in files the user brought back from davinci (added 2026-11-20); `[OWN]` own reasoning; `[PUBMED-FT]` PubMed, full text read (added 2026-12-04); `[CHAT]` read in an earlier chat of this project through the past-chats search, the chat and the speaker named (added 2026-12-22).
 
@@ -101,6 +102,7 @@ Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository
 | D-042 | 2026-12-22 | SPEC Blocks 26 and 27 on `sci/async-receptors` (a2a255d); the reading rule of `async_receptor_scheme` (D-036); the baseline commit of two smoke tests | [orchestrator] The second independent check (PASS WITH ISSUES, nothing of BLOCKER or MAJOR severity introduced by the work) is settled; a keyless record of a campaign run before 2026-12-22 is the earlier behaviour; the branch is merged with `main` (Block 29) and its tests pass on the merged code, comparing with `main`'s b448e3b in place of 5ce9071 | active; adds to D-036 |
 | D-043 | 2026-12-22 | The rerun of the full-model campaign (`LindaColloDUP_Full`): its tag, model, prior and the order of its steps; D-031, D-038, D-039 | The rerun is prepared as `lcdup15_rho1700_full_fm01`: the astrocytes of D-039, rule A, x0 on [0.01, 0.5], 21 free axes plus conn_prob and the contact gate; the pilot comes first | active; discharges D-038 |
 | D-044 | 2026-12-22 | `main`; the branches `sci/async-receptors` and `sci/neuron-sweep`; every run of the root pipeline taken from `main` | Rule A is merged into `main` (462ffc3); `sci/neuron-sweep` is on GitHub, not merged | active |
+| D-045 | 2026-12-22 | The rerun after rule A (D-030 point 6, D-043); the referee's point W5 | For now the rerun of the campaign is neurons only; the SIC concerns of W5 wait until afterwards; the glutamate affinities of the AMPA and NMDA receptors are taken up now, by a literature search first | active; puts D-043 on hold |
 
 ## Decisions
 
@@ -733,7 +735,7 @@ Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository
 - **Why.** The author's go-ahead; the handoff's point that no one has run the two changes together.
 - **What it does not decide.** Whether and where the campaign itself runs before davinci ends (about 2026-12-28, D-022), its queues and its target number of runs; whether a box of the prior changes after the pilot; the merge of the branch into `main`; the two older library copies, which on the branch have rule A with the former astrocytes.
 - **Sources.** `[USER]` the message of 21:03; `[REPO]` the handoff, `APPLY_LCF.txt` v2, SPEC Blocks 22 and 29; `[SANDBOX]` the merge and its tests (rule A 55, record key 47, patcher 77, astrocyte model 43, SIC 46, the package with a real run 46).
-- **Status.** active; discharges D-038.
+- **Status.** active; discharges D-038. **[corrected 2026-12-22 (22:46), D-045]** On hold: for now the rerun is neurons only (D-045); the pilot of `lcdup15_rho1700_full_fm01` is not launched until the author says so.
 
 ### D-044 (2026-12-22) -- Rule A is merged into `main`; the neuron-sweep branch is on GitHub
 
@@ -748,6 +750,19 @@ Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository
 - **What it does not decide.** Any launch on davinci; the method of N; replicate seeds for the neuron sweep; the two older library copies (rule A with the former astrocytes).
 - **Sources.** `[USER]` the message of 22:34; `[SANDBOX]` on the merged tree: the patcher's report (REFERENCE 1, RULE A 2) and smoke test (77 passed), `smoke_test_async_record.py --no-sim` 32 passed, `smoke_test_astro_model.py --no-sim` 31, `smoke_test_lcf.py` 41; the compiled tests were run on the branch before the merge (D-043).
 - **Status.** active.
+
+### D-045 (2026-12-22) -- For now the rerun is neurons only; the SIC concerns wait; the AMPA and NMDA affinities are taken up now
+
+- **Binds.** Which campaign is run again with rule A (D-030 point 6, D-031, D-043); the referee statement's point W5 (dossier 03 section 5: `EC50_ampa`, `EC50_nmda`; dossier 04 section 4: the SIC).
+- **Decision** `[USER]`, 2026-12-22 22:45, after the summary of W5: "FOr now the rerun of the campaign will be neuron only thus we can delay these SIC concerns afterwards. We have to tackle the AMPA and NMDA ones search the literature and ask for aritcles you haven't got the access".
+- **Statement.**
+  1. For now the campaign that is run again with rule A is a neurons-only one. The full-model rerun `lcdup15_rho1700_full_fm01` (D-043) is on hold; its package, instructions and mini-pilot stay as prepared.
+  2. The three SIC concerns of W5 (the gate far below its half-activation, the conductance copied from a larger cell, the event frequency) are deferred until after that rerun.
+  3. The concern on the glutamate affinities of the synaptic receptors (`EC50_ampa` 8.6 mM, `EC50_nmda` 3.0 mM, fixed in every campaign) is taken up now: a literature search first, with the articles that cannot be read in full asked of the author.
+- **Why** `[OWN]`. The two half-activation constants act in the neurons-only model too, so they are settled before that rerun; the SIC exists only in the full model.
+- **What it does not decide.** Which neurons-only campaign (its tag, its prior, whether x0's box of D-031 applies to it); whether the two constants or the receptor scheme change; when the full-model rerun is taken up again.
+- **Sources.** `[USER]` the message of 22:45.
+- **Status.** active; puts D-043 on hold.
 
 ## Ideas
 
