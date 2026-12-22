@@ -163,12 +163,29 @@ python -c "import json,glob; f=sorted(glob.glob('campaign_cadex_hhgap_clamp_v1/s
     doc section 5): 48 topologies fit 20 h below ~1,500 s each and 24 h below
     ~1,800 s; a walltime kill loses only the topology in progress. Then the
     job error logs carrying Brian2's NaN warnings (Brian2 writes to stderr,
-    so the .e files; expect 0 for the neurons and 0 for the astrocytes):
+    so the .e files; expect 0 for the neurons and 0 for the astrocytes).
+    [corrected 2026-12-22] The zeros mean "no NaN" only while the logs are in
+    ~ (with no log there the greps print 0 too), so the line starts with the
+    number of error logs, which must reach the number of campaign tasks.
+    [done 2026-12-22, astrocytes only] 352 error logs, 352 tasks, 0 with an
+    astrocyte NaN:
 grep -h "topo_.* done:" ~/gg_campaign.o* | tail -5
-echo "neurons $(grep -l "variable 'V' has NaN" ~/gg_campaign.e* 2>/dev/null | wc -l), astrocytes $(grep -l "Astrocyte's variable" ~/gg_campaign.e* 2>/dev/null | wc -l)"
+echo "error logs $(ls ~/gg_campaign.e* 2>/dev/null | wc -l), campaign tasks $(ls -d campaign_cadex_hhgap_clamp_v1/sweep_* 2>/dev/null | wc -l); with a NaN: neurons $(grep -l "variable 'V' has NaN" ~/gg_campaign.e* 2>/dev/null | wc -l), astrocytes $(grep -l "Astrocyte's variable" ~/gg_campaign.e* 2>/dev/null | wc -l)"
 
 12. progress:
 python aggregate_sweep.py campaign_cadex_hhgap_clamp_v1 --target 1000000 | tail -3
+
+13. what the astrocytes do, from the events saved with every run (specs/SPEC.md
+    Block 25, decision D-026 of 2026-12-22): the plan, then the job (intel, 48
+    cores; it can run while the campaign does, topologies with unfinished
+    runs are left out). The report is printed in ~/astro_inspect.o<job id> and
+    kept, with the per-run table and the figure, in
+    campaign_cadex_hhgap_clamp_v1/astro_inspect_<UTC>/.
+    [done 2026-12-22] job 2132714, astro_inspect_20261222T143358Z: 798,768
+    runs read in about 3 min. How to read it: specs/SPEC.md section 8, the
+    last item:
+cd ~/ANN/Astro-Neuron-Network && git pull && cd hpc/Phenomenological_finalv1 && DRYRUN=1 bash submit_astro_inspect.sh
+cd ~/ANN/Astro-Neuron-Network/hpc/Phenomenological_finalv1 && qsub -q intel submit_astro_inspect.sh
 
 If step 4 prints REFUSED, nothing was written: send the printed lines back in
 the chat.
