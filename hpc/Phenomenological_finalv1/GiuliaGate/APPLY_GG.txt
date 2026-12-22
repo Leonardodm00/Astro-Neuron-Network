@@ -163,9 +163,12 @@ python -c "import json,glob; f=sorted(glob.glob('campaign_cadex_hhgap_clamp_v1/s
     doc section 5): 48 topologies fit 20 h below ~1,500 s each and 24 h below
     ~1,800 s; a walltime kill loses only the topology in progress. Then the
     job error logs carrying Brian2's NaN warnings (Brian2 writes to stderr,
-    so the .e files; expect 0 for the neurons and 0 for the astrocytes):
+    so the .e files; expect 0 for the neurons and 0 for the astrocytes).
+    [corrected 2026-12-22] The zeros mean "no NaN" only while the logs are in
+    ~ (with no log there the greps print 0 too), so the line starts with the
+    number of error logs, which must reach the number of campaign tasks:
 grep -h "topo_.* done:" ~/gg_campaign.o* | tail -5
-echo "neurons $(grep -l "variable 'V' has NaN" ~/gg_campaign.e* 2>/dev/null | wc -l), astrocytes $(grep -l "Astrocyte's variable" ~/gg_campaign.e* 2>/dev/null | wc -l)"
+echo "error logs $(ls ~/gg_campaign.e* 2>/dev/null | wc -l), campaign tasks $(ls -d campaign_cadex_hhgap_clamp_v1/sweep_* 2>/dev/null | wc -l); with a NaN: neurons $(grep -l "variable 'V' has NaN" ~/gg_campaign.e* 2>/dev/null | wc -l), astrocytes $(grep -l "Astrocyte's variable" ~/gg_campaign.e* 2>/dev/null | wc -l)"
 
 12. progress:
 python aggregate_sweep.py campaign_cadex_hhgap_clamp_v1 --target 1000000 | tail -3
