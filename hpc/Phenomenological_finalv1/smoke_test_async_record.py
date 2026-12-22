@@ -19,10 +19,17 @@ library that produced a run (Block 26), in both modes.
   R5  no CR in the two drivers and this file; this file is pure ASCII; every
       line of a driver with a non-ASCII byte is in the driver of
       CONTRACT_COMMIT (needs git)
+  R6  every tracked driver (HPC_*.py that names ASD_fun_BD_cpp) and sic_demo.py
+      name the key; the eight older files compile, and the lines they gained
+      since BEFORE_OLDER are pure ASCII (needs git)
+  R7  cpp_standalone: two older drivers, 1 s, Full: Giulia/HPC_single_run.py
+      with its own library and hpc/Multiple Sweeps/HPC_single_run.py with
+      hpc/ASD_fun_BD_cpp.py write that library's scheme in the npz; the second
+      with the library of PRE_RULE (no rule A) runs and writes no key
 
-Run (from this folder; needs brian2, and a C++ compiler for R3 and R4):
-    python3 smoke_test_async_record.py            (about 2 min)
-    python3 smoke_test_async_record.py --no-sim   (R1, R2, R5; seconds)
+Run (from this folder; needs brian2, and a C++ compiler for R3, R4, R7):
+    python3 smoke_test_async_record.py            (about 3 min)
+    python3 smoke_test_async_record.py --no-sim   (R1, R2, R5, R6; seconds)
 Last line: RESULT: <n> passed, <m> failed[, <k> skipped]
 """
 import ast
@@ -40,6 +47,13 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 DRIVERS = ('HPC_single_run.py', 'HPC_main_sweep.py')
 CONTRACT_COMMIT = '320087d'                # the drivers before Block 27
+BEFORE_OLDER = '5c8c92a'                   # the older drivers before amendment 3
+PRE_RULE = '5ce9071'                       # the last commit before rule A
+HPC = os.path.dirname(HERE)
+OLDER = ('Phenomenological_finalv1/Giulia/HPC_single_run.py', 'Phenomenological_finalv1/Giulia/HPC_main_sweep.py',
+         'Phenomenological_finalv1/Burst Tests/HPC_main_sweep.py', 'Multiple Sweeps/HPC_single_run.py',
+         'Multiple Sweeps/HPC_main_sweep.py', 'Single Test Run/HPC_single_run.py',
+         'Single Test Run/TEST TIME/HPC_single_run_test.py', 'Phenomenological_finalv1/sic_demo.py')
 KEY = 'async_receptor_scheme'
 NEW = 'async_receptor_record_keys'
 OLD = {'sic_record_keys', 'astro_ic_record_keys'}
@@ -205,6 +219,92 @@ def r5():
               % (name, len(odd), len(new), CONTRACT_COMMIT))
 
 
+def git(*argv):
+    """Output (bytes) of one git command in the hpc folder, or None when it fails."""
+    try:
+        r = subprocess.run(('git', '-C', HPC) + argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    except OSError:
+        return None
+    return r.stdout if r.returncode == 0 else None
+
+
+def r6():
+    print('\n[R6] every tracked driver writes the key')
+    top, listed = git('rev-parse', '--show-toplevel'), git('ls-files', '--full-name', '-z', ':/')
+    if top is None or listed is None:
+        print('  (no git: the nine drivers named in SPEC Block 27)')
+        paths = [os.path.join(HERE, n) for n in DRIVERS] + [os.path.join(HPC, p) for p in OLDER[:-1]]
+    else:
+        paths = [os.path.join(os.fsdecode(top.rstrip(b'\n')), os.fsdecode(p)) for p in listed.split(b'\0') if p]
+        paths = [p for p in paths if os.path.basename(p).startswith('HPC_') and p.endswith('.py')]
+    drivers, keyless = [], []
+    for p in paths + [os.path.join(HERE, 'sic_demo.py')]:
+        with open(p, 'rb') as fh:
+            raw = fh.read()
+        if b'ASD_fun_BD_cpp' in raw or os.path.basename(p) == 'sic_demo.py':
+            drivers.append(p)
+            if KEY.encode('ascii') not in raw.lower():
+                keyless.append(p)
+    check(len(drivers) >= 10 and not keyless, '%d files (nine drivers and sic_demo.py, or more), without the key: %s'
+          % (len(drivers), keyless))
+    for rel in OLDER:
+        with open(os.path.join(HPC, rel), 'rb') as fh:
+            raw = fh.read()
+        try:
+            compile(raw, rel, 'exec')
+            error = None
+        except SyntaxError as e:
+            error = e
+        check(error is None, '%s compiles%s' % (rel, '' if error is None else ': %s' % error))
+        diff = git('diff', '-U0', '--no-color', '--no-ext-diff', BEFORE_OLDER, '--', rel)
+        if diff is None:
+            skip('%s: the lines gained since %s (git diff failed)' % (rel, BEFORE_OLDER))
+            continue
+        gained = [ln[1:] for ln in diff.split(b'\n') if ln.startswith(b'+') and not ln.startswith(b'+++ ')]
+        check(gained and not non_ascii_lines(b'\n'.join(gained)),
+              '%s: %d lines gained since %s, all pure ASCII' % (rel, len(gained), BEFORE_OLDER))
+
+
+def r7(tmp):
+    print('\n[R7] older drivers, 1 s, compiled')
+    before = os.path.join(tmp, 'library_' + PRE_RULE)
+    os.makedirs(before)
+    library = git('show', '%s:hpc/ASD_fun_BD_cpp.py' % PRE_RULE)
+    if library is not None:
+        with open(os.path.join(before, 'ASD_fun_BD_cpp.py'), 'wb') as fh:
+            fh.write(library)
+        shutil.copy(os.path.join(HPC, 'synapse_pdist.csv'), before)
+    giulia, sweeps = os.path.join(HERE, 'Giulia'), os.path.join(HPC, 'Multiple Sweeps')
+    for k, (label, folder, lib) in enumerate((
+            ('Giulia, its own library', giulia, giulia), ('Multiple Sweeps, hpc/ASD_fun_BD_cpp.py', sweeps, HPC),
+            ('Multiple Sweeps, the library of %s' % PRE_RULE, sweeps, before))):
+        if lib == before and library is None:
+            skip('%s: git show failed' % label)
+            continue
+        cwd = os.path.join(tmp, 'older_%d' % k)
+        os.makedirs(cwd)
+        code, log = run([sys.executable, '-c', 'import sys; sys.path.insert(0, %r); import ASD_fun_BD_cpp as M; '
+                         'print("SCHEME", getattr(M, "ASYNC_RECEPTOR_SCHEME", None))' % lib], cwd)
+        want = log.split('SCHEME ')[-1].strip() if code == 0 else 'the library cannot be imported'
+        want = None if want == 'None' else want
+        argv = ['--out_dir', os.path.join(cwd, 'out'), '--lib_dir', lib, '--mode', 'Full', '--simtime', '1',
+                '--Nn', '27', '--Na', '27', '--c_max', '150', '--conn_prob', '0.3', '--dpi', '50',
+                '--syn_pdist_csv', os.path.join(HPC, 'synapse_pdist.csv')]
+        # no --seed_run: the Multiple Sweeps driver passes it to device.run(seed=), which
+        # Brian2 2.10.1 does not accept
+        # the library's folder is on sys.path from the start: in pass 1 the Multiple
+        # Sweeps driver imports the library before it looks at --lib_dir
+        code, log = run([sys.executable, '-c', 'import sys; sys.path.insert(0, %r)\n' % lib
+                         + DRIVE_SINGLE % dict(here=folder, argv=argv)], cwd)
+        files = glob.glob(os.path.join(cwd, 'out', 'iter_*.npz'))
+        if not check(code == 0 and len(files) == 1, '%s: exit %d, %d npz' % (label, code, len(files))):
+            print(log[-3000:])
+            continue
+        got = npz_scheme(files[0])
+        check(got == want and (want is None) == (lib == before),
+              '%s: %s in the npz = %r (library: %r)' % (label, KEY, got, want))
+
+
 def main():
     sys.path.insert(0, HERE)
     import ASD_fun_BD_cpp as M
@@ -212,17 +312,19 @@ def main():
     r1(R)
     r2()
     if '--no-sim' in sys.argv:
-        skip('R3, R4 (--no-sim)')
+        skip('R3, R4, R7 (--no-sim)')
     elif shutil.which('g++') is None and shutil.which('c++') is None:
-        skip('R3, R4: no C++ compiler')
+        skip('R3, R4, R7: no C++ compiler')
     else:
         tmp = tempfile.mkdtemp(prefix='async_record_')
         try:
             r3(tmp, M.ASYNC_RECEPTOR_SCHEME)
             r4(tmp, M.ASYNC_RECEPTOR_SCHEME)
+            r7(tmp)
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
     r5()
+    r6()
     print('\nRESULT: %d passed, %d failed%s' % (RESULTS['passed'], RESULTS['failed'],
           (', %d skipped' % RESULTS['skipped']) if RESULTS['skipped'] else ''))
     return 0 if RESULTS['failed'] == 0 else 1

@@ -15,16 +15,28 @@ Status of a file
     RULE A     both blocks present, identical to the reference's, in place
     EARLIER    a Hill copy without the blocks: only a presynaptic spike opens
                the receptors (edited with --apply)
-    STALE      the blocks are present but differ from the reference's or are
-               misplaced (edited with --apply)
+    STALE      both blocks are present and in place, at least one differs from
+               the reference's (edited with --apply)
     GIT CLONE  EARLIER or STALE, tracked by a git clone: not edited, run
                "git pull" in that clone (--allow-tracked edits it)
-    REFUSED    CR bytes, not UTF-8, damaged markers, or a Hill copy whose
-               anchors are not recognised: look at it by hand
+    REFUSED    CR bytes, not UTF-8, damaged markers, a misplaced block, or a
+               Hill copy whose anchors are not recognised: look at it by hand
+    NO KEY     (--apply) EARLIER or STALE with a keyless driver (below): not
+               edited; --allow-keyless-driver edits it all the same
     HELD       (--apply) campaign output written less than --recent-hours ago
                next to the file; --force-running edits it all the same
     PATCHED    (--apply) edited, read again, RULE A, compiles
     FAILED     (--apply) a check after the write failed; the original is back
+
+Keyless drivers. A driver is a file HPC_*.py that names ASD_fun_BD_cpp; it is
+keyless when it does not name async_receptor_scheme (in any letter case): its
+records do not say which receptor rule the library ran. For every library file
+that is not SKIP or REFUSED, the drivers in its folder and below it (at most
+--max-depth levels, the skipped folders of the scan, not a subfolder with its
+own ASD_fun_BD_cpp.py) are read, and each keyless one gets a line
+"NO KEY <driver>: does not write async_receptor_scheme" under the file's row,
+marked "(allowed)" with --allow-keyless-driver. Remedy: bring the driver up to
+date (git pull, or copy it from the repository).
 
 --apply writes <file>.bak-async-<YYYYmmdd_HHMMSS> before it edits a file, and
 changes nothing in it outside the two blocks and the empty lines around them.
@@ -36,13 +48,16 @@ Usage
     python3 apply_async_receptors.py PATH [PATH ...] # report on files or folders
     python3 apply_async_receptors.py PATH --apply    # patch
     python3 apply_async_receptors.py --self-test     # scratch folder only
-    options: --reference FILE --allow-tracked --force-running
-             --recent-hours H (6) --max-depth D (6)
+    options: --reference FILE --allow-tracked --allow-keyless-driver
+             --force-running --recent-hours H (6) --max-depth D (6)
 Exit status
-    0  every file is REFERENCE, SKIP, RULE A or PATCHED
+    0  every file is REFERENCE, SKIP, RULE A or PATCHED, and no keyless driver
+       was found or --allow-keyless-driver was given
     3  report mode: at least one EARLIER or STALE file and nothing worse
-    1  a REFUSED, HELD, FAILED or GIT CLONE row, a missing PATH (nothing is
-       done then), no file found, or a failed self-test
+    1  a REFUSED, NO KEY, HELD, FAILED or GIT CLONE row, a keyless driver
+       without --allow-keyless-driver, no file found, or a failed self-test;
+       also a PATH that does not exist: the message names it, no PATH is
+       processed, no row and no verdict line is printed
     2  bad reference or bad arguments (nothing is done)
 
 Standard library only; pure ASCII; LF line endings; Python 3.8 or later.
@@ -81,11 +96,14 @@ DEFAULT_REFERENCE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..
 MARKERS = (MODULE_BEGIN, MODULE_END, OPERATION_BEGIN, OPERATION_END)
 CLOSE_WITHIN = 12                      # lines from ANCHOR_SYNAPSES to its closing line
 PRUNE_PREFIXES = ("campaign_", "scratch", "mea_out", ".", "__pycache__")
+DRIVER_PREFIX, DRIVER_SUFFIX = "HPC_", ".py"     # a driver: HPC_*.py ...
+LIBRARY_NAME = b"ASD_fun_BD_cpp"                 # ... whose bytes contain this
+RECORD_KEY = "async_receptor_scheme"             # keyless without this (any letter case)
 TO_PATCH = ("EARLIER", "STALE")
-ATTENTION = ("REFUSED", "HELD", "FAILED", "GIT CLONE")
+ATTENTION = ("REFUSED", "NO KEY", "HELD", "FAILED", "GIT CLONE")
 
 Reference = namedtuple("Reference", "path module operation")   # blocks: lists of lines
-Row = namedtuple("Row", "status path detail")
+Row = namedtuple("Row", "status path detail keyless")          # keyless: its keyless drivers
 
 
 class BadReference(ValueError):
@@ -139,16 +157,15 @@ def classify_lines(lines, ref):
         spans = marker_spans(lines)
     except ValueError as e:
         return "REFUSED", str(e)
+    if spans is not None and not all(in_place(lines, spans)):
+        return "REFUSED", "misplaced block: restore the file by hand"
     if not any("x_r_nmda +=" in ln and "EC50_nmda" in ln for ln in lines):
         return "SKIP", "no Hill increment in a spike code: another receptor scheme"
     if spans is not None:
         (mb, me), (ob, oe) = spans
-        module_ok, operation_ok = in_place(lines, spans)
         wrong = [text for bad, text in (
             (lines[mb:me + 1] != ref.module, "the module block differs from the reference's"),
-            (lines[ob:oe + 1] != ref.operation, "the operation block differs from the reference's"),
-            (not module_ok, "the module block is misplaced"),
-            (not operation_ok, "the operation block is misplaced")) if bad]
+            (lines[ob:oe + 1] != ref.operation, "the operation block differs from the reference's")) if bad]
         if wrong:
             return "STALE", "; ".join(wrong)
         return "RULE A", "both blocks identical to the reference's"
@@ -228,6 +245,31 @@ def find_copies(paths, max_depth):
             if TARGET in files:
                 out.add(os.path.join(d, TARGET))
     return sorted(out)
+
+
+def keyless_drivers(folder, max_depth):
+    """Paths of the keyless drivers in folder and below it, not entering a
+    subfolder that holds its own TARGET. A driver that cannot be read counts."""
+    out = []
+    for d, dirs, files in os.walk(folder):
+        if d != folder and TARGET in files:
+            dirs[:] = []
+            continue
+        rel = os.path.relpath(d, folder)
+        depth = 0 if rel == "." else rel.count(os.sep) + 1
+        dirs[:] = [x for x in dirs if not x.startswith(PRUNE_PREFIXES)] if depth < max_depth else []
+        for name in files:
+            path = os.path.join(d, name)
+            if not (name.startswith(DRIVER_PREFIX) and name.endswith(DRIVER_SUFFIX) and os.path.isfile(path)):
+                continue
+            try:
+                with open(path, "rb") as fh:
+                    raw = fh.read()
+            except OSError:
+                raw = LIBRARY_NAME
+            if LIBRARY_NAME in raw and RECORD_KEY.encode("ascii") not in raw.lower():
+                out.append(path)
+    return out
 
 
 def git_clone_of(path):
@@ -331,48 +373,65 @@ def process(path, ref, opts):
     """The Row of one file; with opts.apply it is patched when it may be."""
     real = os.path.realpath(path)        # a link: its target is judged and edited
     if real == ref.path:
-        return Row("REFERENCE", path, "the reference; never edited")
-    try:
-        lines = read_lines(real)
-    except ValueError as e:
-        return Row("REFUSED", path, str(e))
-    status, detail = classify_lines(lines, ref)
+        status, detail = "REFERENCE", "the reference; never edited"
+    else:
+        try:
+            lines = read_lines(real)
+        except ValueError as e:
+            return Row("REFUSED", path, str(e), [])
+        status, detail = classify_lines(lines, ref)
+        if status in ("SKIP", "REFUSED"):
+            return Row(status, path, detail, [])
+    keyless = sorted({d for folder in {os.path.dirname(path), os.path.dirname(real)}      # a link: both
+                      for d in keyless_drivers(folder, opts.max_depth)})
     if status not in TO_PATCH:
-        return Row(status, path, detail)
+        return Row(status, path, detail, keyless)
     clone = None if opts.allow_tracked else git_clone_of(real)
     if clone:
         return Row("GIT CLONE", path, '%s (%s); tracked by the git clone %s: run "git pull" there'
-                   % (status, detail, clone))
+                   % (status, detail, clone), keyless)
     if not opts.apply:
-        return Row(status, path, detail)
+        return Row(status, path, detail, keyless)
+    if keyless and not opts.allow_keyless_driver:
+        return Row("NO KEY", path, "%s, not edited: %d driver(s) would run rule A without recording it; bring them "
+                   "up to date or use --allow-keyless-driver" % (status, len(keyless)), keyless)
     ages = [newest_campaign_age_h(d) for d in {os.path.dirname(path), os.path.dirname(real)}]
     ages = [a for a in ages if a is not None]
     if ages and min(ages) < opts.recent_hours and not opts.force_running:
         return Row("HELD", path, "%s; campaign output written %.1f h ago: a campaign may still run here; "
-                   "stop it or use --force-running" % (status, min(ages)))
+                   "stop it or use --force-running" % (status, min(ages)), keyless)
     status, detail = patch_file(real, lines, status, ref)
-    return Row(status, path, detail)
+    return Row(status, path, detail, keyless)
 
 
-def exit_code(rows):
+def exit_code(rows, allow_keyless):
     statuses = {r.status for r in rows}
     if not rows or statuses & set(ATTENTION):
+        return 1
+    if any(r.keyless for r in rows) and not allow_keyless:
         return 1
     return 3 if statuses & set(TO_PATCH) else 0
 
 
 VERDICTS = {0: "NO COPY RUNS THE EARLIER BEHAVIOUR",
             3: "SOME COPIES RUN THE EARLIER BEHAVIOUR OR A STALE RULE: run again with --apply",
-            1: "ATTENTION: a file was refused, held, failed or sits in a git clone, see the rows"}
+            1: "ATTENTION: a file was refused, held, failed, sits in a git clone or has a keyless driver, "
+               "see the rows"}
 
 
-def report(rows):
-    """One row per file, then the verdict line; returns the exit status."""
+def report(rows, allow_keyless):
+    """One row per file, a line per keyless driver under it, then the verdict
+    line; returns the exit status."""
     for r in rows:
-        print("%-10s %s | %s" % r)
-    code = exit_code(rows)
+        print("%-10s %s | %s" % (r.status, r.path, r.detail))
+        for driver in r.keyless:
+            print("    NO KEY %s: does not write %s%s" % (driver, RECORD_KEY, " (allowed)" if allow_keyless else ""))
+    code = exit_code(rows, allow_keyless)
     counts = ", ".join("%s %d" % (s, sum(r.status == s for r in rows))
                        for s in sorted({r.status for r in rows}))
+    n_keyless = len({d for r in rows for d in r.keyless})
+    if n_keyless:
+        counts += "; keyless drivers %d%s" % (n_keyless, ", allowed" if allow_keyless else "")
     print("verdict: %s (%s; exit %d)" % (VERDICTS[code] if rows else "NO FILE FOUND",
                                          counts or "no file", code))
     return code
@@ -387,7 +446,7 @@ TEST_OPERATION = [OPERATION_BEGIN, "    S.self_test = True", OPERATION_END]
 
 
 def self_test(reference):
-    """Checks P1 to P8 and P10 of SPEC Block 27 in a scratch folder; 0 or 1."""
+    """Checks P1 to P8 and P10 to P12 of SPEC Block 27 in a scratch folder; 0 or 1."""
     lines = read_lines(reference)
     (mb, me), (ob, oe) = marker_spans(lines)
     earlier = lines[:mb] + lines[me + 3:ob - 1] + lines[oe + 1:]
@@ -406,7 +465,8 @@ def self_test(reference):
         return path
 
     def run(*argv):
-        """(exit status, {path: status}) of one call of main()."""
+        """(exit status, {path: status}) of one call of main(); a keyless
+        driver's path has the text that follows it as status."""
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
             try:
@@ -417,6 +477,9 @@ def self_test(reference):
         for ln in buf.getvalue().splitlines():
             if " | " in ln:
                 found[ln[11:].split(" | ")[0]] = ln[:10].strip()
+            elif ln.startswith("    NO KEY "):
+                driver, _, text = ln[11:].partition(": ")
+                found[driver] = text
         return code, found
 
     def content(path):
@@ -440,6 +503,7 @@ def self_test(reference):
             "crlf": ([ln + "\r" for ln in earlier], "REFUSED"),
             "noend": ([ln for ln in good if ln != OPERATION_END], "REFUSED"),
             "twice": (good + [MODULE_BEGIN], "REFUSED"),
+            "misplaced": (good[:mb] + good[mb + 5:] + TEST_MODULE, "REFUSED"),
             "altered": ([ln + " " if ln in MARKERS else ln for ln in good], "REFUSED"),
             "noanchor": ([ln for ln in earlier if not ln.startswith(ANCHOR_SYNAPSES)], "REFUSED"),
         }
@@ -500,6 +564,20 @@ def self_test(reference):
             expect("P5 --allow-tracked patches it", (code, found[clone]) == (0, "PATCHED"))
         else:
             print("  SKIP P5 (git init failed)")
+        lib = write("keyless/" + TARGET, earlier)
+        driver = write("keyless/HPC_single_run.py", ["import ASD_fun_BD_cpp"])
+        no_key = "does not write async_receptor_scheme"
+        stamp = os.stat(lib).st_mtime_ns
+        for label, argv, status in (("P11 a keyless driver, report mode: EARLIER", [], "EARLIER"),
+                                    ("P12 a keyless driver, --apply: NO KEY", ["--apply"], "NO KEY")):
+            code, found = run(*argv + [lib])
+            expect(label + ", the driver named, nothing written, exit 1",
+                   (code, found) == (1, {lib: status, driver: no_key}) and os.stat(lib).st_mtime_ns == stamp
+                   and content(lib) == "\n".join(earlier).encode("utf-8")
+                   and sorted(os.listdir(os.path.dirname(lib))) == sorted([TARGET, "HPC_single_run.py"]))
+        code, found = run("--apply", "--allow-keyless-driver", lib)
+        expect("P12 --allow-keyless-driver patches it, the driver marked (allowed), exit 0",
+               (code, found) == (0, {lib: "PATCHED", driver: no_key + " (allowed)"}) and content(lib) == content(ref))
         own = content(os.path.abspath(__file__))
         expect("P10 this file: pure ASCII, no CR", b"\r" not in own and max(own) < 128)
     finally:
@@ -531,6 +609,8 @@ def main(argv=None):
                     help="library the two blocks are copied from (default: the root pipeline's)")
     ap.add_argument("--apply", action="store_true", help="patch every EARLIER or STALE file")
     ap.add_argument("--allow-tracked", action="store_true", help="edit files tracked by a git clone too")
+    ap.add_argument("--allow-keyless-driver", action="store_true",
+                    help="edit files whose drivers do not write %s too" % RECORD_KEY)
     ap.add_argument("--force-running", action="store_true",
                     help="edit files with recent campaign output next to them too")
     ap.add_argument("--recent-hours", type=_hours, default=DEFAULT_RECENT_HOURS, metavar="H")
@@ -550,7 +630,8 @@ def main(argv=None):
         return 1
     print("apply_async_receptors  %s  mode: %s\nreference: %s" % (
         time.strftime("%Y-%m-%d %H:%M"), "APPLY" if opts.apply else "report", ref.path))
-    return report([process(p, ref, opts) for p in find_copies(opts.paths, opts.max_depth)])
+    return report([process(p, ref, opts) for p in find_copies(opts.paths, opts.max_depth)],
+                  opts.allow_keyless_driver)
 
 
 if __name__ == "__main__":

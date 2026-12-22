@@ -127,12 +127,17 @@ def run_one(job):
     t0 = time.time()
     res = R.build_and_run(topo, args, params, sic=(None if sic_on else False), record=record)
     rec = res.pop('record')
+    # SPEC Block 27: the receptor rule of the library that ran, if it has one
+    import ASD_fun_BD_cpp as _library
+    _scheme = getattr(_library, 'ASYNC_RECEPTOR_SCHEME', None)
+    scheme_keys = {} if _scheme is None else {'async_receptor_scheme': str(_scheme)}
     path = os.path.join(out_dir, 'run_%s_%s.npz' % (name, 'on' if sic_on else 'off'))
     np.savez_compressed(path, params=params, param_names=np.array(R.PARAM_NAMES),
                         regime=np.array(name), sic_on=np.bool_(sic_on),
                         simtime=np.float64(args.simtime),
                         n_sic_pairs=np.int64(res['n_sic_pairs']),
                         sic_scheme=np.array(res['sic_scheme']),
+                        **scheme_keys,
                         **{k: v for k, v in res.items() if isinstance(v, np.ndarray)},
                         **{'rec_' + k: v for k, v in rec.items()})
     return dict(path=path, regime=name, sic_on=sic_on, wall_s=time.time() - t0,

@@ -14,8 +14,7 @@ subject is the root library itself).
   P3  --apply on an EARLIER file: only the blocks and their three empty lines
       are added; RULE A; compiles; permissions kept; one backup; a second
       --apply writes nothing
-  P4  --apply on a STALE file replaces only the lines of the blocks; a
-      misplaced block cannot be repaired this way: FAILED, original restored
+  P4  --apply on a STALE file replaces only the lines of the blocks
   P5  a file tracked by git: GIT CLONE, untouched; --allow-tracked patches it
   P6  HELD next to fresh campaign output (the folder or a child of it);
       --force-running, or older output, lets the patch through
@@ -25,6 +24,16 @@ subject is the root library itself).
       root copy of 5ce9071 with the root library of the working tree as
       reference gives the root library of the working tree, byte for byte
   P10 pure ASCII, no CR in the tool and in this file
+  P11 a keyless driver beside an EARLIER library, report mode: EARLIER, a
+      NO KEY line, nothing written, exit 1
+  P12 the same with --apply: row NO KEY, untouched; --allow-keyless-driver
+      patches it and marks the driver (allowed)
+  P13 a keyless driver beside a RULE A library: exit 1, counted in the verdict
+      line; exit 0 once the driver names the key
+  P14 which drivers belong to which library file
+  P15 a misplaced block: REFUSED, never edited, no backup
+  P16 a PATH that does not exist: no row, no verdict line, nothing written
+  P17 the report on the hpc/ folder of this clone
 
 Run (any Python >= 3.8, standard library only; a clone of the repository):
     python3 smoke_test_apply_async_receptors.py
@@ -112,6 +121,16 @@ def snapshot(folder):
             for p in (os.path.join(d, f) for f in fs)}
 
 
+def driver_lines(out):
+    """[(driver path, the text after it)] of the NO KEY lines under the rows."""
+    lines = [ln.strip()[len('NO KEY '):] for ln in out.splitlines() if ln.startswith(' ') and 'NO KEY ' in ln]
+    return [tuple(ln.split(': ', 1)) for ln in lines]
+
+
+def verdict(out):
+    return [ln for ln in out.splitlines() if ln.startswith('verdict:')]
+
+
 def compiles(path):
     try:
         with warnings.catch_warnings():
@@ -139,7 +158,7 @@ def p1_p2(tmp, ref, good, early):
     cases = {
         'skip': (principal, 'SKIP'), 'early': (early, 'EARLIER'), 'ruleA': (good, 'RULE A'),
         'stale_text': ([ln.replace('smoke-test', 'older') for ln in good], 'STALE'),
-        'stale_place': (good[:me + 1] + good[me + 2:], 'STALE'),        # one empty line, not two
+        'misplaced': (good[:me + 1] + good[me + 2:], 'REFUSED'),        # one empty line, not two
         'crlf': (early.replace(b'\n', b'\r\n'), 'REFUSED'),
         'latin1': (early + b'# \xe9\n', 'REFUSED'),
         'no_end': ([ln for ln in good if ln != T.OPERATION_END], 'REFUSED'),
@@ -193,12 +212,6 @@ def p4(tmp, ref, good, lib_lines):
     code, rows, out = tool('--reference', ref, '--apply', path)
     check((code, rows.get(path)) == (0, 'PATCHED') and read(path) == '\n'.join(mark + good + mark).encode('utf-8'),
           'exit %d, %s; only the lines of the blocks changed' % (code, rows.get(path)))
-    me = good.index(T.MODULE_END)
-    path = write(os.path.join(tmp, 'p4_misplaced', NAME), good[:me + 1] + good[me + 2:])
-    before = read(path)
-    code, rows, out = tool('--reference', ref, '--apply', path)
-    check((code, rows.get(path)) == (1, 'FAILED') and read(path) == before,
-          'a misplaced block: exit %d, %s, original bytes in place' % (code, rows.get(path)))
 
 
 def p5(tmp, ref, early):
@@ -322,6 +335,128 @@ def p10():
         check(b'\r' not in raw and max(raw) < 128, '%s: no CR, pure ASCII' % os.path.basename(p))
 
 
+KEYLESS = b'from ASD_fun_BD_cpp import Neuronal_Network\n'
+NO_KEY = 'does not write async_receptor_scheme'
+
+
+def p11_p12(tmp, ref, early):
+    print('\n[P11] [P12] a keyless driver beside an EARLIER library')
+    folder = os.path.join(tmp, 'p11')
+    path = write(os.path.join(folder, NAME), early)
+    driver = write(os.path.join(folder, 'HPC_single_run.py'), KEYLESS)
+    before = snapshot(folder)
+    for label, argv, want in (('P11 report', [], 'EARLIER'), ('P12 --apply', ['--apply'], 'NO KEY')):
+        code, rows, out = tool('--reference', ref, *argv + [path])
+        check((code, rows) == (1, {path: want}) and driver_lines(out) == [(driver, NO_KEY)],
+              '%s: exit %d, %s, driver lines %s' % (label, code, rows.get(path), driver_lines(out)))
+        check(snapshot(folder) == before, '%s: no byte or modification time changed, no backup' % label)
+    os.makedirs(os.path.join(folder, 'campaign_x'))
+    check(tool('--reference', ref, '--apply', path)[1] == {path: 'NO KEY'}, 'P12 NO KEY is tested before HELD')
+    os.rmdir(os.path.join(folder, 'campaign_x'))
+    code, rows, out = tool('--reference', ref, '--allow-keyless-driver', path)
+    check((code, rows) == (3, {path: 'EARLIER'}) and snapshot(folder) == before,
+          'report with --allow-keyless-driver: exit %d (want 3), %s' % (code, rows.get(path)))
+    code, rows, out = tool('--reference', ref, '--apply', '--allow-keyless-driver', path)
+    check((code, rows) == (0, {path: 'PATCHED'}) and driver_lines(out) == [(driver, NO_KEY + ' (allowed)')]
+          and [read(b) for b in backups(path)] == [early] and read(driver) == KEYLESS,
+          'P12 --allow-keyless-driver: exit %d, %s, driver lines %s' % (code, rows.get(path), driver_lines(out)))
+    stale = write(os.path.join(tmp, 'p12_stale', NAME), read(path).replace(b'smoke-test', b'older'))
+    write(os.path.join(tmp, 'p12_stale', 'HPC_x.py'), KEYLESS)
+    before = snapshot(os.path.dirname(stale))
+    code, rows, out = tool('--reference', ref, '--apply', stale)
+    check((code, rows) == (1, {stale: 'NO KEY'}) and snapshot(os.path.dirname(stale)) == before,
+          'P12 a STALE file with a keyless driver: exit %d, %s, untouched' % (code, rows.get(stale)))
+    link = os.path.join(tmp, 'p12_link', NAME)
+    os.makedirs(os.path.dirname(link))
+    os.symlink(stale, link)
+    check(tool('--reference', ref, '--apply', link)[1] == {link: 'NO KEY'},
+          'P12 a link to it from another folder: NO KEY')
+
+
+def p13(tmp, ref, good):
+    print('\n[P13] a keyless driver beside a RULE A library')
+    path = write(os.path.join(tmp, 'p13', NAME), good)
+    driver = write(os.path.join(tmp, 'p13', 'HPC_main_sweep.py'), KEYLESS)
+    code, rows, out = tool('--reference', ref, path)
+    check((code, rows) == (1, {path: 'RULE A'}) and driver_lines(out) == [(driver, NO_KEY)],
+          'exit %d, %s, driver lines %s' % (code, rows.get(path), driver_lines(out)))
+    check(len(verdict(out)) == 1 and 'keyless drivers 1' in verdict(out)[0]
+          and 'NO COPY RUNS' not in verdict(out)[0], verdict(out)[0])
+    write(driver, KEYLESS + b'from ASD_fun_BD_cpp import ASYNC_RECEPTOR_SCHEME\n')
+    code, rows, out = tool('--reference', ref, path)
+    check((code, rows) == (0, {path: 'RULE A'}) and 'NO KEY' not in out and 'keyless' not in out,
+          'the driver names the key: exit %d, no such line' % code)
+
+
+def p14(tmp, ref, good, early):
+    print('\n[P14] which drivers belong to which library file')
+    root = os.path.join(tmp, 'p14')
+    parent, child = write(os.path.join(root, NAME), good), write(os.path.join(root, 'a', 'own', NAME), good)
+    deep = write(os.path.join(root, 'a', 'b', 'c', 'HPC_deep.py'), KEYLESS)
+    own = [write(os.path.join(root, 'a', 'own', *rel), KEYLESS) for rel in (('HPC_own.py',), ('z', 'HPC_z.py'))]
+    for rel in ('campaign_x/HPC_a.py', 'scratch_y/HPC_a.py', 'run_model.py'):
+        write(os.path.join(root, *rel.split('/')), KEYLESS)
+    write(os.path.join(root, 'HPC_notes.py'), b'# no library here\n')
+    under = {}
+    code, rows, out = tool('--reference', ref, root)
+    for ln in out.splitlines():
+        if ' | ' in ln:
+            current = under.setdefault(ln[ln.index('/'):].split(' | ')[0], [])
+        elif ln.startswith(' '):
+            current += [d for d, _ in driver_lines(ln)]
+    check(under == {parent: [deep], child: own}, 'parent: %d driver, child: %d drivers, no other'
+          % (len(under.get(parent, [])), len(under.get(child, []))))
+    check(code == 1 and 'keyless drivers 3' in verdict(out)[0], 'exit %d; %s' % (code, verdict(out)[0]))
+    check(not driver_lines(tool('--reference', ref, '--max-depth', '2', parent)[2])
+          and len(driver_lines(tool('--reference', ref, '--max-depth', '3', parent)[2])) == 1,
+          'the driver three folders down needs --max-depth 3')
+    for name, data in (('skip', b'pass\n'), ('refused', early.replace(b'\n', b'\r\n'))):
+        path = write(os.path.join(tmp, 'p14_' + name, NAME), data)
+        write(os.path.join(tmp, 'p14_' + name, 'HPC_a.py'), KEYLESS)
+        code, rows, out = tool('--reference', ref, path)
+        check(rows == {path: name.upper()} and not driver_lines(out), 'a %s file: its drivers are not listed'
+              % name.upper())
+
+
+def p15(tmp, ref, good):
+    print('\n[P15] a misplaced block')
+    mb, me = good.index(T.MODULE_BEGIN), good.index(T.MODULE_END)
+    ob, oe = good.index(T.OPERATION_BEGIN), good.index(T.OPERATION_END)
+    for name, lines in (('module block at the end', good[:mb] + good[me + 1:] + good[mb:me + 1]),
+                        ('the same, with another text', good[:mb] + good[me + 1:]
+                         + [ln.replace('smoke-test', 'older') for ln in good[mb:me + 1]]),
+                        ('operation block at the end', good[:ob] + good[oe + 1:] + good[ob:oe + 1])):
+        path = write(os.path.join(tmp, 'p15', name.replace(' ', '_'), NAME), lines)
+        before = snapshot(os.path.dirname(path))
+        for argv in ([], ['--apply']):
+            code, rows, out = tool('--reference', ref, *argv + [path])
+            check((code, rows) == (1, {path: 'REFUSED'}) and 'misplaced block: restore the file by hand' in out
+                  and snapshot(os.path.dirname(path)) == before,
+                  '%s, %s: exit %d, %s, untouched, no backup' % (name, argv or 'report', code, rows.get(path)))
+
+
+def p16(tmp, ref, early):
+    print('\n[P16] a PATH that does not exist')
+    path = write(os.path.join(tmp, 'p16', NAME), early)
+    nowhere = os.path.join(tmp, 'p16', 'nowhere')
+    before = snapshot(os.path.dirname(path))
+    for argv in ([path, nowhere], ['--apply', path, nowhere]):
+        code, rows, out = tool('--reference', ref, *argv)
+        check(code == 1 and not rows and not verdict(out) and nowhere in out
+              and snapshot(os.path.dirname(path)) == before,
+              '%s: exit %d, no row, no verdict line, nothing written' % (argv[0] if len(argv) == 3 else 'report', code))
+
+
+def p17():
+    print('\n[P17] the hpc/ folder of this clone')
+    if git_show(ROOT_LIB) is None:
+        skip('P17: not in a clone')
+        return
+    code, rows, out = tool(os.path.join(REPO, 'hpc'))
+    check(code == 0 and sorted(rows.values()) == ['REFERENCE', 'RULE A', 'RULE A'] and 'NO KEY' not in out,
+          'exit %d, %s, %d NO KEY lines' % (code, sorted(rows.values()), len(driver_lines(out))))
+
+
 def main():
     print('[P0] --self-test')
     code, _, out = tool('--self-test')
@@ -334,7 +469,7 @@ def main():
     try:
         ref = write(os.path.join(tmp, 'ref', NAME), good)
         if early is None:
-            skip('P1 to P9: git show %s failed' % PRE_COMMIT)
+            skip('P1 to P9, P11 to P16: git show %s failed' % PRE_COMMIT)
         else:
             p1_p2(tmp, ref, good, early)
             p3(tmp, ref, early)
@@ -344,9 +479,15 @@ def main():
             p7(tmp, lib_lines, early)
             p8(tmp, ref, good, early)
             p9(tmp, ref)
+            p11_p12(tmp, ref, early)
+            p13(tmp, ref, good)
+            p14(tmp, ref, good, early)
+            p15(tmp, ref, good)
+            p16(tmp, ref, early)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     p10()
+    p17()
     print('\nRESULT: %d passed, %d failed%s' % (RESULTS['passed'], RESULTS['failed'],
           (', %d skipped' % RESULTS['skipped']) if RESULTS['skipped'] else ''))
     return 0 if RESULTS['failed'] == 0 else 1
