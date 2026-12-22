@@ -18,10 +18,20 @@ vector's value with --freeze NAME=VALUE, and --conn_prob_lo = --conn_prob_hi
             topo_00000/                 topology.npz, topology_meta.json,
                 iter_0000<s>.npz/.json  run seed s = 0 .. n_seeds-1
 
+The sets file has one of two formats, told apart by its columns (SPEC Block 15,
+amendment 5): the first look's (ann_parameter_sets.csv: 37 values, sets
+w<well>_<J|S>, equal vectors merged into one run) and a hierarchy's
+(hier_parameter_sets.csv, columns level and node: 37 or 38 values, sets
+window:row=<r>, region:..., well:well=<w>, ONE RUN PER SET, D-023). A value
+outside a campaign's prior box is simulated as given.
+
 Usage (inside the LindaColloDUP folder, after APPLY_LCDUP.txt steps 0-5a, in
-the brian_final environment; normally through launch_replay.sh):
+the brian_final environment; normally through launch_replay.sh, or through
+launch_window_replays.sh for a hierarchy's file):
     python replay_sets.py plan   --sets CSV --lib_dir . --out DIR --tag TAG --seed_base N
+                                 [--windows CSV --class_names A,B --levels well,window]
     python replay_sets.py run    --plan DIR/replay_plan.json --all --jobs J
+    python replay_sets.py run    --plan DIR/replay_plan.json --range A:B --jobs J
     python replay_sets.py verify --plan DIR/replay_plan.json
 Exit status: 0 = done; 1 = refused or a planned run is not 'ok'.
 
@@ -52,7 +62,8 @@ PLAN_NAME = 'replay_plan.json'
 INDEX_NAME = 'replay_index.csv'
 REPORT_NAME = 'replay_report.txt'
 SWEEP_DIR_FMT = 'sweep_replay_task%04d'
-N_DIMS_FILE = 37                 # columns params37_0 .. params37_36 of the sets file
+N_DIMS_FILE = 37                 # columns params37_0 .. params37_36 of the first look's sets file
+N_DIMS_FILES = (37, 38)          # accepted: n01's layout (g_sic appended) and n02's (amendment 5)
 N_DIMS_LIB = 38                  # the registry this driver accepts (D-006)
 APPENDED_AXIS = 'g_sic'          # registry index 37, appended at the library's nominal value
 
@@ -62,6 +73,14 @@ SETS_REQUIRED = ('set_id', 'well', 'condition', 'batch', 'reliability',
 CONN_PROB_COLUMN = 'conn_prob_1'
 PARAMS_PREFIX = 'params37_'
 THETA_PREFIX = 'theta37_'
+
+# A hierarchy's sets file and its windows table (SBI look_hier.py; amendment 5).
+HIER_REQUIRED = ('set_id', 'level', 'node', 'cls', 'n_used', 'n_seeds')
+HIER_WINDOWS_NAME = 'hier_windows.csv'
+HIER_WINDOWS_REQUIRED = ('row', 'cls', 'well', 'subregion', 'window_idx', 'used')
+OUTSIDE_COLUMN = 'outside_reference_box'
+NO_INDEX = -1                    # source_subregion / source_window_idx of a level that has none
+NOT_USED = 'window not used (flagged or contaminated)'
 
 # Columns of replay_index.csv, in this order (SPEC Block 15).
 INDEX_COLUMNS = ('set_id', 'well', 'condition', 'kind', 'batch', 'reliability',
@@ -175,12 +194,31 @@ _TEXT_COLUMNS = ('set_id', 'well', 'condition', 'batch', 'reliability',
                  'source_subregion', 'source_window_idx', 'kind')
 
 
-def params_columns() -> List[str]:
-    return ['%s%d' % (PARAMS_PREFIX, j) for j in range(N_DIMS_FILE)]
+def params_columns(n: int = N_DIMS_FILE) -> List[str]:
+    return ['%s%d' % (PARAMS_PREFIX, j) for j in range(n)]
 
 
-def theta_columns() -> List[str]:
-    return ['%s%d' % (THETA_PREFIX, j) for j in range(N_DIMS_FILE)]
+def theta_columns(n: int = N_DIMS_FILE) -> List[str]:
+    return ['%s%d' % (THETA_PREFIX, j) for j in range(n)]
+
+
+def file_dims(columns: Sequence[str]) -> int:
+    """The number n of parameter values a sets file holds: its columns
+    params37_* must be params37_0 .. params37_<n-1>, n in N_DIMS_FILES
+    (ValueError otherwise). A file without them counts as 37 columns, so that
+    the caller names what is missing."""
+    have = {c for c in columns if str(c).startswith(PARAMS_PREFIX)}
+    n = len(have) if len(have) in N_DIMS_FILES else N_DIMS_FILE
+    if have and have != set(params_columns(n)):
+        raise ValueError('columns %s*: found %d, expected %s0 .. %s<n-1> with n = %s'
+                         % (PARAMS_PREFIX, len(have), PARAMS_PREFIX, PARAMS_PREFIX,
+                            ' or '.join(str(x) for x in N_DIMS_FILES)))
+    return n
+
+
+def sets_format(columns: Sequence[str]) -> str:
+    """'hier' for a hierarchy's sets file (columns level and node), else 'look'."""
+    return 'hier' if {'level', 'node'} <= set(columns) else 'look'
 
 
 def _int_or_text(s: str):
@@ -190,8 +228,169 @@ def _int_or_text(s: str):
         return s
 
 
+def _numeric_problems(df: pd.DataFrame, sid: pd.Series, n: int, skip_values: bool) -> List[str]:
+    """Problems of conn_prob and the n parameter columns: a column that is not
+    numeric; then (unless skip_values, or a column failed) a non-finite
+    parameter, a conn_prob outside (0, 1]."""
+    problems = []
+    for c in [CONN_PROB_COLUMN] + params_columns(n):
+        if not pd.api.types.is_numeric_dtype(df[c]):
+            bad = [sid.iloc[i] for i, v in enumerate(pd.to_numeric(df[c], errors='coerce'))
+                   if not np.isfinite(v)]
+            problems.append('column %s is not numeric (non-numbers in %s)' % (c, bad))
+    if problems or skip_values:
+        return problems
+    p = df[params_columns(n)].to_numpy(dtype=np.float64)
+    for i in np.where(~np.isfinite(p).all(axis=1))[0]:
+        cols = [params_columns(n)[j] for j in np.where(~np.isfinite(p[i]))[0]]
+        problems.append('%s: non-finite parameter(s) %s' % (sid.iloc[i], cols))
+    c = df[CONN_PROB_COLUMN].to_numpy(dtype=np.float64)
+    for i in np.where(~(np.isfinite(c) & (c > 0.0) & (c <= 1.0)))[0]:
+        problems.append('%s: %s = %r is not in (0, 1]' % (sid.iloc[i], CONN_PROB_COLUMN, c[i]))
+    return problems
+
+
+# -------------------------------------------------- sets: a hierarchy's file ---
+
+# level -> (node label, the columns of hier_windows.csv it names)
+_NODE_RX = {'window': (re.compile(r'^row=(\d+)$'), ('row',)),
+            'region': (re.compile(r'^well=(\d+);subregion=(\d+)$'), ('well', 'subregion')),
+            'well': (re.compile(r'^well=(\d+)$'), ('well',))}
+_BOOL = {'true': True, 'false': False, '1': True, '0': False}
+
+
+def read_hier_windows(path: str) -> pd.DataFrame:
+    """hier_windows.csv: one row per recorded window. Returns the columns
+    HIER_WINDOWS_REQUIRED, integers as int64 and `used` as bool; ValueError on
+    a missing column, a non-integer cell or a repeated `row`."""
+    w = pd.read_csv(path, dtype={'used': str})
+    missing = [c for c in HIER_WINDOWS_REQUIRED if c not in w.columns]
+    if missing:
+        raise ValueError('windows file %s: missing columns %s' % (path, missing))
+    w = w[list(HIER_WINDOWS_REQUIRED)].copy()
+    for c in HIER_WINDOWS_REQUIRED[:-1]:
+        v = pd.to_numeric(w[c], errors='coerce')
+        if v.isna().any() or (v != np.round(v)).any():
+            raise ValueError('windows file %s: column %s has empty or non-integer cells' % (path, c))
+        w[c] = v.astype('int64')
+    used = [_BOOL.get(str(x).strip().lower()) for x in w['used']]
+    if any(x is None for x in used):
+        raise ValueError('windows file %s: column used holds values other than True / False' % path)
+    w['used'] = pd.Series(used, index=w.index, dtype=bool)
+    if w['row'].duplicated().any():
+        raise ValueError('windows file %s: repeated rows %s'
+                         % (path, sorted(set(w['row'][w['row'].duplicated()]))[:10]))
+    return w
+
+
+def load_hier_sets(csv_path: str, windows_csv: Optional[str] = None,
+                   class_names: Optional[Sequence[str]] = None,
+                   levels: Optional[Sequence[str]] = None) -> pd.DataFrame:
+    """Read a hierarchy's sets file (SPEC Block 15, amendment 5) and return it
+    in the columns Block 15 uses: one row per set, the levels of `levels` in
+    that order (default: file order), file order within a level. windows_csv
+    defaults to hier_windows.csv beside the file. ValueError listing every
+    problem."""
+    df = pd.read_csv(csv_path, float_precision='round_trip',
+                     dtype={c: str for c in ('set_id', 'level', 'node', OUTSIDE_COLUMN)})
+    n = file_dims(df.columns)
+    need = list(HIER_REQUIRED) + [CONN_PROB_COLUMN] + params_columns(n)
+    missing = [c for c in need if c not in df.columns]
+    if missing:
+        raise ValueError('sets file %s: missing columns %s; columns found (%d): %s'
+                         % (csv_path, missing, len(df.columns), list(df.columns)))
+    if len(df) == 0:
+        raise ValueError('sets file %s: no rows' % csv_path)
+    windows_csv = windows_csv or os.path.join(os.path.dirname(os.path.realpath(csv_path)),
+                                              HIER_WINDOWS_NAME)
+    if not os.path.isfile(windows_csv):
+        raise ValueError('sets file %s: its windows table %s does not exist (--windows)'
+                         % (csv_path, windows_csv))
+    win = read_hier_windows(windows_csv)
+    problems = []
+    for c in ('set_id', 'level', 'node'):
+        df[c] = df[c].fillna('').astype(str)
+    sid = df['set_id']
+    dup = sorted(set(sid[sid.duplicated(keep=False)]))
+    if dup:
+        problems.append('duplicate set_id: %s' % dup)
+    ints = {}
+    for c in ('cls', 'n_used', 'n_seeds'):
+        v = pd.to_numeric(df[c], errors='coerce')
+        if v.isna().any() or (v != np.round(v)).any():
+            problems.append('column %s has empty or non-integer cells' % c)
+            v = v.fillna(-1)
+        ints[c] = v.astype('int64')
+    if ints['n_seeds'].nunique() != 1 or int(ints['n_seeds'].iloc[0]) < 1:
+        problems.append('n_seeds is not one positive value for every set: %s'
+                        % sorted(set(ints['n_seeds'].tolist())))
+    names = [str(x) for x in class_names] if class_names else None
+    out = {c: [] for c in ('well', 'condition', 'reliability', 'source_subregion',
+                           'source_window_idx')}
+    for i in range(len(df)):
+        lev, node, s = df['level'].iloc[i], df['node'].iloc[i], sid.iloc[i]
+        well = sub = wdx = NO_INDEX
+        cls, n_used = int(ints['cls'].iloc[i]), int(ints['n_used'].iloc[i])
+        rel = ''
+        m = _NODE_RX[lev][0].match(node) if lev in _NODE_RX else None
+        if s != '%s:%s' % (lev, node):
+            problems.append('row %d: set_id %r is not <level>:<node> = %r' % (i, s, '%s:%s' % (lev, node)))
+        elif lev not in _NODE_RX:
+            problems.append('%s: level %r is not one of %s' % (s, lev, sorted(_NODE_RX)))
+        elif m is None:
+            problems.append('%s: node %r has not the form of level %s' % (s, node, lev))
+        else:
+            sel = np.ones(len(win), dtype=bool)
+            for c, x in zip(_NODE_RX[lev][1], m.groups()):
+                sel &= (win[c] == int(x)).to_numpy()
+            mine = win[sel]
+            if len(mine) == 0:
+                problems.append('%s: no window of it in %s' % (s, windows_csv))
+            else:
+                well = int(mine['well'].iloc[0])
+                if lev in ('window', 'region'):
+                    sub = int(mine['subregion'].iloc[0])
+                if lev == 'window':
+                    wdx = int(mine['window_idx'].iloc[0])
+                    rel = '' if n_used else NOT_USED
+                if set(mine['cls']) != {cls}:
+                    problems.append('%s: cls %d, its windows in %s have %s'
+                                    % (s, cls, os.path.basename(windows_csv), sorted(set(mine['cls']))))
+                if int(mine['used'].sum()) != n_used:
+                    problems.append('%s: n_used %d, %s has %d used window(s) of it: the two files are '
+                                    'not of one run' % (s, n_used, os.path.basename(windows_csv),
+                                                        int(mine['used'].sum())))
+        if names is not None and not 0 <= cls < len(names):
+            problems.append('%s: cls %d has no name in --class_names %s' % (s, cls, ','.join(names)))
+            cond = 'cls%d' % cls
+        else:
+            cond = names[cls] if names is not None else 'cls%d' % cls
+        for c, x in zip(('well', 'condition', 'reliability', 'source_subregion', 'source_window_idx'),
+                        (well, cond, rel, sub, wdx)):
+            out[c].append(x)
+    problems += _numeric_problems(df, sid, n, bool(problems))
+    present = list(dict.fromkeys(df['level']))
+    order = [str(x) for x in levels] if levels else present
+    if len(set(order)) != len(order) or any(x not in present for x in order):
+        problems.append('--levels %s: each must be one of the file\'s levels %s, once'
+                        % (','.join(order), ','.join(present)))
+    if problems:
+        raise ValueError('sets file %s refused (%d problem(s)):\n  %s'
+                         % (csv_path, len(problems), '\n  '.join(problems)))
+    df = df.copy()
+    for c, v in out.items():
+        df[c] = v
+    df['kind'] = df['level']
+    df['batch'] = ''
+    df['n_seeds'] = ints['n_seeds']
+    if OUTSIDE_COLUMN in df.columns:
+        df[OUTSIDE_COLUMN] = df[OUTSIDE_COLUMN].fillna('').astype(str)
+    return pd.concat([df[df['level'] == x] for x in order]).reset_index(drop=True)
+
+
 def load_sets(csv_path: str) -> pd.DataFrame:
-    """Read the sets file. Requires SETS_REQUIRED, CONN_PROB_COLUMN and
+    """Read the first look's sets file (a hierarchy's: load_hier_sets).
+    Requires SETS_REQUIRED, CONN_PROB_COLUMN and
     params37_0 .. params37_36; set_id must be unique and match
     ^w(\\d+)_(J|S)$ with the digits equal to the row's `well`; adds the
     column `kind`. Non-finite parameters or conn_prob outside (0, 1] refuse
@@ -237,20 +436,7 @@ def load_sets(csv_path: str) -> pd.DataFrame:
         for i, (s, k_file, k) in enumerate(zip(sid, df['kind'].fillna(''), kinds)):
             if k and str(k_file) != k:
                 problems.append('%s (row %d): column kind is %r, set_id says %r' % (s, i, k_file, k))
-    num_cols = [CONN_PROB_COLUMN] + params_columns()
-    for c in num_cols:
-        if not pd.api.types.is_numeric_dtype(df[c]):
-            bad = [sid.iloc[i] for i, v in enumerate(pd.to_numeric(df[c], errors='coerce'))
-                   if not np.isfinite(v)]
-            problems.append('column %s is not numeric (non-numbers in %s)' % (c, bad))
-    if not problems:
-        p = df[params_columns()].to_numpy(dtype=np.float64)
-        for i in np.where(~np.isfinite(p).all(axis=1))[0]:
-            cols = [params_columns()[j] for j in np.where(~np.isfinite(p[i]))[0]]
-            problems.append('%s: non-finite parameter(s) %s' % (sid.iloc[i], cols))
-        c = df[CONN_PROB_COLUMN].to_numpy(dtype=np.float64)
-        for i in np.where(~(np.isfinite(c) & (c > 0.0) & (c <= 1.0)))[0]:
-            problems.append('%s: %s = %r is not in (0, 1]' % (sid.iloc[i], CONN_PROB_COLUMN, c[i]))
+    problems += _numeric_problems(df, sid, N_DIMS_FILE, bool(problems))
     if problems:
         raise ValueError('sets file %s refused (%d problem(s)):\n  %s'
                          % (csv_path, len(problems), '\n  '.join(problems)))
@@ -273,20 +459,23 @@ TOL_NAMED_ZERO = 1e-12
 
 
 def _raw_params(row: pd.Series) -> np.ndarray:
-    return np.array([float(row[c]) for c in params_columns()], dtype=np.float64)
+    return np.array([float(row[c]) for c in params_columns(file_dims(row.index))], dtype=np.float64)
 
 
 def vector_38(row: pd.Series, lib: Library) -> np.ndarray:
-    """(38,) float64: params37_0..36 of the row in registry order, then the
-    library's nominal value of APPENDED_AXIS. An axis outside lib.group_idx
+    """(38,) float64: the row's params37_* in registry order; a row of 37
+    values is completed with the library's nominal value of APPENDED_AXIS, a
+    row of 38 is taken whole (amendment 5). An axis outside lib.group_idx
     whose value is within check (a)'s bound of the nominal n
     (|v - n| <= 1e-9 max(1, |n|)) is replaced by n itself, the value the
     simulator uses (amendment 2); a value outside the bound is kept, and
     check_sets_against_library refuses it."""
+    raw = _raw_params(row)
     p = np.empty(lib.n_dims, dtype=np.float64)
-    p[:N_DIMS_FILE] = _raw_params(row)
-    k = lib.param_names.index(APPENDED_AXIS)
-    p[k] = float(lib.nominal[k])
+    p[:raw.size] = raw
+    if raw.size < lib.n_dims:
+        k = lib.param_names.index(APPENDED_AXIS)
+        p[k] = float(lib.nominal[k])
     group = set(lib.group_idx)
     for j in range(lib.n_dims):
         n = float(lib.nominal[j])
@@ -315,6 +504,7 @@ def consistency_checks(sets: pd.DataFrame, lib: Library, theta_check: bool = Tru
     'a', 'b', 'c' = {'n_columns': int, 'max_frac': float (largest deviation
     as a fraction of its bound; > 1 is a problem), 'skipped': str}."""
     problems = []
+    n_file = file_dims(sets.columns)
     raw = np.array([_raw_params(r) for _, r in sets.iterrows()], dtype=np.float64)
     sids = list(sets['set_id'])
     stats = {x: {'n_columns': 0, 'max_frac': 0.0, 'skipped': ''} for x in 'abc'}
@@ -327,7 +517,7 @@ def consistency_checks(sets: pd.DataFrame, lib: Library, theta_check: bool = Tru
         return np.where(f > 1.0)[0]
 
     group = set(lib.group_idx)
-    for j in [j for j in range(N_DIMS_FILE) if j not in group]:
+    for j in [j for j in range(n_file) if j not in group]:
         n = float(lib.nominal[j])
         bad = note('a', np.abs(raw[:, j] - n) / (TOL_NOMINAL * max(1.0, abs(n))))
         if len(bad):
@@ -335,17 +525,17 @@ def consistency_checks(sets: pd.DataFrame, lib: Library, theta_check: bool = Tru
                             'from the nominal %r by more than %g max(1, |n|) in %d row(s), e.g. '
                             '%s = %r' % (lib.param_names[j], n, TOL_NOMINAL, len(bad),
                                          sids[bad[0]], float(raw[bad[0], j])))
-    present = [c for c in theta_columns() if c in sets.columns]
+    present = [c for c in theta_columns(n_file) if c in sets.columns]
     if not theta_check:
         stats['b']['skipped'] = '--no_theta_check'
     elif not present:
         stats['b']['skipped'] = 'no theta37_* columns'
-    elif len(present) != N_DIMS_FILE:
+    elif len(present) != n_file:
         problems.append('theta check: %d of %d theta37_* columns present'
-                        % (len(present), N_DIMS_FILE))
+                        % (len(present), n_file))
     else:
         log_set = set(lib.log_idx)
-        for j, c in enumerate(theta_columns()):
+        for j, c in enumerate(theta_columns(n_file)):
             th = pd.to_numeric(sets[c], errors='coerce').to_numpy(dtype=np.float64)
             with np.errstate(divide='ignore', invalid='ignore'):
                 e = np.log(raw[:, j]) if j in log_set else raw[:, j]
@@ -404,16 +594,19 @@ def check_sets_against_library(sets: pd.DataFrame, lib: Library,
     return consistency_checks(sets, lib, theta_check, named_check)[0]
 
 
-def distinct_vectors(sets: pd.DataFrame, lib: Library) -> List[Dict]:
+def distinct_vectors(sets: pd.DataFrame, lib: Library, merge: bool = True) -> List[Dict]:
     """Group the sets by (vector_38, conn_prob), exact equality, in order of
     first appearance. Each item: {'vector_idx': k, 'set_ids': [...],
-    'params': [38 floats], 'conn_prob': float}."""
+    'params': [38 floats], 'conn_prob': float}. merge False (amendment 5): one
+    item per set, equal vectors included."""
     out: List[Dict] = []
     by_key: Dict[tuple, int] = {}
     for _, row in sets.iterrows():
         p = vector_38(row, lib)
         c = float(row[CONN_PROB_COLUMN])
         key = tuple(float(x) for x in p) + (c,)
+        if not merge:
+            key = (len(out),) + key          # never seen before: one vector per set
         if key not in by_key:
             by_key[key] = len(out)
             out.append({'vector_idx': len(out), 'set_ids': [],
@@ -499,15 +692,31 @@ def _native(v):
     return v
 
 
+def _read_columns(csv_path: str) -> List[str]:
+    return list(pd.read_csv(csv_path, nrows=0).columns)
+
+
 def build_plan(sets_csv: str, lib_dir: str, out_dir: str, tag: str, seed_base: int,
-               n_seeds: int = 2, cfg: Optional[ReplayConfig] = None,
+               n_seeds: Optional[int] = None, cfg: Optional[ReplayConfig] = None,
                theta_check: bool = True, named_check: bool = True,
-               limit: Optional[int] = None) -> Dict:
+               limit: Optional[int] = None, windows_csv: Optional[str] = None,
+               class_names: Optional[Sequence[str]] = None,
+               levels: Optional[Sequence[str]] = None) -> Dict:
     """Assemble the plan (schema PLAN_SCHEMA) without writing anything.
     Vector k gets seed_master = seed_base + k and sweep_dir = SWEEP_DIR_FMT % k.
     A non-empty check_sets_against_library() result raises ValueError with
-    every problem listed. limit keeps the first `limit` vectors."""
+    every problem listed. limit keeps the first `limit` vectors. n_seeds None:
+    2 for the first look's file, the file's own n_seeds for a hierarchy's.
+    windows_csv, class_names, levels: a hierarchy's file only (amendment 5)."""
     cfg = cfg or ReplayConfig()
+    fmt = sets_format(_read_columns(sets_csv))
+    if fmt == 'look' and (windows_csv or class_names or levels):
+        raise ValueError('--windows, --class_names and --levels are for a hierarchy\'s sets file '
+                         '(columns level and node); %s has none' % sets_csv)
+    sets = (load_hier_sets(sets_csv, windows_csv, class_names, levels) if fmt == 'hier'
+            else load_sets(sets_csv))
+    if n_seeds is None:
+        n_seeds = int(sets['n_seeds'].iloc[0]) if fmt == 'hier' else 2
     if int(n_seeds) < 1:
         raise ValueError('n_seeds must be >= 1 (got %r)' % n_seeds)
     if int(seed_base) < 0:
@@ -515,12 +724,11 @@ def build_plan(sets_csv: str, lib_dir: str, out_dir: str, tag: str, seed_base: i
     if limit is not None and int(limit) < 1:
         raise ValueError('limit must be >= 1 (got %r)' % limit)
     lib = load_library(lib_dir, cfg.sweep_group)
-    sets = load_sets(sets_csv)
     problems, stats = consistency_checks(sets, lib, theta_check, named_check)
     if problems:
         raise ValueError('plan refused: %d problem(s) between %s and the library %s:\n  %s'
                          % (len(problems), sets_csv, lib.lib_dir, '\n  '.join(problems)))
-    vectors = distinct_vectors(sets, lib)
+    vectors = distinct_vectors(sets, lib, merge=(fmt == 'look'))
     if limit is not None:
         vectors = vectors[:int(limit)]
     vec_of = {s: v['vector_idx'] for v in vectors for s in v['set_ids']}
@@ -549,7 +757,7 @@ def build_plan(sets_csv: str, lib_dir: str, out_dir: str, tag: str, seed_base: i
                          'source_subregion': _native(r['source_subregion']),
                          'source_window_idx': _native(r['source_window_idx']),
                          'vector_idx': int(vec_of[sid])})
-    return {
+    plan = {
         'schema': PLAN_SCHEMA,
         'tag': str(tag),
         'created_utc': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
@@ -568,6 +776,20 @@ def build_plan(sets_csv: str, lib_dir: str, out_dir: str, tag: str, seed_base: i
         'vectors': vectors,
         'sets': set_rows,
     }
+    if fmt == 'hier':                       # amendment 5: keys of a hierarchy's plan only
+        path = os.path.realpath(windows_csv or os.path.join(
+            os.path.dirname(os.path.realpath(sets_csv)), HIER_WINDOWS_NAME))
+        ranges: Dict[str, List[int]] = {}
+        for st in set_rows:                 # the sets are in level order, one vector each
+            k = st['vector_idx']
+            r = ranges.setdefault(st['kind'], [k, k])
+            r[1] = k + 1
+        outside = ({} if OUTSIDE_COLUMN not in sets.columns else
+                   {str(a): str(b) for a, b in zip(sets['set_id'], sets[OUTSIDE_COLUMN])
+                    if b and str(a) in vec_of})
+        plan.update(sets_format=fmt, windows_csv=path, windows_csv_sha256=_sha256(path),
+                    merge=False, outside_reference_box=outside, level_ranges=ranges)
+    return plan
 
 
 _PLAN_KEYS = ('schema', 'tag', 'created_utc', 'sets_csv', 'sets_csv_sha256', 'lib_dir',
@@ -676,11 +898,36 @@ def plan_summary(plan: Dict) -> List[str]:
         else:
             lines.append('[replay] check (%s) %-34s: %d columns, largest deviation %.3g of the bound'
                          % (x, what, st['n_columns'], st['max_frac']))
+    if plan.get('sets_format') == 'hier':
+        out = plan['outside_reference_box']
+        axes: Dict[str, int] = {}
+        for a in out.values():
+            for x in a.split(';'):
+                axes[x] = axes.get(x, 0) + 1
+        lines += [
+            '[replay] windows table  : %s (sha256 %s)' % (plan['windows_csv'],
+                                                          plan['windows_csv_sha256'][:12]),
+            '[replay] one run per set: equal vectors are not merged (%d set(s) share theirs)'
+            % _n_sharing(vecs),
+            '[replay] outside the reference campaign\'s own box, run as given: %d set(s)%s'
+            % (len(out), ''.join(' %s %d' % kv for kv in sorted(axes.items()))),
+        ]
+        lines += ['[replay] range %s=%d:%d' % (k, r[0], r[1])
+                  for k, r in plan['level_ranges'].items()]
     lines += [
         '[replay] out            : %s' % plan['out_dir'],
         '[replay] n_vectors=%d' % len(vecs),
     ]
     return lines
+
+
+def _n_sharing(vectors: Sequence[Dict]) -> int:
+    """How many vectors are equal, conn_prob included, to another one."""
+    seen: Dict[tuple, int] = {}
+    keys = [tuple(v['params']) + (v['conn_prob'],) for v in vectors]
+    for k in keys:
+        seen[k] = seen.get(k, 0) + 1
+    return sum(1 for k in keys if seen[k] > 1)
 
 
 # ------------------------------------------------------------------- run ---
@@ -758,14 +1005,24 @@ def run_vector(plan: Dict, k: int, python: str, scratch_root: Optional[str] = No
     return rc
 
 
-def run_all(plan: Dict, jobs: int, python: str, scratch_root: Optional[str] = None) -> Dict[int, int]:
-    """run_vector for every vector, `jobs` at a time (each uses n_seeds
-    processes). Returns {vector_idx: exit status}."""
+def parse_range(text: str, n: int) -> range:
+    """'A:B' -> range(A, B), 0 <= A < B <= n; ValueError otherwise."""
+    m = re.match(r'^(\d+):(\d+)$', str(text))
+    a, b = (int(m.group(1)), int(m.group(2))) if m else (0, 0)
+    if not 0 <= a < b <= n:
+        raise ValueError('--range %r: expected A:B with 0 <= A < B <= %d' % (text, n))
+    return range(a, b)
+
+
+def run_all(plan: Dict, jobs: int, python: str, scratch_root: Optional[str] = None,
+            indices: Optional[Sequence[int]] = None) -> Dict[int, int]:
+    """run_vector for every vector (or those of `indices`), `jobs` at a time
+    (each uses n_seeds processes). Returns {vector_idx: exit status}."""
     jobs = max(1, int(jobs))
     out: Dict[int, int] = {}
+    todo = range(len(plan['vectors'])) if indices is None else indices
     with ThreadPoolExecutor(max_workers=jobs) as pool:
-        futs = {pool.submit(run_vector, plan, v['vector_idx'], python, scratch_root): v['vector_idx']
-                for v in plan['vectors']}
+        futs = {pool.submit(run_vector, plan, k, python, scratch_root): k for k in todo}
         for f in as_completed(futs):
             k = futs[f]
             try:
@@ -993,7 +1250,14 @@ def build_parser() -> argparse.ArgumentParser:
     a.add_argument('--tag', required=True)
     a.add_argument('--seed_base', type=int, required=True,
                    help='vector k runs with --seed_master seed_base + k (from seed_alloc.py)')
-    a.add_argument('--n_seeds', type=int, default=2, help='runs per vector, one topology (default 2)')
+    a.add_argument('--n_seeds', type=int, default=None,
+                   help='runs per vector, one topology (default 2; a hierarchy\'s file: its n_seeds)')
+    a.add_argument('--windows', default=None,
+                   help='a hierarchy\'s file: its hier_windows.csv (default: beside --sets)')
+    a.add_argument('--class_names', default=None, metavar='A,B,...',
+                   help='a hierarchy\'s file: the condition written for cls 0, 1, ...')
+    a.add_argument('--levels', default=None, metavar='L1,L2,...',
+                   help='a hierarchy\'s file: the levels to run, in this order (default: all, file order)')
     a.add_argument('--simtime', type=float, default=d.simtime, help='s (default %(default)s)')
     a.add_argument('--c_max', type=float, default=d.c_max, help='um (default %(default)s)')
     a.add_argument('--density', type=float, default=d.density,
@@ -1007,6 +1271,7 @@ def build_parser() -> argparse.ArgumentParser:
     g = r.add_mutually_exclusive_group(required=True)
     g.add_argument('--index', type=int, help='run vector K only')
     g.add_argument('--all', action='store_true', help='run every vector')
+    g.add_argument('--range', metavar='A:B', help='run the vectors A <= k < B')
     r.add_argument('--jobs', type=int, default=1, help='vectors at once (each uses n_seeds cores)')
     r.add_argument('--python', default=sys.executable, help='interpreter for the sweep')
     r.add_argument('--scratch_root', default=None, help='Brian2 build folders (default: per sweep dir)')
@@ -1021,10 +1286,13 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         cfg = dataclasses.replace(ReplayConfig(), simtime=float(args.simtime),
                                   c_max=float(args.c_max), density=float(args.density))
         try:
+            split = lambda t: [x.strip() for x in t.split(',')] if t else None  # noqa: E731
             plan = build_plan(args.sets, args.lib_dir, args.out, args.tag, args.seed_base,
                               n_seeds=args.n_seeds, cfg=cfg,
                               theta_check=not args.no_theta_check,
-                              named_check=not args.no_named_check, limit=args.limit)
+                              named_check=not args.no_named_check, limit=args.limit,
+                              windows_csv=args.windows, class_names=split(args.class_names),
+                              levels=split(args.levels))
         except ValueError as exc:
             print('[replay] plan REFUSED: %s' % exc, file=sys.stderr)
             return 1
@@ -1048,6 +1316,13 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if args.cmd == 'run':
         if args.all:
             res = run_all(plan, args.jobs, args.python, args.scratch_root)
+        elif args.range is not None:
+            try:
+                todo = parse_range(args.range, len(plan['vectors']))
+            except ValueError as exc:
+                print('[replay] %s' % exc, file=sys.stderr)
+                return 1
+            res = run_all(plan, args.jobs, args.python, args.scratch_root, indices=todo)
         else:
             if not 0 <= args.index < len(plan['vectors']):
                 print('[replay] --index %d out of range (0..%d)'

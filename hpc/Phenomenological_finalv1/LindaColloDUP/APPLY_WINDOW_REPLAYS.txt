@@ -1,0 +1,88 @@
+LindaColloDUP -- one simulation per parameter set of a hierarchy's file
+========================================================================
+What it does (specs/SPEC.md Block 23; decision log D-023, D-024): simulates the
+292 sets of SBI's HANDOFF_2026-12-22_dup15div35_sets_and_replays.md, section 0
+(DUP15, DIV 35: 16 wells, 276 recorded windows), 180 s each, one topology and
+one run seed per set, the 16 wells first; then the virtual MEA of every run.
+The figures (one page per recorded window) are SPEC Block 24's.
+
+The code that runs is campaign n02's, rebuilt by the launcher from the clone's
+root pipeline and the three patches, checked against n02's sha256 and kept in
+the campaign folder. This folder's own HPC_main_sweep.py plays no part, so
+APPLY_LCDUP.txt is not needed first. U_0_sr above n02's upper bound 0.7 (29
+window sets) runs as given.
+
+[SANDBOX 2026-12-22] Rehearsed on a file of 292 sets written by SBI's own
+look_hier.py from a synthetic posterior: every step below except qsub, conda
+and the real files. One run at full length (159 neurons, 180 s, conn_prob 0.2,
+U_0_sr 0.9) took 12 min on one core, its virtual MEA 7 s. NOT checked: anything
+on davinci, the real sets file (W1 checks it).
+
+FILES (this folder)
+  launch_window_replays.sh       the launcher, login node; every setting is in
+                                 its header
+  replay_sets.py                 the driver (plan, run, verify)
+  submit_replay.sh               the job of the runs
+  submit_windows_post.sh         the job after them: reads every run back,
+                                 virtual MEA
+  smoke_test_window_replays.py   the smoke test (--sim adds compiled runs)
+
+OUTPUT, in campaign_replay_dup15div35_hier/ (ignored by git)
+  lib/                                     the code that ran
+  replay_plan.json                         vector k: 0-15 the wells 1-16,
+                                           16-291 the windows in file order
+  sweep_replay_task<kkkk>/topo_00000/iter_00000.npz|.json    the run of vector k
+  replay_index.csv, replay_report.txt      one row per run: set_id, status, rate
+  mea/sweep_replay_task<kkkk>/topo_00000/mea_iter_00000.npz  its virtual MEA
+  PROVENANCE_<launch>.txt                  jobs, seeds, sha256
+Size: about 1.4 MB per run, 0.4 GB in all.
+
+STEPS (paste one line at a time)
+
+W0. a clone of its own for the branch, so that the main clone, which campaigns
+   run from, stays as it is (expect "sci/dup15div35-replay" and the last
+   commit; once done, W0 is a  git pull  in that folder):
+{ module load proxy 2>/dev/null || true; } && git clone -b sci/dup15div35-replay "$(git -C ~/ANN/Astro-Neuron-Network remote get-url origin)" ~/ANN/ANN_dup15div35 && cd ~/ANN/ANN_dup15div35/hpc/Phenomenological_finalv1/LindaColloDUP && git branch --show-current && git log -1 --oneline
+
+W1. dry run: rebuilds the code, checks the real sets file, prints the three
+   qsub lines; submits nothing. Expect
+   "code            : campaign n02's (4 of 4 sha256 equal)",
+   "[replay] sets file      : ... (292 rows; sha256 ...)",
+   "[replay] runs           : 292 vectors x 1 seeds = 292 (one topology per vector)",
+   "[replay] outside the reference campaign's own box, run as given: 29 set(s) U_0_sr 29",
+   "[replay] range well=0:16" and "[replay] range window=16:292",
+   three lines "[replay] check (a|b|c) ... largest deviation <x> of the bound"
+   with every <x> below 1,
+   "2. wr_windows   : the other levels, 276 sets in 6 task(s) of up to 46; ..."
+   and three lines "    [dry run] qsub -N wr_...":
+conda activate brian_final && DRYRUN=1 bash launch_window_replays.sh
+   If it stops, the lines above "ERROR" name every problem: send them back.
+   Fewer or more than 292 rows, or another count outside the box, is not an
+   error for the launcher: it would mean the file was written again.
+
+W2. launch (keep the last line, "stop all: qdel ..."). Expect "wr_wells -> ",
+   "wr_windows -> " and "wr_post -> " each followed by a job id:
+mkdir -p artifacts && bash launch_window_replays.sh 2>&1 | tee artifacts/launch_window_replays_$(date -u +%Y%m%dT%H%M%SZ).log
+   304 cores in all on intel (16 + 6 x 48). When intel is full: QUEUE=cpu in
+   front of  bash  in W1 and W2. The windows may start as soon as the wells'
+   job has started.
+
+W3. progress (292 when every run has finished), then the post job's last line
+   (expect "[windows] done: 292 of 292 planned runs ok, 292 MEA files, 0 sweep
+   folder(s) with a failed MEA run, ..."):
+ls -d campaign_replay_dup15div35_hier/sweep_replay_task*/topo_00000/iter_00000.json | wc -l
+tail -1 ~/wr_post.o*
+   Rates and activity classes of the runs:
+less campaign_replay_dup15div35_hier/replay_report.txt
+
+W4. only if fewer than 292 are ok (a walltime kill, a node that failed), and once
+   no wr_wells or wr_windows job is left in  qstat -u $USER : run the missing
+   ones again with the same plan; what is done is skipped, a half-written
+   folder is renamed <name>.partial-<UTC>, never deleted. One job for the runs,
+   then the post job after it:
+C=$PWD/campaign_replay_dup15div35_hier; J=$(qsub -N wr_again -q intel -l select=1:ncpus=48:mem=180gb,walltime=08:00:00 -v "REPO_DIR=$PWD,LIB_DIR=$C/lib,PLAN=$C/replay_plan.json,CONDA_ENV=brian_final,REPLAY_TAG=again,ROADMAP_DISABLE=1,JOBS=48,RANGE_FROM=0,RANGE_TO=292,CHUNK=292" submit_replay.sh) && qsub -N wr_post -q intel -l select=1:ncpus=24:mem=96gb,walltime=02:00:00 -W depend=afterany:$J -v "REPO_DIR=$PWD,POST_ENV=$C/windows_post.env,ROADMAP_DISABLE=1" submit_windows_post.sh
+   A run that fails twice is in the report as "failed" with its reason in
+   sweep_replay_task<kkkk>/topo_00000/_failures.jsonl.
+
+CHANGELOG
+  2026-12-22  first version.

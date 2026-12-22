@@ -17,3 +17,5 @@
 *.crlf_bak
 # Never run "git clean -x" in the clone: it deletes ignored files, so the
 # pipeline copies and every campaign above.
+# Staging folder of launch_window_replays.sh (removed when it ends):
+/.window_replays.*

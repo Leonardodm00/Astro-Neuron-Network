@@ -99,6 +99,9 @@ check of that day)
 - the replay chain in one command (Block 19):
   `LindaColloDUP/simulate_windows.sh`, `submit_windows_post.sh`,
   `smoke_test_simulate_windows.py`
+- the replays of a hierarchy's sets file (Block 23):
+  `LindaColloDUP/launch_window_replays.sh`, `smoke_test_window_replays.py`
+  and amendment 5 of Block 15 in `replay_sets.py` and `submit_replay.sh`
 
 Everything else in the repository is not specified yet and is out of scope
 for the tester.
@@ -2930,6 +2933,136 @@ on davinci. The two files are replaced by the ones below.
 - Test oracles: `smoke_test_lcf.py` G1-G8 updated to these values (22 free axes; the 7 boxes that differ from the registry; Sigma linear by the override with its discard line; LOG_PARAMS 19 of the 22; cfd 192 x 1 and cpu 48 x 7; 850/850; PILOT=1 one cpu job with 4 topologies; the discard line removed fails --check-applied); `apply_prior_patch.py --self-test` adds the override checks; `pilot_report.py` checked on a fabricated campaign (classes, a failure counted).
 - Status: smoke-tested 2026-12-04 [SANDBOX]: self-test PASS; `smoke_test_lcf.py` 38 passed, 1 skipped; with `--sim` 41 passed (2 runs of 2 s, Full, 120 um, no NaN in neurons or astrocytes); the dry run printed 48 cfd and 332 cpu tasks; `pilot_report.py` on a fabricated campaign: the expected class shares. Written inline by the orchestrator (one package); no independent tester. Not run on davinci.
 
+### Block 23: the replays of a hierarchy's sets file, wells first (D-023; amends Block 15)
+
+- Modules (in `hpc/Phenomenological_finalv1/LindaColloDUP/`): amendments to
+  `replay_sets.py` and `submit_replay.sh`; new `launch_window_replays.sh`,
+  `smoke_test_window_replays.py`; the steps in `APPLY_WINDOW_REPLAYS.txt`.
+- Purpose (the author, D-023, on SBI's `HANDOFF_2026-12-22_dup15div35_sets_and_replays.md`
+  section 0): one simulation of 180 s for each of the 292 rows of
+  `/davinci-1/home/ldellamea/runs/dup15div35/regions_p3/looks/N/hier/hier_parameter_sets.csv`
+  (276 windows, 16 wells; DUP15 at DIV 35), the 16 wells first, then the
+  windows in file order (plate by plate); 1 topology at the row's conn_prob,
+  1 run seed; the code state and settings of campaign n02; then the virtual
+  MEA at the DUP15HD preset. A value outside n02's own box (U_0_sr above
+  0.7 in 29 window sets) is accepted and simulated as given.
+- **Block 15, amendment 5: the hierarchy format** `[SBI CODE: sci/coarse
+  look_hier.py, look_vectors.py]`. `load_sets` reads the format from the
+  columns: a file with the columns `level` and `node` is a hierarchy's
+  (`sets_format` = 'hier'), any other the first look's ('look', unchanged).
+  - Columns required: `set_id`, `level`, `node`, `cls`, `n_used`, `n_seeds`,
+    `conn_prob_1`, `params37_0` .. `params37_<n-1>`, contiguous, n = 37 or 38
+    (the prefix keeps its name). n = 38 is n02's layout: the vector is the
+    row's own 38 values, g_sic included; n = 37: g_sic is appended at the
+    library's nominal value, as before. The checks (a), (b), (c) of amendment
+    2 run over the n columns.
+  - `set_id` = `<level>:<node>`; node labels `row=<r>` (level window),
+    `well=<w>;subregion=<s>` (region), `well=<w>` (well); any other level
+    refuses.
+  - A window's well, subregion and window_idx come from `hier_windows.csv`
+    (`--windows`; default: beside the sets file), joined on `row`. Refused:
+    a window without its row; a `cls` that differs between the two files; an
+    `n_used` that is not the number of used windows of the node in
+    `hier_windows.csv` (the two files are not of one run).
+  - Mapped to Block 15's columns: `kind` = the level; `condition` =
+    `--class_names`[cls] (D-303 of SBI: each plate is a condition of its
+    own), 'cls<c>' without names; `batch` empty; `reliability` empty, or
+    'window not used (flagged or contaminated)' for a window with n_used 0;
+    `source_subregion` and `source_window_idx` = -1 where the level has none.
+  - Order and choice: `--levels L1,L2,...` keeps these levels in this order
+    (default: every level, in file order); within a level, file order.
+  - One run per set: two sets with equal (vector, conn_prob) are NOT merged
+    (`merge` False), because the author asks one simulation per set; a well's
+    vector can equal one of its windows' (it is one of their draws). The
+    'look' format still merges.
+  - n_seeds: `--n_seeds` when given, else the file's `n_seeds` (one value for
+    every row, refused otherwise); 'look': 2 as before.
+  - `outside_reference_box`, when present, is copied to the plan
+    (`plan['outside_reference_box']` = {set_id: axes}) and counted in the
+    summary. It refuses nothing: `_apply_freeze` runs a value outside the
+    sweep box as given (Block 4).
+  - The plan of a hierarchy adds the keys `sets_format`, `windows_csv`,
+    `windows_csv_sha256`, `merge`, `outside_reference_box`, `level_ranges`
+    ({level: [first vector, last vector + 1]}); a 'look' plan is unchanged.
+    The summary adds one line `[replay] range <level>=<A>:<B>` per level.
+  - `run --range A:B` runs the vectors A <= k < B (with `--jobs`), beside
+    `--index` and `--all`; an empty or out-of-range interval refuses.
+- **Block 15, amendment 5: the job.** `submit_replay.sh` takes RANGE_FROM,
+  RANGE_TO and CHUNK (all three or none). With them, task i = PBS_ARRAY_INDEX
+  (0 when unset) runs `--range A:B` with A = RANGE_FROM + i CHUNK and
+  B = min(A + CHUNK, RANGE_TO), and the job's exit status is the run's; no
+  `verify` (the plan is not finished). Without them: as before.
+- **`launch_window_replays.sh`** (login node, brian_final active; settings by
+  environment = default): TAG dup15div35_hier, HIER_DIR (the folder above),
+  CLASS_NAMES plate1481,plate2013,plate2816, LEVELS well,window, QUEUE intel,
+  WELL_NCPUS 16, WIN_NCPUS 48, ROUNDS 1 (runs per core, one after the other),
+  WALLTIME 04:00:00, POST_QUEUE = QUEUE, POST_NCPUS 24, POST_WALLTIME
+  02:00:00, WELL_MEM 64gb, WIN_MEM 180gb, POST_MEM 96gb, CONDA_ENV
+  brian_final, SIMTIME 180, C_MAX 350, SEED_SCAN_TREE, SEED_BASE_OVERRIDE,
+  MEA_ARGS (the DUP15HD preset of Block 19), ALLOW_OTHER_CODE 0, DRYRUN.
+  1. **The code of n02.** It builds a copy of the seven pipeline files from
+     the parent folder in a new folder, applies `apply_freeze_patch.py`,
+     `apply_box_patch.py`, `apply_n02_ranges_patch.py`, and compares the
+     sha256 of `HPC_main_sweep.py`, `HPC_single_run.py`, `ASD_fun_BD_cpp.py`
+     and `synapse_pdist.csv` with n02's (`HANDOFF_2026-12-12_ANN_reply_to_SBI_n02_facts.md`
+     section 7); any difference refuses (exit 4) unless ALLOW_OTHER_CODE=1.
+     The launch folder's own copy is neither read nor changed. The copy is
+     kept as `<campaign>/lib/` and is the plan's `lib_dir`.
+  2. The plan's dry run against that copy; the seed span (292) from
+     `seed_alloc.py`, as `launch_replay.sh`; DRYRUN=1 stops after printing
+     the qsub lines (it leaves no folder; the ledger keeps the reserved span
+     with the note DRYRUN-not-submitted).
+  3. The plan written; then three submissions: `wr_wells` (the first level's
+     range, one job), `wr_windows` (the other levels' range: an array of
+     ceil(N / (WIN_NCPUS ROUNDS)) tasks of equal chunks, `-W
+     depend=after:<wells job>`: it may start once the wells' job has started;
+     when qsub refuses that dependency it is submitted without it, with a
+     warning), and Block 19's `submit_windows_post.sh` (`wr_post`,
+     `depend=afterany` on both: verify, the virtual MEA of every run, the rate
+     statistics; FIG_ARGS `--no_fig_a --no_fig_b`). The figures are Block 24's.
+  4. A provenance file in the campaign folder (sha256 of the code copy, of the
+     scripts and of the two input files) and one line `stop all: qdel ...`.
+  Exit status as `launch_replay.sh` (2 a missing file or no usable python; 4
+  a refusal or a failed submission; 5 the seed allocation).
+- Not in the roadmap: the jobs run with ROADMAP_DISABLE=1 until the author
+  agrees on a stage.
+- Library calls relied on: as Block 15. Custom code: none.
+- Test oracles (`smoke_test_window_replays.py`; a hierarchy file built by the
+  test in the columns of `look_hier.py`: 16 wells, 46 regions, 276 windows, 29
+  window sets with U_0_sr above 0.7, 7 wells sharing their vector with one of
+  their windows):
+  - 292 vectors, wells 0..15 then windows 16..291 in file order; each
+    plan vector equals the row's `params37_*` and `conn_prob_1` bit for bit;
+    the 29 sets are in the plan with their value; equal vectors keep two
+    entries with different seed_master;
+  - each window's (well, subregion, window_idx) equals the test's own table;
+  - refusals: a set_id that is not `<level>:<node>`; an unknown level; a
+    window without a row in `hier_windows.csv`; a differing cls; a wrong
+    n_used; n_seeds not constant; a gap in the `params37_*` columns; a
+    requested level the file lacks;
+  - the first look's format: `smoke_test_replay.py` unchanged and passing;
+  - `run --range`: a stub sweep is called for exactly the vectors of the
+    range; the job's chunks cover [RANGE_FROM, RANGE_TO) once each, for
+    several sizes; a range job runs no verify;
+  - the launcher with a stub qsub: DRYRUN submits nothing and leaves no
+    campaign folder; a launch calls qsub three times in the order wells,
+    windows, post with the dependencies stated above; the code copy's sha256
+    are n02's; a changed pipeline file refuses; an existing campaign refuses;
+    a qsub that refuses `depend=after` is called again without it;
+  - `--sim` (Brian2, a C++ compiler; C_MAX 120, SIMTIME 2): two wells and
+    one window with U_0_sr > 0.7 through `submit_replay.sh`, then
+    `submit_windows_post.sh`: every run `ok`, the sidecars' `params` and
+    `conn_prob` exact, one virtual-MEA file each.
+- Data flow: consumes SBI's `hier_parameter_sets.csv` and `hier_windows.csv`
+  and the root pipeline; feeds Block 24.
+- Confirmed: yes, 2026-12-22 (D-023); one run per set without merging, the
+  private code copy, the array and its dependency are the orchestrator's
+  (D-024).
+- Status: smoke-tested 2026-12-22 (7 pass, 0 fail, 1 skip with `--sim`; the
+  suites of Blocks 15, 18, 19 and 21 unchanged and passing). A full-length run
+  (159 neurons, 180 s, conn_prob 0.2, U_0_sr 0.9) and its virtual MEA ran in
+  the sandbox: 12 min on one core, then 7 s. Nothing run on davinci yet.
+
 ### 5.1 Projects and where their model runs
 
 The tester can check only what is in the repository. The cluster folders
@@ -2989,6 +3122,8 @@ campaign's `job_args.json` `lib_dir`).
 | `python3 apply_n02_ranges_patch.py --self-test` and `python3 smoke_test_n02_ranges.py` | Block 18 (6 pass, 1 skip) | embedded fixture; a scratch copy of the root pipeline (numpy, Brian2 for the import) | under a minute |
 | `python3 smoke_test_simulate_windows.py` (`--sim` adds the compiled chain) | Block 19 (7 pass, 2 skip; 8 and 1 with `--sim`) | the LindaColloDUP folder of the clone (the test builds its own scratch folder); numpy, pandas, matplotlib, Brian2; `--sim` also a C++ compiler | about 35 s; about 2 min with `--sim` |
 | `REFRACTORY_CLAMP=yes DRYRUN=1 bash simulate_windows.sh`, then without `DRYRUN=1` | Block 19: the replay job and the dependent post-processing job (verify, virtual MEA, figures) | the LindaColloDUP folder on davinci after `APPLY_LCDUP.txt` steps 0-5a, brian_final active | hours (not timed on davinci) |
+| `python3 smoke_test_window_replays.py` (`--sim` adds the compiled runs) | Block 23 (6 pass, 2 skip; 7 and 1 with `--sim`) | the LindaColloDUP folder of the clone; numpy, pandas, matplotlib, Brian2; `--sim` also a C++ compiler | about 35 s; about 2 min with `--sim` |
+| `DRYRUN=1 bash launch_window_replays.sh`, then without `DRYRUN=1` (the steps: `LindaColloDUP/APPLY_WINDOW_REPLAYS.txt`) | Block 23: the wells' job, the windows' array, the job after them (read back, virtual MEA) | the LindaColloDUP folder of a clone on davinci, brian_final active; HIER_DIR holding the two files of the hierarchy | seconds to submit; the jobs: not timed on davinci |
 | `python3 specs/roadmap/roadmap.py status --yaml specs/roadmap/ANN.yaml` | the roadmap (stages coloured from git, SPEC, reports, markers) | a clone with origin | seconds |
 
 ## 7. Not executable in the sandbox
@@ -3009,6 +3144,11 @@ campaign's `job_args.json` `lib_dir`).
   MEA on them, the recorded windows (no file in that format exists yet).
   Substitutes: a synthetic sets file built as the handoff describes; a
   compiled replay at C_MAX 120 um and 2 s; synthetic window files.
+- Block 23 on davinci: the real `hier_parameter_sets.csv` and
+  `hier_windows.csv`, the 292 runs, PBS (array, dependencies, walltimes).
+  Substitutes (2026-12-22): the two files written by SBI's `look_hier.py`
+  (sci/coarse 41e0d9c) from a synthetic posterior; one run at full length; a
+  stub `qsub`.
 
 ## 8. Open questions
 
