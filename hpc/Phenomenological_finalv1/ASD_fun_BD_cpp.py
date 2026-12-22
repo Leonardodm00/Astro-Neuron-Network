@@ -893,8 +893,57 @@ def get_SICparam(**kwargs):
 
 
 # >>> [async receptors rule A] module block (SPEC Block 23) >>>
-# Contract stub (wave 1): the constant only. Block 23 writes async_hill_function() here.
+# ---------- ASYNCHRONOUS RELEASE OPENS THE RECEPTORS (rule A) ----------
+# In every step in which a synapse releases at least one asynchronous quantum,
+# its AMPA open fraction and its NMDA reservoir get the Hill increment that a
+# presynaptic spike gives them, computed from the cleft glutamate Y_S of the
+# same step. The name of the rule goes into every run's records.
 ASYNC_RECEPTOR_SCHEME = 'ruleA-v1-2026-12-22'
+
+
+def async_hill_function():
+    """
+    New Brian2 Function for abstract code: async_hill(nq, yr, n) = 0 where
+    nq <= 0.5, and the Hill activation yr**n / (1 + yr**n) where nq > 0.5.
+
+    nq : quanta released by the synapse in this step (nar*dt)   [1]
+    yr : cleft glutamate over the half-activation, Y_S / EC50   [1], >= 0
+    n  : Hill exponent                                          [1], > 0
+
+    Stateless and deterministic. The compiled versions return before the power
+    when nq <= 0.5: written as int(nq > 0.5)*(...), Brian2 would evaluate the
+    power for every synapse at every step (+45 % run time, SPEC Block 23).
+    """
+    # Custom: Brian2 abstract code has no conditional evaluation.
+    # Checked: int(cond)*expr, and the subexpressions H_ampa and H_nmda.
+    def _async_hill_py(nq, yr, n):
+        nq, yr, n = np.broadcast_arrays(np.asarray(nq, dtype=np.float64),
+                                        np.asarray(yr, dtype=np.float64),
+                                        np.asarray(n, dtype=np.float64))
+        released = nq > 0.5
+        out = np.zeros(nq.shape, dtype=np.float64)
+        power = yr[released] ** n[released]
+        out[released] = power / (1.0 + power)
+        return out[()]                   # a scalar when every argument is one
+
+    gate = Function(_async_hill_py, arg_units=[1, 1, 1], return_unit=1,
+                    stateless=True)
+    gate.implementations.add_implementation('cython', '''
+cdef double async_hill(double nq, double yr, double n):
+    cdef double power
+    if not (nq > 0.5):
+        return 0.0
+    power = yr ** n
+    return power / (1.0 + power)
+''')
+    gate.implementations.add_implementation('cpp', '''
+double async_hill(double nq, double yr, double n) {
+    if (!(nq > 0.5)) return 0.0;
+    const double power = pow(yr, n);
+    return power / (1.0 + power);
+}
+''')
+    return gate
 # <<< [async receptors rule A] module block <<<
 
 
@@ -1370,7 +1419,14 @@ def Neuronal_Network(Nn, Syn_pdist=None, ics=False, Simulated_network='Neuronal'
                  )
 
     # >>> [async receptors rule A] operation block (SPEC Block 23) >>>
-    # Contract stub (wave 1): Block 23 adds the operation Synapse_async_receptors here.
+    # nar*dt is the number of quanta released in this step. Slot after_groups:
+    # after the state update, so Y_S already holds those quanta, and before the
+    # presynaptic-spike code, which then acts on the values left here.
+    S.namespace['async_hill'] = async_hill_function()
+    S.run_regularly('''
+        r_ampa   += async_hill(nar*dt, Y_S/EC50_ampa, n_ampa) * (1 - r_ampa)
+        x_r_nmda += async_hill(nar*dt, Y_S/EC50_nmda, n_nmda) * (1 - x_r_nmda)
+        ''', when='after_groups', name='Synapse_async_receptors')
     # <<< [async receptors rule A] operation block <<<
 
     # -------------- Connections --------------
