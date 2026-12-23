@@ -9,7 +9,7 @@ areas:
   AIC: "Astrocyte initial conditions: the quiescent and the driven state and their integration (ASD_fun_BD_cpp.py)"
   NET: "Network construction in the library: distance-dependent connection, gap-junction, SIC and synapse-astrocyte pair rules (ASD_fun_BD_cpp.py)"
   REG: "Parameter registry of the drivers: axes, groups, mappings from registry names to model variables (HPC_single_run.py, HPC_main_sweep.py)"
-  PRI: "Priors of the sweep: boxes, scales and draws of the swept parameters (HPC_main_sweep.py)"
+  PRI: "Priors of the sweep: the scale rule, the transforms and the draws of the swept parameters; the values of the boxes are not units (HPC_main_sweep.py)"
   RNG: "Random-number scheme: seeds, generators, what each draw is made from and in which order (HPC_single_run.py, HPC_main_sweep.py)"
   TOP: "Topology built by the drivers: positions, connection rules, pair lists, bouton placement (HPC_single_run.py)"
   RUN: "Assembly and run of one network in the single-run driver: device, time step, groups, order of construction (HPC_single_run.py)"

@@ -21,7 +21,7 @@ Areas:
 | KEEP | What the sweep keeps: discard of a run, abort of a chunk, seed verification, refusal of an inconsistent campaign folder (HPC_main_sweep.py) |
 | NET | Network construction in the library: distance-dependent connection, gap-junction, SIC and synapse-astrocyte pair rules (ASD_fun_BD_cpp.py) |
 | NEU | Neuron model (CAdEx): membrane and adaptation equations, noise, bias, threshold, reset, refractory rule, initial values, numerical scheme (ASD_fun_BD_cpp.py) |
-| PRI | Priors of the sweep: boxes, scales and draws of the swept parameters (HPC_main_sweep.py) |
+| PRI | Priors of the sweep: the scale rule, the transforms and the draws of the swept parameters; the values of the boxes are not units (HPC_main_sweep.py) |
 | REC | Records written by the drivers: what is stored for a run and how it is identified (HPC_single_run.py, HPC_main_sweep.py) |
 | REG | Parameter registry of the drivers: axes, groups, mappings from registry names to model variables (HPC_single_run.py, HPC_main_sweep.py) |
 | RNG | Random-number scheme: seeds, generators, what each draw is made from and in which order (HPC_single_run.py, HPC_main_sweep.py) |

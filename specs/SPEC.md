@@ -4777,6 +4777,18 @@ campaign's `job_args.json` `lib_dir`).
      them is still reported, and the list of these units goes to the author
      with the second step (D-051). A unit the inventory marks "doubtful" is
      registered, with the word in its `name`.
+     A unit whose code is entered only with a command-line option that is
+     off by default takes `reach: option:<name>` (the option's name without
+     dashes); a unit that runs at the defaults and gives a null result there
+     keeps its mode (final check, S4).
+     Values are outside the register (final check, F2): a parameter value,
+     a default, a nominal vector, a prior box or another table of values is
+     not a unit (the inventory's rule; D-051: campaign settings are not
+     versions). The rules and formulas that use them are units. A changed
+     value is reported as RESIDUE of its file and symbol, so it does not
+     pass unseen, and the codes and the digest stay what they were: the
+     digest identifies equations and algorithms, the values are in each
+     run's own record.
   3. Code: the inventory's stem with `-01`. One unit per stem. A stem whose
      lines stand in several places, or in both driver files, is one unit with
      several places (same text in one symbol: one place with `count`; equal
@@ -4849,7 +4861,8 @@ campaign's `job_args.json` `lib_dir`).
      skip; n03 7 pass 2 skip; the five patch self-tests). By the writers
      only: the mutation test on each source file with the writer's own
      register (1,000 edits each, 0 escapes, 0 reports without cause).
-     Not registered: the 73 stems (74 units) the inventory found not reached
+     Not registered: the 73 units [corrected 2026-12-23, final check S2: not
+     74; REG-GROUP is reached in part and registered] the inventory found not reached
      (ANL 23, GEO 16, MEA 10, AST 8, SYN 4, AIC 3, NET 3, CPL 3, NEU 1,
      PRI 1, REC 1). `areas.yaml` describes the 16 areas and watches no file
      yet. The mathematical reading in each `statement` is the inventory's
