@@ -4656,6 +4656,28 @@ campaign's `job_args.json` `lib_dir`).
      decorator, whether or not the definition is on one line (S3).
   10. The header of `render` is a fixed text held in the tool; no file
       outside the repository is read (S2).
+- Amendment 5 (2026-12-23, D-055 [orchestrator]; three escapes found by the
+  mutation test of amendment 4 itself, each reproduced by the implementer).
+  1. Tabs are expanded once, line by line, on the whole file text T (8
+     columns, from the column where each tab stands), before anything else;
+     segments, place fingerprints and residues are cut from that expanded
+     text. (Expanding inside a cut segment restarted the columns at 0: a
+     space retyped as a tab inside a unit passed unseen.)
+  2. A file that holds a registered text and contains, literally, a string of
+     the form `<<STEM#p.k>>` of a code in force is SCHEMA.
+  3. The property of amendment 4, item 5, has one more exception, stated: an
+     edit that leaves S(T) unchanged and makes the file stop parsing as
+     Python (a space after a continuation backslash, tabs mixed with spaces)
+     is reported, as MISSING. The test counts these apart.
+  4. Confirmed as the implementer chose them: empty lines between a
+     `# codes:` line and its statement are accepted, as are line ends and
+     tabs that stand for the same indentation; any other change of a
+     `# codes:` line, trailing spaces included, is COMMENT; `load_register`
+     (and so `codes_in_force`, `residues`, `render`) raises when the `units`
+     folder is missing; `diff` prints the kind first, then the commit; a
+     changed `whole_file` place gives two DATA lines in `diff`; `p` counts
+     every place of the unit, `whole_file` places included; S(T) is taken
+     after decoding, so a byte-order mark is not compared.
 - Identification codes: none yet; the tool's own algorithms (normalisation,
   fingerprint, residue) are registered with the second inventory.
 - Change scope: none (new files only).
