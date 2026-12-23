@@ -16,7 +16,7 @@ areas:
   SWP: "Assembly and run of one network in the sweep's worker, and the sweep's arguments that reach the model (HPC_main_sweep.py)"
   STA: "Summary statistics computed by the drivers from a run (HPC_single_run.py, HPC_main_sweep.py)"
   REC: "Records written by the drivers: what is stored for a run and how it is identified (HPC_single_run.py, HPC_main_sweep.py)"
-  KEEP: "Acceptance of a run by the sweep: discard, abort and seed-verification rules (HPC_main_sweep.py)"
+  KEEP: "What the sweep keeps: discard of a run, abort of a chunk, seed verification, refusal of an inconsistent campaign folder (HPC_main_sweep.py)"
 adopted:
   commit: "37fd747"
   date: "2026-12-23"

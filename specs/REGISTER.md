@@ -18,7 +18,7 @@ Areas:
 | AST | Astrocyte model (G-ChI): receptor activation, IP3, calcium, gating variable, gap-junction and exogenous fluxes, events, numerical scheme (ASD_fun_BD_cpp.py) |
 | CPL | Couplings between synapses, astrocytes and neurons: glutamate seen by the astrocyte, gliotransmitter on the synapse, slow inward currents (ASD_fun_BD_cpp.py) |
 | GLT | Gliotransmission: release of gliotransmitter by the astrocyte and its resources (ASD_fun_BD_cpp.py) |
-| KEEP | Acceptance of a run by the sweep: discard, abort and seed-verification rules (HPC_main_sweep.py) |
+| KEEP | What the sweep keeps: discard of a run, abort of a chunk, seed verification, refusal of an inconsistent campaign folder (HPC_main_sweep.py) |
 | NET | Network construction in the library: distance-dependent connection, gap-junction, SIC and synapse-astrocyte pair rules (ASD_fun_BD_cpp.py) |
 | NEU | Neuron model (CAdEx): membrane and adaptation equations, noise, bias, threshold, reset, refractory rule, initial values, numerical scheme (ASD_fun_BD_cpp.py) |
 | PRI | Priors of the sweep: boxes, scales and draws of the swept parameters (HPC_main_sweep.py) |
