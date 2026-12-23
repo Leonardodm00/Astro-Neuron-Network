@@ -112,6 +112,7 @@ from HPC_single_run import (                                         # noqa: E40
 # It only self-heals if an OLDER 34-D HPC_single_run.py is ever swapped back in,
 # so the sweep can never silently run on a stale/short registry.
 # ---------------------------------------------------------------------------
+# codes: REG-REPAIR-01
 PARAM_NAMES    = list(PARAM_NAMES)
 PARAM_UNITS    = list(PARAM_UNITS)
 NOMINAL_PARAMS = np.asarray(NOMINAL_PARAMS, dtype=np.float64).copy()
@@ -146,12 +147,15 @@ assert len(PARAM_NAMES) == len(PARAM_UNITS) == NOMINAL_PARAMS.shape[0] == 38, \
 # has these three axes in NEURON_PARAMS from its pre-freeze definition).
 # I_inj (idx 34) replaces the heterogeneity role of gL in the neuron group.
 # ---------------------------------------------------------------------------
+# codes: REG-GROUP-01
 _FROZEN = {'DeltaT', 'VT', 'gL'}
 _idx    = {name: i for i, name in enumerate(PARAM_NAMES)}
 
+# codes: REG-GROUP-01
 def _grp(names):
     return sorted(_idx[n] for n in names if n in _idx)
 
+# codes: REG-GROUP-01
 _NEURON_FREE   = [n for n in
                   ['Sigma', 'gbarA', 'delta_gA', 'tauA',
                    'VA', 'DeltaA', 'VR', 'I_inj', 'Cm']
@@ -170,9 +174,11 @@ _ASTRO_FREE    = [PARAM_NAMES[i]
 # 'astro' group once HPC_single_run exports it (the guard above repairs a
 # stale registry). Applied ONLY to the 'tripartite' group so the base
 # astro/all groups still expose every axis for other runs.
+# codes: REG-GROUP-01
 _ASTRO_TABLE_FROZEN = {'I_Theta', 'omega_I'}
 _ASTRO_TABLE_FREE   = [n for n in _ASTRO_FREE if n not in _ASTRO_TABLE_FROZEN]
 
+# codes: REG-GROUP-01
 SWEEP_GROUPS = {
     'neuron':         _grp(_NEURON_FREE),
     'synapse':        _grp(_SYNAPSE_FREE),
@@ -183,6 +189,7 @@ SWEEP_GROUPS = {
 }
 
 
+# codes: REG-GROUP-01
 def resolve_sweep_group(name):                                       # noqa: F811
     if name not in SWEEP_GROUPS:
         raise ValueError(
@@ -226,6 +233,7 @@ def resolve_sweep_group(name):                                       # noqa: F81
 CONN_PROB_LIBRARY_DEFAULT = 0.107
 
 # Which topology-level connectivity axes are causally live, per rule.
+# codes: REC-CONN-01
 CONN_AXES_BY_RULE = {
     'flat':    ('conn_prob',),
     'weibull': ('p0_conn', 'd0_conn', 'beta_conn'),
@@ -243,6 +251,7 @@ def conn_record_keys(conn_rule, conn_prob, p0_conn, d0_conn, beta_conn):
     key raises instead. 'conn_rule' is always written alongside these, so a
     consumer branches on it rather than guessing from the key set.
     """
+    # codes: REC-CONN-01
     if conn_rule == 'flat':
         return {'conn_prob': float(conn_prob)}
     if conn_rule == 'weibull':
@@ -260,6 +269,7 @@ def stoa_gate_record_keys(mode, stoa_gate_p):
     never read -- the key is then ABSENT rather than NaN or JSON null (a NaN
     propagates silently; 'k in record' is true for a null; absence raises).
     """
+    # codes: REC-GATE-01
     if mode == 'Full':
         return {'stoa_gate_p': float(stoa_gate_p)}
     return {}
@@ -278,6 +288,7 @@ def build_axis_declaration(args, active_idx):
 
     Returns a JSON-serialisable dict.
     """
+    # codes: REC-AXES-01
     active_names = [PARAM_NAMES[i] for i in sorted(active_idx)]
     inactive_idx = sorted(set(range(N_DIMS)) - set(active_idx))
 
@@ -508,6 +519,7 @@ assert PARAM_BOUNDS.shape == (38, 2)
 # Flag an axis LOG iff BOTH bounds are strictly positive AND it spans >= 1
 # decade. The positivity guard makes it impossible to log-transform a
 # negative-bound axis (mV voltages VT / VA / VR) or a sign-straddling one.
+# codes: PRI-LOGAX-01
 LOG_PARAMS = {
     int(k) for k in range(N_DIMS)
     if PARAM_BOUNDS[k, 0] > 0.0 and PARAM_BOUNDS[k, 1] > 0.0
@@ -566,6 +578,7 @@ def sample_kernel_vector(rng, bounds=None):
         overridden copy (see _apply_kernel_overrides) so CLI prior overrides take
         effect WITHOUT mutating the module constant.
     """
+    # codes: PRI-KERDRW-01
     b = KERNEL_BOUNDS if bounds is None else bounds
     return rng.uniform(b[:, 0], b[:, 1])
 
@@ -574,6 +587,7 @@ def _apply_kernel_overrides(args):
     """Return a COPY of KERNEL_BOUNDS with any provided per-axis CLI overrides
     (--p0_lo/_hi, --d0_lo/_hi, --beta_lo/_hi) applied. The module constant is
     left untouched so this stays pure and testable."""
+    # codes: PRI-KERBOX-01
     b = KERNEL_BOUNDS.copy()
     for row, (lo_attr, hi_attr) in enumerate(
             [('p0_lo', 'p0_hi'), ('d0_lo', 'd0_hi'), ('beta_lo', 'beta_hi')]):
@@ -605,6 +619,7 @@ def _apply_kernel_overrides(args):
 # LOG_PARAMS -= {PARAM_NAMES.index(_n) for _n in ('U_0_sr', 'U_max', 'alpha_syn')}
 
 # Safety: the log transform requires a strictly positive lower bound.
+# codes: PRI-LOGAX-01
 for _k in LOG_PARAMS:
     assert PARAM_BOUNDS[_k, 0] > 0.0, (
         f"LOG_PARAMS axis {_k} ({PARAM_NAMES[_k]}) has non-positive lower bound "
@@ -613,9 +628,11 @@ for _k in LOG_PARAMS:
 # The base of the log is a free choice (it only rescales the theta axis); we use
 # NATURAL LOG, matching the sbi-package convention. Recorded in the manifest as
 # 'log_transform': 'natural_log' so inference-time inversion is unambiguous.
+# codes: PRI-THBOX-01
 LOG_BASE = 'natural'
 
 
+# codes: PRI-THBOX-01
 def _compute_param_bounds_theta() -> np.ndarray:
     """PARAM_BOUNDS mapped into the theta (inference) coordinate: natural-log
     bounds on log-axes, natural-unit bounds on linear axes. Computed once at
@@ -628,9 +645,11 @@ def _compute_param_bounds_theta() -> np.ndarray:
 
 
 # theta-space bounds: this is the box the SBI prior is defined over.
+# codes: PRI-THBOX-01
 PARAM_BOUNDS_THETA = _compute_param_bounds_theta()
 
 
+# codes: PRI-TONAT-01
 def theta_to_natural(theta: np.ndarray) -> np.ndarray:
     """Invert the theta parametrisation to NATURAL units for the simulator:
     value = exp(theta) on log-axes, identity on linear axes. run_args is built
@@ -641,6 +660,7 @@ def theta_to_natural(theta: np.ndarray) -> np.ndarray:
     return nat
 
 
+# codes: PRI-TOTHET-01
 def natural_to_theta(nat: np.ndarray) -> np.ndarray:
     """Inverse of theta_to_natural: theta = ln(value) on log-axes, identity on
     linear axes. Used to freeze inactive sweep-group axes at NOMINAL_PARAMS in a
@@ -651,6 +671,7 @@ def natural_to_theta(nat: np.ndarray) -> np.ndarray:
     return th
 
 
+# codes: PRI-DRAW-01
 def sample_theta(rng: np.random.Generator) -> np.ndarray:
     """Draw a single 30-D vector in theta (inference) coordinates: uniform in
     NATURAL LOG on log-axes (ln(lo)..ln(hi)), uniform linear on the rest. A
@@ -670,6 +691,7 @@ def sample_param_vector(rng: np.random.Generator) -> np.ndarray:
 
 # Import-time correctness guard: the theta<->natural inversion must reproduce
 # PARAM_BOUNDS exactly at both bound edges (catches any base/exp mismatch).
+# codes: PRI-TONAT-01
 assert np.allclose(theta_to_natural(PARAM_BOUNDS_THETA[:, 0]), PARAM_BOUNDS[:, 0]) \
    and np.allclose(theta_to_natural(PARAM_BOUNDS_THETA[:, 1]), PARAM_BOUNDS[:, 1]), \
     "theta<->natural inversion is inconsistent with PARAM_BOUNDS"
@@ -720,6 +742,7 @@ def _append_failure_jsonl(topo_dir, record: dict) -> None:
 # SPEC Block 29: one campaign folder, one astrocyte model
 # =============================================================================
 
+# codes: KEEP-MIXAST-01
 def _job_astro_model(job_args):
     """The astrocyte model of a task from its job_args.json (a dict): None for a
     task without astrocytes (mode other than Full), else (calcium set, flux).
@@ -729,6 +752,7 @@ def _job_astro_model(job_args):
     return (job_args.get('astro_set', 'AM'), job_args.get('astro_exo_flux', 'on'))
 
 
+# codes: KEEP-MIXAST-01
 def refuse_mixed_astro_models(out_dir, mode, astro_set, astro_exo_flux):
     """Stop (SystemExit) when this Full-mode task would write into a campaign
     folder that holds Full-mode tasks of another astrocyte model.
@@ -822,10 +846,12 @@ def rebuild_manifest(out_dir) -> dict:
         n_total_failures += len(failures)
 
     # Surface sweep-group provenance (which axes varied) from job_args.json.
+    # codes: REC-MANIF-01
     sweep_group      = 'all'
     active_indices   = list(range(N_DIMS))
     axis_declaration = None
     _ja = root / 'job_args.json'
+    # codes: KEEP-OLDMAN-01 REC-MANIF-01
     if _ja.exists():
         try:
             _jd = json.loads(_ja.read_text())
@@ -948,16 +974,19 @@ def _worker_entry(pack: dict) -> list:
     scratch_root  = pack['scratch_root']
     # SPEC Block 11: no silent default -- a pack without its topology's seed root
     # is refused, and every run seed is checked before anything is built.
+    # codes: RNG-NET-01
     if 'topo_seed_base' not in pack:
         raise KeyError("pack has no 'topo_seed_base': the network-level seeds "
                        "cannot be derived (SPEC Block 11)")
     topo_seed_base = int(pack['topo_seed_base'])
     net_seeds      = derive_network_seeds(cli['seed_device'], topo_seed_base)
+    # codes: RNG-RUN-01
     seed_runs      = [validate_run_seed(s) for s in seed_runs]
     if len(seed_runs) != len(params_list):
         raise ValueError('pack has %d seed_runs for %d parameter vectors'
                          % (len(seed_runs), len(params_list)))
     # SPEC Block 29: the astrocyte model of this sweep (calcium set, exogenous flux)
+    # codes: SWP-ASTMOD-01
     astro_set      = cli.get('astro_set', ASTRO_SET_DEFAULT)
     astro_exo_flux = cli.get('astro_exo_flux', ASTRO_EXO_FLUX_DEFAULT)
     astro_kw       = astro_model_kwargs(astro_set, astro_exo_flux)
@@ -971,6 +1000,7 @@ def _worker_entry(pack: dict) -> list:
                         second, ms, mV, nS, pA, pF, mmole, umole, msiemens, cm, um,
                         BrianLogger, Function, DEFAULT_FUNCTIONS)
 
+    # codes: SWP-DEVICE-01
     set_device('cpp_standalone', build_on_run=False, directory=worker_scratch)
     device = get_device()
     device.reinit()
@@ -979,11 +1009,14 @@ def _worker_entry(pack: dict) -> list:
     BrianLogger.suppress_hierarchy('brian2.devices')
     BrianLogger.suppress_hierarchy('brian2.parsing')
 
+    # codes: SWP-DEVICE-01
     start_scope()
     # Network-level draws (V(0), bias_unit) from this topology's build seed
     # (SPEC Block 11): the same in every run on this topology, different
     # between topologies. The run-level draws follow seed_run (below).
+    # codes: RNG-NET-01
     devices.device.seed(net_seeds['seed_build'])
+    # codes: SWP-DT-01
     defaultclock.dt = 0.05 * ms
 
     # ── Library import (inside worker so spawn re-imports cleanly) ──────────
@@ -1012,6 +1045,7 @@ def _worker_entry(pack: dict) -> list:
     # sampler draws for every synapse at almost every step and makes the run
     # longer; one pow call costs about as much as the loop, so the code is
     # deliberately left as it is (specs/SPEC.md Block 27; D-032, D-033).
+    # codes: SWP-BINOM-01
     def _binom_py(n, p, _vectorisation_idx):
         n = int(n)
         if n <= 0 or p <= 0.0:
@@ -1030,6 +1064,7 @@ def _worker_entry(pack: dict) -> list:
             cdf += pmf
         return k
 
+    # codes: SWP-BINOM-01
     Binomial_fun = Function(
         _binom_py, arg_units=[1, 1], return_unit=1,
         stateless=False, auto_vectorise=True,
@@ -1084,10 +1119,13 @@ double Binomial_fun(int n, double p, int _vectorisation_idx) {
         dependencies={'rand': DEFAULT_FUNCTIONS['rand']},
     )
 
+    # codes: SWP-RUN-01
     simtime = cli['simtime'] * second
+    # codes: SWP-POS-01
     syn_positions = np.column_stack([topo['S_x_syn'], topo['S_y_syn']])
 
     # ── Build groups ────────────────────────────────────────────────────────
+    # codes: SWP-NEUR-01
     N, S = Neuronal_Network(
         cli['Nn'],
         Syn_pdist=None,
@@ -1104,13 +1142,18 @@ double Binomial_fun(int n, double p, int _vectorisation_idx) {
         Binomial_fun=Binomial_fun,
         syn_positions=syn_positions,
     )
+    # codes: SWP-BIAS-01
     N.bias_unit = '(rand() - 0.5)'   # FROZEN per-neuron unit pattern; I_inj scale set via run_args
+    # codes: SWP-POS-01
     N.x = topo['N_pos'][:, 0] * um
     N.y = topo['N_pos'][:, 1] * um
 
+    # codes: SWP-NET-01
     SpikesN = SpikeMonitor(N, name='Spike_monitor_N')
     net = Network()
 
+    # codes: SWP-ASTMOD-01 SWP-ATOS-01 SWP-GLIO-01 SWP-LINKED-01 SWP-NET-01
+    # codes: SWP-POS-01 SWP-SIC-01 SWP-STOA-01
     if cli['mode'] == 'Full':
         Astro, GJ = Astrocyte_Group(
             cli['Na'], 'Full',
@@ -1155,11 +1198,13 @@ double Binomial_fun(int n, double p, int _vectorisation_idx) {
     # reseeds Brian2's generators from run_args[Run_seed_holder.run_seed] inside
     # main(), and the binary writes back the seed it applied. (device.seed()
     # cannot do this: it only edits main() for the next build.)
+    # codes: RNG-APPLY-01
     SeedHolder = install_run_seed(device, NeuronGroup)
     net.add(SeedHolder)
 
     # ── Compile ONCE ────────────────────────────────────────────────────────
     t0_compile = time.time()
+    # codes: SWP-DEVICE-01
     net.run(simtime)
     device.build(run=False, directory=None)
     t_compile = time.time() - t0_compile
@@ -1180,9 +1225,15 @@ double Binomial_fun(int n, double p, int _vectorisation_idx) {
     # so the corner of parameter space that triggered the pathology is still
     # recoverable post-hoc, without polluting the main dataset.
     summaries = []
+    # codes: KEEP-ABORT-01
     n_consecutive_failures = 0
+    # codes: KEEP-ABORT-01
     MAX_CONSECUTIVE_FAILURES = 5    # bail out if the binary appears broken
 
+    # codes: KEEP-ABORT-01 KEEP-DISC-01 KEEP-NONFIN-01 KEEP-SEED-01 REC-NPZ-01
+    # codes: REC-SIDE-01 RNG-APPLY-01 STA-ACTIVE-01 STA-ASTRO-01 STA-ISICV-01
+    # codes: STA-NRATE-01 STA-NSPK-01 STA-RATE-01 STA-RATECV-01 STA-SPIKES-01
+    # codes: SWP-ARGAST-01 SWP-ARGEXO-01 SWP-ARGNEU-01 SWP-ASTIC-01 SWP-RUN-01
     for params, theta, iter_idx, seed_run in zip(
             params_list, theta_list, iter_indices, seed_runs):
         params = np.asarray(params, dtype=np.float64)   # NATURAL units (run_args)
@@ -1520,6 +1571,7 @@ def _worker_entry_wrapped(pack: dict) -> list:
     Exception-safe shell around _worker_entry: a worker crash returns a
     failure record instead of taking down the whole pool.
     """
+    # codes: KEEP-CRASH-01
     try:
         return _worker_entry(pack)
     except Exception as e:
@@ -1685,6 +1737,7 @@ def build_parser() -> argparse.ArgumentParser:
     return p
 
 
+# codes: SWP-NWORK-01
 def _resolve_n_workers(args) -> int:
     if args.n_workers is not None and args.n_workers > 0:
         return int(args.n_workers)
@@ -1699,6 +1752,7 @@ def _resolve_n_workers(args) -> int:
     return int(os.cpu_count() or 1)
 
 
+# codes: RNG-MASTER-01
 def _resolve_seed_master(args) -> int:
     if args.seed_master is not None:
         return int(args.seed_master)
@@ -1765,6 +1819,7 @@ def main():
         return
 
     # ── Resolve the sweep-group mask (which axes are FREE vs FROZEN) ─────────
+    # codes: PRI-FREEZE-01
     active_idx    = resolve_sweep_group(args.sweep_group)
     inactive_idx  = sorted(set(range(N_DIMS)) - set(active_idx))
     nominal_theta = natural_to_theta(np.asarray(NOMINAL_PARAMS, dtype=np.float64))
@@ -1772,11 +1827,14 @@ def main():
           f"{[PARAM_NAMES[i] for i in active_idx]}; "
           f"{len(inactive_idx)} frozen at nominal.")
 
+    # codes: SWP-NWORK-01
     n_workers   = _resolve_n_workers(args)
+    # codes: RNG-MASTER-01
     seed_master = _resolve_seed_master(args)
 
     # Fixed-density population sizing (no-op unless --density is given). Done
     # BEFORE the banner so the printed Nn/Na reflect what every topology builds.
+    # codes: SWP-POP-01
     args.Nn, args.Na = resolve_population_from_density(
         args.Nn, args.Na, args.c_max,
         density=args.density, density_astro=args.density_astro)
@@ -1784,6 +1842,7 @@ def main():
     _print_banner(args, n_workers, seed_master)
 
     # SPEC Block 29: before anything is written, one campaign folder, one astrocyte model
+    # codes: KEEP-MIXAST-01
     refuse_mixed_astro_models(args.out_dir, args.mode, args.astro_set, args.astro_exo_flux)
 
     # Surface the swept/consumed/inert split at launch, so an inert axis is
@@ -1825,13 +1884,16 @@ def main():
     print(f'[main] cpp_standalone build dirs under: {scratch_root}')
 
     # ── Resolve synapse_pdist.csv once (passed to every topology build) ─────
+    # codes: SWP-TOPO-01
     syn_prob_csv = _resolve_syn_pdist_csv(args)
 
     # ── Master RNG drives ALL stochasticity in the outer loop ────────────────
+    # codes: RNG-MASTER-01
     master_rng = np.random.default_rng(seed_master)
 
     # Kernel prior for the weibull rule (a COPY of KERNEL_BOUNDS with any CLI
     # --*_lo/_hi overrides applied). Only consulted when --conn_rule weibull.
+    # codes: PRI-KERBOX-01
     kernel_bounds = _apply_kernel_overrides(args)
     if args.conn_rule == 'weibull':
         print('[main] conn_rule=weibull | kernel prior (p0, d0[um], beta) = '
@@ -1843,11 +1905,15 @@ def main():
     #    the children and cause subtle hangs.  Spawn re-imports cleanly.
     ctx = mp.get_context('spawn')
 
+    # codes: SWP-NWORK-01
     sims_per_topo = n_workers * args.n_params_per_worker
 
     # ─────────────────────────────────────────────────────────────────────────
     # OUTER LOOP — one iteration per (random topology, random conn_prob)
     # ─────────────────────────────────────────────────────────────────────────
+    # codes: KEEP-SEED-01 KEEP-TOPO-01 PRI-CONNP-01 PRI-DRAW-01 PRI-FREEZE-01
+    # codes: PRI-GATEP-01 PRI-KERDRW-01 PRI-TONAT-01 RNG-RUN-01 RNG-TOPOFF-01
+    # codes: RNG-TROOT-01 STA-TOPO-01 SWP-CHUNK-01 SWP-TOPO-01
     for topo_idx in range(args.n_topologies):
 
         topo_dir = os.path.join(args.out_dir, f'topo_{topo_idx:05d}')

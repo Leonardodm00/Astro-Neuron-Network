@@ -1,0 +1,792 @@
+files:
+  hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py: 85f249fba5ab672c
+  hpc/Phenomenological_finalv1/HPC_main_sweep.py: 6f99ff64d699c936
+  hpc/Phenomenological_finalv1/HPC_single_run.py: 4c11a4a9be799817
+places:
+  AIC-ASREF-01:
+  - 2cf3bcf66b1fe4e4
+  AIC-DCA-01:
+  - 8de3786c85b2c748
+  AIC-DCYC-01:
+  - fa1fd1fc5a078e53
+  - 64a4697d85cbc2a0
+  AIC-DDRV-01:
+  - b8235388d1ed1d3c
+  - b80e8aa3081c3293
+  AIC-DEXO-01:
+  - a519a97e6508bf87
+  AIC-DGAMA-01:
+  - f3ceb7af565e6af2
+  AIC-DHGAT-01:
+  - d5a96979b2dfea81
+  AIC-DHINF-01:
+  - 0465416de4314dd9
+  AIC-DINT-01:
+  - abc40636ad9c2ee7
+  - 843610b30fccef2c
+  AIC-DIP3-01:
+  - f1b2ca83fdea8ed6
+  AIC-DMINF-01:
+  - 990bf913c3f3f243
+  AIC-DOSC-01:
+  - 5c12dc8db7075c6d
+  AIC-DPAR-01:
+  - c3514dabaa392d3b
+  - 9c80236d187c62fa
+  AIC-DQ2-01:
+  - 97110ed21bf2a85a
+  AIC-DSTAT-01:
+  - 7e164df4cb94dff4
+  AIC-DTAUH-01:
+  - 4d5e4372efb25a14
+  AIC-DTRGH-01:
+  - ec61a1a955c6f65f
+  AIC-DUNIT-01:
+  - bf0012979ef5d9c4
+  AIC-FIXPT-01:
+  - 2a565038eb716f39
+  AIC-GA0-01:
+  - b393ebbf6a09a374
+  AIC-GLREF-01:
+  - 3d43ff36e572d095
+  AIC-JIT-01:
+  - 7451484eb9cd2d0d
+  AIC-LINK-01:
+  - ad831e1967d6ca20
+  - 0d7691fcb08f3cd8
+  AIC-PHASE-01:
+  - 97e5a8ea30ab5828
+  AIC-PHIDX-01:
+  - d7cf05d483db4034
+  AIC-QCA-01:
+  - b811ba728e869603
+  AIC-QGAMA-01:
+  - 68db5ef2d1d08786
+  AIC-QHGAT-01:
+  - d5a96979b2dfea81
+  AIC-QHINF-01:
+  - 1bf205ba7263fda4
+  AIC-QINT-01:
+  - c8d6a2aea72118d5
+  - a0b1c59650b1b29e
+  - 965d9f077faeed3c
+  AIC-QIP3-01:
+  - 091cece938c4b849
+  AIC-QMINF-01:
+  - 8043abf91796e127
+  AIC-QQ2-01:
+  - 4ff44dffbc1e73cf
+  AIC-QTAUH-01:
+  - a29e31ef79cbbc99
+  AIC-QUNIT-01:
+  - 22bde17e47cd7d04
+  AIC-STEAD-01:
+  - 9dd0ab1ec1ad57e3
+  AIC-XAJIT-01:
+  - 86f75bcb53d38a7e
+  AST-CA-01:
+  - 7a7abdab29186b9b
+  AST-EVRF-01:
+  - d5fe5a0909835c1d
+  AST-EVTH-01:
+  - 0330f30cbbaeee1d
+  AST-EXO-01:
+  - e3cd4c8f3b367e4e
+  - b8c866293082b71b
+  AST-GAMMA-01:
+  - 62b59c7ae0c9b654
+  - 13f6c6ca7e4b16ee
+  AST-GJFLX-01:
+  - 35c7841e437e481e
+  AST-GJLNK-01:
+  - 37bd78cd3aaff1fc
+  AST-GJNUM-01:
+  - b7827618b6d1596d
+  AST-GJSUM-01:
+  - fc1ad613ac55afc1
+  - 866897deb662a0b2
+  AST-HGATE-01:
+  - 05fb763476f8cbdf
+  AST-HINF-01:
+  - 27914890460cec19
+  AST-IP3-01:
+  - c7cf66ffa01a68a3
+  AST-MINF-01:
+  - 22325bbef21f1951
+  AST-NUM-01:
+  - 516fae08b48809a4
+  - 9328e06146fa8b96
+  - 74a81e1eece95efa
+  AST-POS-01:
+  - 9ac38edab2e8be70
+  AST-Q2-01:
+  - 901e029bd93ebef1
+  AST-TAUH-01:
+  - 18ced69cfb0ef3be
+  CPL-ASLNK-01:
+  - 2b993fb0b782b9bf
+  CPL-ASNUM-01:
+  - c925fd4800161e37
+  - 6daec3f29c55349d
+  CPL-GASYN-01:
+  - b65aa8f42c0205f6
+  CPL-MEDC-01:
+  - 28649785746e66f6
+  - cfaced364a7ae81a
+  - 26d7cc38c3bff2b2
+  CPL-SALNK-01:
+  - 52b6f61a945f1f8d
+  CPL-SICI0-01:
+  - 9dc6effd32b8f7bd
+  CPL-SICLK-01:
+  - 3037a562fceb059f
+  - e95b0e56ef5c1a6d
+  CPL-SICNM-01:
+  - ec7e3ffec030a9bc
+  - cb6a4217e83614e5
+  CPL-SICR-01:
+  - 530494d1ec2ba39a
+  CPL-SICSM-01:
+  - 6f10c0636a756819
+  CPL-SICX-01:
+  - 08e053589e99581e
+  CPL-SPILL-01:
+  - 1cbdd19f7b7e7244
+  CPL-YEXT-01:
+  - 892fbe8856e9734e
+  - 1ec8e5c74da79362
+  GLT-CLINK-01:
+  - 2e7a54fbe3c3fbce
+  - b91bf854f1569015
+  GLT-DEP-01:
+  - 961bb31689c28ef2
+  GLT-GA-01:
+  - cebb336517efaac6
+  GLT-NUM-01:
+  - 82fff22a4a63d63e
+  - 6390490637a36de4
+  GLT-REL-01:
+  - 17a417316f2cad21
+  GLT-RFR-01:
+  - ec56b81648da5fc7
+  GLT-THR-01:
+  - 9f1ea3dec5875dfa
+  GLT-XA-01:
+  - 165456cc6a612a68
+  KEEP-ABORT-01:
+  - ca6381d907c01ecf
+  - 6f15f0a78354ed28
+  - 28f9b114b6fb3c3c
+  - 9ecf4998860d1c4b
+  KEEP-CRASH-01:
+  - bd1772c03c1ef6f5
+  KEEP-DISC-01:
+  - ac1c206d99058580
+  - c774ecf1e03fee4a
+  KEEP-MIXAST-01:
+  - 1a19794995d1c6f9
+  - 64c9bea20b660801
+  - 6103d47213168bb2
+  KEEP-NONFIN-01:
+  - 447bc8cc51452441
+  KEEP-OLDMAN-01:
+  - 23d55ff0f5091d6e
+  KEEP-SEED-01:
+  - af8e97b1bfb85165
+  - d229306c529c6af5
+  - 6f6de9f1b3a2b9c1
+  - 33aa83b75900b467
+  KEEP-TOPO-01:
+  - 0957f18abe92e94e
+  NET-GJBID-01:
+  - b58ee2bcfea91edd
+  NET-GJCAP-01:
+  - 4b219e2f771544a9
+  NET-GJDEG-01:
+  - 0df3163ee4dd7172
+  - c69d521bf67205bb
+  NET-GJVOR-01:
+  - 2568531ebcd0fd92
+  - bcaaf8c61ab638e5
+  - 552ba2fda74ea7ca
+  - 305701d819939d8d
+  NET-SICCAP-01:
+  - 759e7e5d763181da
+  - f9fd6ae22eca2619
+  NET-SICDEG-01:
+  - 9e6b7be943fcf17d
+  NET-SICTWO-01:
+  - dcc759ff9b826b85
+  NET-SICVOR-01:
+  - 198aa475ef626a1a
+  - bcaaf8c61ab638e5
+  - 552ba2fda74ea7ca
+  - 654d404361ed08d2
+  - c34e9330115ced54
+  NET-STANN-01:
+  - 28e0fb27eae9e396
+  NET-STCUT-01:
+  - e9125bb817b26843
+  NET-WBAUT-01:
+  - 99c326a48892d04b
+  NET-WBDIST-01:
+  - 6138b3bcb7a804b3
+  - e322fffd19a9efff
+  - 2050bba01cf46c53
+  NET-WBDRAW-01:
+  - 33566ff85f491f2f
+  - e54a9a31621c88da
+  - cf5c1146ff8b0c72
+  NET-WBKERN-01:
+  - d751ef9d746de766
+  NET-WBWRAP-01:
+  - 0062b83fc4389df7
+  NET-XYLIB-01:
+  - b421cb70f674e8b3
+  NEU-BIAS-01:
+  - d1d491c8cd800e83
+  NEU-GA-01:
+  - 4fe0baa4ac2cdb7f
+  NEU-GAINC-01:
+  - 54b7c8287b090a4d
+  NEU-GAINI-01:
+  - ae7eb6540aea7141
+  NEU-HOLD-01:
+  - 7f75f81dad7cf66e
+  NEU-INT-01:
+  - 464f45ac1a929bfd
+  - faa490c6be447b1e
+  NEU-NOISE-01:
+  - 884163d95e2b949d
+  NEU-PDEF-01:
+  - a011b3dd0aa3c117
+  NEU-POS-01:
+  - 92a8a9b7f3db952b
+  NEU-REFR-01:
+  - b7fa31d81b00fb19
+  NEU-RESET-01:
+  - 01759972f33c303b
+  NEU-THR-01:
+  - 15af0407e11fc555
+  NEU-VINIT-01:
+  - d1c507b7e0d5c973
+  NEU-VM-01:
+  - c27cb74aaaca10e0
+  NEU-VSPAN-01:
+  - 189f7519a03d731b
+  PRI-CONNP-01:
+  - fef94e1fa0939e97
+  PRI-DRAW-01:
+  - 4192592c710e26b6
+  - 62b06338ba1c78b1
+  PRI-FREEZE-01:
+  - cc3c7b792d9e225f
+  - 38c7935d8bd8da2b
+  PRI-GATEP-01:
+  - 966618c5f8f1936e
+  PRI-KERBOX-01:
+  - d09acbc6086d2c94
+  - 9fd7f1e0080af5e9
+  PRI-KERDRW-01:
+  - 8210bf80436e8a02
+  - aef672b0bf9c8b80
+  PRI-LOGAX-01:
+  - 65c28159f26cab89
+  - b35ec448e3f52db9
+  PRI-THBOX-01:
+  - a188d91cddd89ceb
+  - 3447cd21f83aa216
+  - 71e2ff264930f8c9
+  PRI-TONAT-01:
+  - bf39d14c23200dcc
+  - 3ec68218ab124c27
+  - 01437a797e6b830f
+  PRI-TOTHET-01:
+  - 6542b8f7c772b8e7
+  REC-AXES-01:
+  - cf61e9f44ffe5a65
+  REC-CONN-01:
+  - 854f6a2aef59dfc7
+  - d5fa859bac83c330
+  REC-GATE-01:
+  - af7f4cd3e6e6254a
+  REC-KAST-01:
+  - b8c3a9f7cb8135e6
+  REC-KASY-01:
+  - 3af903db78a655c8
+  REC-KIC-01:
+  - ea0267208df9c027
+  REC-KSIC-01:
+  - c2db8d39b1690229
+  REC-MANIF-01:
+  - 619da93790a1bfcc
+  - 0237fd462460fa10
+  REC-NPZ-01:
+  - 144c1871f0a215c4
+  - 7e1b343ef869f288
+  - 974ee088ab209cf9
+  REC-RUN-01:
+  - 0e990921e40321c0
+  REC-SIDE-01:
+  - c4473133c7a7888f
+  - 79a5d5d5d984a3ec
+  - 2bf0de6e9eef220e
+  REC-SPK-01:
+  - ac7429aab5682326
+  - 3bd01cdfcdf52279
+  - 7df213061f9371c5
+  REC-TOPO-01:
+  - a453524494450455
+  - 82cad7d77ea4f851
+  REG-ASTRO-01:
+  - 203d0743c7b7d646
+  - e5b165ac8ceb462f
+  - ee70fe7c86092d99
+  REG-AXES-01:
+  - f34ceb5dd977227e
+  - 6cf90649b00158e3
+  REG-CLI-01:
+  - d18c5255d948d39e
+  REG-GROUP-01:
+  - e914ccb15317d117
+  - 0a924cbad28735e8
+  - dcbed85ac26ece20
+  - 859ad375346f5073
+  - 51fd2f64a9d42d9a
+  - 31ae579eb24e907c
+  - f343828cae67b033
+  - da9792f580ceeb98
+  - ce33911a66cd3cf7
+  - eae8591a15fe67e7
+  - 96637cd217f35abc
+  REG-MAST-01:
+  - 4d436969c7b72716
+  REG-MIB-01:
+  - 9256f64eee0265b3
+  REG-MNEU-01:
+  - a464ce94c4e40b6d
+  REG-MSIC-01:
+  - 6eec2f4d1700163b
+  REG-MSYN-01:
+  - ff5da66b84426b1e
+  REG-REPAIR-01:
+  - 6359b9955aa173a1
+  RNG-APPLY-01:
+  - d307d53926347e4a
+  - cf515581ad5264f7
+  - 412bc6b30becdfbb
+  - ab872a3a982d68fc
+  - 504f9d0fc15588ea
+  RNG-BIAS-01:
+  - d1d491c8cd800e83
+  RNG-BINOM-01:
+  - e4bfea8f104d9756
+  - 381256ef14012ded
+  RNG-BUILD-01:
+  - c7fb5902cf225a7c
+  - 766416daeeaf4dd1
+  RNG-GATE-01:
+  - 5e7551b36d5406ba
+  RNG-ICS-01:
+  - 9e821ff771b8d9bb
+  - 22af14478df0318b
+  - faeea0278b2cc7f6
+  - 23b4f9a957b5f785
+  RNG-INST-01:
+  - fcd968499f7c3573
+  - 061b732b704fe51a
+  - 1d82dd07807e5d52
+  RNG-MASTER-01:
+  - 8d554d72cd1e4951
+  - 81463a2ad142b453
+  - bd9a16e14ad0f8ea
+  RNG-NET-01:
+  - f2499f06f0a721f8
+  - 766416daeeaf4dd1
+  RNG-NETS-01:
+  - e60a2c1db19b7968
+  - 772c659382fb2df1
+  - af805fec72d67076
+  RNG-RESEED-01:
+  - b845416d181964f5
+  RNG-RUN-01:
+  - 888569882eb41ef5
+  - 94c49d2fecd6e6fb
+  RNG-TOPO-01:
+  - 4e4297af191c42a4
+  RNG-TOPOFF-01:
+  - f2c13b79310487aa
+  RNG-TROOT-01:
+  - 644eec692d192f41
+  RNG-VALID-01:
+  - 80e1a076b4086e9b
+  - b56a0e9961991a07
+  RUN-ASTIC-01:
+  - 20c78caa3fb9afc5
+  - 13b3c4b3218171df
+  RUN-ASTRO-01:
+  - 8f0af9e91dd70afb
+  - bc5d981a42b94c19
+  RUN-ATOS-01:
+  - e9f51b36b6270d57
+  RUN-DEV-01:
+  - 77f75e6aa1d01673
+  - 8ab70d96c0adf941
+  RUN-DT-01:
+  - f4d07aa3beb8ba5d
+  RUN-GLIO-01:
+  - 397bd1992f362fcd
+  RUN-NET-01:
+  - c2b7e3cf60a73465
+  - 4b104389442e3b04
+  - 74be6faabaa1e596
+  RUN-NEUNT-01:
+  - 7981acf291d7cc78
+  - a466b0c087340b0b
+  - 0c75b10092ca3c0e
+  RUN-POS-01:
+  - a9e8a8cf4b470c6b
+  - 3d7d91320c74907f
+  - ac16bcccf2682788
+  RUN-SIC-01:
+  - 58f7fbe68db12384
+  RUN-STOA-01:
+  - 9ee3e82505db05a4
+  RUN-TIME-01:
+  - d0fea0e6ae09190f
+  - 48d1a22ef3c510fe
+  - 3f835c7ce07c871d
+  STA-ACTIVE-01:
+  - b3fae6fb6e8d5e1a
+  STA-ASTRO-01:
+  - 6d415d999e994d97
+  - 4f1ba0160bd89a2c
+  STA-GJU-01:
+  - e2b4fbb39b160f3a
+  STA-ISICV-01:
+  - f858861f12dca74a
+  STA-LINKS-01:
+  - 65fd0d47aaa74f50
+  - f8176d3c1409da37
+  - 65fd0d47aaa74f50
+  - 75f773cb396bdde6
+  STA-MFRA-01:
+  - 69ad5bbe2392e7ee
+  - f5fd047910a0f0b4
+  STA-MFRN-01:
+  - 1dc6fd2c8789a41c
+  - 49816ec835710c0b
+  STA-NRATE-01:
+  - f69d629d6e39744e
+  STA-NSPK-01:
+  - 331b2f765242c82e
+  STA-PEFF-01:
+  - b6747092c2d35c58
+  - 8ea8a253889588b5
+  - b6747092c2d35c58
+  - 8fd1eb4d33864616
+  STA-RATE-01:
+  - 3d6ca22e1a1d6693
+  - 0f3303bf7b6616fe
+  STA-RATECV-01:
+  - 0c1b02a35031e76a
+  STA-SPIKES-01:
+  - 65b64bc2ba95eab3
+  STA-TOPO-01:
+  - 981e21c2ad76b315
+  - 3836882085ead893
+  STA-TRACE-01:
+  - ffa90a7e572a988d
+  SWP-ARGAST-01:
+  - bfd9239b3a16afed
+  SWP-ARGEXO-01:
+  - 1f3d28e2d8e1c9be
+  SWP-ARGNEU-01:
+  - 3f6eb05ed88dccfb
+  SWP-ASTIC-01:
+  - 8b75aaff030721f7
+  SWP-ASTMOD-01:
+  - 4db4b2a2af0efb25
+  - 38f09780d30f0e54
+  SWP-ATOS-01:
+  - e9f51b36b6270d57
+  SWP-BIAS-01:
+  - d1d491c8cd800e83
+  SWP-BINOM-01:
+  - e4bfea8f104d9756
+  - 9d80078929877ea8
+  SWP-CHUNK-01:
+  - 67e37db108a7a830
+  - 6dc450f613543bda
+  SWP-DEVICE-01:
+  - ce4019ad520c6dc8
+  - 8ab70d96c0adf941
+  - 48d1a22ef3c510fe
+  SWP-DT-01:
+  - f4d07aa3beb8ba5d
+  SWP-GLIO-01:
+  - 7d4e8b72a706543b
+  SWP-LINKED-01:
+  - 8d6ef0a31f89ea3a
+  SWP-NET-01:
+  - cfc143aefffe2b79
+  - a06fc6f588b6602d
+  SWP-NEUR-01:
+  - 964f4a781f81fdd3
+  SWP-NWORK-01:
+  - 5425c41c3fb6ab01
+  - 2056cbe3a298264a
+  - 33c03e12fe69ab49
+  SWP-POP-01:
+  - d3d4506902269b11
+  SWP-POS-01:
+  - a9e8a8cf4b470c6b
+  - 3d7d91320c74907f
+  - ac16bcccf2682788
+  SWP-RUN-01:
+  - bd560b09299fbea8
+  - f0748966f2a753ae
+  SWP-SIC-01:
+  - d1318b799c185e0e
+  SWP-STOA-01:
+  - 9ee3e82505db05a4
+  SWP-TOPO-01:
+  - ce5c5320b043f5ad
+  - b985e7828503ab02
+  SYN-AHILL-01:
+  - a3f4455a98ea51ce
+  - 58c351526f66e657
+  SYN-AMPA-01:
+  - 67435b57e5aa4431
+  SYN-BPOS-01:
+  - 8fffb64dfc80b272
+  SYN-DEPL-01:
+  - 472165916f2c2f9b
+  - 472165916f2c2f9b
+  SYN-EDGE-01:
+  - 68dfb18f5462fa33
+  - 13259f19e7cd4ca0
+  SYN-FACIL-01:
+  - 7a13b74ad8dff303
+  - 7a13b74ad8dff303
+  SYN-GAMMA-01:
+  - cd1eb7e864ac419f
+  SYN-GSICD-01:
+  - 3940b3d227d7eaeb
+  SYN-IAMPA-01:
+  - ffecfdbd06ee5363
+  - e829533b2d14918e
+  SYN-INMDA-01:
+  - 3265137f2bd7effd
+  - 72d4c86343a61702
+  SYN-INT-01:
+  - fecb0aaefe37df18
+  - d62b2bf9090e6d5d
+  SYN-ISIC-01:
+  - c67ddfeee3b3405e
+  SYN-ISYN-01:
+  - d266ee5491422bbc
+  SYN-ISYNF-01:
+  - 4b12c1ce8b319257
+  SYN-KAMPA-01:
+  - 0a29e4fba0ee7946
+  SYN-KNMDA-01:
+  - f17c3f13913da339
+  SYN-NAR-01:
+  - 59415b85a32ecbc1
+  - 59415b85a32ecbc1
+  SYN-NMDAR-01:
+  - 43082f7bbcd202d4
+  SYN-NMDAX-01:
+  - cb980eb00bd9d9b7
+  SYN-PDEF-01:
+  - 54230fbc6edb4b89
+  SYN-PREORD-01:
+  - f01f630d97fbf647
+  - f01f630d97fbf647
+  - 8b986072ef80b1ab
+  - 8b986072ef80b1ab
+  - 91cc272e71f46032
+  - 91cc272e71f46032
+  - e448c7b85713058e
+  SYN-RAA-01:
+  - 346f3870a2e43f15
+  SYN-RAN-01:
+  - 6212d535a88f21e6
+  SYN-RAR-01:
+  - 4a606eb86911301d
+  - 4a606eb86911301d
+  SYN-RASLOT-01:
+  - 8a484331b1e83ed8
+  - 35162cafdfc1da89
+  SYN-REL-01:
+  - 3b37c40798de65b6
+  - 3b37c40798de65b6
+  SYN-SICON-01:
+  - 388fc12d3c6fbab1
+  - b479421ff3074d05
+  - a7ffd68722c6ecb5
+  SYN-SUMA-01:
+  - 652c80b6429e7fb0
+  SYN-SUMN-01:
+  - 855a360513aaf75b
+  SYN-U0A-01:
+  - fe87dd2d22a292b4
+  SYN-U0N-01:
+  - 5ba43e686ee139b7
+  SYN-UAR-01:
+  - 0c0c16c3f128d701
+  - 0c0c16c3f128d701
+  SYN-UARK-01:
+  - 6196dc06e8193929
+  - 6196dc06e8193929
+  SYN-USR-01:
+  - afe6c7934390be0e
+  - afe6c7934390be0e
+  SYN-XINI-01:
+  - 6c0eb9a1358890db
+  SYN-XS-01:
+  - 3df9f82de5968e25
+  - 7826a44434bf4781
+  SYN-YA-01:
+  - 16d4974e567c828d
+  SYN-YAK-01:
+  - 69623e50c88c1e13
+  SYN-YS-01:
+  - 3a6c563de1aeadfa
+  SYN-YSK-01:
+  - 67d63a084d46b2da
+  TOP-APOS-01:
+  - 02810da061e4f3da
+  TOP-BMID-01:
+  - 2afca6b9fecd9015
+  - 7987bf1686879962
+  TOP-BPOS-01:
+  - 43f69dce05c598d2
+  - 9def627d506b9897
+  - 7d0514242802083a
+  - 311fa351eb382e50
+  TOP-BREJ-01:
+  - 5b9afa45cf1c2e74
+  - 272559a581dd8464
+  TOP-CALL-01:
+  - d3d4506902269b11
+  - 531519832c09a85e
+  TOP-FLAT-01:
+  - bc2679981c049396
+  TOP-GATE-01:
+  - 10672ecdd02d1448
+  - ced4d486581c7cb5
+  - ce9bf236c302fdf3
+  TOP-GJDST-01:
+  - 291b96cec457c6e3
+  TOP-GJVOR-01:
+  - 9d15fbbce2b19a69
+  TOP-NEUR-01:
+  - 27f65c3e317c0830
+  TOP-NPOS-01:
+  - 7a9eb58de32494d3
+  TOP-PDIST-01:
+  - 6b3eb890cdef87f5
+  - d09229c01b31fc58
+  TOP-PSRC-01:
+  - e8bc513869a1f769
+  - 79fc3cd84a603cee
+  - b7b3dbc793e686a3
+  TOP-SAGAU-01:
+  - 2d0ac2955119a2a8
+  TOP-SANEA-01:
+  - 47c67307f4612b31
+  TOP-SIC-01:
+  - 6a2a38172ae6cbef
+  TOP-SIZEA-01:
+  - 5d9774daffe77154
+  TOP-SIZEN-01:
+  - c218465bb7ae3958
+  TOP-VPOLY-01:
+  - 7313635fdca27674
+  - 6f28038da25e910f
+  - aabdddf57db14d60
+  - e42de0f1f07a648f
+  TOP-WEIB-01:
+  - 04831e48bb070998
+symbols:
+  hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:
+    <module>: 85f249fba5ab672c
+    Astro_to_Neuron_SIC: e10d9205630cc658
+    Astro_to_Syn: b1d0ea7556eeb5b2
+    Astrocyte_Group: f6804dab51e2abf4
+    Gliotransmission: 853535abbc0ba6aa
+    Neuronal_Network: 2e4cb4e32c218822
+    Synapse_to_astro: f8614960175745ae
+    _astro_constants_um: 942324c864d128a2
+    _astrocyte_steady_state: 60b074a29b9da09e
+    _astrocyte_steady_state.rhs: 9df32aa5304b8b11
+    astro_driven_ics: 4e66be14a677ad25
+    astro_driven_state: 362d003e6fc2e624
+    astro_driven_state.rhs: 90e465c554f6e565
+    astro_ic_jitter: af613cc3edfc564d
+    astro_ic_phases: ae359ad70c686c5e
+    astro_median_function: 369d6915428bd62b
+    async_hill_function: b5f73e04c83f92ea
+    get2D_rnd_coordinates: 570582d82eb735e8
+    nearest_astro_for_synapse: 3873df6be3ff39ba
+    sic_pairs: 12aa6c49e380df62
+    voronoi_astro_gj_pairs: ad47dad66acd1730
+    weibull_connections: 7bdec4b402e7a178
+  hpc/Phenomenological_finalv1/HPC_main_sweep.py:
+    <module>: 6f99ff64d699c936
+    _apply_kernel_overrides: 14fb2cb6f675d2ef
+    _compute_param_bounds_theta: f944b42eb1a20076
+    _grp: 74f29aa794a04abf
+    _job_astro_model: 1f29b1f0da117e51
+    _resolve_n_workers: da4e90f2234f37d9
+    _resolve_seed_master: 38df98fdf4eb01a8
+    _worker_entry: 927b9214d68f2b33
+    _worker_entry._binom_py: 405fdbe56749909a
+    _worker_entry_wrapped: 30005dc5e5b296c0
+    build_axis_declaration: 9c580e5d5e7b649b
+    conn_record_keys: b65ff2ce4c04f523
+    main: aa03a2d94cd301b3
+    natural_to_theta: 832f81ff6d361ae4
+    rebuild_manifest: ab7ee1fd60253c8f
+    refuse_mixed_astro_models: 8f41fb743d9c0298
+    resolve_sweep_group: 6a68710c5f289db0
+    sample_kernel_vector: 6c8358df412bc233
+    sample_theta: ef083b7399ffe63d
+    stoa_gate_record_keys: 3ab7ee832c5b0986
+    theta_to_natural: 88022ec5f8a65091
+  hpc/Phenomenological_finalv1/HPC_single_run.py:
+    <module>: 4c11a4a9be799817
+    _add_rate_trace: 1a9def544850c907
+    _clip_polygon_to_rect: 7c19919abd732b97
+    _count_undirected_pairs: 04ae3e6788ff87ed
+    _find_syn_pdist_csv: 74a8a0e18cf03ebd
+    _grp_idx: 06f6813fed9fb82f
+    _inside: 6e30250926a5284b
+    _intersect: 890ea05c8db863b9
+    _log_topology: cde9a721a9f029ce
+    _resolve_syn_pdist_csv: 7f998b9796b260fb
+    _syn_pdist_candidates: 300cf4107bc6d808
+    _voronoi_finite_polygons_2d: 070ff1744b298feb
+    astro_ic_record_keys: 363e5b29b39a180a
+    astro_model_kwargs: 5ce0fa0af0ed5f30
+    astro_model_record_keys: 4558ac4a3f25d993
+    async_receptor_record_keys: 8d9c7babf064d665
+    build_and_run: 5e395b26920a3627
+    build_and_run._binom_py: d1ed32f3bea57f41
+    build_topology: 200206388fd89aab
+    build_topology._sample_distance: 45daffe1ac3dcafb
+    check_run_seed: 71b5998089a4e18e
+    derive_network_seeds: a2f53af7d22e6e8b
+    install_run_seed: 0ff361b1c8684c8d
+    main: 70bf77b10515abd1
+    plot_astrocyte_raster: 8ae18f24d045fe9b
+    plot_neuronal_raster: d9e8aa50ebb59b3a
+    resolve_params: 1978ef0f2170115d
+    resolve_population_from_density: 1825f07424a3f7cf
+    save_topology: dc51d0f24d3ea643
+    sic_record_keys: d5b2c476f0932cd3
+    validate_run_seed: fcb974218fc86f78
+    write_summary: 13062617f643423d
+watched: {}

@@ -57,6 +57,7 @@ import numpy as np
 # CLI
 # =============================================================================
 
+# codes: REG-AXES-01
 PARAM_NAMES = [
     'Sigma', 'gbarA',                            # 0-1   Neuron  (was Sigma, g_AHP)
     'EC50_ampa', 'EC50_nmda', 'tauA',            # 2-4   Syn, Syn, Neuron (was Tau_Ca)
@@ -78,6 +79,7 @@ PARAM_NAMES = [
     'g_sic',                                     # 37    Astrocyte->neuron SIC conductance per pair (SPEC Block 12)
 ]
 
+# codes: REG-AXES-01
 PARAM_UNITS = [
     'mV', 'nS',
     'mmole', 'mmole', 'ms',
@@ -149,6 +151,7 @@ NOMINAL_PARAMS = np.array([
 # any future re-ordering of the parameter vector. A campaign run with
 # --sweep_group <g> draws only SWEEP_GROUPS[<g>] from the prior; every other
 # axis is frozen at its NOMINAL_PARAMS value (run_args still injects all of them).
+# codes: REG-GROUP-01
 NEURON_PARAMS  = ['Sigma', 'gbarA', 'delta_gA', 'tauA',
                   'VA', 'DeltaA', 'VR', 'I_inj', 'Cm']        # 9 free CAdEx axes (Cm carries tau_m)
 FROZEN_PARAMS  = ['DeltaT', 'VT', 'gL']                      # Bucket-A quartet, frozen at NOMINAL
@@ -161,13 +164,16 @@ ASTRO_PARAMS   = ['O_beta', 'O_3K', 'Omega_5P', 'F', 'I_Theta',
 # 2026-12-22; SPEC Block 29), so no equation contains I_bias and it belongs to no
 # sweep group: a free axis that nothing reads would enter theta and mean nothing.
 # It keeps its index, so vectors of earlier campaigns still line up.
+# codes: REG-GROUP-01
 EXO_FLUX_PARAMS = ['I_bias']
 
 
+# codes: REG-GROUP-01
 def _grp_idx(names):
     return sorted(PARAM_NAMES.index(n) for n in names)
 
 
+# codes: REG-GROUP-01
 SWEEP_GROUPS = {
     'all':            _grp_idx(NEURON_PARAMS + SYNAPSE_PARAMS + ASTRO_PARAMS),
     'neuron':         _grp_idx(NEURON_PARAMS),
@@ -177,6 +183,7 @@ SWEEP_GROUPS = {
 }
 
 # Partition sanity: neuron + synapse + astro + exo flux + frozen must tile {0..N-1} exactly once.
+# codes: REG-GROUP-01
 assert sorted(_grp_idx(NEURON_PARAMS + SYNAPSE_PARAMS + ASTRO_PARAMS + EXO_FLUX_PARAMS + FROZEN_PARAMS)) \
        == list(range(len(PARAM_NAMES))), "sweep-group partition does not tile PARAM_NAMES"
 
@@ -194,6 +201,7 @@ def resolve_sweep_group(name):
 # =============================================================================
 # The same defaults as ASD_fun_BD_cpp.ASTRO_SET_DEFAULT and
 # ASTRO_EXO_FLUX_DEFAULT (smoke_test_astro_model.py holds them together).
+# codes: REG-ASTRO-01
 ASTRO_SET_DEFAULT = 'FM'           # 'FM' | 'AM'
 ASTRO_EXO_FLUX_DEFAULT = 'off'     # 'off' | 'on'
 
@@ -210,6 +218,7 @@ def add_astro_model_args(p):
                         '(default: %(default)s).')
 
 
+# codes: REG-ASTRO-01
 def astro_model_kwargs(astro_set, astro_exo_flux):
     """The two options as keyword arguments of the library's Astrocyte_Group,
     astro_driven_state and astro_driven_ics."""
@@ -218,6 +227,7 @@ def astro_model_kwargs(astro_set, astro_exo_flux):
     return dict(oscillations=astro_set, exo_flux=(astro_exo_flux == 'on'))
 
 
+# codes: REC-KAST-01
 def astro_model_record_keys(mode, astro_set, astro_exo_flux):
     """The astrocyte-model keys of a run's records (SPEC Block 29):
     {'astro_set': 'FM'|'AM', 'astro_exo_flux': 'off'|'on'} in Full mode, {}
@@ -412,6 +422,7 @@ def build_parser() -> argparse.ArgumentParser:
     return p
 
 
+# codes: REG-CLI-01
 def resolve_params(args) -> np.ndarray:
     """Merge CLI-supplied values onto the nominal parameter vector."""
     if args.I_bias is not None and args.astro_exo_flux != 'on':
@@ -473,8 +484,10 @@ def resolve_population_from_density(Nn, Na, c_max,
     -------
     (Nn_out, Na_out) : tuple[int, int]
     """
+    # codes: TOP-SIZEN-01
     area_mm2 = (c_max / 1000.0) ** 2
     Nn_out, Na_out = int(Nn), int(Na)
+    # codes: TOP-SIZEA-01
     if density is not None and density > 0:
         Nn_out = max(1, int(round(density * area_mm2)))
         if density_astro is not None and density_astro > 0:
@@ -509,9 +522,13 @@ def resolve_population_from_density(Nn, Na, c_max,
 # seed() -> main_queue); called after device.build() it changes nothing, so a
 # binary replayed with device.run(run_args=...) never sees it.
 
+# codes: RNG-NETS-01
 SEED_MAX = 2**31 - 1               # every seed handled here lies in [0, SEED_MAX - 1]
+# codes: REC-NPZ-01
 RNG_SCHEME = 'v2-2026-11-04'       # recorded with every run (Block 11)
+# codes: RNG-INST-01
 RUN_SEED_HOLDER = 'Run_seed_holder'
+# codes: RNG-NETS-01
 _NETWORK_SEED_TAGS = (('seed_build', 1), ('seed_ic_neuron', 2),
                       ('seed_ic_synapse', 3), ('seed_ic_astro', 4))
 
@@ -519,6 +536,7 @@ _NETWORK_SEED_TAGS = (('seed_build', 1), ('seed_ic_neuron', 2),
 # (the run's run_args), before the network runs. {seed} and {applied} are the
 # holder's array names. A missing seed (-1) stops the binary (exit 97), so a run
 # without its seed can never produce results.
+# codes: RNG-RESEED-01
 _RESEED_CPP = '''
 {{
     // SPEC Block 11: reseed every generator from this run's seed (run_args)
@@ -540,6 +558,7 @@ class SeedNotAppliedError(RuntimeError):
     """The seed read back from the binary after a run is not the requested one."""
 
 
+# codes: RNG-NETS-01
 def derive_network_seeds(seed_device, network_key):
     """Seeds for the draws made before the run, one per purpose.
 
@@ -562,6 +581,7 @@ def derive_network_seeds(seed_device, network_key):
     return out
 
 
+# codes: RNG-VALID-01
 def validate_run_seed(seed_run):
     """seed_run as int, checked to fit the holder (int32): 0 <= seed < SEED_MAX."""
     s = int(seed_run)
@@ -571,6 +591,7 @@ def validate_run_seed(seed_run):
     return s
 
 
+# codes: RNG-INST-01
 def install_run_seed(device, NeuronGroup, name=RUN_SEED_HOLDER):
     """Make every later device.run() reseed Brian2's generators from run_args.
 
@@ -598,6 +619,7 @@ def install_run_seed(device, NeuronGroup, name=RUN_SEED_HOLDER):
     return holder
 
 
+# codes: RNG-APPLY-01
 def check_run_seed(net, seed_run, name=RUN_SEED_HOLDER):
     """After device.run(): the seed the binary applied must equal seed_run.
 
@@ -699,6 +721,7 @@ def build_topology(Nn, Na, c_max,
 
     # Validate the contact gate up front (fail fast in EVERY mode, before any
     # expensive work; the gate itself is applied only in the Full branch).
+    # codes: TOP-GATE-01
     if not (0.0 <= float(stoa_gate_p) <= 1.0):
         raise ValueError(
             f"build_topology: stoa_gate_p={stoa_gate_p!r} outside [0, 1]."
@@ -707,11 +730,13 @@ def build_topology(Nn, Na, c_max,
     print('\n[pass 1] Building topology (pure numpy) ...')
     t0 = _wall.time()
 
+    # codes: RNG-TOPO-01
     rng_n = np.random.default_rng(seed_neuron)
     rng_s = np.random.default_rng(seed_synapse)
     rng_a = np.random.default_rng(seed_astro)
 
     # ── Neuron positions ──────────────────────────────────────────────────────
+    # codes: TOP-NPOS-01
     N_pos = rng_n.uniform(0.0, c_max, (Nn, 2))
 
     # ── Synapse connectivity (neuron -> neuron) ───────────────────────────────
@@ -719,6 +744,7 @@ def build_topology(Nn, Na, c_max,
     # and is preserved verbatim, so a flat run is byte-identical to before. The
     # kernel params (p0_conn, d0_conn, beta_conn, conn_periodic) are IGNORED
     # under 'flat'. See ASD_fun_BD_cpp.weibull_connections for the kernel rule.
+    # codes: TOP-FLAT-01 TOP-WEIB-01
     if conn_rule == 'flat':
         # Vectorised: draw a full Nn×Nn matrix, force the diagonal to fail.
         draw = rng_s.random((Nn, Nn))
@@ -749,6 +775,7 @@ def build_topology(Nn, Na, c_max,
     # Distance from the post-soma is drawn from the loaded PDF + displ_bias.
     # The bouton is then placed along the pre→post axis, on the post side,
     # at that distance from the post-soma.
+    # codes: TOP-PDIST-01
     syn_prob   = np.asarray(syn_prob_csv['Syn_prob'].values,   dtype=np.float64)
     radius_val = np.asarray(syn_prob_csv['Radius_val'].values, dtype=np.float64)
 
@@ -761,14 +788,19 @@ def build_topology(Nn, Na, c_max,
     valid_radii = radius_val[valid_mask]
     valid_probs = normalised[valid_mask]
 
+    # codes: TOP-PDIST-01
     def _sample_distance():
         return rng_s.choice(valid_radii, p=valid_probs)
 
+    # codes: TOP-BPOS-01
     S_x_syn = np.empty(n_syn, dtype=np.float64)
     S_y_syn = np.empty(n_syn, dtype=np.float64)
 
+    # codes: TOP-BREJ-01
     MAX_TRIES = 50
+    # codes: TOP-BMID-01
     n_fallback = 0
+    # codes: TOP-BMID-01 TOP-BPOS-01 TOP-BREJ-01
     for k in range(n_syn):
         pre_pos  = N_pos[S_i[k]]
         post_pos = N_pos[S_j[k]]
@@ -807,6 +839,7 @@ def build_topology(Nn, Na, c_max,
               f'midpoint fallback (pre/post somata closer than displ_bias '
               f'or rejection sampling exhausted).')
 
+    # codes: TOP-NEUR-01
     if mode == 'Neuronal':
         # Astrocyte groups are not needed — return empty arrays.
         topo = dict(
@@ -826,6 +859,7 @@ def build_topology(Nn, Na, c_max,
         return topo
 
     # ── Astrocyte positions ───────────────────────────────────────────────────
+    # codes: TOP-APOS-01
     A_pos = rng_a.uniform(0.0, c_max, (Na, 2))
 
     # Validate topology_mode early — fail fast in pass 1 rather than partway
@@ -837,6 +871,7 @@ def build_topology(Nn, Na, c_max,
         )
 
     # ── Gap-junction connectivity ─────────────────────────────────────────────
+    # codes: TOP-GJDST-01 TOP-GJVOR-01
     if topology_mode == 'wallach':
         # Joint Voronoi (≡ Delaunay) over neurons ∪ astrocytes; keep only
         # astrocyte–astrocyte edges; soft cap at `gj_max_dist` µm.
@@ -858,8 +893,10 @@ def build_topology(Nn, Na, c_max,
             GJ_j = np.array([], dtype=np.int32)
 
     # ── Synapse → Astrocyte connectivity ──────────────────────────────────────
+    # codes: TOP-SANEA-01
     bouton_pos = np.column_stack([S_x_syn, S_y_syn])    # (n_syn, 2)
 
+    # codes: TOP-SAGAU-01
     if topology_mode == 'wallach':
         # Each bouton → nearest astrocyte within `stoa_cutoff`. By
         # construction every synapse appears at most once in StoA_i.
@@ -896,8 +933,10 @@ def build_topology(Nn, Na, c_max,
     # gate with the geometry. stoa_gate_p >= 1.0 consumes NO randomness, so a
     # gate-off run is bit-identical to the pre-gate code path. (Value range
     # already validated at function entry.)
+    # codes: TOP-GATE-01
     StoA_viable_i = StoA_i.copy()
     StoA_viable_j = StoA_j.copy()
+    # codes: RNG-GATE-01 TOP-GATE-01
     if float(stoa_gate_p) < 1.0 and len(StoA_i) > 0:
         if seed_stoa_gate is not None:
             rng_g = np.random.default_rng(int(seed_stoa_gate))
@@ -913,9 +952,11 @@ def build_topology(Nn, Na, c_max,
     # Every (astrocyte, neuron) whose cells share a border in the joint
     # Voronoi tessellation, with no distance cap, in both topology modes.
     # No random draw; independent of the synapses and of the contact gate.
+    # codes: TOP-SIC-01
     from ASD_fun_BD_cpp import sic_pairs
     SIC_i, SIC_j = sic_pairs(N_pos, A_pos, max_dist=np.inf)   # no cap (author, 2026-11-04)
 
+    # codes: REC-TOPO-01
     topo = dict(
         N_pos=N_pos,
         S_i=S_i, S_j=S_j, S_x_syn=S_x_syn, S_y_syn=S_y_syn,
@@ -931,14 +972,18 @@ def build_topology(Nn, Na, c_max,
 
 def _log_topology(topo: dict, elapsed: float, topology_mode: str = '') -> None:
     """Print a compact topology summary."""
+    # codes: STA-PEFF-01
     n_syn  = len(topo['S_i'])
+    # codes: STA-LINKS-01
     n_gj   = len(topo['GJ_i'])
     n_stoa = len(topo['StoA_i'])
     Na     = len(topo['A_pos'])
     Nn     = len(topo['N_pos'])
     print(f'[pass 1] Done in {elapsed:.2f} s')
+    # codes: STA-PEFF-01
     print(f'         {Nn} neurons     {n_syn} synapses '
           f'(p_actual = {n_syn / max(Nn*(Nn-1), 1):.4f})')
+    # codes: STA-LINKS-01
     if Na > 0:
         mode_tag = f' ({topology_mode})' if topology_mode else ''
         n_viable = len(topo.get('StoA_viable_i', topo['StoA_i']))
@@ -952,6 +997,7 @@ def _log_topology(topo: dict, elapsed: float, topology_mode: str = '') -> None:
                   f'({n_sic / max(Nn, 1):.2f} astrocytes per neuron, Block 12)')
 
 
+# codes: REC-KASY-01
 def async_receptor_record_keys(scheme):
     """Receptor-rule key of a run's records (SPEC Block 27), as a dict:
     {'async_receptor_scheme': str(scheme)}, in both modes; ValueError when scheme
@@ -966,6 +1012,7 @@ def async_receptor_record_keys(scheme):
     return {'async_receptor_scheme': str(scheme)}
 
 
+# codes: REC-KSIC-01
 def sic_record_keys(mode, n_sic_pairs, sic_scheme):
     """Slow-inward-current keys of a run's records (SPEC Block 12), as a dict.
     Full mode: {'sic_scheme': the scheme of the library the run imported,
@@ -977,6 +1024,7 @@ def sic_record_keys(mode, n_sic_pairs, sic_scheme):
     return {}
 
 
+# codes: REC-KIC-01
 def astro_ic_record_keys(mode, astro_ic_scheme):
     """The astrocyte-initial-state key of a run's records (SPEC Block 13):
     {'astro_ic': scheme} in Full mode, {} (absent) under Neuronal. A Full-mode
@@ -986,6 +1034,7 @@ def astro_ic_record_keys(mode, astro_ic_scheme):
     return {}
 
 
+# codes: REC-TOPO-01
 def save_topology(topo: dict, out_dir: str) -> str:
     """Save topology arrays so the run can be reproduced or inspected."""
     path = os.path.join(out_dir, 'topology.npz')
@@ -1037,6 +1086,7 @@ def build_and_run(topo: dict, args, params: np.ndarray, sic=None,
     The astrocyte model (SPEC Block 29) is args.astro_set and
     args.astro_exo_flux (build_parser's defaults: FM, off).
     """
+    # codes: REG-ASTRO-01
     astro_kw = astro_model_kwargs(args.astro_set, args.astro_exo_flux)
     if sic not in (None, False):
         raise ValueError('build_and_run: sic must be None (on in Full mode) or False, '
@@ -1054,6 +1104,7 @@ def build_and_run(topo: dict, args, params: np.ndarray, sic=None,
         linked_var, float32,
     )
 
+    # codes: RUN-DEV-01
     set_device('cpp_standalone', build_on_run=False)
     device = get_device()
     device.reinit()
@@ -1062,13 +1113,18 @@ def build_and_run(topo: dict, args, params: np.ndarray, sic=None,
     BrianLogger.suppress_hierarchy('brian2.devices')
     BrianLogger.suppress_hierarchy('brian2.parsing')
 
+    # codes: RUN-DEV-01
     start_scope()
     # SPEC Block 11: network-level draws (V(0), bias_unit, astrocyte IC jitter)
     # from seeds derived from --seed_device (network_key 0 in a single run); the
     # run-level draws from --seed_run, applied by install_run_seed() below.
+    # codes: RNG-BUILD-01
     net_seeds = derive_network_seeds(args.seed_device, 0)
+    # codes: RNG-VALID-01
     seed_run = None if args.seed_run is None else validate_run_seed(args.seed_run)
+    # codes: RNG-BUILD-01
     devices.device.seed(net_seeds['seed_build'])
+    # codes: RUN-DT-01
     defaultclock.dt = 0.05 * ms
 
     print('\n[pass 2] Brian2 cpp_standalone: building groups ...')
@@ -1106,6 +1162,7 @@ def build_and_run(topo: dict, args, params: np.ndarray, sic=None,
     # it is (specs/SPEC.md Block 27; D-032, D-033). The cpp
     # implementation returns double (matches return_unit=1 and the /dt in the
     # `nar` synapse equation); the former returned int.
+    # codes: RNG-BINOM-01
     def _binom_py(n, p, _vectorisation_idx):
         n = int(n)
         if n <= 0 or p <= 0.0:
@@ -1124,6 +1181,7 @@ def build_and_run(topo: dict, args, params: np.ndarray, sic=None,
             cdf += pmf
         return k
 
+    # codes: RNG-BINOM-01
     Binomial_fun = Function(
         _binom_py,
         arg_units=[1, 1], return_unit=1,
@@ -1179,12 +1237,15 @@ double Binomial_fun(int n, double p, int _vectorisation_idx) {
         dependencies={'rand': DEFAULT_FUNCTIONS['rand']},
     )
 
+    # codes: RUN-TIME-01
     simtime = args.simtime * second
 
     # ── Synapse positions as (N, 2) array in µm ───────────────────────────────
+    # codes: RUN-POS-01
     syn_positions = np.column_stack([topo['S_x_syn'], topo['S_y_syn']])
 
     # ── Build neuronal network (explicit (i,j) lists from pass 1) ─────────────
+    # codes: RNG-ICS-01 RUN-NEUNT-01
     N, S = Neuronal_Network(
         args.Nn,
         Syn_pdist=None,
@@ -1200,18 +1261,25 @@ double Binomial_fun(int n, double p, int _vectorisation_idx) {
         syn_positions=syn_positions,
         sic=sic,                         # None: on in Full mode (Block 12)
     )
+    # codes: RNG-BIAS-01
     N.bias_unit = '(rand() - 0.5)'   # FROZEN per-neuron unit pattern; I_inj scale set via params
+    # codes: RUN-NEUNT-01
     sic_on = 'r_sic_tot' in N.variables
 
     # Override neuron positions with pass-1 values (µm → metre).
     # This is a set-only operation; we never read them back before run().
+    # codes: RUN-POS-01
     N.x = topo['N_pos'][:, 0] * um
     N.y = topo['N_pos'][:, 1] * um
 
+    # codes: REC-SPK-01
     SpikesN = SpikeMonitor(N, name='Spike_monitor_N')
 
+    # codes: RUN-NET-01
     net = Network()
 
+    # codes: REC-SPK-01 RNG-ICS-01 RUN-ASTRO-01 RUN-ATOS-01 RUN-GLIO-01
+    # codes: RUN-NET-01 RUN-POS-01 RUN-SIC-01 RUN-STOA-01
     if args.mode == 'Full':
         # ── Astrocyte group ───────────────────────────────────────────────────
         Astro, GJ = Astrocyte_Group(
@@ -1273,6 +1341,7 @@ double Binomial_fun(int n, double p, int _vectorisation_idx) {
             net.add(SpikeMonitor(GT, name='Rec_release'))     # gliotransmitter releases
 
     # Run seed (SPEC Block 11): after the last initial value, before net.run().
+    # codes: RNG-INST-01
     seed_holder = None
     if seed_run is not None:
         seed_holder = install_run_seed(device, NeuronGroup)
@@ -1281,12 +1350,14 @@ double Binomial_fun(int n, double p, int _vectorisation_idx) {
     # ── Compile ───────────────────────────────────────────────────────────────
     print('[pass 2] Compiling cpp_standalone binary ...')
     t0 = _wall.time()
+    # codes: RUN-TIME-01
     net.run(simtime)
     device.build(run=False, directory=None)
     t_compile = _wall.time() - t0
     print(f'[pass 2] Compilation finished in {t_compile:.1f} s.')
 
     # ── Unpack parameter vector ───────────────────────────────────────────────
+    # codes: REG-MNEU-01 REG-MSYN-01
     run_args = {
         # ---- Synapse group (present in both Neuronal and Full) ----
         net['Synapse'].U_0_ar:     params[5],
@@ -1320,6 +1391,7 @@ double Binomial_fun(int n, double p, int _vectorisation_idx) {
 
     # ---- Astrocyte + gliotransmission axes: only in Full mode (groups absent
     #      in Neuronal mode; targeting them would KeyError). ----
+    # codes: REG-MAST-01 REG-MIB-01 REG-MSIC-01 RNG-ICS-01 RUN-ASTIC-01
     if args.mode == 'Full':
         run_args.update({
             net['Astrocyte'].O_beta:     params[20] * umole / second,
@@ -1360,9 +1432,12 @@ double Binomial_fun(int n, double p, int _vectorisation_idx) {
     # that install_run_seed() put into main(); check_run_seed() reads back the
     # seed the binary applied. Without --seed_run the run continues the
     # network-level stream (no reseed).
+    # codes: RNG-APPLY-01
     if seed_holder is not None:
         run_args[seed_holder.run_seed] = seed_run
+    # codes: RUN-TIME-01
     device.run(run_args=run_args)
+    # codes: RNG-APPLY-01
     if seed_holder is not None:
         check_run_seed(net, seed_run)
         print(f'[pass 2] run seed {seed_run} applied (read back from the binary).')
@@ -1373,6 +1448,7 @@ double Binomial_fun(int n, double p, int _vectorisation_idx) {
           f'(wall-clock/simulated ratio = {ratio:.2f}).')
 
     # ── Harvest spikes ────────────────────────────────────────────────────────
+    # codes: REC-SPK-01
     spk_N_t = np.asarray(net['Spike_monitor_N'].t / second, dtype=np.float32)
     spk_N_i = np.asarray(net['Spike_monitor_N'].i,          dtype=np.int32)
 
@@ -1383,6 +1459,7 @@ double Binomial_fun(int n, double p, int _vectorisation_idx) {
         spk_A_t = np.array([], dtype=np.float32)
         spk_A_i = np.array([], dtype=np.int32)
 
+    # codes: REC-RUN-01
     return dict(
         spk_N_t=spk_N_t, spk_N_i=spk_N_i,
         spk_A_t=spk_A_t, spk_A_i=spk_A_i,
@@ -1455,6 +1532,7 @@ def _style_axis(ax, simtime_s, n_units, ylabel, color):
 
 def _add_rate_trace(ax, spk_t, simtime_s, n_units, color, bin_s, label):
     """Overlay a population mean firing-rate trace on a twin right axis."""
+    # codes: STA-TRACE-01
     bins   = np.arange(0.0, simtime_s + bin_s, bin_s)
     counts, _ = np.histogram(spk_t, bins=bins)
     rate   = counts / (bin_s * max(n_units, 1))
@@ -1491,6 +1569,7 @@ def plot_neuronal_raster(spk_N_t, spk_N_i, simtime_s, Nn, params,
 
     _style_axis(ax, simtime_s, Nn, 'Neuron index', _C_NEURON)
 
+    # codes: STA-MFRN-01
     n_spk   = len(spk_N_t)
     mean_fr = n_spk / (simtime_s * max(Nn, 1))
     ax.text(0.99, 0.97,
@@ -1533,6 +1612,7 @@ def plot_astrocyte_raster(spk_A_t, spk_A_i, simtime_s, Na, params,
 
     _style_axis(ax, simtime_s, Na, 'Astrocyte index', _C_ASTRO)
 
+    # codes: STA-MFRA-01
     n_ev   = len(spk_A_t)
     mean_r = n_ev / (simtime_s * max(Na, 1))
     ax.text(0.99, 0.97,
@@ -1576,6 +1656,7 @@ _VIZ_GJ           = '#f9a825'   # amber GJ links
 _VIZ_STOA         = '#6a1b9a'   # purple StoA links
 
 
+# codes: TOP-VPOLY-01
 def _voronoi_finite_polygons_2d(vor, radius=None):
     """
     Reconstruct infinite Voronoi regions in a 2D diagram into finite polygons,
@@ -1708,6 +1789,7 @@ def _draw_voronoi_overlay(ax, N_pos, A_pos, c_max,
         ax.add_collection(pc)
 
 
+# codes: TOP-VPOLY-01
 def _clip_polygon_to_rect(poly, xmin, ymin, xmax, ymax):
     """
     Sutherland–Hodgman polygon clipping against an axis-aligned rectangle.
@@ -1737,6 +1819,7 @@ def _clip_polygon_to_rect(poly, xmin, ymin, xmax, ymax):
     return np.asarray(subject)
 
 
+# codes: TOP-VPOLY-01
 def _inside(p, edge, xmin, ymin, xmax, ymax):
     if edge == 'left':   return p[0] >= xmin
     if edge == 'right':  return p[0] <= xmax
@@ -1745,6 +1828,7 @@ def _inside(p, edge, xmin, ymin, xmax, ymax):
     raise ValueError(edge)
 
 
+# codes: TOP-VPOLY-01
 def _intersect(p1, p2, edge, xmin, ymin, xmax, ymax):
     # Parametric intersection of the segment p1→p2 with the clip edge.
     x1, y1 = p1
@@ -1771,6 +1855,7 @@ def _topology_summary_str(topo, mode, topology_mode=''):
     return f'{Nn} neurons · {n_syn} synapses (Neuronal mode)'
 
 
+# codes: STA-GJU-01
 def _count_undirected_pairs(I, J):
     seen = set()
     for i, j in zip(I, J):
@@ -2195,10 +2280,13 @@ def _draw_voronoi_3d_at_z(ax, N_pos, A_pos, c_max, z, which):
 # =============================================================================
 
 def write_summary(path, args, params, topo, results):
+    # codes: STA-PEFF-01
     n_syn  = len(topo['S_i'])
+    # codes: STA-LINKS-01
     n_gj   = len(topo['GJ_i'])
     n_stoa = len(topo['StoA_i'])
 
+    # codes: STA-LINKS-01 STA-PEFF-01
     lines = [
         '=' * 62,
         'HPC_single_run — run summary',
@@ -2254,6 +2342,7 @@ def write_summary(path, args, params, topo, results):
     spk_N_t = results['spk_N_t']
     spk_A_t = results['spk_A_t']
 
+    # codes: STA-MFRA-01 STA-MFRN-01
     lines += [
         '',
         '  Spike statistics',
@@ -2284,6 +2373,7 @@ def write_summary(path, args, params, topo, results):
 # Entry point
 # =============================================================================
 
+# codes: TOP-PSRC-01
 def _syn_pdist_candidates(args) -> list:
     """Ordered candidate paths for synapse_pdist.csv:
       1. explicit --syn_pdist_csv path
@@ -2300,6 +2390,7 @@ def _syn_pdist_candidates(args) -> list:
     return candidates
 
 
+# codes: TOP-PSRC-01
 def _find_syn_pdist_csv(args):
     """Return the first existing synapse_pdist.csv candidate path, else None.
     Pure path resolution — does NOT load the file (used for run provenance so
@@ -2315,6 +2406,7 @@ def _resolve_syn_pdist_csv(args) -> 'pandas.DataFrame':
     Locate and load synapse_pdist.csv (see _syn_pdist_candidates for the order).
     The resolved path is stashed in df.attrs['source_path'] for provenance.
     """
+    # codes: TOP-PSRC-01
     import pandas as pd
 
     path = _find_syn_pdist_csv(args)
@@ -2344,6 +2436,7 @@ def main():
     os.makedirs(args.out_dir, exist_ok=True)
 
     # ── Fixed-density population sizing (no-op unless --density is given) ─────
+    # codes: TOP-CALL-01
     args.Nn, args.Na = resolve_population_from_density(
         args.Nn, args.Na, args.c_max,
         density=args.density, density_astro=args.density_astro)
@@ -2353,6 +2446,7 @@ def main():
 
     # ── Pass 1: topology ─────────────────────────────────────────────────────
     t0_topo = _wall.time()
+    # codes: TOP-CALL-01
     topo = build_topology(
         Nn=args.Nn, Na=(args.Na if args.mode == 'Full' else 0),
         c_max=args.c_max,
@@ -2400,6 +2494,7 @@ def main():
     results['t_topo_s'] = t_topo
 
     # ── Save spike data ───────────────────────────────────────────────────────
+    # codes: REC-NPZ-01
     npz_path = os.path.join(args.out_dir, 'iter_0000000.npz')
     np.savez_compressed(
         npz_path,

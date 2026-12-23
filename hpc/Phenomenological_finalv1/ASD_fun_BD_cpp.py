@@ -450,12 +450,17 @@ def weibull_connections(N_pos, p0, d0, beta, c_max, seed,
         Presynaptic (row) / postsynaptic (column) indices. Autapses (i == j)
         are excluded by construction.
     """
+    # codes: NET-WBDRAW-01
     rng = np.random.default_rng(seed)
+    # codes: NET-WBDIST-01
     Nn = N_pos.shape[0]
     px = N_pos[:, 0]
     py = N_pos[:, 1]
 
+    # codes: NET-WBDRAW-01
     ii_list, jj_list = [], []
+    # codes: NET-WBAUT-01 NET-WBDIST-01 NET-WBDRAW-01 NET-WBKERN-01
+    # codes: NET-WBWRAP-01
     for r0 in range(0, Nn, chunk):
         r1 = min(r0 + chunk, Nn)
         dx = px[r0:r1][:, None] - px[None, :]          # (B, Nn) row-pre/col-post
@@ -941,6 +946,7 @@ def async_hill_function():
     """
     # Custom: Brian2 abstract code has no conditional evaluation.
     # Checked: int(cond)*expr, and the subexpressions H_ampa and H_nmda.
+    # codes: SYN-AHILL-01
     def _async_hill_py(nq, yr, n):
         nq, yr, n = np.broadcast_arrays(np.asarray(nq, dtype=np.float64),
                                         np.asarray(yr, dtype=np.float64),
@@ -1034,6 +1040,7 @@ def Neuronal_Network(Nn, Syn_pdist=None, ics=False, Simulated_network='Neuronal'
             "passed via the Binomial_fun= argument."
         )
     # SPEC Block 12: the SIC is on in Full mode unless switched off explicitly.
+    # codes: SYN-SICON-01
     if sic is None:
         sic = (Simulated_network == 'Full')
     elif sic not in (True, False):
@@ -1045,6 +1052,7 @@ def Neuronal_Network(Nn, Syn_pdist=None, ics=False, Simulated_network='Neuronal'
 
     # ---------------------- NEURONAL GROUP ----------------------
      # neuron model
+    # codes: NEU-GA-01 NEU-HOLD-01 NEU-NOISE-01 NEU-VM-01
     eqs_NN = Equations('''
 
     # ── CAdEx membrane dynamics (Górski et al. 2021, eqs 2.1-2.2) ──
@@ -1122,6 +1130,9 @@ def Neuronal_Network(Nn, Syn_pdist=None, ics=False, Simulated_network='Neuronal'
     
     
     
+    # codes: SYN-DEPL-01 SYN-FACIL-01 SYN-GAMMA-01 SYN-NAR-01 SYN-PREORD-01
+    # codes: SYN-RAR-01 SYN-REL-01 SYN-U0A-01 SYN-U0N-01 SYN-UAR-01 SYN-UARK-01
+    # codes: SYN-USR-01 SYN-XS-01
     if Simulated_network == 'Neuronal':
 
         # r_Ar (synonyms r_Sr) is the asynchronous (synchronous) release rate.
@@ -1265,10 +1276,12 @@ def Neuronal_Network(Nn, Syn_pdist=None, ics=False, Simulated_network='Neuronal'
     # Decay_type is retained as an argument for API compatibility but no longer
     # selects a kinetic scheme; both variables are single-exponential with
     # different time constants (Omega_c fast, Omega_Aclear slow).
+    # codes: SYN-YA-01 SYN-YS-01
     eqs_Syn += Equations('''
                          dY_S/dt = -Omega_c * Y_S + rho * Y_T * r_Ar       : mole (clock-driven)
                          dY_A/dt = -Omega_Aclear * Y_A + rho * Y_T * r_Ar  : mole (clock-driven)
                          ''')
+    # codes: SYN-PREORD-01 SYN-YAK-01 SYN-YSK-01
     pre += '''
             Y_S += rho * Y_T * r_Sr
             Y_A += rho * Y_T * r_Sr
@@ -1279,6 +1292,7 @@ def Neuronal_Network(Nn, Syn_pdist=None, ics=False, Simulated_network='Neuronal'
     # ----------- SYNAPTIC CURRENTS MODEL -------------
     
     
+    # codes: SYN-AMPA-01 SYN-NMDAR-01 SYN-NMDAX-01 SYN-SUMA-01 SYN-SUMN-01
     eqs_Syn += Equations('''
                             # Hill activation targets (dimensionless, in [0,1]) of cleft glutamate Y_S
                             H_ampa = (Y_S/EC50_ampa)**n_ampa / (1 + (Y_S/EC50_ampa)**n_ampa) : 1
@@ -1308,6 +1322,7 @@ def Neuronal_Network(Nn, Syn_pdist=None, ics=False, Simulated_network='Neuronal'
     # materialisation, confirmed by the acceptance test). Per spec section 4 fallback,
     # the Hill kick is inlined explicitly here so it reads the post-release Y_S.
     # H_ampa/H_nmda remain in eqs_Syn for continuous monitoring/diagnostics only.
+    # codes: SYN-KAMPA-01 SYN-KNMDA-01 SYN-PREORD-01
     pre += '''
            r_ampa   += ((Y_S/EC50_ampa)**n_ampa/(1+(Y_S/EC50_ampa)**n_ampa)) * (1 - r_ampa)
            x_r_nmda += ((Y_S/EC50_nmda)**n_nmda/(1+(Y_S/EC50_nmda)**n_nmda)) * (1 - x_r_nmda)
@@ -1315,6 +1330,8 @@ def Neuronal_Network(Nn, Syn_pdist=None, ics=False, Simulated_network='Neuronal'
 
     
     
+    # codes: SYN-IAMPA-01 SYN-INMDA-01 SYN-ISIC-01 SYN-ISYN-01 SYN-ISYNF-01
+    # codes: SYN-SICON-01
     if sic:
         # SPEC Block 12: slow inward current through the extrasynaptic NMDA
         # receptors of every SIC pair of the neuron (r_sic_tot, summed by the
@@ -1364,6 +1381,7 @@ def Neuronal_Network(Nn, Syn_pdist=None, ics=False, Simulated_network='Neuronal'
     # = 7.2 mV is therefore the only safe approach; any expression referencing the
     # state 'VT' directly would depolarise ~half the population to near 0 mV.
     # El / V0_span are compile-time constants, so run_args ordering cannot affect them.
+    # codes: NEU-VSPAN-01
     params_NN['V0_span'] = params_NN['VT'] - params_NN['El']   # 7.2 mV at the GROUNDED op-point
 
     
@@ -1379,6 +1397,7 @@ def Neuronal_Network(Nn, Syn_pdist=None, ics=False, Simulated_network='Neuronal'
     # float32): the exp((V-VT)/DeltaT) term overflows float32 for small DeltaT /
     # low VT *below* the VD cutoff, whereas float64 has headroom to V≈0 mV. The
     # heavy Synapses group stays float32; the ~115-neuron group at float64 is free.
+    # codes: NEU-GAINC-01 NEU-INT-01 NEU-REFR-01 NEU-RESET-01 NEU-THR-01
     N = NeuronGroup(Nn, model=eqs_NN, name='Neuron', namespace=params_NN,
                     threshold='V > VD', reset='V = VR; gA += delta_gA',
                     refractory=params_NN['t_ref'],
@@ -1396,7 +1415,9 @@ def Neuronal_Network(Nn, Syn_pdist=None, ics=False, Simulated_network='Neuronal'
     # (compile-time constants), NOT from the per-neuron state variable 'VT' (which is assigned
     # below and equals 0 at this point in the IC block). Using V0_span avoids the
     # state-variable shadowing trap; see Brian2 namespace resolution order.
+    # codes: NEU-VINIT-01
     N.V  = 'El + rand() * V0_span'   # uniform on [El, VT) = [-58.2, -51.0) mV at nominal
+    # codes: NEU-GAINI-01
     N.gA = 0 * nS                    # adaptation deactivated (valid for the swept Δ_A > 0 regime)
 
     # Default ICs for the per-neuron Brian2 parameters (so the library runs
@@ -1404,6 +1425,7 @@ def Neuronal_Network(Nn, Syn_pdist=None, ics=False, Simulated_network='Neuronal'
     # set: a name declared as a per-neuron parameter in eqs_NN resolves to the
     # state variable (default 0) before any namespace constant, so an unset gl /
     # gbarA / g_ampa would silently zero that term.
+    # codes: NEU-PDEF-01
     N.sigma    = params_NN['sigma']
     N.Cm       = params_NN['Cm']
     N.gl       = params_NN['gl']
@@ -1418,7 +1440,9 @@ def Neuronal_Network(Nn, Syn_pdist=None, ics=False, Simulated_network='Neuronal'
     N.g_ampa   = params_NN['g_ampa']
     N.g_nmda   = params_NN['g_nmda']
     N.I_inj     = params_NN['I_inj']     # default per-neuron bias SCALE (shadowed by run_args)
+    # codes: NEU-BIAS-01
     N.bias_unit = '(rand() - 0.5)'       # FROZEN unit pattern; standalone-runnable default
+    # codes: SYN-GSICD-01
     if sic:
         N.g_sic = get_SICparam()['g_sic']  # SPEC Block 12: default; registry axis 37 via run_args
     
@@ -1428,6 +1452,7 @@ def Neuronal_Network(Nn, Syn_pdist=None, ics=False, Simulated_network='Neuronal'
     # ----- SET POSITIONS AND CONNECTIONS -----
     # Position neurons on a grid
 
+    # codes: NEU-POS-01
     Coordinates = get2D_rnd_coordinates(N.N,params_NN['c_min'],params_NN['c_max'],seed_neu)
     N.x = Coordinates[:,0]*um
     N.y = Coordinates[:,1]*um
@@ -1435,6 +1460,7 @@ def Neuronal_Network(Nn, Syn_pdist=None, ics=False, Simulated_network='Neuronal'
     
     
     
+    # codes: SYN-INT-01 SYN-PREORD-01
     S = Synapses(N, N, model=eqs_Syn,
                  on_pre=pre,
                  on_post=post,
@@ -1447,7 +1473,9 @@ def Neuronal_Network(Nn, Syn_pdist=None, ics=False, Simulated_network='Neuronal'
     # nar*dt is the number of quanta released in this step. Slot after_groups:
     # after the state update, so Y_S already holds those quanta, and before the
     # presynaptic-spike code, which then acts on the values left here.
+    # codes: SYN-AHILL-01
     S.namespace['async_hill'] = async_hill_function()
+    # codes: SYN-RAA-01 SYN-RAN-01 SYN-RASLOT-01
     S.run_regularly('''
         r_ampa   += async_hill(nar*dt, Y_S/EC50_ampa, n_ampa) * (1 - r_ampa)
         x_r_nmda += async_hill(nar*dt, Y_S/EC50_nmda, n_nmda) * (1 - x_r_nmda)
@@ -1457,6 +1485,7 @@ def Neuronal_Network(Nn, Syn_pdist=None, ics=False, Simulated_network='Neuronal'
     # -------------- Connections --------------
     # Errors are NOT swallowed here: a silent connection failure would corrupt
     # an entire HPC sweep without anyone noticing (Report 3 §A.2).
+    # codes: SYN-BPOS-01 SYN-EDGE-01
     if connections is True:
         # Random rule + distance-based bouton placement.
         if Syn_pdist is None:
@@ -1494,6 +1523,7 @@ def Neuronal_Network(Nn, Syn_pdist=None, ics=False, Simulated_network='Neuronal'
     # Skip entirely when S has no synapses (the conn_prob=0 isolated-neuron
     # case): writing a per-synapse variable before connect() raises in Brian2,
     # and there is nothing to initialise.
+    # codes: SYN-PDEF-01 SYN-XINI-01
     if len(S) > 0:
         S.x_S = 1.0
 
@@ -1553,6 +1583,7 @@ def _astrocyte_steady_state(params_astroGT, t_max=300.0):
     p = params_astroGT
 
     # Strip units once.
+    # codes: AIC-QUNIT-01
     p_num = {
         'O_beta':   p['O_beta']   / (umole/second),
         'O_delta':  p['O_delta']  / (umole/second),
@@ -1578,11 +1609,16 @@ def _astrocyte_steady_state(params_astroGT, t_max=300.0):
         Gamma_A, I, C, h = state
         # With Y_bias=0 and Y_extra=0, the Gamma_A source vanishes.
         # Gamma_A then decays exponentially; starting at 0 it stays at 0.
+        # codes: AIC-QMINF-01
         m_inf = (I / (I + p_num['d_1'])) * (C / (C + p_num['d_5']))
+        # codes: AIC-QQ2-01
         Q_2   = p_num['d_2'] * (I + p_num['d_1']) / (I + p_num['d_3'])
+        # codes: AIC-QHINF-01
         h_inf = Q_2 / (Q_2 + C)
+        # codes: AIC-QTAUH-01
         tau_h = 1.0 / (p_num['O_2'] * (Q_2 + C))
 
+        # codes: AIC-QGAMA-01
         dGamma_A = 0.0
         # NOTE: I_exogenous is intentionally OMITTED here (notes §4). This routine
         # computes the isolated-cell quiescent IC; with exo_flux=True (off by
@@ -1590,22 +1626,28 @@ def _astrocyte_steady_state(params_astroGT, t_max=300.0):
         # + I_exogenous, so for I_bias far from this IC the live model exhibits a
         # startup transient toward I_bias. This is accepted behavior — do NOT add
         # I_exogenous to this integrator (it would pull the IC and defeat its purpose).
+        # codes: AIC-QIP3-01
         dI = (p_num['O_delta'] / (1 + I / p_num['K_delta'])) * \
              (C**2 / (C**2 + p_num['K_delta']**2)) \
              - p_num['O_3K'] * (C**4 / (C**4 + p_num['K_D']**4)) * \
                (I / (I + p_num['K_3K'])) \
              - p_num['Omega_5P'] * I
+        # codes: AIC-QCA-01
         dC = (p_num['Omega_C'] * m_inf**3 * h**3 + p_num['Omega_L']) * \
              (p_num['C_T'] - (1 + p_num['rho_A']) * C) \
              - p_num['O_P'] * (C**2 / (C**2 + p_num['K_P']**2))
+        # codes: AIC-QHGAT-01
         dh = (h_inf - h) / tau_h
+        # codes: AIC-QINT-01
         return [dGamma_A, dI, dC, dh]
 
     # Initial guess: low IP3, low Ca, h near 1.
+    # codes: AIC-QINT-01
     y0 = [0.0, 0.1, 0.05, 0.9]
     t = np.linspace(0.0, t_max, 2001)
     sol = odeint(rhs, y0, t, rtol=1e-8, atol=1e-10, mxstep=5000)
 
+    # codes: AIC-QINT-01
     return {
         'Gamma_A': float(sol[-1, 0]),
         'I':       float(sol[-1, 1]) * umole,
@@ -1620,15 +1662,18 @@ ASTRO_IC_SCHEME = 'driven-v1-2026-11-04'
 # Glutamate drive of a linked astrocyte for its initial state: the median
 # Y_extra of the linked astrocytes at the registry nominal point (1.67-1.71 mM,
 # sandbox 2026-10-31), in uM.
+# codes: AIC-LINK-01
 ASTRO_IC_Y_REF_UM = 1700.0
 # The astrocyte parameters that a run may set (registry names, registry units:
 # uM, uM/s, 1/s, 1/(uM s)); every other constant comes from get_Astroparam().
+# codes: AIC-DPAR-01
 ASTRO_IC_PARAMS = ('O_beta', 'O_3K', 'Omega_5P', 'I_bias', 'F', 'I_Theta',
                    'omega_I', 'O_N')
 
 
 def _astro_constants_um(oscillations=ASTRO_SET_DEFAULT):
     """get_Astroparam(oscillations) as plain floats in the units of the registry (uM, s)."""
+    # codes: AIC-DUNIT-01
     p = get_Astroparam(oscillations)
     c = dict(
         d_1=p['d_1'] / umole, O_2=p['O_2'] * umole * second, d_2=p['d_2'] / umole,
@@ -1674,47 +1719,64 @@ def astro_driven_state(astro_params=None, Y_uM=ASTRO_IC_Y_REF_UM, T=600.0, tail=
     trough, or None).
     """
     from scipy.integrate import solve_ivp
+    # codes: AIC-DPAR-01
     c = _astro_constants_um(oscillations)
     exo_flux = _check_exo_flux(exo_flux)
     for k, v in (astro_params or {}).items():
         if k not in ASTRO_IC_PARAMS:
             raise KeyError('astro_driven_state: %r is not one of %s' % (k, ASTRO_IC_PARAMS))
         c[k] = float(v)
+    # codes: AIC-DDRV-01
     Y = float(Y_uM)
     if Y < 0 or not np.isfinite(Y):
         raise ValueError('astro_driven_state: Y_uM must be finite and >= 0, got %r' % (Y_uM,))
+    # codes: AIC-DDRV-01
     drive = c['O_N'] * (Y * c['spill_over']) ** c['n']
 
     def rhs(t, y):
         G, I, C, h = y
+        # codes: AIC-DMINF-01
         m_inf = I / (I + c['d_1']) * C / (C + c['d_5'])
+        # codes: AIC-DQ2-01
         Q2 = c['d_2'] * (I + c['d_1']) / (I + c['d_3'])
+        # codes: AIC-DHINF-01
         h_inf = Q2 / (Q2 + C)
+        # codes: AIC-DTAUH-01
         tau_h = 1.0 / (c['O_2'] * (Q2 + C))
+        # codes: AIC-DEXO-01
         if exo_flux:
             dI_b = I - c['I_bias']
             I_exo = -c['F'] / 2.0 * (1.0 + np.tanh((abs(dI_b) - c['I_Theta']) / c['omega_I'])) * np.sign(dI_b)
         else:
             I_exo = 0.0
+        # codes: AIC-DGAMA-01
         dG = drive * (1.0 - G) - c['Omega_N'] * (1.0 + c['zeta'] * C / (C + c['K_KC'])) * G
+        # codes: AIC-DIP3-01
         dI = (c['O_beta'] * G + c['O_delta'] / (1.0 + I / c['K_delta']) * C**2 / (C**2 + c['K_delta']**2)
               - c['O_3K'] * C**4 / (C**4 + c['K_D']**4) * I / (I + c['K_3K']) - c['Omega_5P'] * I + I_exo)
+        # codes: AIC-DCA-01
         dC = ((c['Omega_C'] * m_inf**3 * h**3 + c['Omega_L']) * (c['C_T'] - (1.0 + c['rho_A']) * C)
               - c['O_P'] * C**2 / (C**2 + c['K_P']**2))
+        # codes: AIC-DHGAT-01
         dh = (h_inf - h) / tau_h
+        # codes: AIC-DINT-01
         return [dG, dI, dC, dh]
 
+    # codes: AIC-DINT-01
     sol = solve_ivp(rhs, (0.0, float(T)), [0.0, 0.1, 0.05, 0.9], method='LSODA',
                     rtol=1e-8, atol=1e-10, max_step=0.5, dense_output=True)
     if not sol.success:
         raise RuntimeError('astro_driven_state: integration failed: %s' % sol.message)
+    # codes: AIC-DOSC-01
     tt = np.linspace(float(T) - float(tail), float(T), 20001)
     Yt = sol.sol(tt)
     C = Yt[2]
     osc = bool(C.max() - C.min() > 1e-4)
     period, cycle = None, None
+    # codes: AIC-DSTAT-01
     k = int(np.argmin(C)) if osc else len(tt) - 1
     G, I, Cv, h = (float(v) for v in Yt[:, k])
+    # codes: AIC-DCYC-01 AIC-DTRGH-01
     if osc:
         from scipy.signal import find_peaks
         tr, _ = find_peaks(-C, prominence=0.25 * float(C.max() - C.min()))
@@ -1735,6 +1797,7 @@ def astro_ic_jitter(N_astro, seed_astro=None):
     """The network-level +-5 % per-cell jitter of the astrocyte initial state:
     three arrays (I, C, h), drawn in that order from default_rng(seed_astro),
     as Astrocyte_Group(ics='steady') has always drawn them (SPEC Block 13)."""
+    # codes: AIC-JIT-01
     rng_ic = np.random.default_rng(seed_astro)
     return tuple(1.0 + 0.05 * (2.0 * rng_ic.random(int(N_astro)) - 1.0) for _ in range(3))
 
@@ -1744,6 +1807,7 @@ def astro_ic_phases(N_astro, seed_astro=None):
     driven limit cycle where it starts (used only where the driven state is a
     cycle). One draw per network, from a stream of its own: the SeedSequence
     of (seed_astro, 13), independent of astro_ic_jitter's default_rng(seed_astro)."""
+    # codes: AIC-PHASE-01
     ss = np.random.SeedSequence(None if seed_astro is None else [int(seed_astro), 13])
     return np.random.default_rng(ss).random(int(N_astro))
 
@@ -1772,12 +1836,14 @@ def astro_driven_ics(astro_params, linked, phases, Y_ref_uM=ASTRO_IC_Y_REF_UM,
         raise ValueError('astro_driven_ics: %d astrocytes but %d phases' % (len(linked), len(phases)))
     if np.any(~np.isfinite(phases)) or np.any(phases < 0.0) or np.any(phases >= 1.0):
         raise ValueError('astro_driven_ics: phases must lie in [0, 1)')
+    # codes: AIC-LINK-01
     states = {}
     for flag in (True, False):
         if np.any(linked == flag):
             states[flag] = astro_driven_state(astro_params, Y_ref_uM if flag else 0.0,
                                               oscillations=oscillations, exo_flux=exo_flux)
     ics = {k: np.empty(len(linked)) for k in ('Gamma_A', 'I', 'C', 'h')}
+    # codes: AIC-FIXPT-01 AIC-PHIDX-01
     for flag, st in states.items():
         m = linked == flag
         if st['cycle'] is not None:
@@ -1941,6 +2007,7 @@ def Astrocyte_Group(N_astro, Simulated_network, seed_astro=None, ics='steady',
     # ------ Astrocyte core equations ------
     # The exogenous IP3 flux (SPEC Block 29): its term in dI/dt, its two
     # definitions and its set-point I_bias exist only with exo_flux=True.
+    # codes: AST-EXO-01
     exo_flux = _check_exo_flux(exo_flux)
     exo_term, exo_eqs, exo_par = '', '', ''
     if exo_flux:
@@ -1952,6 +2019,9 @@ def Astrocyte_Group(N_astro, Simulated_network, seed_astro=None, ics='steady',
 '''
         exo_par = 'I_bias   : mole'
 
+    # codes: AST-CA-01 AST-EXO-01 AST-GAMMA-01 AST-GJSUM-01 AST-HGATE-01
+    # codes: AST-HINF-01 AST-IP3-01 AST-MINF-01 AST-Q2-01 AST-TAUH-01
+    # codes: CPL-SPILL-01 CPL-YEXT-01
     eqs_A = Equations('''
         # Fraction of activated astrocyte receptors:
         dGamma_A/dt = O_N * (Y_bias+Y_extra*spill_over)**n * (1 - Gamma_A) -
@@ -2004,10 +2074,12 @@ def Astrocyte_Group(N_astro, Simulated_network, seed_astro=None, ics='steady',
        
        
        
+    # codes: AST-NUM-01
     Params_astroGT = get_Astroparam(oscillations)
 
     # The definition of a threshold and reset mechanism in the astrocyte group
     # allows to use SpikeMonitors to estimate the frequency of oscillations
+    # codes: AST-EVRF-01 AST-EVTH-01 AST-NUM-01
     Astro = NeuronGroup(N_astro, eqs_A,
                         threshold='C>C_osc',
                         refractory='C>C_osc',
@@ -2018,6 +2090,7 @@ def Astrocyte_Group(N_astro, Simulated_network, seed_astro=None, ics='steady',
     # the run. Starting refractory, a cell whose initial C is above C_osc (the
     # driven state) gives no event at t = 0; one below it is not refractory
     # from the first step on (refractory 'C>C_osc' ends as soon as C <= C_osc).
+    # codes: AIC-ASREF-01
     Astro.not_refractory = False
 
     # Default ICs for per-astrocyte Brian2 parameters (so the library is runnable
@@ -2037,6 +2110,7 @@ def Astrocyte_Group(N_astro, Simulated_network, seed_astro=None, ics='steady',
     Astro.O_N      = Params_astroGT['O_N']   # default; shadowed by run_args when swept
 
     # ----- Initial conditions (Report 3 §A.1) -----
+    # codes: AIC-STEAD-01
     if ics == 'rand':
         # Legacy random uniform ICs.
         Astro.Gamma_A = 'rand()'
@@ -2064,6 +2138,7 @@ def Astrocyte_Group(N_astro, Simulated_network, seed_astro=None, ics='steady',
     # If ics is None / False, leave Brian2's default zeros — not recommended.
 
     # ----- SET POSITIONS -----
+    # codes: AST-POS-01
     Coordinates = get2D_rnd_coordinates(N_astro, Params_astroGT['c_min'], Params_astroGT['c_max'], seed_astro)
     Astro.x_astro = Coordinates[:, 0] * um
     Astro.y_astro = Coordinates[:, 1] * um
@@ -2071,12 +2146,14 @@ def Astrocyte_Group(N_astro, Simulated_network, seed_astro=None, ics='steady',
 
     # ----- Gap-junction based astro links -----
 
+    # codes: AST-GJFLX-01 AST-GJSUM-01
     Gap_Eq = Equations('''
         delta_I = I_post - I_pre : mole
         I_coupling = -F_post/2*(1 + tanh((abs(delta_I) - I_Theta_post)/omega_I_post))*sign(delta_I) : mole/second
         I_coupling_tot_post = I_coupling : mole/second (summed)
     ''')
 
+    # codes: AST-GJNUM-01
     GJ = Synapses(Astro, Astro,
                   model=Gap_Eq,
                   method='rk4',
@@ -2093,6 +2170,7 @@ def Astrocyte_Group(N_astro, Simulated_network, seed_astro=None, ics='steady',
     #     neurons ∪ astrocytes, capped at `gj_max_dist` µm.
     #     Reference: Wallach et al. 2014, PLOS Comput. Biol. 10(12) e1003964;
     #     and De Pittà & Berry (eds.), Computational Glioscience, 2019, ch. 7.
+    # codes: AST-GJLNK-01
     if connections is True:
         Source, Target = astrocyte_connections(
             Astro, Params_astroGT['conn_dist'],
@@ -2178,6 +2256,7 @@ def Gliotransmission(N_astro, Astro, ics='jitter', seed_astro=None):
     seed_astro : int or None
         Seed for the ±5% jitter on x_A.
     """
+    # codes: GLT-CLINK-01 GLT-GA-01 GLT-XA-01
     eqs_GT = Equations('''
         # Gliotransmitter
         C : mole (linked)
@@ -2190,12 +2269,15 @@ def Gliotransmission(N_astro, Astro, ics='jitter', seed_astro=None):
         U_A     : 1
         G_T     : mole
     ''')
+    # codes: GLT-DEP-01 GLT-REL-01
     gliot_release = '''
         G_A += rho_e * G_T * U_A * x_A
         x_A -= U_A * x_A
     '''
 
+    # codes: GLT-NUM-01
     Params_astroGT = get_Astroparam()
+    # codes: GLT-NUM-01 GLT-RFR-01 GLT-THR-01
     Glio_release = NeuronGroup(N_astro, eqs_GT,
                                threshold='C>C_Theta',
                                refractory='C>C_Theta',
@@ -2205,12 +2287,15 @@ def Gliotransmission(N_astro, Astro, ics='jitter', seed_astro=None):
                                namespace=Params_astroGT, dtype=float32)
 
     # Default ICs
+    # codes: AIC-GA0-01
     Glio_release.G_A = 0.0 * mole
+    # codes: GLT-CLINK-01
     Glio_release.C = linked_var(Astro, 'C')
     # SPEC Block 13: a release needs an upward crossing of C_Theta during the
     # run; starting refractory, an astrocyte whose initial C is above C_Theta
     # does not release at t = 0 (the refractory condition 'C>C_Theta' ends as
     # soon as C <= C_Theta, at the first step for every C(0) below it).
+    # codes: AIC-GLREF-01
     Glio_release.not_refractory = False
 
     # Default ICs for per-unit Brian2 parameters (so the library is runnable
@@ -2220,6 +2305,7 @@ def Gliotransmission(N_astro, Astro, ics='jitter', seed_astro=None):
     Glio_release.U_A     = Params_astroGT['U_A']
     Glio_release.G_T     = Params_astroGT['G_T']
 
+    # codes: AIC-XAJIT-01
     if ics == 'jitter':
         rng_ic = np.random.default_rng(
             None if seed_astro is None else seed_astro + 1
@@ -2297,6 +2383,7 @@ def Synapse_to_astro(synapse, Astro, connections,
                          name='ecs_syn_to_astro')
 
     # Errors NOT swallowed (Report 3 §A.2).
+    # codes: CPL-SALNK-01
     if connections is True:
         if topology_mode == 'wallach':
             # Pull bouton + astrocyte positions out into numpy and run the
@@ -2345,6 +2432,7 @@ def Synapse_to_astro(synapse, Astro, connections,
 
     # neurotransmitter concentration seen by each astrocyte: the median of Y_A
     # over its links, at the start of every step (Block 10)
+    # codes: CPL-YEXT-01
     Astro.namespace['astro_median_Y_A'] = astro_median_function(synapse, Syn_Astro, len(Astro))
     Astro.run_regularly('Y_extra = astro_median_Y_A(i, t)', when='start',
                         name='Astrocyte_Y_extra_median')
@@ -2362,6 +2450,7 @@ def Synapse_to_astro(synapse, Astro, connections,
 # (numpy.median convention: the mean of the two middle values for an even
 # count), and 0 for an astrocyte without a link. Checked by
 # smoke_test_astro_drive.py (both implementations against known values).
+# codes: CPL-MEDC-01
 _ASTRO_MEDIAN_CPP = '''
 #include <vector>
 #include <algorithm>
@@ -2411,6 +2500,7 @@ def astro_median_function(synapse, links, n_astro):
     cache. The NumPy implementation (runtime device) computes the same with
     numpy.median. `n_astro` is the size of the astrocyte group.
     """
+    # codes: CPL-MEDC-01
     dev = get_device()
     names = dict(ya=dev.get_array_name(synapse.variables['Y_A'], access_data=False),
                  pre=dev.get_array_name(links.variables['_synaptic_pre'], access_data=False),
@@ -2426,6 +2516,7 @@ def astro_median_function(synapse, links, n_astro):
             out[a] = np.median(y[src[tgt == a]])
         return out[np.asarray(k)] * mole
 
+    # codes: CPL-MEDC-01
     f = Function(_median_numpy, arg_units=[1, second], return_unit=mole,
                  arg_types=['integer', 'float'], return_type='float', stateless=False)
     f.implementations.add_implementation('cpp', {'support_code': _ASTRO_MEDIAN_CPP % names},
@@ -2441,6 +2532,7 @@ def Astro_to_Syn(Glio_release, synapse, connections):
     `connections` is the Connections_list returned by Synapse_to_astro
     (already swapped: [Astro_source, Synapse_target]).
     """
+    # codes: CPL-ASNUM-01 CPL-GASYN-01
     Astro_Syn = Synapses(Glio_release, synapse,
                          model='''
                          # gliotransmitter concentration in the extracellular space
@@ -2450,6 +2542,7 @@ def Astro_to_Syn(Glio_release, synapse, connections):
                          name='ecs_astro_to_syn', dtype=float32,
                          )
 
+    # codes: CPL-ASLNK-01
     Source, Target = connections[0], connections[1]
     Astro_Syn.connect(i=Source, j=Target)
 
@@ -2481,6 +2574,7 @@ def Astro_to_Neuron_SIC(Glio_release, neurons, connections, params=None):
     if 'r_sic_tot' not in neurons.variables:
         raise ValueError('Astro_to_Neuron_SIC: the neuron group has no r_sic_tot; '
                          'build it with Neuronal_Network(..., sic=True) (Full mode)')
+    # codes: CPL-SICLK-01
     src = np.asarray(connections[0], dtype=np.int64).ravel()
     tgt = np.asarray(connections[1], dtype=np.int64).ravel()
     if len(src) != len(tgt):
@@ -2490,7 +2584,9 @@ def Astro_to_Neuron_SIC(Glio_release, neurons, connections, params=None):
                      or tgt.min() < 0 or tgt.max() >= len(neurons)):
         raise ValueError('Astro_to_Neuron_SIC: an index is out of range (%d '
                          'astrocytes, %d neurons)' % (len(Glio_release), len(neurons)))
+    # codes: CPL-SICNM-01
     namespace = dict(get_SICparam() if params is None else params)
+    # codes: CPL-SICNM-01 CPL-SICR-01 CPL-SICSM-01 CPL-SICX-01
     SIC = Synapses(Glio_release, neurons,
                    model='''
                    dx_sic/dt = k_on_sic*((G_A_pre/EC50_sic)**n_sic/(1 + (G_A_pre/EC50_sic)**n_sic))*(1 - x_sic) - x_sic/tau_d_sic : 1 (clock-driven)
@@ -2500,6 +2596,7 @@ def Astro_to_Neuron_SIC(Glio_release, neurons, connections, params=None):
                    method='exponential_euler',
                    namespace=namespace,
                    name='ecs_astro_to_neuron_sic', dtype=float64)
+    # codes: CPL-SICI0-01 CPL-SICLK-01
     if len(src):
         SIC.connect(i=src.astype(np.int32), j=tgt.astype(np.int32))
         SIC.x_sic = 0.0
@@ -2940,6 +3037,7 @@ def get2D_rnd_coordinates(N,c_min,c_max,sed):
     Returns:
         A list of tuples, where each tuple represents a (x, y) coordinate.
     """
+    # codes: NET-XYLIB-01
     import random
     random.seed(sed)
     coordinates = []
@@ -2997,17 +3095,21 @@ def voronoi_astro_gj_pairs(N_pos, A_pos, gj_max_dist=150.0):
     """
     from scipy.spatial import Delaunay
 
+    # codes: NET-GJVOR-01
     Nn = int(len(N_pos))
     Na = int(len(A_pos))
 
     # Degenerate cases — Delaunay needs at least 3 non-collinear points.
+    # codes: NET-GJDEG-01
     if Na < 2 or (Nn + Na) < 3:
         return (np.array([], dtype=np.int32), np.array([], dtype=np.int32))
 
     # Joint point cloud: neurons first (global indices 0..Nn-1),
     # then astrocytes (global indices Nn..Nn+Na-1).
+    # codes: NET-GJVOR-01
     points = np.vstack([N_pos, A_pos])
 
+    # codes: NET-GJDEG-01 NET-GJVOR-01
     try:
         tri = Delaunay(points)
     except Exception:
@@ -3017,6 +3119,7 @@ def voronoi_astro_gj_pairs(N_pos, A_pos, gj_max_dist=150.0):
 
     # Extract undirected edges from the simplex list (each simplex is a
     # triangle in 2D, contributing 3 edges; duplicates collapse via the set).
+    # codes: NET-GJVOR-01
     edge_set = set()
     for simplex in tri.simplices:
         a, b, c = int(simplex[0]), int(simplex[1]), int(simplex[2])
@@ -3027,6 +3130,7 @@ def voronoi_astro_gj_pairs(N_pos, A_pos, gj_max_dist=150.0):
     # Keep only astrocyte–astrocyte edges, convert to local astro indices,
     # apply the soft distance cap.
     src, tgt = [], []
+    # codes: NET-GJBID-01 NET-GJCAP-01
     for (gi, gj) in edge_set:
         if gi < Nn or gj < Nn:
             continue                          # at least one endpoint is a neuron
@@ -3073,6 +3177,7 @@ def sic_pairs(N_pos, A_pos, max_dist=np.inf):
         same position) raises ValueError: its tessellation is not the one
         intended.
     """
+    # codes: NET-SICVOR-01
     from scipy.spatial import Delaunay
     N_pos = np.asarray(N_pos, dtype=np.float64).reshape(-1, 2)
     A_pos = np.asarray(A_pos, dtype=np.float64).reshape(-1, 2)
@@ -3080,9 +3185,12 @@ def sic_pairs(N_pos, A_pos, max_dist=np.inf):
     empty = (np.array([], dtype=np.int32), np.array([], dtype=np.int32))
     if Nn == 0 or Na == 0:
         return empty
+    # codes: NET-SICCAP-01
     if float(max_dist) < 0.0 or np.isnan(max_dist):
         raise ValueError('sic_pairs: max_dist must be >= 0, got %r' % (max_dist,))
+    # codes: NET-SICVOR-01
     points = np.vstack([N_pos, A_pos])
+    # codes: NET-SICTWO-01
     if Nn + Na == 2:
         # two cells: their Voronoi cells share the perpendicular bisector
         if np.array_equal(N_pos[0], A_pos[0]):
@@ -3090,6 +3198,7 @@ def sic_pairs(N_pos, A_pos, max_dist=np.inf):
         d = float(np.hypot(*(A_pos[0] - N_pos[0])))
         return ((np.array([0], dtype=np.int32), np.array([0], dtype=np.int32))
                 if d <= max_dist else empty)
+    # codes: NET-SICDEG-01 NET-SICVOR-01
     try:
         tri = Delaunay(points)
     except Exception as exc:          # scipy raises QhullError for these sets
@@ -3098,15 +3207,18 @@ def sic_pairs(N_pos, A_pos, max_dist=np.inf):
     if len(getattr(tri, 'coplanar', [])) > 0:
         raise ValueError('sic_pairs: %d soma(ta) coincide with another one; the '
                          'joint tessellation is undefined there' % len(tri.coplanar))
+    # codes: NET-SICVOR-01
     s = np.sort(tri.simplices, axis=1)
     edges = np.unique(np.vstack([s[:, [0, 1]], s[:, [1, 2]], s[:, [0, 2]]]), axis=0)
     # edges are (low, high) global indices; neurons first, then astrocytes
     cross = (edges[:, 0] < Nn) & (edges[:, 1] >= Nn)
     neu = edges[cross, 0]
     ast = edges[cross, 1] - Nn
+    # codes: NET-SICCAP-01
     d = np.hypot(A_pos[ast, 0] - N_pos[neu, 0], A_pos[ast, 1] - N_pos[neu, 1])
     keep = d <= max_dist
     neu, ast = neu[keep], ast[keep]
+    # codes: NET-SICVOR-01
     order = np.lexsort((neu, ast))
     return ast[order].astype(np.int32), neu[order].astype(np.int32)
 
@@ -3142,6 +3254,7 @@ def nearest_astro_for_synapse(bouton_pos, A_pos, stoa_cutoff=70.0):
     """
     from scipy.spatial import cKDTree
 
+    # codes: NET-STANN-01
     n_syn = int(len(bouton_pos))
     Na    = int(len(A_pos))
     if n_syn == 0 or Na == 0:
@@ -3151,6 +3264,7 @@ def nearest_astro_for_synapse(bouton_pos, A_pos, stoa_cutoff=70.0):
     # k=1 nearest neighbour for each bouton.
     dists, idx_nearest = tree.query(bouton_pos, k=1)
 
+    # codes: NET-STCUT-01
     keep = dists <= float(stoa_cutoff)
     syn_idx   = np.where(keep)[0].astype(np.int32)
     astro_idx = idx_nearest[keep].astype(np.int32)

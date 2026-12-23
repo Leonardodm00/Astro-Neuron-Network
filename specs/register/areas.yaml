@@ -1,0 +1,23 @@
+# Areas of the identification codes (SPEC Block 31). One line per area of the
+# code <AREA>-<OBJECT>-<NN>; `adopted` is the code state first registered.
+areas:
+  NEU: "Neuron model (CAdEx): membrane and adaptation equations, noise, bias, threshold, reset, refractory rule, initial values, numerical scheme (ASD_fun_BD_cpp.py)"
+  SYN: "Synapse model: resources, synchronous and asynchronous release, receptor activation, synaptic and slow inward currents on the neuron, numerical scheme (ASD_fun_BD_cpp.py)"
+  AST: "Astrocyte model (G-ChI): receptor activation, IP3, calcium, gating variable, gap-junction and exogenous fluxes, events, numerical scheme (ASD_fun_BD_cpp.py)"
+  GLT: "Gliotransmission: release of gliotransmitter by the astrocyte and its resources (ASD_fun_BD_cpp.py)"
+  CPL: "Couplings between synapses, astrocytes and neurons: glutamate seen by the astrocyte, gliotransmitter on the synapse, slow inward currents (ASD_fun_BD_cpp.py)"
+  AIC: "Astrocyte initial conditions: the quiescent and the driven state and their integration (ASD_fun_BD_cpp.py)"
+  NET: "Network construction in the library: distance-dependent connection, gap-junction, SIC and synapse-astrocyte pair rules (ASD_fun_BD_cpp.py)"
+  REG: "Parameter registry of the drivers: axes, groups, mappings from registry names to model variables (HPC_single_run.py, HPC_main_sweep.py)"
+  PRI: "Priors of the sweep: boxes, scales and draws of the swept parameters (HPC_main_sweep.py)"
+  RNG: "Random-number scheme: seeds, generators, what each draw is made from and in which order (HPC_single_run.py, HPC_main_sweep.py)"
+  TOP: "Topology built by the drivers: positions, connection rules, pair lists, bouton placement (HPC_single_run.py)"
+  RUN: "Assembly and run of one network in the single-run driver: device, time step, groups, order of construction (HPC_single_run.py)"
+  SWP: "Assembly and run of one network in the sweep's worker, and the sweep's arguments that reach the model (HPC_main_sweep.py)"
+  STA: "Summary statistics computed by the drivers from a run (HPC_single_run.py, HPC_main_sweep.py)"
+  REC: "Records written by the drivers: what is stored for a run and how it is identified (HPC_single_run.py, HPC_main_sweep.py)"
+  KEEP: "Acceptance of a run by the sweep: discard, abort and seed-verification rules (HPC_main_sweep.py)"
+adopted:
+  commit: "37fd747"
+  date: "2026-12-23"
+watch: []

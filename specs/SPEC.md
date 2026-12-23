@@ -4798,6 +4798,30 @@ campaign's `job_args.json` `lib_dir`).
      NEU-BIAS with RNG-BIAS and SWP-BIAS (the per-neuron bias draw);
      NET-XYLIB with TOP-NPOS and TOP-APOS (the positions the drivers
      overwrite). `mirrors` are written on both sides.
+  10. Status (2026-12-23) [SANDBOX: python 3.13.18, PyYAML 6.0.3]: the four
+     files are written, each by one independent agent, gated and merged:
+     272 codes in force (55 neuron and synapse, 75 astrocyte and couplings,
+     16 network, 126 drivers), 421 places in 3 source files, 435 frozen
+     place fingerprints in 75 symbols; by reach 137 both, 118 full, 3
+     neuronal, 12 by option; digest `3a8dd97c3277`. Run by the orchestrator
+     on the branch: `annotate` (275 `# codes:` lines added: 114 in
+     `ASD_fun_BD_cpp.py`, 95 in `HPC_single_run.py`, 66 in
+     `HPC_main_sweep.py`), `freeze`, `check` (REGISTER OK), `annotate
+     --dry-run` (nothing), `render`; each of the three sources has an equal
+     syntax tree before and after and is byte-identical once the added lines
+     are removed; every stem is used once, every registered stem is a
+     reached stem of the inventory or RNG-TROOT, every reached stem is
+     registered, every `mirrors` entry is written on both sides; the smoke
+     tests of the drivers and of the LindaColloDUP patch scripts pass on the
+     annotated sources (kernel record 7 pass 1 skip; n02 ranges 6 pass 1
+     skip; n03 7 pass 2 skip; the five patch self-tests). By the writers
+     only: the mutation test on each source file with the writer's own
+     register (1,000 edits each, 0 escapes, 0 reports without cause).
+     Not registered: the 73 stems (74 units) the inventory found not reached
+     (ANL 23, GEO 16, MEA 10, AST 8, SYN 4, AIC 3, NET 3, CPL 3, NEU 1,
+     PRI 1, REC 1). `areas.yaml` describes the 16 areas and watches no file
+     yet. The mathematical reading in each `statement` is the inventory's
+     and its writer's: not confirmed by the author.
 - Identification codes: the tool's own algorithms (normalisation,
   fingerprint, residue) are registered with the second inventory.
 - Change scope: none (new files only).
