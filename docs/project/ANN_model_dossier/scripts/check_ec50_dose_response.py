@@ -22,6 +22,9 @@ Sections
      response linearity measured by Mainen, Malinow & Svoboda 1999
   H  AMPA receptor: the half-activation dose implied by the Monte Carlo model
      of Raghavachari & Lisman 2004 (channels open per vesicle, summation)
+  I  candidate fixed values: summation of k vesicles at one synapse against
+     the release sites per synapse of neocortical layer 2/3 connections
+     (Holler et al., preprint of 2019), and the NMDA read-outs of section G
 """
 from dataclasses import dataclass, asdict
 import json
@@ -84,6 +87,13 @@ class Config:
     rl_max_po: float = 0.85
     rl_peaks_two_pA: tuple = (10.6, 20.8)
     rl_peaks_three_pA: tuple = (10.6, 19.8, 28.1)
+    # --- Holler et al. (bioRxiv 2019.12.13.875971, the preprint of Nature 591:111):
+    #     release sites per anatomical synapse, layer 2/3 pyramidal pairs ---
+    holler_sites_per_synapse_mean: float = 4.3
+    holler_sites_per_synapse_lower: float = 2.6
+    # --- candidate fixed values compared in section I (mM, model units) ---
+    cand_ampa_mM: tuple = (8.6, 6.4, 3.24)
+    cand_nmda_mM: tuple = (3.0, 3.8667)
     # --- numerics ---
     t_end_ms: float = 30.0
     rtol: float = 1e-9
@@ -145,6 +155,13 @@ def q50_from_ratio(ratio_k_over_one, n, k=2.0):
     a = k ** n
     x = (a - ratio_k_over_one) / (a * (ratio_k_over_one - 1.0))   # x = (1/q50)^n
     return x ** (-1.0 / n), x / (1.0 + x)
+
+
+def ec50_proportional(k_vesicles, n, kappa_mM):
+    """EC50 (model mM) at which k vesicles give exactly k times one vesicle."""
+    a = k_vesicles ** n
+    x = (a - k_vesicles) / (a * (k_vesicles - 1.0))      # x = (1/q50)^n
+    return x ** (-1.0 / n) * kappa_mM
 
 
 def cum_r(amplitude, t_since_kick_ms, tau_d, tau_r):
@@ -333,6 +350,24 @@ def main():
     h["model_ratio_3over1_ampa"] = a["H_ampa_3ves"] / a["H_ampa_1ves"]
     out["H_raghavachari_lisman"] = h
 
+    # ---- I: candidate fixed values ------------------------------------------
+    ks = (2.0, cfg.holler_sites_per_synapse_lower, 3.0, 4.0, cfg.holler_sites_per_synapse_mean)
+    i_sec = {"ampa": [], "nmda": [], "ampa_ec50_for_proportional_summation_mM": {
+        "k_%.1f" % kk: ec50_proportional(kk, cfg.n_ampa, k) for kk in ks}}
+    for ec_c in cfg.cand_ampa_mM:
+        h1c = float(hill(k / ec_c, cfg.n_ampa))
+        i_sec["ampa"].append({"ec50_mM": ec_c, "vesicles": ec_c / k, "H_one_vesicle": h1c,
+                              "ratio_k_over_1": {"k_%.1f" % kk: float(hill(kk * k / ec_c, cfg.n_ampa)) / h1c for kk in ks},
+                              "share_of_proportional": {"k_%.1f" % kk: float(hill(kk * k / ec_c, cfg.n_ampa)) / h1c / kk for kk in ks}})
+    for ec_c in cfg.cand_nmda_mM:
+        pr_c = paired_release(ec_c, cfg)
+        i_sec["nmda"].append({"ec50_mM": ec_c, "vesicles": ec_c / k,
+                              "H_1_2_3_vesicles": [float(hill(q * k / ec_c, cfg.n_nmda)) for q in (1, 2, 3)],
+                              "second_over_first": {ro: pr_c[ro] for ro in readouts},
+                              "sem_below_measured": {ro: (cfg.mainen_linearity - pr_c[ro]) / cfg.mainen_linearity_sem
+                                                     for ro in readouts}})
+    out["I_candidates"] = i_sec
+
     # ---- checks -------------------------------------------------------------
     checks = {}
     checks["B1 oracle: doubly bound at 1.1 mM, 1.2 ms within 0.02 of 0.97"] = (
@@ -360,6 +395,9 @@ def main():
         float(hill(3.0 / h["from_summation"][2]["q50_vesicles"], cfg.n_ampa))
         / float(hill(1.0 / h["from_summation"][2]["q50_vesicles"], cfg.n_ampa))
         - h["from_summation"][2]["ratio"]) < 1e-9
+    e3 = i_sec["ampa_ec50_for_proportional_summation_mM"]["k_3.0"]
+    checks["I round trip: at the EC50 of proportional summation, three vesicles give 3 x one"] = abs(
+        float(hill(3.0 * k / e3, cfg.n_ampa)) / float(hill(k / e3, cfg.n_ampa)) - 3.0) < 1e-9
     checks = {name: bool(ok) for name, ok in checks.items()}   # NumPy booleans are not JSON
     out["checks"] = checks
 
@@ -417,8 +455,20 @@ def main():
         print("H  %-24s ratio %.3f -> q50 = %.2f ves -> EC50 %.2f mM (model units), H(1 ves) = %.3f" % (
             row["case"], row["ratio"], row["q50_vesicles"], row["ec50_model_units_mM"], row["H_one_vesicle"]))
     print("H  model, nominal: three/one vesicle AMPA %.2f" % h["model_ratio_3over1_ampa"])
+    print("I  EC50_ampa at which k vesicles give k times one vesicle: " + ", ".join(
+        "%s -> %.2f mM" % (kk, v) for kk, v in i_sec["ampa_ec50_for_proportional_summation_mM"].items()))
+    for row in i_sec["ampa"]:
+        print("I  EC50_ampa %.2f mM (%.2f ves): H(1) = %.3f; H(k)/H(1): %s; as a share of k: %s" % (
+            row["ec50_mM"], row["vesicles"], row["H_one_vesicle"],
+            ", ".join("%s %.2f" % (kk, v) for kk, v in row["ratio_k_over_1"].items()),
+            ", ".join("%.2f" % v for v in row["share_of_proportional"].values())))
+    for row in i_sec["nmda"]:
+        print("I  EC50_nmda %.2f mM (%.2f ves): H(1,2,3) = %s; second/first after 10 ms: %s" % (
+            row["ec50_mM"], row["vesicles"], ", ".join("%.3f" % v for v in row["H_1_2_3_vesicles"]),
+            ", ".join("%s %.3f (%.1f s.e.m.)" % (ro, row["second_over_first"][ro], row["sem_below_measured"][ro])
+                      for ro in readouts)))
     for name, ok in checks.items():
-        print("CHECK %-82s %s" % (name, "PASS" if ok else "FAIL"))
+        print("CHECK %-86s %s" % (name, "PASS" if ok else "FAIL"))
 
     with open("check_ec50_dose_response_results.json", "w") as fh:
         json.dump(out, fh, indent=1)

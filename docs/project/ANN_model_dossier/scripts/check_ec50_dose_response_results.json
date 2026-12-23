@@ -67,6 +67,17 @@
    19.8,
    28.1
   ],
+  "holler_sites_per_synapse_mean": 4.3,
+  "holler_sites_per_synapse_lower": 2.6,
+  "cand_ampa_mM": [
+   8.6,
+   6.4,
+   3.24
+  ],
+  "cand_nmda_mM": [
+   3.0,
+   3.8667
+  ],
   "t_end_ms": 30.0,
   "rtol": 1e-09,
   "atol": 1e-12
@@ -297,6 +308,118 @@
   ],
   "model_ratio_3over1_ampa": 3.0023374462104533
  },
+ "I_candidates": {
+  "ampa": [
+   {
+    "ec50_mM": 8.6,
+    "vesicles": 3.44,
+    "H_one_vesicle": 0.15063106697049086,
+    "ratio_k_over_1": {
+     "k_2.0": 2.116484053726071,
+     "k_2.6": 2.6770666186863474,
+     "k_3.0": 3.0023374462104533,
+     "k_4.0": 3.6685178082233842,
+     "k_4.3": 3.833679295322606
+    },
+    "share_of_proportional": {
+     "k_2.0": 1.0582420268630355,
+     "k_2.6": 1.0296410071870568,
+     "k_3.0": 1.0007791487368178,
+     "k_4.0": 0.9171294520558461,
+     "k_4.3": 0.8915533244936293
+    }
+   },
+   {
+    "ec50_mM": 6.4,
+    "vesicles": 2.56,
+    "H_one_vesicle": 0.21148286445939288,
+    "ratio_k_over_1": {
+     "k_2.0": 1.9597276524438194,
+     "k_2.6": 2.3899158616730776,
+     "k_3.0": 2.62567275854125,
+     "k_4.0": 3.0797288850583153,
+     "k_4.3": 3.1867265811582643
+    },
+    "share_of_proportional": {
+     "k_2.0": 0.9798638262219097,
+     "k_2.6": 0.919198408335799,
+     "k_3.0": 0.8752242528470834,
+     "k_4.0": 0.7699322212645788,
+     "k_4.3": 0.7410992049205266
+    }
+   },
+   {
+    "ec50_mM": 3.24,
+    "vesicles": 1.296,
+    "H_one_vesicle": 0.4102346005867785,
+    "ratio_k_over_1": {
+     "k_2.0": 1.5779991641343407,
+     "k_2.6": 1.7698638030392495,
+     "k_3.0": 1.86249209052341,
+     "k_4.0": 2.0205391089690785,
+     "k_4.3": 2.054387253279531
+    },
+    "share_of_proportional": {
+     "k_2.0": 0.7889995820671704,
+     "k_2.6": 0.6807168473227883,
+     "k_3.0": 0.6208306968411367,
+     "k_4.0": 0.5051347772422696,
+     "k_4.3": 0.4777644775068677
+    }
+   }
+  ],
+  "nmda": [
+   {
+    "ec50_mM": 3.0,
+    "vesicles": 1.2,
+    "H_1_2_3_vesicles": [
+     0.41425302415392373,
+     0.7252328342914449,
+     0.8508079963688394
+    ],
+    "second_over_first": {
+     "increment": 0.6298457007234689,
+     "fixed_time": 0.6960871513145558,
+     "integral_75ms": 0.56820625235136,
+     "integral_100ms": 0.5900351315890642
+    },
+    "sem_below_measured": {
+     "increment": 2.126928740956639,
+     "fixed_time": 1.2989106085680533,
+     "integral_75ms": 2.897421845608,
+     "integral_100ms": 2.624560855136698
+    }
+   },
+   {
+    "ec50_mM": 3.8667,
+    "vesicles": 1.5466799999999998,
+    "H_1_2_3_vesicles": [
+     0.303938989458438,
+     0.6197222098018776,
+     0.778811372747932
+    ],
+    "second_over_first": {
+     "increment": 0.731439390107753,
+     "fixed_time": 0.8083655422820774,
+     "integral_75ms": 0.6598575400259212,
+     "integral_100ms": 0.6852074028542652
+    },
+    "sem_below_measured": {
+     "increment": 0.8570076236530874,
+     "fixed_time": -0.10456927852596637,
+     "integral_75ms": 1.7517807496759852,
+     "integral_100ms": 1.4349074643216857
+    }
+   }
+  ],
+  "ampa_ec50_for_proportional_summation_mM": {
+   "k_2.0": 6.88478340825796,
+   "k_2.6": 7.934071818526688,
+   "k_3.0": 8.584160291971937,
+   "k_4.0": 10.085622462779337,
+   "k_4.3": 10.508904770471192
+  }
+ },
  "checks": {
   "B1 oracle: doubly bound at 1.1 mM, 1.2 ms within 0.02 of 0.97": true,
   "B3 integrator vs analytic solution, unbinding off, rel. err < 1e-4": true,
@@ -305,6 +428,7 @@
   "F the code's constants are P&K's lowest-uptake doses x 2.5 mM/3000, within 1 %": true,
   "G closed form vs direct integration of the model ODEs, abs. diff < 1e-6": true,
   "G round trip: implied EC50_nmda returns a linearity of 0.80": true,
-  "H round trip: implied q50 returns the three-vesicle ratio": true
+  "H round trip: implied q50 returns the three-vesicle ratio": true,
+  "I round trip: at the EC50 of proportional summation, three vesicles give 3 x one": true
  }
 }
