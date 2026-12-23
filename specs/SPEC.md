@@ -4601,7 +4601,15 @@ campaign's `job_args.json` `lib_dir`).
 - Confirmed: yes 2026-12-23 (the plan approved by the author, D-052); the
   file format, the normalisation, the residue and the command line are the
   orchestrator's design.
-- Status: drafted
+- Status: smoke-tested 2026-12-23 [SANDBOX: python 3.13.18, PyYAML 6.0.3]:
+  `smoke_test_eqcodes.py` 11 pass, 1 skip (convergence: nothing is
+  discretised), run by the implementer (also on Python 3.11 and 3.12) and
+  again at the gate. A trial by the implementer on a temporary copy of the
+  repository, with 11 units of `ASD_fun_BD_cpp.py` and `HPC_single_run.py`
+  and one watched file: `annotate`, `freeze`, `check` (REGISTER OK), `list`,
+  `digest`, `render`, `diff` as specified, and six seeded changes each
+  reported (RESIDUE or LAYOUT). Skipped: Python 3.9 (not installed here; the
+  two files parse with its grammar). No register content exists yet.
 
 ### Block 32: the recorded box of the distance-kernel axes (D-053)
 
