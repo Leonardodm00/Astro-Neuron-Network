@@ -7,7 +7,7 @@ code to the exact text of its unit in the source; this tool checks that tie.
 
 The full contract (definitions, file format, residue, code comments, command
 line, problem kinds, test oracles) is the entry "Block 31" of specs/SPEC.md,
-with its Amendments 2 to 5 (4 and 5 restate what is compared). A registered text is found by its normalised text, in
+with its Amendments 2 to 7 (4 and 5 restate what is compared). A registered text is found by its normalised text, in
 which line breaks and indentation do not count; what is compared is the
 structural text, in which they do.
 
@@ -144,10 +144,12 @@ class _SourceError(Exception):
 
 class _Scope:
     """A symbol: its character span and the first and last line (from 0) of
-    each of its top-level statements."""
+    each of its top-level statements; `header` is the line of its own `def` or
+    `class`, None for a module."""
 
-    def __init__(self, start, end, statements):
+    def __init__(self, start, end, statements, header=None):
         self.start, self.end, self.statements = start, end, statements
+        self.header = header
 
 
 def _decode(data, is_python):
@@ -271,7 +273,7 @@ class _Source:
                 raise KeyError(symbol)
         return _Scope(self._offsets[node.lineno - 1],
                       self._offsets[node.end_lineno],
-                      self._statements(node.body))
+                      self._statements(node.body), node.lineno - 1)
 
     @staticmethod
     def _statements(body):
@@ -334,12 +336,17 @@ class _Source:
 
     def comment_line(self, symbol, offset):
         """Index of the line above which the code of a text starting at
-        `offset` is written, or None when no top-level statement of the scope
-        holds it. A statement that does not begin its own logical line (`def
+        `offset` is written: the first line of the top-level statement of the
+        scope that holds it; the scope's own definition for a text in its
+        header, before the first statement; None for a text between two
+        statements. A statement that does not begin its own logical line (`def
         f(x): return x`, `a = 1; b = 2`) takes the beginning of that line, and
         a decorated definition its first decorator."""
         line = bisect.bisect_right(self._offsets, offset) - 1
-        for first, last in self.scope(symbol).statements:
+        scope = self.scope(symbol)
+        if scope.header is not None and line < scope.statements[0][0]:
+            return self._decorated.get(scope.header, scope.header)
+        for first, last in scope.statements:
             if first <= line <= last:
                 first = self._logical.get(first, first)
                 return self._decorated.get(first, first)
@@ -417,18 +424,32 @@ class _WorkTree:
     def __init__(self, root):
         self.root = Path(root)
 
-    def read(self, path):
-        full = self.root / path
-        return full.read_bytes() if full.is_file() else None
+    def kind(self, path):
+        """'link' (the entry, or a folder on the way to it below the root),
+        'file', 'other', or None when there is nothing."""
+        full = self.root
+        for part in path.split("/"):
+            full = full / part
+            if full.is_symlink():
+                return "link"
+        if full.is_file():
+            return "file"
+        return "other" if full.exists() else None
 
-    def unit_files(self):
-        """Paths of the entries of the register folder named *.yaml, sorted;
-        None without the folder."""
+    def read(self, path):
+        """Bytes of a regular file, else None. No link is followed: git holds
+        its target's name, not its target."""
+        if self.kind(path) != "file":
+            return None
+        return (self.root / path).read_bytes()
+
+    def unit_entries(self):
+        """Paths of all the entries of the register folder, sorted; None
+        without the folder."""
         folder = self.root / UNITS_DIR
         if not folder.is_dir():
             return None
-        return ["%s/%s" % (UNITS_DIR, p.name)
-                for p in sorted(folder.glob("*.yaml"), key=lambda p: p.name)]
+        return sorted("%s/%s" % (UNITS_DIR, p.name) for p in folder.iterdir())
 
 
 class _GitError(Exception):
@@ -442,8 +463,12 @@ class _CommitTree:
         self.root = str(root)
         self.commit = self._git("rev-parse", "--verify", "--quiet",
                                 commit + "^{commit}").decode("ascii").strip()
-        listing = self._git("ls-tree", "-r", "-z", "--name-only", self.commit)
-        self.paths = set(listing.decode("utf-8", "surrogateescape").split("\0"))
+        self.modes = {}
+        listing = self._git("ls-tree", "-r", "-z", self.commit)
+        for entry in listing.decode("utf-8", "surrogateescape").split("\0"):
+            if entry:
+                mode, path = entry.split("\t", 1)
+                self.modes[path] = mode[:3]
 
     def _git(self, *args):
         done = subprocess.run(("git", "-C", self.root) + args,
@@ -454,20 +479,52 @@ class _CommitTree:
                 done.stderr.decode("utf-8", "replace").strip() or "no message"))
         return done.stdout
 
+    def kind(self, path):
+        """As _WorkTree.kind."""
+        parts = path.split("/")
+        if any(self.modes.get("/".join(parts[:n])) == "120"
+               for n in range(1, len(parts) + 1)):
+            return "link"
+        if path in self.modes:
+            return "file" if self.modes[path] == "100" else "other"
+        return "other" if any(p.startswith(path + "/")
+                              for p in self.modes) else None
+
     def read(self, path):
-        if path not in self.paths:
+        """As _WorkTree.read."""
+        if self.kind(path) != "file":
             return None
         return self._git("show", "--no-textconv",
                          "%s:./%s" % (self.commit, path))
 
-    def unit_files(self):
-        names = {p[len(UNITS_DIR) + 1:].split("/")[0] for p in self.paths
+    def unit_entries(self):
+        """As _WorkTree.unit_entries, but empty without the folder: a commit
+        from before the register has no codes."""
+        names = {p[len(UNITS_DIR) + 1:].split("/")[0] for p in self.modes
                  if p.startswith(UNITS_DIR + "/")}
-        return sorted("%s/%s" % (UNITS_DIR, name) for name in names
-                      if name.endswith(".yaml"))
+        return sorted("%s/%s" % (UNITS_DIR, name) for name in names)
+
+
+def _absent(tree, path):
+    """Why `tree` gives no bytes for `path`."""
+    return {"link": "is a symbolic link", None: "does not exist"}.get(
+        tree.kind(path), "is not a regular file")
 
 
 # ----------------------------------------------------------- register files ---
+
+class _Loader(yaml.SafeLoader):
+    """yaml.SafeLoader without anchors and aliases: with them a node can hold
+    itself, and what a unit says is no longer written where the unit is."""
+
+    def compose_node(self, parent, index):
+        event = self.peek_event()
+        if getattr(event, "anchor", None) is not None:
+            raise yaml.composer.ComposerError(
+                None, None, "an anchor or alias (%s) is not allowed"
+                % event.anchor, event.start_mark)
+        return super().compose_node(parent, index)
+
 
 def _repeated_key(node):
     """A key given twice in one mapping of a YAML node, or None. PyYAML keeps
@@ -494,7 +551,7 @@ def _load_yaml(data, path):
     key twice."""
     try:
         # yaml.safe_load in its two steps, to see the repeated keys between.
-        loader = yaml.SafeLoader(data.decode("utf-8"))
+        loader = _Loader(data.decode("utf-8"))
         try:
             node = loader.get_single_node()
             repeated = _repeated_key(node)
@@ -510,10 +567,7 @@ def _load_yaml(data, path):
 
 
 def _parse_units(data, path):
-    """The list `units` of one register file, whose bytes are `data` (None
-    when it is not a file); ValueError when it has none."""
-    if data is None:
-        raise ValueError("%s: not a regular file" % path)
+    """The list `units` of one register file; ValueError when it has none."""
     content = _load_yaml(data, path)
     if (not isinstance(content, dict) or set(content) != {"units"}
             or not isinstance(content["units"], list)):
@@ -524,20 +578,41 @@ def _parse_units(data, path):
     return content["units"]
 
 
+def _tolerant_units(tree):
+    """(units of the readable register files, SCHEMA problems of the rest).
+    Nothing in the register folder is passed over but `.gitkeep`."""
+    entries = tree.unit_entries()
+    if tree.kind(UNITS_DIR) == "link":
+        return [], [("SCHEMA", UNITS_DIR, "the folder is a symbolic link")]
+    if entries is None:
+        return [], [("SCHEMA", UNITS_DIR, "the folder does not exist")]
+    units, problems = [], []
+    for path in entries:
+        if tree.kind(path) != "file":
+            problems.append(("SCHEMA", path, _absent(tree, path)))
+        elif path.endswith(".yaml"):
+            try:
+                units.extend(_parse_units(tree.read(path), path))
+            except ValueError as exc:
+                problems.append(("SCHEMA", path, str(exc)[len(path) + 2:]))
+        elif path != UNITS_DIR + "/.gitkeep":
+            problems.append(("SCHEMA", path, "only register files, named "
+                             "*.yaml, may lie here"))
+    return units, problems
+
+
 def _load_units(tree):
-    units = []
-    paths = tree.unit_files()
-    if paths is None:
-        raise ValueError("%s: the folder does not exist" % UNITS_DIR)
-    for path in paths:
-        units.extend(_parse_units(tree.read(path), path))
+    units, problems = _tolerant_units(tree)
+    if problems:
+        raise ValueError("%s: %s" % problems[0][1:])
     return units
 
 
 def load_register(root: Path) -> list:
     """All units of specs/register/units/*.yaml under `root`, as dicts, in
     file-name order then file order. Raises ValueError on a file that is not
-    valid YAML or has no top-level list `units`, and without that folder."""
+    valid YAML or has no top-level list `units`, on any other entry of that
+    folder, and without it."""
     return _load_units(_WorkTree(root))
 
 
@@ -817,7 +892,7 @@ class _Sources:
         if path not in self._read:
             data = self._tree.read(path)
             if data is None:
-                self._read[path] = "the file does not exist"
+                self._read[path] = "the file " + _absent(self._tree, path)
             else:
                 try:
                     self._read[path] = _Source(data, _is_python(path))
@@ -840,7 +915,7 @@ def _watched_residue(tree, path):
     """(residue, None) of a watched file, or (None, why there is none)."""
     data = tree.read(path)
     if data is None:
-        return None, "does not exist"
+        return None, _absent(tree, path)
     try:
         return _structural_fingerprint(_decode(data, _is_python(path))[0]), None
     except (SyntaxError, ValueError) as exc:
@@ -948,7 +1023,8 @@ def _check_places(places, sources, tree):
             data = tree.read(place.file)
             if data is None:
                 problems.append(("DATA", place.code,
-                                 "%s does not exist" % place.file))
+                                 "%s %s" % (place.file,
+                                            _absent(tree, place.file))))
             elif hashlib.sha256(data).hexdigest() != place.sha256:
                 problems.append(("DATA", place.code,
                                  "%s has SHA-256 %s, registered %s" % (
@@ -1004,6 +1080,19 @@ def _check_placeholders(units, places, tree):
             problems.append(("SCHEMA", path, "the file contains %s, which is "
                              "the form of a placeholder of a residue"
                              % ", ".join(found)))
+    return problems
+
+
+def _check_regular(places, watch, tree):
+    """SCHEMA: a file of the register, a registered or a watched file that is
+    a symbolic link; a file of the register that is no file at all."""
+    problems = []
+    for path in (RESIDUES_FILE, AREAS_FILE):
+        if tree.kind(path) in ("link", "other"):
+            problems.append(("SCHEMA", path, _absent(tree, path)))
+    for path in sorted({p.file for p in places} | set(watch)):
+        if tree.kind(path) == "link":
+            problems.append(("SCHEMA", path, _absent(tree, path)))
     return problems
 
 
@@ -1114,7 +1203,8 @@ def _expected_comments(source, places):
         indent = re.match(r"[ \t\f]*", source.lines[index]).group()
         rows = []
         for code in sorted(here):
-            if rows and len(rows[-1]) + 1 + len(code) <= COMMENT_COLUMNS:
+            if rows and (len(rows[-1].expandtabs(TAB_COLUMNS)) + 1 + len(code)
+                         <= COMMENT_COLUMNS):
                 rows[-1] += " " + code
             else:
                 rows.append(indent + COMMENT_PREFIX + " " + code)
@@ -1166,34 +1256,30 @@ def _check_comments(state):
     return problems
 
 
-def _tolerant_units(tree):
-    """(units of the readable register files, SCHEMA problems of the rest)."""
-    paths = tree.unit_files()
-    if paths is None:
-        return [], [("SCHEMA", UNITS_DIR, "the folder does not exist")]
-    units, problems = [], []
-    for path in paths:
-        try:
-            units.extend(_parse_units(tree.read(path), path))
-        except ValueError as exc:
-            problems.append(("SCHEMA", path, str(exc)[len(path) + 2:]))
-    return units, problems
+class _Register:
+    """The register of a tree and every SCHEMA problem of it."""
+
+    def __init__(self, tree):
+        self.units, problems = _tolerant_units(tree)
+        schema, self.places = _examine(self.units)
+        self.areas = _Areas(tree, self.units, self.places)
+        self.problems = (problems + schema + self.areas.problems
+                         + _check_regular(self.places, self.areas.watch, tree)
+                         + _check_placeholders(self.units, self.places, tree))
 
 
 class _State:
     """The register of a tree with everything `check` says about it."""
 
     def __init__(self, tree):
-        self.units, self.problems = _tolerant_units(tree)
-        schema, self.places = _examine(self.units)
+        register = _Register(tree)
+        self.units, self.places = register.units, register.places
+        self.watch = register.areas.watch
+        self.problems = list(register.problems)
         self.sources = _Sources(tree)
-        areas = _Areas(tree, self.units, self.places)
-        self.watch = areas.watch
         frozen, error = _frozen_residues(tree)
         self.comments = _comment_state(self.units, self.places, self.sources,
                                        frozen)
-        self.problems += schema + areas.problems
-        self.problems += _check_placeholders(self.units, self.places, tree)
         self.problems += _check_places(self.places, self.sources, tree)
         self.problems += _check_identical(self.units)
         if error:
@@ -1268,22 +1354,19 @@ def _command_annotate(root, args):
     return 1 if args.dry_run and changed else 0
 
 
-def _sound_codes(root):
-    """The codes in force of a register without a SCHEMA problem; ValueError
-    otherwise: no list or digest is given of a register read in part."""
-    tree = _WorkTree(root)
-    units, problems = _tolerant_units(tree)
-    schema, places = _examine(units)
-    problems = (problems + schema + _Areas(tree, units, places).problems
-                + _check_placeholders(units, places, tree))
-    if problems:
+def _sound_register(tree):
+    """The _Register of a tree; ValueError when it has a SCHEMA problem: no
+    list, digest or page is given of a register read in part."""
+    register = _Register(tree)
+    if register.problems:
         raise ValueError("the register has %d SCHEMA problems, the first: %s: "
-                         "%s" % ((len(problems),) + problems[0][1:]))
-    return _codes(units)
+                         "%s" % ((len(register.problems),)
+                                 + register.problems[0][1:]))
+    return register
 
 
 def _command_list(root, args):
-    codes = _sound_codes(root)
+    codes = _codes(_sound_register(_WorkTree(root)).units)
     if args.json:
         print(json.dumps(codes, indent=1))
     else:
@@ -1293,7 +1376,7 @@ def _command_list(root, args):
 
 
 def _command_digest(root, _args):
-    print(digest(_sound_codes(root)))
+    print(digest(_codes(_sound_register(_WorkTree(root)).units)))
     return 0
 
 
@@ -1419,9 +1502,8 @@ def _render(units, places, areas, frozen):
 
 def _command_render(root, _args):
     tree = _WorkTree(root)
-    units = _load_units(tree)
-    places = _examine(units)[1]
-    text = _render(units, places, _Areas(tree, units, places),
+    register = _sound_register(tree)
+    text = _render(register.units, register.places, register.areas,
                    _frozen_residues(tree)[0])
     (root / RENDERED_FILE).write_bytes(text.encode("utf-8"))
     print("wrote %s" % RENDERED_FILE)
@@ -1434,13 +1516,11 @@ def _diff(old, new):
     """Lines saying how two trees differ (SPEC Block 31, `diff`)."""
     lines, codes, texts, layouts, found, whole = [], [], [], [], [], []
     for tree in (old, new):
-        units, problems = _tolerant_units(tree)
-        schema, places = _examine(units)
-        areas = _Areas(tree, units, places)
+        register = _Register(tree)
+        units, places = register.units, register.places
         sources = _Sources(tree)
         lines += ["%s: %s: %s: %s" % ((p[0], tree.commit[:12]) + p[1:])
-                  for p in problems + schema + areas.problems
-                  + _check_placeholders(units, places, tree)
+                  for p in register.problems
                   + _check_places(places, sources, tree)]
         by_stem, by_code, by_layout, by_file = {}, {}, {}, {}
         for code in _codes(units):
@@ -1460,7 +1540,7 @@ def _diff(old, new):
         texts.append(by_code)
         layouts.append(by_layout)
         whole.append(by_file)
-        found.append(_residues(places, sources, tree, areas.watch))
+        found.append(_residues(places, sources, tree, register.areas.watch))
 
     for stem in sorted(set(codes[0]) | set(codes[1])):
         a, b = codes[0].get(stem), codes[1].get(stem)
