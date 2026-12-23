@@ -103,6 +103,9 @@ units:
   stated_in: docs/project/ANN_model_dossier/02_neuron_model.md section 1 (initial conditions); specs/SPEC.md
     Block 11
   reach: both
+  mirrors:
+  - RNG-BIAS
+  - SWP-BIAS
   places:
   - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
     symbol: Neuronal_Network
