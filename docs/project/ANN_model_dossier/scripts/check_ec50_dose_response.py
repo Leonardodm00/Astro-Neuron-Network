@@ -92,8 +92,9 @@ class Config:
     holler_sites_per_synapse_mean: float = 4.3
     holler_sites_per_synapse_lower: float = 2.6
     # --- candidate fixed values compared in section I (mM, model units) ---
+    # 6.4 and 3.87 are the values fixed by the author on 2026-12-23 (decision D-046)
     cand_ampa_mM: tuple = (8.6, 6.4, 3.24)
-    cand_nmda_mM: tuple = (3.0, 3.8667)
+    cand_nmda_mM: tuple = (3.0, 3.87)
     # --- numerics ---
     t_end_ms: float = 30.0
     rtol: float = 1e-9
