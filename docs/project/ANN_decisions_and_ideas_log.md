@@ -65,6 +65,7 @@
 | 2026-12-23 (14:57) | D-047 and D-050, additions: campaign `lcdup15_rho1300_neur_n03` is launched (job arrays `2133903[]`, `2133904[]`, `2133905[]`; launch ID 20261223T135459Z-b2ea76cc) and the 43-core launch `lcdup15_rho1300_neur_n03_c43` is submitted (`2133906[]`, queued). Evidence: `[CLUSTER]` the launcher's outputs and `qstat` pasted by the author at 14:57. |
 | 2026-12-23 (15:20) | D-052, an addition: the work started at the author's word (14:57); the first inventory of equations and algorithms (348 units over the model library and the two drivers, by five independent agents; every quoted line found in the checkout) is on the local branch `sci/equation-codes` (8cc7b19); the plan awaits the author's approval. Evidence: the five drafts and `merge_and_gate.py` in `specs/inventory/2026-12-23/`. |
 | 2026-12-23 (15:21) | D-052 and D-051, additions: the author approves the plan of the identification codes and has the older copies of the pipeline removed. D-053 added: the record of the distance-kernel box is corrected (the author, 15:21). Evidence: the author's message; `HPC_main_sweep.py` lines 334 to 339 against lines 1833 and 1880, read at 88de37e. |
+| 2026-12-23 (15:50) | D-054 added `[orchestrator]`: the register tool compares line structure, not only words (a statement moved by its indentation, or a line feed removed inside a model string, were invisible to the format as first written); one test oracle withdrawn. Block 32 passed the gate and is merged into the working branch. Evidence: the report of the implementer of Block 31 with the two reproduced cases; SPEC Block 31, amendment 2, at ba7806f on `sci/equation-codes`. |
 
 Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository; `[KB]` project knowledge or a file the user uploaded; `[SANDBOX]` run here; `[CLUSTER]` read in files the user brought back from davinci (added 2026-11-20); `[OWN]` own reasoning; `[PUBMED-FT]` PubMed, full text read (added 2026-12-04); `[CHAT]` read in an earlier chat of this project through the past-chats search, the chat and the speaker named (added 2026-12-22).
 
@@ -125,6 +126,7 @@ Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository
 | D-051 | 2026-12-23 | Every correction of the model or its implementation; today: `REFRACTORY_CLAMP` in four launchers, `simulate_windows.sh`, their instructions and tests; `apply_refractory_clamp.py` | A correction adopted as the default replaces the old behaviour: no argument selects it or confirms it; the refractory clamp is hard-coded, not a version of the code | active; implementation after the launch of n03 |
 | D-052 | 2026-12-23 | Every equation and algorithm of the pipeline; the run records; a register document; the change audit (D-049) | Each equation and each implementation of an algorithm has an alphanumeric identification code; a change of the equation or algorithm changes the code; a document keeps the history | active; form pending |
 | D-053 | 2026-12-23 | `HPC_main_sweep.py` (`build_axis_declaration`); the axis declaration of every task run with the Weibull rule; SPEC Block 32 | The recorded box of the distance-kernel axes is the box the draws use, overrides included | active; implementation started |
+| D-054 | 2026-12-23 | SPEC Block 31 (the register tool: what is compared, the problem kinds, the test oracles) | `[orchestrator]` The register tool finds a unit by its words and compares it by its words, line breaks and indentation; a new problem kind for a change of layout; the oracle "one kind per defect" withdrawn | active |
 
 ## Decisions
 
@@ -900,6 +902,20 @@ Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository
 - **What it does not decide.** The same lines in the older copies of the sweep driver (`Giulia/`, `Burst Tests/`), which are to be removed (D-051).
 - **Sources.** `[USER]` the message of 15:21; `[REPO]` `HPC_main_sweep.py` at 88de37e; the inventory draft `specs/inventory/2026-12-23/D2_main_sweep.md` (unit REC-AXES) on `sci/equation-codes`.
 - **Status.** active; implementation started.
+
+### D-054 (2026-12-23) -- The register tool compares line structure too; one of its test oracles is withdrawn
+
+- **Binds.** SPEC Block 31 (the register of identification codes and its tool), amendment 2; the blocks that will write the register's content and freeze its residues; the change audit, which reads the tool's comparison of two commits.
+- **Decision** `[orchestrator]`, 2026-12-23, under the project's coding directive 7, on issues raised by the implementer of Block 31 and reproduced by it on a copy of the repository. The approach approved by the author (D-052, the plan of 15:21) stands, so nothing was asked.
+- **Statement.**
+  1. As first written, the tool reduced every text to its words (every run of whitespace to one space) before finding it and before comparing it. Two real changes were then invisible: a statement moved out of its `for` loop by removing four spaces of indentation (`astro_driven_state`), and a line feed removed after a comment inside a model string, which puts the next declaration inside the comment. Now: the reduction to words is used only to FIND a registered text; what is COMPARED (each place of a unit, and what is left of each file and function outside the units) keeps line breaks and indentation, ignoring only trailing spaces, empty lines and runs of spaces inside a line. A unit whose words are intact and whose layout changed is reported as a problem of its own kind (LAYOUT).
+  2. The test oracle "each problem kind is produced by exactly one seeded defect and by no other" is withdrawn: it contradicted the definitions (a character changed inside a unit is at once a missing text, a changed residue and a stale comment). The test asserts the exact set of kinds per defect, and nothing is suppressed.
+  3. Additions to the format: a unit may be marked as not reached; a retired unit carries the date, commit, decision and reason of its retirement; an optional file describes the areas and lists files that hold no unit but are watched for any change.
+- **Why.** The purpose approved in D-052 is that a unit cannot change without its code changing and that a change outside every unit is reported; the first format did not meet it for changes of layout, which in Python and in the model strings can change what is computed.
+- **What it implies.** Change report: no change to the mathematics, units, conventions or estimators of the model. Changed: a validation target (the withdrawn oracle) and the definition of what the tool compares; both before any residue was frozen, so nothing has to be redone.
+- **What it does not decide.** The content of the register; which files are watched.
+- **Sources.** `[REPO]` SPEC Block 31, amendment 2, commit ba7806f on `sci/equation-codes` (local at the time of writing); the implementer's report of 15:45 (its two cases run on a temporary copy; not repeated by the orchestrator).
+- **Status.** active.
 
 ## Ideas
 
