@@ -4672,6 +4672,14 @@ campaign's `job_args.json` `lib_dir`).
   is built, before the task's arguments file is written; before, the same
   error came a few lines later in `main`, after that file. Under the flat
   rule the options are not read here, as before.
+  What goes with that earlier stop, found by the change audit (N1) and
+  declared here: on such a launch, which fails either way, the axis lines
+  are not printed, the scratch folder is not made, an earlier
+  `job_args.json` in the same folder is left as it was, and if the contact
+  gate's pair is inverted as well the kernel error is the one raised. Also
+  changed with this block and Block 31, text only (N3): the two coverage
+  bullets of section 0, the two rows of section 6 and the roadmap stages I20
+  and I21.
 - Data flow: `main` writes the declaration into each task's arguments
   (`_axis_declaration`) and the manifest; consumed by whoever reads the prior
   of a task.
