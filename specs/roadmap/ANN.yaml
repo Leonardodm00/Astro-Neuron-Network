@@ -244,3 +244,21 @@ implementation:
     needs_theory: []
     needs_hpc: false
     jobs: []
+  - id: I20
+    title: "Register of identification codes: the tool"
+    summary: "The format of the register that ties each identification code to the exact text of its equation or algorithm, and the tool that checks it: texts, code comments, what is left of each file outside the units, the list and digest of the codes, the comparison of two commits."
+    block: 31
+    parent: S2
+    depends_on: []
+    needs_theory: []
+    needs_hpc: false
+    jobs: []
+  - id: I21
+    title: "Recorded box of the distance-kernel axes"
+    summary: "Under the Weibull rule the axis declaration records the box the three kernel axes are drawn from, options included, where it recorded the default box."
+    block: 32
+    parent: S2
+    depends_on: []
+    needs_theory: []
+    needs_hpc: false
+    jobs: []

@@ -130,6 +130,11 @@ check of that day; Block 29 (the astrocytes' default model) on top of ed241dc,
   2026-12-22] the record-key lines of the seven older drivers and of
   `sic_demo.py` that Block 27 lists
 
+- the register of identification codes (Block 31): `specs/register/`
+- the recorded box of the distance-kernel axes (Block 32):
+  `build_axis_declaration` in `hpc/Phenomenological_finalv1/HPC_main_sweep.py`
+  and `smoke_test_kernel_record.py`
+
 Everything else in the repository is not specified yet and is out of scope
 for the tester.
 
@@ -4338,6 +4343,218 @@ campaign's `job_args.json` `lib_dir`).
   command of `APPLY_LCDUP.txt` sets TARGET) and two gaps of wording, closed
   in this entry and in Block 18.
 
+### Block 31: the register of identification codes and its tool (D-052)
+
+- Modules: `specs/register/eqcodes.py`, `specs/register/smoke_test_eqcodes.py`
+  (both new); the register's content, `specs/register/units/*.yaml`, and
+  `specs/register/residues.yaml` are written by later blocks and are data of
+  this tool. Python 3.9 or later, the standard library and PyYAML only (no
+  numpy, no brian2: the tool reads source text, it imports none of it).
+- Purpose. Every equation and every implementation of an algorithm has an
+  identification code `<AREA>-<OBJECT>-<NN>` (D-052). The register ties each
+  code to the exact text of its unit in the source. The tool checks that tie,
+  so that a unit cannot change, appear or disappear without its code
+  changing, and a change outside every unit is reported too.
+- Definitions.
+  - Code: matches `^[A-Z]{2,4}-[A-Z0-9]{2,6}-[0-9]{2}$`. Stem: the code
+    without `-<NN>`. Revision: `<NN>`, from `01`. At most one code per stem
+    is in force.
+  - Normalised text N(t) of a text t: every maximal run of whitespace
+    (spaces, tabs, line feeds, carriage returns) replaced by one space, then
+    leading and trailing space removed. Nothing else is altered (case,
+    comments and string contents are kept).
+  - Scope text of a place: for `symbol: <module>`, the whole file; otherwise
+    the source lines `lineno..end_lineno` of the function or class with that
+    dotted qualified name (`ast`; nested names as `Outer.inner`; the first
+    definition with that name at its level; decorators excluded). A file that
+    is not Python has the single symbol `<module>`.
+  - Fingerprint of a text: the first 16 hexadecimal digits of the SHA-256 of
+    N(text) in UTF-8.
+- Register file format (`specs/register/units/<part>.yaml`, UTF-8, one
+  top-level key `units`, a list). Each unit:
+  - `code` (required), `name` (required), `kind` (required; one of
+    `equation`, `rule`, `algorithm`, `coupling`, `scheme`, `table`, `data`),
+    `statement` (required: the equation or rule as implemented, or a pointer),
+    `stated_in` (optional), `reach` (required: `both`, `full`, `neuronal`, or
+    `option:<name>`), `mirrors` (optional list of stems), `label` (optional:
+    the name of an existing identification constant), `status` (optional;
+    `in force`, the default, or `retired`);
+  - `places` (required unless retired; one or more). A place has `file`
+    (path from the repository root) and either
+    `symbol` + `text` (+ `count`, default 1): N(`text`) must occur exactly
+    `count` times, as a substring, in N(scope text); occurrences are counted
+    without overlap, left to right; or
+    `whole_file: true`: the place is the whole file, compared by the SHA-256
+    of its bytes, given as `sha256`;
+  - `identical` (optional, default false): when true, N(`text`) of all the
+    unit's text places must be equal;
+  - `history` (required): a list of revisions in order, each with `rev`,
+    `date`, `commit`, `decision`, `block`, `change`, and optional `evidence`
+    and `results`. The revisions are `01`, `02`, ... without a gap, and the
+    last equals the code's `<NN>`.
+- Residue. For each file with at least one text place: take N(whole file
+  text) and replace every occurrence of every registered N(`text`) of that
+  file by `<<STEM>>`, longest text first, ties by stem; the residue
+  fingerprint of the file is the fingerprint of the result. The same is done
+  per symbol for each symbol that holds a place. `specs/register/residues.yaml`
+  holds them (`files: {path: fingerprint}`, `symbols: {path: {symbol:
+  fingerprint}}`); `freeze` writes it, `check` compares. Lines of the form
+  `# codes: ...` (below) are removed before a residue is computed, so that
+  annotating changes no residue.
+- Code comments (Python files only). For each top-level statement of a scope
+  (for `<module>`: of the module; otherwise of the function or class body)
+  inside which at least one registered text of that scope starts, the line or
+  lines immediately above the statement's first line read
+  `# codes: <CODE> <CODE> ...` at the statement's indentation: the codes
+  whose text starts in that statement, sorted, at most 79 columns per line,
+  further lines again starting with `# codes:`. Only real comment tokens
+  count (`tokenize`): the same characters inside a string are not a comment.
+  `annotate` writes these lines and removes stale ones; it is idempotent and
+  changes no other byte. `check` requires them to be exactly these.
+- Command line (`python specs/register/eqcodes.py <command> [--root <repo
+  root, default: two levels above the script>]`):
+  - `check`: exit 0 and the line `REGISTER OK: <n> codes in force, <m>
+    places, <f> files` when nothing is wrong; otherwise exit 1 and one line
+    per problem, `<KIND>: <code or path>: <message>`, with KIND one of
+    SCHEMA (format of a file or of a code; a stem in force twice; a revision
+    gap; `mirrors` naming an unknown stem), MISSING (a text found fewer times
+    than `count`, with the number found), AMBIGUOUS (found more often),
+    IDENTICAL (texts of an `identical` unit differ), DATA (a `whole_file`
+    hash differs or the file is absent), RESIDUE (a file or symbol residue
+    differs from `residues.yaml`, or is absent from it), COMMENT (a
+    `# codes:` line missing, stale or different), OVERLAP (two registered
+    texts of one file overlap in the normalised file text). All problems are
+    reported, not only the first.
+  - `freeze`: writes `residues.yaml` from the present source; exit 1 without
+    writing if `check` would report anything but RESIDUE.
+  - `annotate [--dry-run]`: writes the `# codes:` lines; `--dry-run` prints
+    the files it would change and exits 1 if any.
+  - `list [--json]`: the codes in force, sorted, one per line.
+  - `digest`: the first 12 hexadecimal digits of the SHA-256 of the sorted
+    codes in force joined by line feeds, with a final line feed.
+  - `render`: writes `specs/REGISTER.md` (deterministic): the header of
+    `references/register_template.md` of the scientific-coding skill, the
+    table of codes in force (code, name, kind, reach, places as
+    `file`:`symbol`, fingerprint of each place), the history, the retired
+    codes, and the residues.
+  - `diff <commit_a> <commit_b>`: reads both registers and both sources with
+    `git show`, without touching the working tree, and prints: stems revised
+    (`A -> B`), added, retired; stems whose code is unchanged while the
+    N(text) of a place changed; files and symbols whose residue, recomputed
+    at each commit, differs. Exit 0 when there is no difference, 1 otherwise.
+- Public API (importable as a module; pure functions except where a path is
+  written): `normalise(text: str) -> str`; `fingerprint(text: str) -> str`;
+  `load_register(root: Path) -> list[dict]`; `scope_text(path: Path,
+  symbol: str) -> str`; `check(root: Path) -> list[tuple[str, str, str]]`
+  (kind, subject, message; empty when all is right);
+  `residues(root: Path) -> dict`; `codes_in_force(root: Path) -> list[str]`;
+  `digest(codes: list[str]) -> str`.
+- Parameters: none beyond `--root`. No configuration file.
+- Library calls relied on: `ast`, `tokenize`, `hashlib`, `subprocess` (git,
+  for `diff` only), `yaml.safe_load` / `yaml.safe_dump`.
+- Custom code: the whole tool. Checked: no library ties text fragments inside
+  functions to external identifiers with a residue (considered: `ast`
+  hashing alone, which cannot see a unit that is part of a string; `git
+  blame` and line markers, which cannot split one line into several units).
+- Test oracles (`smoke_test_eqcodes.py`, on a temporary repository it
+  builds; no network):
+  - known answer: `normalise` and `fingerprint` on fixed strings (the SHA-256
+    of the normalised bytes computed in the test with `hashlib`); `digest` of
+    a fixed list;
+  - reference: on a synthetic module with two functions, a model string
+    holding three units on two lines, and a second copy of one unit, a
+    correct register gives `REGISTER OK` with the counts expected;
+  - each problem kind is produced by exactly one seeded defect and by no
+    other: a character changed inside a unit (MISSING), a unit duplicated
+    (AMBIGUOUS), a line added outside every unit (RESIDUE, naming file and
+    symbol), an `identical` pair made to differ, a data file changed, a
+    `# codes:` line removed, edited, and one placed inside a string (still
+    COMMENT missing), two overlapping texts, a stem in force twice, a
+    revision gap, a malformed code;
+  - invariants: reformatting whitespace of the whole source changes no
+    result; `annotate` then `check` is clean and a second `annotate` changes
+    no byte; `annotate` leaves the residues equal; `freeze` then `check` is
+    clean;
+  - `diff` on two commits of the temporary repository: a revised stem, an
+    added stem, a retired stem, a text changed under an unchanged code, and
+    a residue change are each reported, and two identical commits give exit
+    0;
+  - contract: exit codes; every line of output starts with a KIND or
+    `REGISTER OK`; `render` is byte-identical when run twice;
+  - edge cases: an empty register (0 codes, exit 0); a unit whose text spans
+    a line break; a nested function; a non-Python file with `<module>`;
+    non-ASCII characters in a source file; a missing file (MISSING, not a
+    traceback).
+- Identification codes: none yet; the tool's own algorithms (normalisation,
+  fingerprint, residue) are registered with the second inventory.
+- Change scope: none (new files only).
+- Data flow: consumed by the blocks that write the register's content, by
+  the block that records the codes with each run, by the change auditor
+  (`diff`) and by the integration tester's regression suite (`check`).
+- Confirmed: yes 2026-12-23 (the plan approved by the author, D-052); the
+  file format, the normalisation, the residue and the command line are the
+  orchestrator's design.
+- Status: drafted
+
+### Block 32: the recorded box of the distance-kernel axes (D-053)
+
+- Module: `hpc/Phenomenological_finalv1/HPC_main_sweep.py`
+  (`build_axis_declaration`); smoke test
+  `hpc/Phenomenological_finalv1/smoke_test_kernel_record.py` (new).
+- Public API: unchanged. `build_axis_declaration(args, active_idx) -> dict`.
+- Statement. Under `args.conn_rule == 'weibull'`, for j = 0, 1, 2 and the
+  axis names (`p0_conn`, `d0_conn`, `beta_conn`), the entry
+  `swept[name]` of the declaration has `low = float(B[j][0])` and
+  `high = float(B[j][1])` with `B = _apply_kernel_overrides(args)`, the
+  3 x 2 array from which `main` draws the three axes
+  (`sample_kernel_vector(master_rng, kernel_bounds)`); `level` and `log` are
+  as before (`'topology'`, `False`). Before this block `B` was the module
+  constant `KERNEL_BOUNDS`, whatever the options.
+- Inputs: `args` with `conn_rule` and, optionally, `p0_lo`, `p0_hi`,
+  `d0_lo`, `d0_hi`, `beta_lo`, `beta_hi` (float or None; an absent attribute
+  counts as None, as in `_apply_kernel_overrides`); units: `d0` in um, the
+  others dimensionless.
+- Outputs: the declaration dict, unchanged in every other key.
+- Library calls relied on: none new.
+- Custom code: none.
+- Test oracles (`smoke_test_kernel_record.py`; numpy only, no brian2: the
+  module is imported with the stubs `smoke_test_param_recording.py` uses):
+  - known answer: with no option, `low` and `high` of the three axes equal
+    the rows of `KERNEL_BOUNDS` exactly (float equality);
+  - reference: for each of the six options alone and for all six together,
+    with values inside and outside the default box, the recorded edges equal
+    `_apply_kernel_overrides(args)` exactly, and an inverted pair raises the
+    `ValueError` of `_apply_kernel_overrides`;
+  - regression against the old code: the function of the base commit, read
+    with `git show <base>:<path>` (skipped without git), and the new one
+    return equal dicts for every combination of `conn_rule` in (flat,
+    weibull), `mode` in (Neuronal, Full) and the sweep groups, when no
+    option is given; and under `flat` also when options are given;
+  - invariants: `consumed_axes`, `fixed_axes`, `inert_axes` and every key
+    other than the six edges are equal with and without options;
+  - determinism and contract: two calls give equal dicts; `low <= high`;
+    Python floats.
+  Tolerances: none; the values are copied, not computed.
+- Identification codes: the unit is `REC-AXES` of the inventory of
+  2026-12-23; it enters the register at revision 01 in its corrected form,
+  with this correction in its history.
+- Change scope. Changes: (1) in `build_axis_declaration`, the two edges
+  recorded for each of the three kernel axes under the Weibull rule are read
+  from `_apply_kernel_overrides(args)`; (2) the new smoke test; (3) this
+  entry, its row in section 6 and its roadmap stage. Must not change: every
+  other line of `HPC_main_sweep.py`; every draw (the box drawn from, the
+  order of the draws from the master generator); the declaration under the
+  flat rule; the declaration under the Weibull rule when none of the six
+  options is given (reproducing setting: no option, equal dicts old and
+  new); `smoke_test_param_recording.py` passes unchanged; the copies of the
+  sweep driver in other folders are not touched (they are to be removed,
+  D-051).
+- Data flow: `main` writes the declaration into each task's arguments
+  (`_axis_declaration`) and the manifest; consumed by whoever reads the prior
+  of a task.
+- Confirmed: yes 2026-12-23 (D-053).
+- Status: drafted
+
 ## 6. Pipeline entry points
 
 | Command | Purpose | Minimal configuration for testing | Expected runtime |
@@ -4348,6 +4565,8 @@ campaign's `job_args.json` `lib_dir`).
 | `python apply_refractory_clamp.py --self-test` | Block 4 clamp patcher | embedded fixture | seconds |
 | `python apply_freeze_patch.py --self-test` | Block 4 freeze patcher | embedded fixture | seconds |
 | `python apply_box_patch.py --self-test` | Block 4 g box patcher | embedded fixture | seconds |
+| `python specs/register/smoke_test_eqcodes.py` | Block 31, the register tool | none (standard library and PyYAML; it builds a temporary repository) | seconds |
+| `python smoke_test_kernel_record.py` | Block 32, the recorded kernel box | `hpc/Phenomenological_finalv1/` (numpy) | seconds |
 | `python smoke_test_freeze.py` | Block 4, the patches and the axis set | the LindaColloDUP folder after its four patches (freeze, box, n02 ranges, n03 x0); `--ranges n02` on a copy without the x0 patch (numpy, matplotlib) | seconds |
 | `SIZING_CONFIRMED=1 REFRACTORY_CLAMP=yes DRYRUN=1 bash launch_LCDUP.sh` | Block 4 dry run | the LindaColloDUP folder on davinci | seconds |
 | `python3 clamp_cadex_copies.py --self-test` and `python3 smoke_test_clamp_cadex_copies.py` | Block 5 | embedded fixtures; a repository clone for the mock tree | seconds |
