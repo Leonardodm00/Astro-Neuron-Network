@@ -4485,6 +4485,88 @@ campaign's `job_args.json` `lib_dir`).
     a line break; a nested function; a non-Python file with `<module>`;
     non-ASCII characters in a source file; a missing file (MISSING, not a
     traceback).
+- Amendment 2 (2026-12-23, D-054 [orchestrator]; on the issues the block's
+  implementer raised, each reproduced by it on a copy of the repository).
+  Where it differs from the text above, this amendment holds.
+  1. Line structure is checked. N(t) stays the way a registered text is
+     FOUND, and nothing else: it cannot see a statement moved out of a loop
+     by its indentation, or a line feed removed so that a declaration falls
+     into a comment. Everything that is COMPARED uses the structural text.
+     Structural text S(t): line ends CRLF and CR read as LF; each line has
+     its tabs expanded to 8 columns, its trailing whitespace removed, and
+     every run of spaces after its first non-space character replaced by one
+     space, its leading spaces kept; empty lines are dropped; the lines are
+     joined by LF.
+     - Place fingerprint: for each occurrence of a text place, the
+       fingerprint (16 hexadecimal digits of the SHA-256) of
+       `<i>` + LF + S(slice), where the slice is the raw source from the
+       first to the last character of the occurrence and `<i>` is the number
+       of leading spaces (tabs expanded) of the raw line on which the
+       occurrence starts. A place with `count` > 1 has one fingerprint per
+       occurrence, in source order.
+     - Residue of a file: the raw file text with its `# codes:` comment
+       lines removed and every occurrence of every registered text replaced
+       by `<<STEM>>`; then S of the result; then the fingerprint. Per symbol
+       likewise, on the symbol's source lines, replacing every registered
+       text of the file that lies inside them.
+     - `residues.yaml` holds `files`, `symbols`, `places` (`{CODE: [list of
+       place fingerprints, places in register order, occurrences in source
+       order]}`) and `watched` (item 5). `freeze` writes all four.
+     - New problem kind LAYOUT: the N(text) of a place is found the right
+       number of times, but a place fingerprint differs from `residues.yaml`
+       (or is absent from it): the unit's words are the same and its line
+       breaks or indentation are not.
+     - The whitespace oracle is narrowed: adding or removing trailing
+       spaces, empty lines, and spaces inside a line after its first
+       non-space character changes no result; changing a line's indentation,
+       joining two lines or splitting one is reported (LAYOUT inside a unit,
+       RESIDUE outside).
+     - `diff` reports LAYOUT lines as well, from the place fingerprints
+       recomputed at each commit.
+  2. The oracle "each problem kind is produced by exactly one seeded defect
+     and by no other" is withdrawn: it contradicted the definitions. The test
+     asserts, for each seeded defect, the exact SET of kinds that follows
+     from them (for example a character changed inside a unit: MISSING,
+     RESIDUE and COMMENT; a unit duplicated: AMBIGUOUS and RESIDUE; a
+     `# codes:` line moved into a string: COMMENT and RESIDUE), and that no
+     other kind appears. Nothing is suppressed: a second, independent change
+     in the same file must stay visible.
+  3. `reach` also takes `none` (not reached from the main path). The plan
+     registers no such unit at adoption; the value exists for a unit that
+     stops being reached and is kept.
+  4. A retired unit has `retired: {date, commit, decision, reason}` (all
+     four required when `status: retired`; SCHEMA otherwise). The optional
+     file `specs/register/areas.yaml` has `areas` (`{AREA: description}`),
+     `adopted` (`{commit, date}`) and `watch` (item 5); `render` prints the
+     area descriptions and the adoption from it, and without it the number
+     of codes per area and the earliest first revision. An AREA in force
+     that `areas.yaml` exists but does not describe is SCHEMA.
+  5. Watched files: `watch` in `areas.yaml` is a list of paths of files that
+     hold no registered text but belong to the pipeline. Each has a residue
+     (S of the whole file, fingerprint) under `watched` in `residues.yaml`;
+     a difference, or a watched file that is absent, is RESIDUE.
+  6. Confirmed as the implementer chose them: texts are searched after the
+     `# codes:` lines are removed; OVERLAP compares the occurrences of
+     places within their own scopes; a symbol's residue replaces every
+     registered text of the file inside it, and replaced text is not
+     searched again; RESIDUE also for an entry of `residues.yaml` that no
+     registered text or watched file answers to, and for an unreadable
+     `residues.yaml`; COMMENT also for stale `# codes:` lines in Python
+     files that no longer hold a unit; a missing symbol or a file that does
+     not parse is MISSING; a missing `units` folder is SCHEMA; SCHEMA is
+     strict (unknown or repeated keys, a `commit` that is not a string, a
+     code registered twice); a text that starts in no top-level statement of
+     its scope gets no `# codes:` line; `# codes:` lines go above decorators
+     and above the logical line; a name defined inside `if` or `try` belongs
+     to the enclosing level; only `.py` files are Python; `annotate` refuses
+     to write while there is a SCHEMA problem; the order is `annotate`, then
+     `freeze`; `render` shows the stored residues; `list --json` prints an
+     array; exit code 2 when a command could not run; `diff` prints
+     REVISED, ADDED, RETIRED, TEXT, LAYOUT, RESIDUE and SCHEMA lines and may
+     use `git ls-tree` and `git rev-parse`.
+  A note for the blocks that write units: a short text can also occur in a
+  comment of the same scope (the trial met `(unless refractory)` twice);
+  take a longer text or state the `count`.
 - Identification codes: none yet; the tool's own algorithms (normalisation,
   fingerprint, residue) are registered with the second inventory.
 - Change scope: none (new files only).
