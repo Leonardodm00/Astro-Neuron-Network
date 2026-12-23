@@ -1,0 +1,502 @@
+units:
+  - code: NET-WBDIST-01
+    name: pair distance for the Weibull rule
+    kind: equation
+    statement: >-
+      dx[i, j] = px[i] - px[j], dy[i, j] = py[i] - py[j], with px, py the columns
+      of N_pos [um], i = row = presynaptic, j = column = postsynaptic; d = sqrt(dx
+      * dx + dy * dy) [um], after the optional wrap NET-WBWRAP. Rows i are taken
+      in blocks r0:r1.
+    stated_in: docs/project/ANN_model_dossier/01_network_architecture.md, section
+      3 (names the rule)
+    reach: option:conn_rule
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: weibull_connections
+        text: |-
+          Nn = N_pos.shape[0]
+              px = N_pos[:, 0]
+              py = N_pos[:, 1]
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: weibull_connections
+        text: |-
+          dx = px[r0:r1][:, None] - px[None, :]          # (B, Nn) row-pre/col-post
+                  dy = py[r0:r1][:, None] - py[None, :]
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: weibull_connections
+        text: |-
+          d = np.sqrt(dx * dx + dy * dy)
+    history:
+      - rev: "01"
+        date: "2026-12-23"
+        commit: "37fd747"
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: NET-WBWRAP-01
+    name: minimum-image wrap on the flat torus
+    kind: equation
+    statement: >-
+      If periodic: dx <- dx - c_max * round(dx / c_max) and dy <- dy - c_max * round(dy
+      / c_max); c_max [um] is the side of the patch, round is numpy's (half to even).
+      If not periodic, dx and dy are unchanged. Read only with conn_rule = weibull.
+    stated_in: docs/project/ANN_model_dossier/01_network_architecture.md, section
+      3 ("optionally with periodic boundaries")
+    reach: option:conn_periodic
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: weibull_connections
+        text: |-
+          if periodic:                                   # minimum-image wrap
+                      dx -= c_max * np.round(dx / c_max)
+                      dy -= c_max * np.round(dy / c_max)
+    history:
+      - rev: "01"
+        date: "2026-12-23"
+        commit: "37fd747"
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: NET-WBKERN-01
+    name: Weibull (stretched-exponential) connection probability
+    kind: equation
+    statement: >-
+      P[i, j] = p0 * exp(-((d[i, j] / d0) ** beta)); p0 [1], d0 [um], beta [1], d
+      [um]. p0 <= 1 is not checked here.
+    stated_in: docs/project/ANN_model_dossier/01_network_architecture.md, section
+      3
+    reach: option:conn_rule
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: weibull_connections
+        text: |-
+          P = p0 * np.exp(-((d / d0) ** beta))
+    history:
+      - rev: "01"
+        date: "2026-12-23"
+        commit: "37fd747"
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: NET-WBAUT-01
+    name: no autapses in the Weibull rule
+    kind: rule
+    statement: >-
+      P[i, i] = 0: in the block of rows r0:r1 the entries (local row k, column r0
+      + k) are set to 0.
+    stated_in: docs/project/ANN_model_dossier/01_network_architecture.md, section
+      3 (for the flat rule)
+    reach: option:conn_rule
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: weibull_connections
+        text: |-
+          local_rows = np.arange(r1 - r0)
+                  P[local_rows, np.arange(r0, r1)] = 0.0
+    history:
+      - rev: "01"
+        date: "2026-12-23"
+        commit: "37fd747"
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: NET-WBDRAW-01
+    name: Bernoulli draw of the Weibull rule and the edge list
+    kind: algorithm
+    statement: >-
+      rng = default_rng(seed); in blocks of chunk rows, one uniform number on [0,
+      1) per pair (i, j); synapse i -> j if and only if that number is < P[i, j].
+      Output: S_i = i (row, presynaptic), S_j = j (column, postsynaptic), int32,
+      ordered by i, then j; empty int32 arrays if there is no row.
+    stated_in: docs/project/ANN_model_dossier/01_network_architecture.md, section
+      3
+    reach: option:conn_rule
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: weibull_connections
+        text: |-
+          rng = np.random.default_rng(seed)
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: weibull_connections
+        text: |-
+          ii_list, jj_list = [], []
+              for r0 in range(0, Nn, chunk):
+                  r1 = min(r0 + chunk, Nn)
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: weibull_connections
+        text: |-
+          hit = rng.random(P.shape) < P
+                  bi, bj = np.where(hit)
+                  ii_list.append(bi + r0)                        # map block-local row -> global
+                  jj_list.append(bj)
+
+              S_i = np.concatenate(ii_list).astype(np.int32) if ii_list else np.empty(0, np.int32)
+              S_j = np.concatenate(jj_list).astype(np.int32) if jj_list else np.empty(0, np.int32)
+              return S_i, S_j
+    history:
+      - rev: "01"
+        date: "2026-12-23"
+        commit: "37fd747"
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: NET-XYLIB-01
+    name: uniform random positions, library version
+    kind: algorithm
+    statement: >-
+      x[k], y[k] = random.uniform(c_min, c_max) [um] for k = 0..N-1, drawn alternately
+      x, y from Python's global random after random.seed(sed); returned as an array
+      of N rows (x, y). On the main path both drivers then overwrite the positions
+      with those of build_topology.
+    stated_in: docs/project/ANN_model_dossier/01_network_architecture.md, section
+      2 (uniform positions; the code cited there is build_topology)
+    reach: both
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: get2D_rnd_coordinates
+        text: |-
+          import random
+              random.seed(sed)
+              coordinates = []
+              for _ in range(N):
+                  x = random.uniform(c_min, c_max)  # Generates a float between c_min (inclusive) and c_max (exclusive)
+                  y = random.uniform(c_min, c_max)
+                  coordinates.append((x, y))
+              return np.array(coordinates)
+    history:
+      - rev: "01"
+        date: "2026-12-23"
+        commit: "37fd747"
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: NET-GJVOR-01
+    name: 'gap-junction candidates: astrocyte pairs adjacent in the joint tessellation'
+    kind: algorithm
+    statement: >-
+      points = N_pos (global indices 0..Nn-1), then A_pos (Nn..Nn+Na-1) [um]; edge_set
+      = the edges (low, high) of the Delaunay triangulation of points, three per
+      triangle, duplicates removed. Candidates: the edges with both ends astrocytes
+      (gi >= Nn and gj >= Nn), as local indices ai = gi - Nn, aj = gj - Nn, in the
+      order of the Python set (not sorted). The list decides which astrocytes exchange
+      IP3 through the gap junctions.
+    stated_in: docs/project/ANN_model_dossier/01_network_architecture.md, section
+      6
+    reach: full
+    mirrors:
+      - NET-SICVOR
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: voronoi_astro_gj_pairs
+        text: |-
+          Nn = int(len(N_pos))
+              Na = int(len(A_pos))
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: voronoi_astro_gj_pairs
+        text: |-
+          points = np.vstack([N_pos, A_pos])
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: voronoi_astro_gj_pairs
+        text: |-
+          try:
+                  tri = Delaunay(points)
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: voronoi_astro_gj_pairs
+        text: |-
+          edge_set = set()
+              for simplex in tri.simplices:
+                  a, b, c = int(simplex[0]), int(simplex[1]), int(simplex[2])
+                  edge_set.add((min(a, b), max(a, b)))
+                  edge_set.add((min(b, c), max(b, c)))
+                  edge_set.add((min(a, c), max(a, c)))
+
+              # Keep only astrocyte–astrocyte edges, convert to local astro indices,
+              # apply the soft distance cap.
+              src, tgt = [], []
+              for (gi, gj) in edge_set:
+                  if gi < Nn or gj < Nn:
+                      continue                          # at least one endpoint is a neuron
+                  ai = gi - Nn
+                  aj = gj - Nn
+    history:
+      - rev: "01"
+        date: "2026-12-23"
+        commit: "37fd747"
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: NET-GJCAP-01
+    name: distance cap on the gap junctions
+    kind: rule
+    statement: >-
+      d = hypot(A_pos[ai, 0] - A_pos[aj, 0], A_pos[ai, 1] - A_pos[aj, 1]) [um]; the
+      pair is kept if and only if d <= gj_max_dist [um]; gj_max_dist = inf disables
+      the cap.
+    stated_in: docs/project/ANN_model_dossier/01_network_architecture.md, section
+      6
+    reach: full
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: voronoi_astro_gj_pairs
+        text: |-
+          d = float(np.hypot(A_pos[ai, 0] - A_pos[aj, 0],
+                                     A_pos[ai, 1] - A_pos[aj, 1]))
+                  if d <= gj_max_dist:
+    history:
+      - rev: "01"
+        date: "2026-12-23"
+        commit: "37fd747"
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: NET-GJBID-01
+    name: each gap junction in both directions
+    kind: rule
+    statement: >-
+      For each kept pair {ai, aj}: (ai, aj) and (aj, ai) are appended to (src, tgt).
+      Output: src and tgt as int32 arrays; two empty int32 arrays if no pair is kept.
+    stated_in: docs/project/ANN_model_dossier/01_network_architecture.md, section
+      6
+    reach: full
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: voronoi_astro_gj_pairs
+        text: |-
+          src.append(ai); tgt.append(aj)
+                      src.append(aj); tgt.append(ai)
+
+              if not src:
+                  return (np.array([], dtype=np.int32), np.array([], dtype=np.int32))
+
+              return (np.asarray(src, dtype=np.int32),
+                      np.asarray(tgt, dtype=np.int32))
+    history:
+      - rev: "01"
+        date: "2026-12-23"
+        commit: "37fd747"
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: NET-GJDEG-01
+    name: degenerate point sets give no gap junctions
+    kind: rule
+    statement: >-
+      If Na < 2 or Nn + Na < 3, or if Delaunay raises any exception: two empty int32
+      arrays are returned, without a warning.
+    reach: full
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: voronoi_astro_gj_pairs
+        text: |-
+          if Na < 2 or (Nn + Na) < 3:
+                  return (np.array([], dtype=np.int32), np.array([], dtype=np.int32))
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: voronoi_astro_gj_pairs
+        text: |-
+          except Exception:
+                  # Falls back to empty GJ network if the point set is degenerate
+                  # (e.g. all collinear). Caller is responsible for noticing.
+                  return (np.array([], dtype=np.int32), np.array([], dtype=np.int32))
+    history:
+      - rev: "01"
+        date: "2026-12-23"
+        commit: "37fd747"
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: NET-SICVOR-01
+    name: 'slow-inward-current pairs: astrocyte and neuron adjacent in the joint
+      tessellation'
+    kind: algorithm
+    statement: >-
+      points = N_pos (global indices 0..Nn-1), then A_pos (Nn..Nn+Na-1) [um]; edges
+      = the unique edges (low, high) of the Delaunay triangulation of points; pairs
+      = the edges with low < Nn <= high: neuron neu = low, astrocyte ast = high -
+      Nn. Output: (ast, neu), int32, sorted by ast, then neu; empty if Nn = 0 or
+      Na = 0. The list decides which astrocyte drives the extrasynaptic receptors
+      of which neuron.
+    stated_in: specs/SPEC.md, Block 12; docs/project/ANN_model_dossier/01_network_architecture.md,
+      section 7
+    reach: full
+    mirrors:
+      - NET-GJVOR
+    label: SIC_SCHEME
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: sic_pairs
+        text: |-
+          from scipy.spatial import Delaunay
+              N_pos = np.asarray(N_pos, dtype=np.float64).reshape(-1, 2)
+              A_pos = np.asarray(A_pos, dtype=np.float64).reshape(-1, 2)
+              Nn, Na = len(N_pos), len(A_pos)
+              empty = (np.array([], dtype=np.int32), np.array([], dtype=np.int32))
+              if Nn == 0 or Na == 0:
+                  return empty
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: sic_pairs
+        text: |-
+          points = np.vstack([N_pos, A_pos])
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: sic_pairs
+        text: |-
+          try:
+                  tri = Delaunay(points)
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: sic_pairs
+        text: |-
+          s = np.sort(tri.simplices, axis=1)
+              edges = np.unique(np.vstack([s[:, [0, 1]], s[:, [1, 2]], s[:, [0, 2]]]), axis=0)
+              # edges are (low, high) global indices; neurons first, then astrocytes
+              cross = (edges[:, 0] < Nn) & (edges[:, 1] >= Nn)
+              neu = edges[cross, 0]
+              ast = edges[cross, 1] - Nn
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: sic_pairs
+        text: |-
+          order = np.lexsort((neu, ast))
+              return ast[order].astype(np.int32), neu[order].astype(np.int32)
+    history:
+      - rev: "01"
+        date: "2026-12-23"
+        commit: "37fd747"
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: NET-SICCAP-01
+    name: distance cap on the SIC pairs
+    kind: rule
+    statement: >-
+      d = hypot(A_pos[ast, 0] - N_pos[neu, 0], A_pos[ast, 1] - N_pos[neu, 1]) [um];
+      a pair is kept if and only if d <= max_dist [um]; ValueError if max_dist <
+      0 or is NaN. The drivers pass max_dist = inf, which keeps every pair.
+    stated_in: 'specs/SPEC.md, Block 12 (no cap: d_max = infinity)'
+    reach: full
+    label: SIC_SCHEME
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: sic_pairs
+        text: |-
+          if float(max_dist) < 0.0 or np.isnan(max_dist):
+                  raise ValueError('sic_pairs: max_dist must be >= 0, got %r' % (max_dist,))
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: sic_pairs
+        text: |-
+          d = np.hypot(A_pos[ast, 0] - N_pos[neu, 0], A_pos[ast, 1] - N_pos[neu, 1])
+              keep = d <= max_dist
+              neu, ast = neu[keep], ast[keep]
+    history:
+      - rev: "01"
+        date: "2026-12-23"
+        commit: "37fd747"
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: NET-SICTWO-01
+    name: 'two cells only: one neuron and one astrocyte'
+    kind: rule
+    statement: >-
+      If Nn + Na == 2 (one neuron and one astrocyte): the pair (0, 0) if d = hypot(*(A_pos[0]
+      - N_pos[0])) <= max_dist [um], otherwise no pair; ValueError if the two positions
+      are equal.
+    reach: full
+    label: SIC_SCHEME
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: sic_pairs
+        text: |-
+          if Nn + Na == 2:
+                  # two cells: their Voronoi cells share the perpendicular bisector
+                  if np.array_equal(N_pos[0], A_pos[0]):
+                      raise ValueError('sic_pairs: a neuron and an astrocyte at the same position')
+                  d = float(np.hypot(*(A_pos[0] - N_pos[0])))
+                  return ((np.array([0], dtype=np.int32), np.array([0], dtype=np.int32))
+                          if d <= max_dist else empty)
+    history:
+      - rev: "01"
+        date: "2026-12-23"
+        commit: "37fd747"
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: NET-SICDEG-01
+    name: degenerate point sets raise
+    kind: rule
+    statement: >-
+      ValueError if Delaunay raises any exception (collinear somata), or if the triangulation
+      reports at least one point as coplanar (coincident somata).
+    stated_in: specs/SPEC.md, Block 12 ("A degenerate point set ... raises ValueError")
+    reach: full
+    label: SIC_SCHEME
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: sic_pairs
+        text: |-
+          except Exception as exc:          # scipy raises QhullError for these sets
+                  raise ValueError('sic_pairs: degenerate point set (collinear somata?): %s'
+                                   % exc) from exc
+              if len(getattr(tri, 'coplanar', [])) > 0:
+                  raise ValueError('sic_pairs: %d soma(ta) coincide with another one; the '
+                                   'joint tessellation is undefined there' % len(tri.coplanar))
+    history:
+      - rev: "01"
+        date: "2026-12-23"
+        commit: "37fd747"
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: NET-STANN-01
+    name: each synapse to its nearest astrocyte
+    kind: algorithm
+    statement: >-
+      For each synapse s: idx_nearest[s] = the astrocyte a with the smallest distance
+      between bouton_pos[s] and A_pos[a] (cKDTree, k = 1), dists[s] = that distance
+      [um]; the position of the synapse is that of its bouton, not of a soma; at
+      most one astrocyte per synapse. Two empty int32 arrays if there is no synapse
+      or no astrocyte.
+    stated_in: docs/project/ANN_model_dossier/01_network_architecture.md, section
+      5, item 1
+    reach: full
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: nearest_astro_for_synapse
+        text: |-
+          n_syn = int(len(bouton_pos))
+              Na    = int(len(A_pos))
+              if n_syn == 0 or Na == 0:
+                  return (np.array([], dtype=np.int32), np.array([], dtype=np.int32))
+
+              tree = cKDTree(A_pos)
+              # k=1 nearest neighbour for each bouton.
+              dists, idx_nearest = tree.query(bouton_pos, k=1)
+    history:
+      - rev: "01"
+        date: "2026-12-23"
+        commit: "37fd747"
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: NET-STCUT-01
+    name: cutoff on the synapse-astrocyte distance
+    kind: rule
+    statement: >-
+      The link s -> idx_nearest[s] is kept if and only if dists[s] <= stoa_cutoff
+      [um]. Output: (syn_idx, astro_idx), int32, in the order of s.
+    stated_in: docs/project/ANN_model_dossier/01_network_architecture.md, section
+      5, item 1
+    reach: full
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: nearest_astro_for_synapse
+        text: |-
+          keep = dists <= float(stoa_cutoff)
+              syn_idx   = np.where(keep)[0].astype(np.int32)
+              astro_idx = idx_nearest[keep].astype(np.int32)
+
+              return (syn_idx, astro_idx)
+    history:
+      - rev: "01"
+        date: "2026-12-23"
+        commit: "37fd747"
+        decision: D-052
+        block: 31
+        change: first registration
