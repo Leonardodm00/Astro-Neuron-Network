@@ -711,6 +711,30 @@ units:
     decision: D-052
     block: 31
     change: first registration
+- code: RNG-TOPO-01
+  name: generators of the topology draws
+  kind: scheme
+  statement: 'rng_n = numpy default_rng(seed_neuron), rng_s = default_rng(seed_synapse),
+    rng_a = default_rng(seed_astro). rng_n: neuron positions. rng_s: the wiring under
+    conn_rule ''flat'', then the bouton distances, then (Full mode, topology_mode
+    ''distance'') the synapse-to-astrocyte acceptances, in this order. rng_a: astrocyte
+    positions.'
+  stated_in: specs/SPEC.md Block 11 (states that these seeds stay raw)
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_topology
+    text: |-
+      rng_n = np.random.default_rng(seed_neuron)
+          rng_s = np.random.default_rng(seed_synapse)
+          rng_a = np.random.default_rng(seed_astro)
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
 - code: RNG-GATE-01
   name: generator of the contact gate
   kind: scheme
@@ -847,6 +871,7 @@ units:
   reach: both
   mirrors:
   - SWP-BIAS
+  - NEU-BIAS
   label: RNG_SCHEME
   places:
   - file: hpc/Phenomenological_finalv1/HPC_single_run.py
@@ -1025,6 +1050,8 @@ units:
     2) array drawn from rng_n.
   stated_in: docs/project/ANN_model_dossier/01_network_architecture.md, section 2
   reach: both
+  mirrors:
+  - NET-XYLIB
   places:
   - file: hpc/Phenomenological_finalv1/HPC_single_run.py
     symbol: build_topology
@@ -1269,6 +1296,8 @@ units:
     2) array drawn from rng_a.
   stated_in: docs/project/ANN_model_dossier/01_network_architecture.md, section 2
   reach: full
+  mirrors:
+  - NET-XYLIB
   places:
   - file: hpc/Phenomenological_finalv1/HPC_single_run.py
     symbol: build_topology
@@ -2848,6 +2877,27 @@ units:
     decision: D-052
     block: 31
     change: first registration
+- code: RNG-TROOT-01
+  name: Seed root of a topology
+  kind: scheme
+  statement: 'topo_seed_base = master_rng.integers(0, 2**31 - 1): uniform on {0,
+    ..., 2**31 - 2}, one draw per topology, after the draws of the connectivity and
+    of the contact gate.'
+  stated_in: specs/SPEC.md Block 11; docs/project/ANN_model_dossier/00_README_index.md
+    section 6, docs/project/ANN_model_dossier/01_network_architecture.md section
+    9
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: main
+    text: topo_seed_base  = int(master_rng.integers(0, 2**31 - 1))
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
 - code: RNG-TOPOFF-01
   name: Seeds of the topology builder
   kind: scheme
@@ -3277,6 +3327,7 @@ units:
   reach: both
   mirrors:
   - RNG-BIAS
+  - NEU-BIAS
   places:
   - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
     symbol: _worker_entry
