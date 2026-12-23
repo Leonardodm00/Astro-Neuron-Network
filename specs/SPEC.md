@@ -4822,6 +4822,21 @@ campaign's `job_args.json` `lib_dir`).
      PRI 1, REC 1). `areas.yaml` describes the 16 areas and watches no file
      yet. The mathematical reading in each `statement` is the inventory's
      and its writer's: not confirmed by the author.
+  11. Change scope of the first registration (for the change audit, D-049).
+     Changes: in `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py`,
+     `HPC_single_run.py` and `HPC_main_sweep.py`, comment lines of the form
+     `# codes: <CODE> <CODE> ...` are added, each on a line of its own at the
+     indentation of the statement below it (114, 95 and 66 lines). New files:
+     the four files of `specs/register/units/`, `specs/register/areas.yaml`,
+     `specs/register/residues.yaml`, `specs/REGISTER.md`. The tool
+     (`specs/register/eqcodes.py`, `smoke_test_eqcodes.py`) changed by
+     amendments 4 to 7 and is checked against this entry by the integration
+     tester, not by the change audit. `specs/SPEC.md`, the reports under
+     `specs/test_reports/` and `specs/change_audits/` changed as documents.
+     Must not change: every other byte of the three source files (no
+     statement, no string, no other comment, no blank line, no line end);
+     what any run computes, draws, records or prints; every other file under
+     `hpc/`; no `# codes:` line inside a string.
 - Identification codes: the tool's own algorithms (normalisation,
   fingerprint, residue) are registered with the second inventory.
 - Change scope: none (new files only).
