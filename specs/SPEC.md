@@ -4190,6 +4190,18 @@ campaign's `job_args.json` `lib_dir`).
     and W their sum; tasks = ceil(sims_q * HEADROOM_PCT / 100 / (N_TOPOLOGIES_WORKER * ncpus * K_PARAMS))):
     W = 912; cfd 210,526 runs, 69 tasks (`-J 0-68%1`); intel 526,315 runs,
     686 tasks (`-J 0-685%10`); cpu 263,157 runs, 343 tasks (`-J 0-342%5`).
+- The cores left over by whole nodes (2026-12-23, D-050; instructions only,
+  no code): with 955 cores available the default launch uses 912, nineteen
+  whole nodes (955 is not a multiple of 48; twenty nodes are 960). The other
+  43 are used by a second launch of the same settings, step 8b of
+  `APPLY_LCDUP.txt`: `QUEUES_SPEC=cpu:43:1 TARGET=45000
+  CAMPAIGN_TAG=lcdup15_rho1300_neur_n03_c43`. It has its own tag because a
+  launch takes a queue once (amendment 1) and refuses an existing campaign
+  folder (Block 4). Its dry run gives 66 tasks of 32 x 43 = 1,376 runs
+  (ceil(45000 * 200 / 100 / 1376) = 66), `-q cpu -l
+  select=1:ncpus=43,walltime=24:00:00`, `-J 0-65%1` [SANDBOX 2026-12-23].
+  TARGET 45000 is 43/955 of 1,000,000, rounded. Not verified: that davinci
+  gives part of a cpu node to a job.
 - Worker (`submit_LCDUP.sh`): its default tag follows; when RANGES is set
   it applies the launcher's ranges check, n03 included, and prints the same
   line; when RANGES is not set the check is skipped, as before.

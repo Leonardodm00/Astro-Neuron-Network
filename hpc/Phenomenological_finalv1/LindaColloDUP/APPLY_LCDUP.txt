@@ -97,13 +97,16 @@ n02 run again with
     (QUEUES_SPEC, default "cfd:192:1 intel:48:10 cpu:48:5"; a sixth cpu node:
     QUEUES_SPEC="cfd:192:1 intel:48:10 cpu:48:6" in steps 7 and 8);
   - a pilot of 960 runs before the launch (steps 7c and 7d).
+[2026-12-23 10:19, D-050] 955 cores are available. Step 8 uses 912 of them:
+nineteen whole nodes, because 955 is not a multiple of 48 and a twentieth
+node would make 960. The 43 left over can run as step 8b (optional).
 Every other setting is n02's: Cm, VR and VA stay fixed. n03 is not pooled with
 n01 or n02. Not run for n03: the range calibration (the pilot takes its place).
 The contract of davinci ends about 2026-12-28 (D-022): the campaign yields what
 912 cores do until then, and tasks still queued at that time are lost.
 To relaunch with n02's settings: the header of launch_LCDUP.sh.
-ORDER FOR n03: steps 0, 2, 3, 3b, 4, 5a, 6, 7, 7b, 7c, 7d, then 8 once the
-pilot has been discussed.
+ORDER FOR n03: steps 0, 2, 3, 3b, 4, 5a, 6, 7, 7b, 7c, 7d, then 8 (and 8b)
+once the pilot has been discussed.
 
 ORDER OF OPERATIONS (paste one line at a time)
 
@@ -254,6 +257,27 @@ cd .. && qsub -q intel -v CAMPAIGN=LindaColloDUP/campaign_lcdup15_rho1300_neur_n
 8. launch (keep the "stop all: qdel ..." line; the launch also writes
    campaign_<tag>/PROVENANCE_<launch id>.txt):
 mkdir -p artifacts && SIZING_CONFIRMED=1 REFRACTORY_CLAMP=yes bash launch_LCDUP.sh 2>&1 | tee artifacts/launch_lcdup15_rho1300_neur_n03_$(date -u +%Y%m%dT%H%M%SZ).log
+
+8b. [n03, optional; D-050] the 43 cores that step 8 leaves of the 955: a
+   second, small launch with the same settings, as one job of 43 cores at a
+   time on the cpu queue (part of a node), in a campaign folder of its own.
+   It is a launch of its own because one launch takes a queue once and a
+   campaign folder that exists is refused. Same code, rule, freeze list and
+   boxes as step 8; its seeds are kept apart from step 8's by the seed
+   ledger; each network gets 43 parameter vectors (48 on intel and cpu, 192
+   on cfd). After step 8. Dry run first (expect
+   "LindaColloDUP campaign : lcdup15_rho1300_neur_n03_c43", the freeze,
+   async release and ranges lines of step 7,
+   "target         : 45000 sims  (headroom 200%)",
+   "cpu    :   66 tasks  (<= 1 at once,  43c)" with
+   "-q cpu -l select=1:ncpus=43,walltime=24:00:00 ... -J 0-65%1" and
+   "[dry run] nothing submitted." [SANDBOX 2026-12-23]), then the submission
+   (keep its "stop all: qdel ..." line). If the 43 cores are on another
+   queue, put its name in place of cpu. If qstat -u $USER still shows the
+   job in state Q while the 19 nodes of step 8 run, davinci does not give
+   part of a node there: remove it with its qdel line; step 8 is not touched.
+QUEUES_SPEC=cpu:43:1 TARGET=45000 CAMPAIGN_TAG=lcdup15_rho1300_neur_n03_c43 SIZING_CONFIRMED=1 REFRACTORY_CLAMP=yes DRYRUN=1 bash launch_LCDUP.sh
+mkdir -p artifacts && QUEUES_SPEC=cpu:43:1 TARGET=45000 CAMPAIGN_TAG=lcdup15_rho1300_neur_n03_c43 SIZING_CONFIRMED=1 REFRACTORY_CLAMP=yes bash launch_LCDUP.sh 2>&1 | tee artifacts/launch_lcdup15_rho1300_neur_n03_c43_$(date -u +%Y%m%dT%H%M%SZ).log
 
 9. once the first task has started: free axes, freeze list, population
    (expect "free 13", "freeze Cm,I_inj,VA=-48,DeltaA,VR=-58.2,EC50_ampa=6.4,EC50_nmda=3.87,alpha_syn,O_G,Omega_G",
