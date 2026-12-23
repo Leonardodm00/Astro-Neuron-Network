@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 """
 smoke_test_freeze.py -- checks the --freeze patch, the g box patch, the n02
-ranges patch and the LindaColloDUP axis set.
+ranges patch, the n03 x0 patch and the LindaColloDUP axis set.
 
 Run inside the LindaColloDUP folder, after apply_freeze_patch.py,
-apply_box_patch.py and apply_n02_ranges_patch.py, with the campaign
-environment active (numpy + matplotlib; no brian2, no compilation):
+apply_box_patch.py, apply_n02_ranges_patch.py and (campaign n03, the default)
+apply_n03_x0_patch.py, with the campaign environment active (numpy +
+matplotlib; no brian2, no compilation):
 
     conda activate brian_final
-    python smoke_test_freeze.py                 # ~10 s
+    python smoke_test_freeze.py                 # ~10 s, campaign n03
+    python smoke_test_freeze.py --ranges n02    # a copy without the x0 patch, n02's freeze list
     python smoke_test_freeze.py --freeze "..."  # test another freeze list
 
 Expected last line:  RESULT: <n> passed, 0 failed
@@ -44,9 +46,19 @@ Checks
       clone's root registry's (../HPC_main_sweep.py, imported in a
       subprocess); PARAM_BOUNDS_THETA of the five axes = (1, 15),
       (ln 3, ln 20000), (ln 0.02, ln 4.5), (ln 0.01, ln 30), (ln 0.005, ln 30); every other row
-      of PARAM_BOUNDS equal to the root registry's, g_ampa's to the g box;
+      of PARAM_BOUNDS equal to the root registry's, g_ampa's to the g box
+      (and, with --ranges n03, x0's to the n03 box);
       theta_to_natural of sample_theta draws inside PARAM_BOUNDS on every
       axis, with Sigma equal to theta_0
+  T11 the x0 box (SPEC Block 30, 2026-12-23, D-047). --ranges n03: the marker
+      of apply_n03_x0_patch.py once, on the row "# 17 x0"; PARAM_BOUNDS[17] =
+      (0.01, 0.5), log, theta (ln 0.01, ln 0.5). --ranges n02: no such marker
+      and the registry's (0.05, 0.5).
+  With --ranges n03 (the default) the freeze list is campaign n03's (EC50_ampa
+  and EC50_nmda held at 6.4 and 3.87 mM, D-046), T7 expects x0 [0.01, 0.5] log
+  among the swept axes and T9's worker stub carries the x0 row with its marker
+  and RANGES=n03; with --ranges n02 the list is n02's and T9 runs with
+  RANGES=n02 on a stub whose x0 row is the registry's.
 """
 import argparse
 import json
@@ -58,9 +70,13 @@ import tempfile
 
 import numpy as np
 
-# The campaign's freeze list (keep identical to FREEZE in launch_LCDUP.sh).
-CAMPAIGN_FREEZE = ('Cm,I_inj,VA=-48,DeltaA,VR=-58.2,EC50_ampa,EC50_nmda,'
+# The campaign's freeze list (keep identical to FREEZE in launch_LCDUP.sh):
+# campaign n03, EC50_ampa and EC50_nmda held at 6.4 and 3.87 mM (D-046).
+CAMPAIGN_FREEZE = ('Cm,I_inj,VA=-48,DeltaA,VR=-58.2,EC50_ampa=6.4,EC50_nmda=3.87,'
                    'alpha_syn,O_G,Omega_G')
+# Campaign n02's list (the two constants at their nominals), used with --ranges n02.
+N02_FREEZE = ('Cm,I_inj,VA=-48,DeltaA,VR=-58.2,EC50_ampa,EC50_nmda,'
+              'alpha_syn,O_G,Omega_G')
 # The g boxes after apply_box_patch.py (g_ampa; keep identical to BOXES there)
 # and apply_n02_ranges_patch.py (g_nmda; keep identical to ROWS there).
 CAMPAIGN_G_BOXES = {'g_ampa': (0.01, 10.0), 'g_nmda': (0.01, 30.0)}
@@ -73,6 +89,12 @@ N02_ROWS = {0: ('Sigma', (1.0, 15.0), False), 4: ('tauA', (3.0, 20000.0), True),
 N02_MARK = '[LindaColloDUP n02 ranges 2026-12-04]'
 N02_DISCARD = ('LOG_PARAMS.discard(0)   # ' + N02_MARK +
                ' Sigma stays linear on [1, 15] mV (D-009)')
+# The row of x0: after apply_n03_x0_patch.py (keep identical to NEW_BOX and MARK
+# there), and the registry's box without it.
+X0_INDEX = 17
+N03_X0_BOX = (0.01, 0.5)
+REGISTRY_X0_BOX = (0.05, 0.5)
+N03_MARK = '[LindaColloDUP n03 x0 2026-12-23]'
 EXPECTED_FREE = {'Sigma', 'gbarA', 'delta_gA', 'tauA',
                  'U_0_ar', 'U_max', 'U_0_sr', 'Omega_f_sr', 'Omega_f_ar', 'Omega_d',
                  'g_ampa', 'g_nmda', 'x0'}
@@ -105,9 +127,15 @@ def parse_values(spec):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--freeze', default=CAMPAIGN_FREEZE)
+    ap.add_argument('--freeze', default=None,
+                    help="default: the campaign's list for --ranges (n03's, or n02's)")
     ap.add_argument('--group', default='neuron_synapse')
+    ap.add_argument('--ranges', choices=('n03', 'n02'), default='n03',
+                    help='n03: the copy has the x0 patch (default); n02: it has not')
     a = ap.parse_args()
+    if a.freeze is None:
+        a.freeze = CAMPAIGN_FREEZE if a.ranges == 'n03' else N02_FREEZE
+    x0_box = N03_X0_BOX if a.ranges == 'n03' else REGISTRY_X0_BOX
 
     here = os.path.dirname(os.path.abspath(__file__))
     sys.path.insert(0, here)
@@ -116,6 +144,7 @@ def main():
     print('=' * 72)
     print('smoke_test_freeze -- %s (N_DIMS=%d)' % (os.path.join(here, 'HPC_main_sweep.py'), S.N_DIMS))
     print('freeze list: ' + a.freeze)
+    print('ranges     : ' + a.ranges)
     print('=' * 72)
     nominal0 = np.array(S.NOMINAL_PARAMS, dtype=np.float64).copy()
     # The 37-D pipeline has the astrocyte contact gate; pass it switched off
@@ -236,6 +265,10 @@ def main():
                   and sw.get(g, {}).get('log') is True for g, b in CAMPAIGN_G_BOXES.items()),
               'job_args swept_axes g_ampa == [%g, %g] nS, g_nmda == [%g, %g] nS, log'
               % (CAMPAIGN_G_BOXES['g_ampa'] + CAMPAIGN_G_BOXES['g_nmda']))
+        check(abs(sw.get('x0', {}).get('low', -1) - x0_box[0]) < 1e-12
+              and abs(sw.get('x0', {}).get('high', -1) - x0_box[1]) < 1e-12
+              and sw.get('x0', {}).get('log') is True,
+              'job_args swept_axes x0 == [%g, %g], log (--ranges %s)' % (x0_box + (a.ranges,)))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
         reset()
@@ -252,8 +285,9 @@ def main():
               and abs(tlo - np.log(gb[0])) < 1e-12 and abs(thi - np.log(gb[1])) < 1e-12,
               '%s box [%g, %g] nS, log, theta [%.4f, %.4f]' % (g, lo, hi, tlo, thi))
 
-    t9_submit(here)
-    t10_ranges(here, S, src)
+    t9_submit(here, a.freeze, a.ranges)
+    t10_ranges(here, S, src, a.ranges)
+    t11_x0(S, src, a.ranges)
 
     print('\n' + '=' * 72)
     print('RESULT: %d passed, %d failed' % (_n_pass, _n_fail))
@@ -261,7 +295,7 @@ def main():
     return 1 if _n_fail else 0
 
 
-def t9_submit(here):
+def t9_submit(here, freeze, ranges):
     """T9: the job script's interpreter comes from CONDA_PREFIX. Runs a copy
     of submit_LCDUP.sh in a scratch folder (stub HPC_main_sweep.py with the
     freeze and box markers), with module and conda as stub shell functions in
@@ -289,8 +323,11 @@ def t9_submit(here):
             '    (3.0, 20000.0),  # 4  tauA %s\n'
             '    (0.02, 4.5),  # 10 Omega_d %s\n'
             '    (0.01, 10.0),  # 14 g_ampa %s\n    (0.01, 30.0),  # 15 g_nmda %s  %s\n'
-            '    (0.005, 30.0),  # 16 delta_gA %s\nLOG_PARAMS = {\n}\n%s\n'
-            % (N02_MARK, N02_MARK, N02_MARK, BOX_MARK, BOX_MARK, N02_MARK, N02_MARK, N02_DISCARD))
+            '    (0.005, 30.0),  # 16 delta_gA %s\n    %s\nLOG_PARAMS = {\n}\n%s\n'
+            % (N02_MARK, N02_MARK, N02_MARK, BOX_MARK, BOX_MARK, N02_MARK, N02_MARK,
+               ('(0.01, 0.5),  # 17 x0 [dimensionless]  ' + N03_MARK) if ranges == 'n03'
+               else '(0.05, 0.5),  # 17 x0 [dimensionless]',
+               N02_DISCARD))
         log = os.path.join(t9, 'calls.log')
         funcs = ('python() { printf \'PATHPY %s\\n\' "$*" >> "$STUB_LOG"; return 0; }\n'
                  'conda() { if [ "${1:-}" = info ]; then printf \'%s\\n\' "$STUB_BASE"; fi; return 0; }\n'
@@ -299,9 +336,9 @@ def t9_submit(here):
                  'exec "$BASH" "$1"\n')
         env = dict(PATH=os.environ.get('PATH', '/usr/bin:/bin'), HOME=t9, LC_ALL='C',
                    STUB_LOG=log, STUB_BASE=base, NODETAG='t9', PBS_ARRAY_INDEX='0',
-                   FREEZE_ENC='Cm:I_inj:VA@-48:DeltaA:VR@-58.2:EC50_ampa:EC50_nmda:alpha_syn:O_G:Omega_G',
+                   FREEZE_ENC=freeze.replace(',', ':').replace('=', '@'),   # as launch_LCDUP.sh encodes it
                    REPO_DIR=repo, PBS_O_WORKDIR=repo, PBS_NCPUS='2', SEED_BASE='1000', CAMPAIGN_TAG='t9',
-                   RANGES='n02')
+                   RANGES=ranges)
         bash = shutil.which('bash') or '/bin/bash'
         try:
             r = subprocess.run([bash, '-c', funcs, 't9', os.path.join(repo, 'submit_LCDUP.sh')],
@@ -313,6 +350,7 @@ def t9_submit(here):
         script = os.path.join(repo, 'HPC_main_sweep.py')
         worker = [c for c in calls if c.startswith(script)]
         check(r.returncode == 0 and len(worker) == 2 and '--rebuild_manifest_only' in worker[-1]
+              and ('--freeze ' + freeze + ' ') in worker[0] + ' '
               and not any(c.startswith('PATHPY') for c in calls),
               'worker and manifest rebuild ran with CONDA_PREFIX/bin/python, none with a python '
               'from PATH (exit %d, %d calls)' % (r.returncode, len(calls)))
@@ -323,7 +361,7 @@ def t9_submit(here):
         shutil.rmtree(t9, ignore_errors=True)
 
 
-def t10_ranges(here, S, src):
+def t10_ranges(here, S, src, ranges):
     """T10: the n02 ranges patch, read through the imported module (SPEC Block 18)."""
     print('\n[T10] n02 ranges patch')
     lines = src.splitlines()
@@ -363,11 +401,15 @@ def t10_ranges(here, S, src):
     want = np.array(rows, dtype=np.float64)
     ka = S.PARAM_NAMES.index('g_ampa')
     want[ka] = CAMPAIGN_G_BOXES['g_ampa']
+    check(tuple(float(x) for x in want[X0_INDEX]) == REGISTRY_X0_BOX,
+          'the root registry\'s x0 row is [%g, %g]' % REGISTRY_X0_BOX)
+    if ranges == 'n03':
+        want[X0_INDEX] = N03_X0_BOX
     others = [i for i in range(S.N_DIMS) if i not in N02_ROWS]
     check(list(names) == list(S.PARAM_NAMES) and want.shape == S.PARAM_BOUNDS.shape
           and np.array_equal(S.PARAM_BOUNDS[others], want[others]),
-          'the other %d rows of PARAM_BOUNDS equal the root registry\'s (g_ampa: the g box)'
-          % len(others))
+          'the other %d rows of PARAM_BOUNDS equal the root registry\'s (g_ampa: the g box%s)'
+          % (len(others), '; x0: the n03 box' if ranges == 'n03' else ''))
     # 500 draws: any draw outside the box or a Sigma != theta_0 is a failure;
     # the 1e-12 relative slack covers exp(log(x)) roundoff at the bounds only.
     rng = np.random.default_rng(20261204)
@@ -381,6 +423,31 @@ def t10_ranges(here, S, src):
         sigma_eq = sigma_eq and nat[0] == th[0]
     check(inside, 'theta_to_natural(sample_theta) inside PARAM_BOUNDS on every axis (500 draws)')
     check(sigma_eq, 'Sigma == theta_0 on every draw (linear axis)')
+
+
+def t11_x0(S, src, ranges):
+    """T11: the x0 box (SPEC Block 30): patched for n03, the registry's for n02."""
+    print('\n[T11] x0 box (--ranges %s)' % ranges)
+    lines = src.splitlines()
+    marked = [ln for ln in lines if N03_MARK in ln]
+    lo, hi = (float(x) for x in S.PARAM_BOUNDS[X0_INDEX])
+    tlo, thi = (float(x) for x in S.PARAM_BOUNDS_THETA[X0_INDEX])
+    check(S.PARAM_NAMES[X0_INDEX] == 'x0', 'registry index %d is x0' % X0_INDEX)
+    if ranges == 'n03':
+        check(src.count(N03_MARK) == 1 and len(marked) == 1
+              and ('# %d' % X0_INDEX) in marked[0] and 'x0' in marked[0],
+              'HPC_main_sweep.py carries the n03 x0 marker once, on the row "# 17 x0" (got %d)'
+              % src.count(N03_MARK))
+        box = N03_X0_BOX
+    else:
+        check(src.count(N03_MARK) == 0, 'HPC_main_sweep.py carries no n03 x0 marker (got %d)'
+              % src.count(N03_MARK))
+        box = REGISTRY_X0_BOX
+    # exact: the module computes the same float64 literals and np.log of them
+    check(lo == box[0] and hi == box[1] and X0_INDEX in S.LOG_PARAMS
+          and tlo == np.log(box[0]) and thi == np.log(box[1]),
+          'PARAM_BOUNDS[%d] == x0 [%g, %g] (log), theta [%.4f, %.4f] (got [%g, %g], theta [%.4f, %.4f])'
+          % (X0_INDEX, box[0], box[1], np.log(box[0]), np.log(box[1]), lo, hi, tlo, thi))
 
 
 if __name__ == '__main__':

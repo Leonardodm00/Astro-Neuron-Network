@@ -15,9 +15,12 @@ THIS FOLDER (repository path hpc/Phenomenological_finalv1/LindaColloDUP/)
   submit_LCDUP.sh            PBS worker; never qsub it directly
   apply_freeze_patch.py      adds --freeze to the folder's own HPC_main_sweep.py copy
   apply_box_patch.py         widens the g_ampa and g_nmda boxes to [0.01, 10] nS
-  apply_n02_ranges_patch.py  sets the four extended boxes of campaign n02 (2026-12-04, D-009)
-  smoke_test_freeze.py       checks the three patches and the 13 free axes (no simulation)
+  apply_n02_ranges_patch.py  sets the five extended boxes of campaign n02 (2026-12-04, D-009, D-016)
+  apply_n03_x0_patch.py      sets the box of x0 of campaign n03, [0.01, 0.5] (2026-12-23, D-047)
+  smoke_test_freeze.py       checks the four patches and the 13 free axes (no simulation)
   smoke_test_n02_ranges.py   checks the n02 ranges patch and the launcher's RANGES check (not needed on davinci)
+  smoke_test_n03.py          checks the x0 patch, the n03 settings and the pilot of launcher and worker,
+                             and that nothing else changed against n02's launcher (not needed on davinci)
   replay_sets.py, launch_replay.sh, submit_replay.sh, smoke_test_replay.py
                              the replay of prescribed parameter vectors: APPLY_REPLAY.txt
   apply_refractory_clamp.py  holds V at VR during t_ref (step 5a)
@@ -79,6 +82,29 @@ dense/sparse alternation over 180 s?); refresh the copy only when no job of
 the synaptic sweep (R11) or of the pilot is queued or running (they read the
 same copy); then steps 0, 4, 7, 7b, 8.
 
+DECIDED 2026-12-23 (decision log D-046 and D-047; specs/SPEC.md Block 30): the
+next campaign is lcdup15_rho1300_neur_n03, the launcher's default tag. It is
+n02 run again with
+  - rule A: asynchronous release opens the postsynaptic receptors (D-030; on
+    main since 2026-12-22). The launcher refuses a library without it, and
+    every run's records say which rule ran (async_receptor_scheme);
+  - EC50_ampa and EC50_nmda held at 6.4 and 3.87 mM (n01, n02: 8.6 and 3.0),
+    through the freeze list;
+  - x0 drawn from [0.01, 0.5] (n01, n02: [0.05, 0.5]): step 4 applies
+    apply_n03_x0_patch.py, and the launcher (RANGES=n03, the default) refuses
+    a copy whose x0 row is not that box;
+  - one cfd node, ten intel nodes and five cpu nodes at once, 912 cores
+    (QUEUES_SPEC, default "cfd:192:1 intel:48:10 cpu:48:5"; a sixth cpu node:
+    QUEUES_SPEC="cfd:192:1 intel:48:10 cpu:48:6" in steps 7 and 8);
+  - a pilot of 960 runs before the launch (steps 7c and 7d).
+Every other setting is n02's: Cm, VR and VA stay fixed. n03 is not pooled with
+n01 or n02. Not run for n03: the range calibration (the pilot takes its place).
+The contract of davinci ends about 2026-12-28 (D-022): the campaign yields what
+912 cores do until then, and tasks still queued at that time are lost.
+To relaunch with n02's settings: the header of launch_LCDUP.sh.
+ORDER FOR n03: steps 0, 2, 3, 3b, 4, 5a, 6, 7, 7b, 7c, 7d, then 8 once the
+pilot has been discussed.
+
 ORDER OF OPERATIONS (paste one line at a time)
 
 0. update the clone and copy the 38-D pipeline from the clone's root folder
@@ -89,19 +115,26 @@ cd ~/ANN/Astro-Neuron-Network && git pull && cd hpc/Phenomenological_finalv1/Lin
 
 1. nothing to unpack: the package files arrived with git pull in step 0.
 
-2. byte check of the package files (expect "0 CR 0 non-ASCII" twelve times):
-python3 -c "import sys;[print(p, open(p,'rb').read().count(b'\r'), 'CR', sum(b>127 for b in open(p,'rb').read()), 'non-ASCII') for p in sys.argv[1:]]" launch_LCDUP.sh submit_LCDUP.sh apply_freeze_patch.py apply_box_patch.py apply_n02_ranges_patch.py smoke_test_freeze.py apply_refractory_clamp.py seed_alloc.py replay_sets.py launch_replay.sh submit_replay.sh smoke_test_replay.py simulate_windows.sh submit_windows_post.sh
+2. byte check of the package files (expect "0 CR 0 non-ASCII" fifteen times):
+python3 -c "import sys;[print(p, open(p,'rb').read().count(b'\r'), 'CR', sum(b>127 for b in open(p,'rb').read()), 'non-ASCII') for p in sys.argv[1:]]" launch_LCDUP.sh submit_LCDUP.sh apply_freeze_patch.py apply_box_patch.py apply_n02_ranges_patch.py apply_n03_x0_patch.py smoke_test_freeze.py apply_refractory_clamp.py seed_alloc.py replay_sets.py launch_replay.sh submit_replay.sh smoke_test_replay.py simulate_windows.sh submit_windows_post.sh
 
 3. environment and registry (expect "38"; a folder copied before 2026-11-04
    prints "37"):
 conda activate brian_final && python -c "import HPC_main_sweep as S; print(S.N_DIMS)"
 
-4. freeze patch, box patch, n02 ranges patch, then the smoke test (expect
-   "CHECK OK" and "PATCHED" for each patch, the last one
-   "PATCHED: HPC_main_sweep.py  (Sigma [1, 15]; tauA [3, 2000]; g_nmda [0.01, 30];
-   delta_gA [0.005, 30]; Sigma linear; backup ...)", then
-   "RESULT: 51 passed, 0 failed"; 41 until 2026-12-04, before the range checks):
-python apply_freeze_patch.py --check && python apply_freeze_patch.py && python apply_box_patch.py --check && python apply_box_patch.py && python apply_n02_ranges_patch.py --check && python apply_n02_ranges_patch.py && python smoke_test_freeze.py | tail -3
+3b. [n03] the receptor rule of the copied library (expect one line ending in
+   ASYNC_RECEPTOR_SCHEME = 'ruleA-v1-2026-12-22'; no line: the clone is
+   behind main, pull again and repeat step 0):
+grep -n "^ASYNC_RECEPTOR_SCHEME" ASD_fun_BD_cpp.py
+
+4. freeze patch, box patch, n02 ranges patch, n03 x0 patch, then the smoke
+   test (expect "CHECK OK" and "PATCHED" for each patch, the last two
+   "PATCHED: HPC_main_sweep.py  (Sigma [1, 15]; tauA [3, 20000]; Omega_d [0.02, 4.5];
+   g_nmda [0.01, 30]; delta_gA [0.005, 30]; Sigma linear; backup ...)" and
+   "PATCHED: HPC_main_sweep.py  (x0 [0.01, 0.5]; backup ...)", then
+   "RESULT: 61 passed, 0 failed" [SANDBOX 2026-12-23]; 52 for n02, without the
+   x0 patch and its checks):
+python apply_freeze_patch.py --check && python apply_freeze_patch.py && python apply_box_patch.py --check && python apply_box_patch.py && python apply_n02_ranges_patch.py --check && python apply_n02_ranges_patch.py && python apply_n03_x0_patch.py --check && python apply_n03_x0_patch.py && python smoke_test_freeze.py | tail -3
 
 5a. CLAMP. The copy from step 0 is the clone's root file, already clamped, so
     expect "SELF-TEST: PASS", then "ALREADY CLAMPED ... nothing written" twice,
@@ -111,30 +144,46 @@ python apply_refractory_clamp.py --self-test | tail -1 && python apply_refractor
 5b. (not used since 2026-10-30) without the clamp: skip 5a and use REFRACTORY_CLAMP=no in steps 7-8.
 
 6. probe, about 1-2 min on the login node: 2 tiny runs through the real worker
-   (expect the dV/dt line ending in "(unless refractory)", two lines
+   (expect the dV/dt line ending in "(unless refractory)", the ranges line
+   ending in "x0 [0.01, 0.5] (RANGES=n03)", "[freeze] EC50_ampa   held at 6.4
+   mmole", "[freeze] EC50_nmda   held at 3.87 mmole", two lines
    "[worker 00k] topo_00000: build seed B (topo_seed_base T); 1 run seeds,
    each applied in the binary and read back (SPEC Block 11)" with the same B,
-   "topo_00000 done: 2 ok" and NaN count 0), then clean up:
-mkdir -p artifacts && LCDUP_NO_ENV=1 NODETAG=probe CAMPAIGN_TAG=probe_check SEED_BASE=1000 N_TOPOLOGIES=1 C_MAX=120 SIMTIME=2 PBS_NCPUS=2 FREEZE_ENC=Cm:I_inj:VA@-48:DeltaA:VR@-58.2:EC50_ampa:EC50_nmda:alpha_syn:O_G:Omega_G bash submit_LCDUP.sh > artifacts/probe_check.log 2>&1; grep -E "dV/dt \(model|run seeds, each applied|topo_00000 done" artifacts/probe_check.log; echo "NaN warnings: $(grep -c 'has NaN' artifacts/probe_check.log)"; rm -rf campaign_probe_check
+   "topo_00000 done: 2 ok", NaN count 0 and, last, "ruleA-v1-2026-12-22 6.4
+   3.87": the rule and the two constants as the first run recorded them),
+   then clean up:
+mkdir -p artifacts && LCDUP_NO_ENV=1 NODETAG=probe CAMPAIGN_TAG=probe_check SEED_BASE=1000 N_TOPOLOGIES=1 C_MAX=120 SIMTIME=2 PBS_NCPUS=2 RANGES=n03 FREEZE_ENC=Cm:I_inj:VA@-48:DeltaA:VR@-58.2:EC50_ampa@6.4:EC50_nmda@3.87:alpha_syn:O_G:Omega_G bash submit_LCDUP.sh > artifacts/probe_check.log 2>&1; grep -E "dV/dt \(model|^ranges|freeze\] EC50|run seeds, each applied|topo_00000 done" artifacts/probe_check.log; echo "NaN warnings: $(grep -c 'has NaN' artifacts/probe_check.log)"; python -c "import glob,json; d=json.load(open(sorted(glob.glob('campaign_probe_check/sweep_*/topo_*/iter_*.json'))[0])); p=dict(zip(d['param_names'], d['params'])); print(d.get('async_receptor_scheme'), p['EC50_ampa'], p['EC50_nmda'])"; rm -rf campaign_probe_check
 
-7. dry run (expect "LindaColloDUP campaign : lcdup15_rho1300_neur_n02", Nn=159,
-   the freeze list with VA=-48 and VR=-58.2,
+7. dry run (expect "LindaColloDUP campaign : lcdup15_rho1300_neur_n03", Nn=159,
+   "freeze         : Cm,I_inj,VA=-48,DeltaA,VR=-58.2,EC50_ampa=6.4,EC50_nmda=3.87,alpha_syn,O_G,Omega_G",
+   "V clamp (t_ref): yes", "async release  : ruleA-v1-2026-12-22",
    "conn_prob      : U[0.01, 0.4] per topology",
    a "g boxes" line with g_ampa [0.01, 10.0] nS and g_nmda [0.01, 30.0] nS,
-   "ranges         : Sigma [1, 15] mV (linear); tauA [3, 20000] ms; Omega_d [0.02, 4.5] 1/s; g_nmda [0.01, 30] nS; delta_gA [0.005, 30] nS (RANGES=n02)",
-   "V clamp (t_ref): yes", a "[seed_alloc] scan of /davinci-1/home/ldellamea/ANN:
+   "ranges         : Sigma [1, 15] mV (linear); tauA [3, 20000] ms; Omega_d [0.02, 4.5] 1/s; g_nmda [0.01, 30] nS; delta_gA [0.005, 30] nS; x0 [0.01, 0.5] (RANGES=n03)",
+   a "[seed_alloc] scan of /davinci-1/home/ldellamea/ANN:
    ..." line counting the campaign folders and ledgers found under ANN,
    "Seed guard     : this folder and every launch folder under ...",
+   "cfd    :   69 tasks  (<= 1 at once, 192c)" with "-q cfd -l select=1:ncpus=192,walltime=24:00:00 ... -J 0-68%1",
+   "intel  :  686 tasks  (<=10 at once,  48c)" with "-q intel -l select=1:ncpus=48,walltime=24:00:00 ... -J 0-685%10",
+   "cpu    :  343 tasks  (<= 5 at once,  48c)" with "-q cpu -l select=1:ncpus=48,walltime=24:00:00 ... -J 0-342%5",
+   each qsub line carrying
+   "FREEZE_ENC=Cm:I_inj:VA@-48:DeltaA:VR@-58.2:EC50_ampa@6.4:EC50_nmda@3.87:alpha_syn:O_G:Omega_G" and "RANGES=n03", and
+   [2026-12-23, D-047: campaign n03, 912 cores on three queues; n02's dry run
+   printed its own tag, "(RANGES=n02)" without the x0 piece, no "async
+   release" line and
    "intel  : 1303 tasks  (<= 7 at once,  48c)" with its qsub line
-   "-q intel -l select=1:ncpus=48,walltime=24:00:00 ... -J 0-1302%7", and
+   "-q intel -l select=1:ncpus=48,walltime=24:00:00 ... -J 0-1302%7"]
    [corrected 2026-12-04 19:37, D-018: 336 cores, seven intel nodes; first
    written as one cfd and eight cpu nodes]
    [corrected 2026-12-04, D-016: 576 cores, one cfd node and eight cpu nodes;
    until then 163 cfd and 652 cpu tasks, 4 cpu nodes]
    "[dry run] nothing submitted."):
 SIZING_CONFIRMED=1 REFRACTORY_CLAMP=yes DRYRUN=1 bash launch_LCDUP.sh
-   An unpatched copy stops here with "ERROR: ... does not hold the RANGES=n02
-   boxes: ..." and names apply_n02_ranges_patch.py (exit 2).
+   An unpatched copy stops here with "ERROR: ... does not hold the RANGES=n03
+   boxes: ..." and names apply_n02_ranges_patch.py, or, with n02's five boxes
+   but the registry's x0 row, with "ERROR: ... does not hold the RANGES=n03 box
+   of x0: ..." naming apply_n03_x0_patch.py (exit 2). A library without rule A
+   stops with "ERROR: campaign n03 runs with rule A ..." (exit 4): step 0.
 
 7b. the 13 free axes and their boxes, as the campaign will draw them (expect
    exactly these lines; [SANDBOX 2026-12-04] on a fresh copy with the three
@@ -143,8 +192,8 @@ SIZING_CONFIRMED=1 REFRACTORY_CLAMP=yes DRYRUN=1 bash launch_LCDUP.sh
    U_0_ar log [0.0001, 0.05] | U_max log [0.1, 1] 1/ms | U_0_sr log [0.01, 0.7]
    Omega_f_sr, Omega_f_ar log [0.1, 4.5] 1/s | Omega_d log [0.02, 4.5] 1/s
    g_ampa log [0.01, 10] nS | g_nmda log [0.01, 30] nS | delta_gA log [0.005, 30] nS
-   x0 log [0.05, 0.5]
-python -c "import HPC_main_sweep as S; a=S._apply_freeze('Cm,I_inj,VA=-48,DeltaA,VR=-58.2,EC50_ampa,EC50_nmda,alpha_syn,O_G,Omega_G', S.resolve_sweep_group('neuron_synapse')); [print('%-11s %s [%g, %g] %s' % (S.PARAM_NAMES[k], 'log' if k in S.LOG_PARAMS else 'lin', S.PARAM_BOUNDS[k][0], S.PARAM_BOUNDS[k][1], S.PARAM_UNITS[k])) for k in a]" | grep -v freeze
+   x0 log [0.01, 0.5]   [n03, [SANDBOX 2026-12-23]; n01 and n02: [0.05, 0.5]]
+python -c "import HPC_main_sweep as S; a=S._apply_freeze('Cm,I_inj,VA=-48,DeltaA,VR=-58.2,EC50_ampa=6.4,EC50_nmda=3.87,alpha_syn,O_G,Omega_G', S.resolve_sweep_group('neuron_synapse')); [print('%-11s %s [%g, %g] %s' % (S.PARAM_NAMES[k], 'log' if k in S.LOG_PARAMS else 'lin', S.PARAM_BOUNDS[k][0], S.PARAM_BOUNDS[k][1], S.PARAM_UNITS[k])) for k in a]" | grep -v freeze
 
    BEFORE STEP 8 (decided 2026-10-30): the prior range calibration on two
    nodes, from the range_check folder of the clone (README_RANGE_CHECK.txt
@@ -163,14 +212,48 @@ cd ~/ANN/Astro-Neuron-Network/hpc/range_check && SETUP=lcdup bash launch_range_c
    same two commands calibrate the new box (the design is read from this
    folder's patched copy). DECIDED 2026-12-04 (D-011): not run for n02; go
    from step 7b to step 8.
+   [2026-12-23, campaign n03] Not run for n03 either: the pilot of steps 7c
+   and 7d takes its place (D-047). The range check's own lcdup setup still
+   holds EC50_ampa and EC50_nmda at their nominals (its FREEZE default): pass
+   FREEZE=Cm,I_inj,VA=-48,DeltaA,VR=-58.2,EC50_ampa=6.4,EC50_nmda=3.87,alpha_syn,O_G,Omega_G if it is ever run for n03's box.
+
+7c. [n03] THE PILOT (D-047: about 1000 runs before the launch, so that the
+   activity classes can be read): 960 draws of the prior, 20 networks of 48
+   parameter vectors, as five intel tasks of 4 networks each, 180 s per run.
+   First the dry run (expect "LindaColloDUP campaign : lcdup15_rho1300_neur_n03_pilot",
+   "pilot          : yes ...", the freeze, async release and ranges lines of
+   step 7, "sizing         : N_TOPOLOGIES=4  k=1  walltime 08:00:00",
+   "target         : 960 sims  (headroom 100%)",
+   "intel  :    5 tasks  (<= 5 at once,  48c)" with
+   "-q intel -l select=1:ncpus=48,walltime=08:00:00 ... -J 0-4%5"), then the
+   submission (keep its "stop all: qdel ..." line). On another queue, e.g. one
+   cfd task of 5 networks x 192: add QUEUES_SPEC=cfd:192:1 N_TOPOLOGIES_WORKER=5.
+PILOT=1 SIZING_CONFIRMED=1 REFRACTORY_CLAMP=yes DRYRUN=1 bash launch_LCDUP.sh
+mkdir -p artifacts && PILOT=1 SIZING_CONFIRMED=1 REFRACTORY_CLAMP=yes bash launch_LCDUP.sh 2>&1 | tee artifacts/launch_lcdup15_rho1300_neur_n03_pilot_$(date -u +%Y%m%dT%H%M%SZ).log
+
+7d. [n03] when the five pilot tasks have ended (qstat -u $USER shows none):
+   the report (expect, last, "[pilot] 960 runs: silent a %, active b %, high
+   c %, saturated d %; 0 failed"; before it the mean-rate quantiles, the
+   classes by third of conn_prob and the wall time per network; its closing
+   remark about "48 topologies" is the full-model campaign's sizing: for this
+   campaign, 32 networks per task fit the 24 h walltime below about 2,700 s
+   per network). Then what the runs ran (expect "ruleA-v1-2026-12-22 6.4
+   3.87"). Send both outputs back in the chat before step 8.
+python ../LindaColloDUP_Full/pilot_report.py campaign_lcdup15_rho1300_neur_n03_pilot --csv artifacts/pilot_n03_runs.csv
+python -c "import glob,json; d=json.load(open(sorted(glob.glob('campaign_lcdup15_rho1300_neur_n03_pilot/sweep_*/topo_*/iter_*.json'))[0])); p=dict(zip(d['param_names'], d['params'])); print(d.get('async_receptor_scheme'), p['EC50_ampa'], p['EC50_nmda'])"
+   The full list of activity classes with its figures (SPEC Block 14; one
+   intel job of up to an hour; output in the pilot's folder,
+   campaign_inspect_<UTC>/):
+cd .. && qsub -q intel -v CAMPAIGN=LindaColloDUP/campaign_lcdup15_rho1300_neur_n03_pilot submit_campaign_inspect.sh; cd LindaColloDUP
 
 8. launch (keep the "stop all: qdel ..." line; the launch also writes
    campaign_<tag>/PROVENANCE_<launch id>.txt):
-mkdir -p artifacts && SIZING_CONFIRMED=1 REFRACTORY_CLAMP=yes bash launch_LCDUP.sh 2>&1 | tee artifacts/launch_lcdup15_rho1300_neur_n02_$(date -u +%Y%m%dT%H%M%SZ).log
+mkdir -p artifacts && SIZING_CONFIRMED=1 REFRACTORY_CLAMP=yes bash launch_LCDUP.sh 2>&1 | tee artifacts/launch_lcdup15_rho1300_neur_n03_$(date -u +%Y%m%dT%H%M%SZ).log
 
 9. once the first task has started: free axes, freeze list, population
-   (expect "free 13", the freeze list, "Nn 159 Na 0 mode Neuronal simtime 180.0"):
-python -c "import json,glob; f=sorted(glob.glob('campaign_lcdup15_rho1300_neur_n02/sweep_*/job_args.json'))[0]; d=json.load(open(f)); print(f); print('free', len(d['_active_param_names']), d['_active_param_names']); print('freeze', d['freeze']); print('Nn', d['Nn'], 'Na', d['Na'], 'mode', d['mode'], 'simtime', d['simtime'])"
+   (expect "free 13", "freeze Cm,I_inj,VA=-48,DeltaA,VR=-58.2,EC50_ampa=6.4,EC50_nmda=3.87,alpha_syn,O_G,Omega_G",
+   "Nn 159 Na 0 mode Neuronal simtime 180.0"):
+python -c "import json,glob; f=sorted(glob.glob('campaign_lcdup15_rho1300_neur_n03/sweep_*/job_args.json'))[0]; d=json.load(open(f)); print(f); print('free', len(d['_active_param_names']), d['_active_param_names']); print('freeze', d['freeze']); print('Nn', d['Nn'], 'Na', d['Na'], 'mode', d['mode'], 'simtime', d['simtime'])"
 
 10. after 2-3 h, the real wall time per topology (sizing check, operations
     doc section 5): 32 topologies fit 20 h below ~2,250 s each and 24 h below
@@ -181,7 +264,7 @@ grep -h "topo_.* done:" ~/lcdup_campaign.o* | tail -5
 grep -l "variable 'V' has NaN" ~/lcdup_campaign.e* 2>/dev/null | wc -l
 
 11. progress:
-python aggregate_sweep.py campaign_lcdup15_rho1300_neur_n02 --target 1000000 | tail -3
+python aggregate_sweep.py campaign_lcdup15_rho1300_neur_n03 --target 1000000 | tail -3
 
 If step 4 or 5a prints REFUSED, nothing was written: send the printed lines
 (and, if asked, the file named in them) back in the chat.
