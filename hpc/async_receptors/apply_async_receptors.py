@@ -13,6 +13,7 @@ Status of a file
     REFERENCE  the reference itself; never edited
     SKIP       no Hill increment in a spike code (another receptor scheme)
     RULE A     both blocks present, identical to the reference's, in place
+               (identification comments, `# codes:` lines, are not compared)
     EARLIER    a Hill copy without the blocks: only a presynaptic spike opens
                the receptors (edited with --apply)
     STALE      both blocks are present and in place, at least one differs from
@@ -233,10 +234,10 @@ def load_reference(path):
         raise BadReference("%s: %s" % (path, e))
     if spans is None:
         raise BadReference("%s: no marker line of SPEC Block 26" % path)
-    module, operation = (without_codes(lines[b:e + 1]) for b, e in spans)
-    if any(ord(ch) > 127 for ln in module + operation for ch in ln):
+    module, operation = (lines[b:e + 1] for b, e in spans)
+    if any(ord(ch) > 127 for ln in module + operation for ch in ln):     # every line, comments included
         raise BadReference("%s: non-ASCII text between the markers" % path)
-    return Reference(os.path.realpath(path), module, operation)
+    return Reference(os.path.realpath(path), without_codes(module), without_codes(operation))
 
 
 def find_copies(paths, max_depth):
@@ -455,7 +456,7 @@ TEST_OPERATION = [OPERATION_BEGIN, "    S.self_test = True", OPERATION_END]
 
 
 def self_test(reference):
-    """Checks P1 to P8 and P10 to P12 of SPEC Block 27 in a scratch folder; 0 or 1."""
+    """Checks P1 to P8, P10 to P12 and P18 of SPEC Block 27 in a scratch folder; 0 or 1."""
     lines = read_lines(reference)
     (mb, me), (ob, oe) = marker_spans(lines)
     earlier = lines[:mb] + lines[me + 3:ob - 1] + lines[oe + 1:]

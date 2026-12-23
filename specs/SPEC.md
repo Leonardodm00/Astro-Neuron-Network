@@ -3814,6 +3814,15 @@ on davinci. The two files are replaced by the ones below.
      comment; the markers, the anchors, the placement rule, the keyless
      driver rule, the git-clone and campaign-age rules; every other check of
      the two smoke tests; the library and the drivers.
+  5. After the change audit of this amendment (report
+     `specs/change_audits/2026-12-23_2030_block27_amendment4.md`, F1,
+     reverted): the rule "non-ASCII text between the reference's markers is
+     a bad reference, exit 2" covers every line between the markers,
+     identification comments included, as before the amendment: the check
+     is made before those lines are left out. Text only (F2): the header
+     of the patcher, the docstring of its self-test and the headers of the
+     two smoke tests name the identification comments; the printed rows
+     are unchanged.
 
 ### Block 29: the astrocytes' default model: FM calcium set, no exogenous IP3 flux, O_N on [0.001, 0.1] (D-039)
 

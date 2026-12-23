@@ -19,6 +19,7 @@ after the state update of the step and before the presynaptic-spike code.
   A9   r_ampa, x_r_nmda, r_nmda stay in [0, 1] (100 Hz, U_0_ar 0.05, x0 0.01, 0.5)
   A10  the gate async_hill alone (Python, and Cython against Python)
   A11  the file: markers, constant, operation, everything else as in PRE_COMMIT
+       (identification comments, `# codes:` lines, left out of the comparison)
   A12  cpp_standalone = numpy on a deterministic case
   A13  the pipeline with --U_0_ar 0 = the pipeline of PRE_COMMIT, spike for spike
   A14  the pipeline at the nominal parameters, both modes

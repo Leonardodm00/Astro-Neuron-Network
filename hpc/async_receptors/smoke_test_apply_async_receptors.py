@@ -22,7 +22,8 @@ subject is the root library itself).
   P8  exit codes 0, 1, 2, 3; the scan's depth and skipped folders
   P9  (a) the transplant on the three Hill copies of commit PRE_COMMIT; (b) the
       root copy of PRE_COMMIT with the root library of the working tree as
-      reference gives the root library of the working tree, byte for byte
+      reference gives the root library of the working tree without its
+      identification comments (`# codes:` lines), byte for byte
   P10 pure ASCII, no CR in the tool and in this file
   P11 a keyless driver beside an EARLIER library, report mode: EARLIER, a
       NO KEY line, nothing written, exit 1
