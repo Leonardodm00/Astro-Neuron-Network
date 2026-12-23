@@ -4517,8 +4517,11 @@ campaign's `job_args.json` `lib_dir`).
 - Outputs: the declaration dict, unchanged in every other key.
 - Library calls relied on: none new.
 - Custom code: none.
-- Test oracles (`smoke_test_kernel_record.py`; numpy only, no brian2: the
-  module is imported with the stubs `smoke_test_param_recording.py` uses):
+- Test oracles (`smoke_test_kernel_record.py`; numpy and matplotlib, no
+  brian2: the module is imported as `smoke_test_param_recording.py` imports
+  it, with the Agg backend, and brian2 is imported lazily by the module)
+  [corrected 2026-12-23 at the gate: this said "numpy only ... with the
+  stubs"; that test has no stubs]:
   - known answer: with no option, `low` and `high` of the three axes equal
     the rows of `KERNEL_BOUNDS` exactly (float equality);
   - reference: for each of the six options alone and for all six together,
@@ -4548,12 +4551,25 @@ campaign's `job_args.json` `lib_dir`).
   options is given (reproducing setting: no option, equal dicts old and
   new); `smoke_test_param_recording.py` passes unchanged; the copies of the
   sweep driver in other folders are not touched (they are to be removed,
-  D-051).
+  D-051). A consequence of item 1, declared at the gate: under the Weibull
+  rule an inverted pair of options (a low edge above its high edge) now
+  raises the `ValueError` of `_apply_kernel_overrides` when the declaration
+  is built, before the task's arguments file is written; before, the same
+  error came a few lines later in `main`, after that file. Under the flat
+  rule the options are not read here, as before.
 - Data flow: `main` writes the declaration into each task's arguments
   (`_axis_declaration`) and the manifest; consumed by whoever reads the prior
   of a task.
 - Confirmed: yes 2026-12-23 (D-053).
-- Status: drafted
+- Status: smoke-tested 2026-12-23 [SANDBOX: python 3.13.18, numpy 2.5.5]:
+  `smoke_test_kernel_record.py` 7 pass, 1 skip (convergence: nothing is
+  discretised), run by the implementer and again at the gate; run on the old
+  module it fails three checks, so it sees the defect;
+  `smoke_test_param_recording.py` unchanged, 5 groups, 123 checks pass.
+  Skipped: a sweep through `main` with the options. The regression check
+  executes the sweep module of the contract commit next to the present
+  `HPC_single_run.py`: it is re-pinned or retired when the astrocyte options
+  are removed (D-051).
 
 ## 6. Pipeline entry points
 
