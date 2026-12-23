@@ -7,7 +7,7 @@ code to the exact text of its unit in the source; this tool checks that tie.
 
 The full contract (definitions, file format, residue, code comments, command
 line, problem kinds, test oracles) is the entry "Block 31" of specs/SPEC.md,
-with its Amendments 2 to 4 (4 restates what is compared). A registered text is found by its normalised text, in
+with its Amendments 2 to 5 (4 and 5 restate what is compared). A registered text is found by its normalised text, in
 which line breaks and indentation do not count; what is compared is the
 structural text, in which they do.
 
@@ -193,6 +193,13 @@ class _Source:
         self._offsets = [0]
         for line in self.lines:
             self._offsets.append(self._offsets[-1] + len(line))
+        # What is compared is cut from the text with its tabs expanded line by
+        # line: a tab is as wide as its column in the file makes it.
+        wide = [line.expandtabs(TAB_COLUMNS) for line in self.lines]
+        self._wide_text = "".join(wide)
+        self._wide_offsets = [0]
+        for line in wide:
+            self._wide_offsets.append(self._wide_offsets[-1] + len(line))
         self._scopes = {}
         self._normalised = {}
         self.anchored = {}
@@ -289,17 +296,26 @@ class _Source:
         return [(base + a, base + b)
                 for a, b in self.normalised(symbol).occurrences(target)]
 
+    def _wide(self, offset):
+        """Position in the expanded text of the character `offset` of text."""
+        line = bisect.bisect_right(self._offsets, offset) - 1
+        if line == len(self.lines):
+            return self._wide_offsets[line]
+        before = self.lines[line][:offset - self._offsets[line]]
+        return self._wide_offsets[line] + len(before.expandtabs(TAB_COLUMNS))
+
     def with_placeholders(self, symbol, segments):
         """The scope text of `symbol` with each (start, end, name) of
         `segments` that lies inside it replaced by <<name>>. `segments` are
         character spans in `text`, sorted and disjoint."""
         scope = self.scope(symbol)
-        out, done = [], scope.start
+        out, done = [], self._wide(scope.start)
         for start, end, name in segments:
             if scope.start <= start and end <= scope.end:
-                out += [self.text[done:start], "<<%s>>" % name]
-                done = end
-        return "".join(out) + self.text[done:scope.end]
+                out += [self._wide_text[done:self._wide(start)],
+                        "<<%s>>" % name]
+                done = self._wide(end)
+        return "".join(out) + self._wide_text[done:self._wide(scope.end)]
 
     def place_fingerprints(self, symbol, target):
         """The place fingerprint of each occurrence of `target` within the
@@ -311,7 +327,8 @@ class _Source:
             line = line.expandtabs(TAB_COLUMNS)
             indent = len(line) - len(line.lstrip(" "))
             out.append(hashlib.sha256(("%d\n%s" % (
-                indent, _structural(self.text[start:end]))).encode("utf-8")
+                indent, _structural(
+                    self._wide_text[self._wide(start):self._wide(end)]))).encode("utf-8")
                 ).hexdigest()[:16])
         return out
 
@@ -892,7 +909,8 @@ def _place_fingerprints(place, sources):
 def residues(root: Path) -> dict:
     """{'files': {path: fingerprint}, 'symbols': {path: {symbol: fingerprint}},
     'places': {code: [place fingerprints]}, 'watched': {path: fingerprint}}
-    computed from the present source and register (SPEC Block 31, Amendment 4)."""
+    computed from the present source and register (SPEC Block 31, Amendments 4
+    and 5)."""
     tree = _WorkTree(root)
     units = _load_units(tree)
     places = _examine(units)[1]
@@ -965,6 +983,27 @@ def _check_places(places, sources, tree):
                         "OVERLAP", places[pair[0]].code,
                         "%s: its text overlaps a text of %s"
                         % (places[pair[0]].where, places[pair[1]].code)))
+    return problems
+
+
+def _check_placeholders(units, places, tree):
+    """SCHEMA: a file with a registered text in which a placeholder of a code
+    in force is typed out. In a residue it could not be told from a segment."""
+    stems = sorted({_stem(code) for code in _codes(units)})
+    pattern = re.compile(r"<<(?:%s)#[0-9]+\.[0-9]+>>"
+                         % "|".join(re.escape(stem) for stem in stems))
+    problems = []
+    for path in sorted({p.file for p in places if not p.whole}):
+        data = tree.read(path)
+        try:
+            text = _decode(data or b"", _is_python(path))[0]
+        except (SyntaxError, ValueError):
+            continue                     # reported as MISSING
+        found = sorted(set(pattern.findall(text)))
+        if found:
+            problems.append(("SCHEMA", path, "the file contains %s, which is "
+                             "the form of a placeholder of a residue"
+                             % ", ".join(found)))
     return problems
 
 
@@ -1154,6 +1193,7 @@ class _State:
         self.comments = _comment_state(self.units, self.places, self.sources,
                                        frozen)
         self.problems += schema + areas.problems
+        self.problems += _check_placeholders(self.units, self.places, tree)
         self.problems += _check_places(self.places, self.sources, tree)
         self.problems += _check_identical(self.units)
         if error:
@@ -1234,7 +1274,8 @@ def _sound_codes(root):
     tree = _WorkTree(root)
     units, problems = _tolerant_units(tree)
     schema, places = _examine(units)
-    problems = problems + schema + _Areas(tree, units, places).problems
+    problems = (problems + schema + _Areas(tree, units, places).problems
+                + _check_placeholders(units, places, tree))
     if problems:
         raise ValueError("the register has %d SCHEMA problems, the first: %s: "
                          "%s" % ((len(problems),) + problems[0][1:]))
@@ -1399,6 +1440,7 @@ def _diff(old, new):
         sources = _Sources(tree)
         lines += ["%s: %s: %s: %s" % ((p[0], tree.commit[:12]) + p[1:])
                   for p in problems + schema + areas.problems
+                  + _check_placeholders(units, places, tree)
                   + _check_places(places, sources, tree)]
         by_stem, by_code, by_layout, by_file = {}, {}, {}, {}
         for code in _codes(units):

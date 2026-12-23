@@ -12,7 +12,7 @@ Checks, from the strongest oracle to the weakest
     test_invariants       whitespace that changes nothing, annotate, freeze
     test_line_structure   indentation, joined and split lines are reported
     test_areas_retired    areas.yaml, watched files, retired units
-    test_mutation         the property of amendment 4, item 5, on random
+    test_mutation         the property of amendments 4 and 5 on random
                           edits of a synthetic module
     test_mutation_real    the same on a real file, named by the environment
                           variables EQCODES_MUTATION_ROOT (a repository with
@@ -354,6 +354,15 @@ def test_problem_kinds():
          source("-g/tau_g     :", "-g/tau_g    :"), {"LAYOUT"}),
         ("spaces changed inside a string outside every unit",
          source("siemens\n    '''", "siemens\n     '''"), {"RESIDUE"}),
+        ("a placeholder of a code in force typed in the source",
+         source("    y = n + 1\n", "    y = n + 1  # <<NEU-VM#7.12>>\n"),
+         {"SCHEMA", "RESIDUE"}),
+        ("a unit exchanged with its placeholder",
+         source("(unless refractory)", "<<NEU-HOLD#1.1>>"),
+         {"SCHEMA", "MISSING", "COMMENT"}),
+        ("the like of a placeholder, of no code in force",
+         source("    y = n + 1\n", "    y = n + 1  # <<NEU-XX#1.1>>\n"),
+         {"RESIDUE"}),
         ("a folder named like a register file",
          lambda root: (root / "specs/register/units/d.yaml").mkdir(),
          {"SCHEMA"}),
@@ -616,7 +625,7 @@ def test_areas_retired():
             assert row in text, (row, text)
 
 
-# The property of amendment 4, item 5. S(T) and the segments are computed here
+# The property of amendment 4, item 5, with amendment 5. S(T) and the segments are computed here
 # without the tool.
 
 TWISTED = """\
@@ -842,9 +851,11 @@ def mutate(root, path, units, edits, name):
     lines_only = re.compile(r"(?m)^[ \t]*# codes:.*\n?")
     flat = own_structural(lines_only.sub("", clean))
     tried, escapes, false = {}, [], []
-    # First the exchanges of two segments of one unit and the spaces inside a
-    # segment typed as a tab (of each at most a tenth of the edits, drawn at
-    # random), then random edits of every sort.
+    # First the targeted edits, of each sort at most a tenth of the edits,
+    # drawn at random: the spaces inside a segment typed as a tab, the
+    # exchanges of two segments of one unit, and the placeholders (typed at
+    # some place, in the place of a segment, and there with the segment moved
+    # to some other place). Then random edits of every sort.
     tabs = [("space to tab", clean[:at] + "\t" + clean[at + 1:])
              for own in segments.values() for a, b in own
              for at in range(a, b) if clean[at] == " "
@@ -857,7 +868,19 @@ def mutate(root, path, units, edits, name):
                 (a, b), (c, d) = sorted((own[one], own[two]))
                 swaps.append(("swap own segments", clean[:a] + clean[c:d]
                               + clean[b:c] + clean[a:b] + clean[d:]))
-    fixed = [case for cases in (tabs, swaps)
+    typed = []
+    for stem in sorted(segments):
+        for number, (a, b) in enumerate(segments[stem], 1):
+            for token in ("<<%s#1.%d>>" % (stem, number),
+                          "<<%s#%d.1>>" % (stem, number)):
+                at = rng.randrange(len(clean))
+                gone = clean[:a] + token + clean[b:]
+                to = rng.randrange(len(gone))
+                typed += [("placeholder", clean[:at] + token + clean[at:]),
+                          ("placeholder", gone),
+                          ("placeholder", gone[:to] + clean[a:b] + gone[to:])]
+    literal = re.compile(r"<<(?:%s)#\d+\.\d+>>" % "|".join(segments))
+    fixed = [case for cases in (tabs, swaps, typed)
              for case in rng.sample(cases, min(len(cases), edits // 10))]
     while counts["edits"] < edits:
         kind, text = fixed.pop() if fixed else random_edit(rng, clean, segments)
@@ -872,6 +895,8 @@ def mutate(root, path, units, edits, name):
                       if a != b), min(len(clean), len(text)))
         case = (kind, clean[max(0, where - 25):where + 15],
                 text[max(0, where - 25):where + 15], problems[:2])
+        if literal.search(text) and "SCHEMA" not in {p[0] for p in problems}:
+            escapes.append(case)
         if after is None:
             counts["reported, no longer Python"] += bool(problems)
             unified = text.replace("\r\n", "\n").replace("\r", "\n")
@@ -879,13 +904,18 @@ def mutate(root, path, units, edits, name):
                 own_structural(lines_only.sub("", unified)) == flat)
             if not problems:
                 escapes.append(case)
+            elif {p[0] for p in problems}.isdisjoint({"MISSING"}):
+                false.append(case)
         elif after[0] != before[0]:
             counts["reported"] += bool(problems)
             if not problems:
                 escapes.append(case)
         elif after[1] != before[1]:
             counts["COMMENT, a codes line touched"] += 1
-            if {p[0] for p in problems} != {"COMMENT"}:
+            # A placeholder typed into such a line is in the file: SCHEMA too.
+            expected = {"COMMENT"} | ({"SCHEMA"} if literal.search(text)
+                                      else set())
+            if {p[0] for p in problems} != expected:
                 false.append(case)
         else:
             counts["no report, S unchanged"] += not problems
@@ -1115,6 +1145,11 @@ def test_contract():
         refused("list")
         refused("digest")
         (units_dir / "d.yaml").rmdir()
+        whole = read(root, MODEL_PATH)
+        write(root, MODEL_PATH, whole + "# <<NEU-VM#1.1>>\n")
+        refused("list")
+        refused("digest")
+        write(root, MODEL_PATH, whole)
         units_dir.rename(root / "elsewhere")
         for command in ("list", "digest", "render"):
             refused(command)
