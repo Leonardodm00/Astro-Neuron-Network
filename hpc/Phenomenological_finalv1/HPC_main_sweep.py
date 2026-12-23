@@ -332,10 +332,12 @@ def build_axis_declaration(args, active_idx):
                               'high':  float(args.conn_prob_hi),
                               'log':   False}
     else:
+        # SPEC Block 32: the box main() draws from, --*_lo/_hi options included
+        kernel_box = _apply_kernel_overrides(args)
         for j, name in enumerate(('p0_conn', 'd0_conn', 'beta_conn')):
             swept[name] = {'level': 'topology',
-                           'low':   float(KERNEL_BOUNDS[j][0]),
-                           'high':  float(KERNEL_BOUNDS[j][1]),
+                           'low':   float(kernel_box[j][0]),
+                           'high':  float(kernel_box[j][1]),
                            'log':   False}
     consumed.extend(live)
 
