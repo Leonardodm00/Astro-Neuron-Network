@@ -138,7 +138,20 @@ grep -n "^ASYNC_RECEPTOR_SCHEME" ASD_fun_BD_cpp.py
    "RESULT: 61 passed, 0 failed" [SANDBOX 2026-12-23]. On a copy without the
    x0 patch (n02's settings) the test is run as
    "python smoke_test_freeze.py --ranges n02" and gives "RESULT: 57 passed,
-   0 failed"; without the option it fails 4 checks there):
+   0 failed"; without the option it fails 4 checks there).
+   [2026-12-23, seen on davinci] The line is run ONCE per fresh copy (step
+   0). Run a second time on a copy it has already patched, it prints
+   "ALREADY PATCHED: HPC_main_sweep.py (3 markers, --freeze present); nothing
+   written" twice and then stops at the box patch with "REFUSED: nothing
+   written ... 2 markers present but the rows do not hold the target boxes":
+   the n02 ranges patch has since widened the g_nmda row that the box patch
+   set, so the box patch no longer finds its own box. Nothing was written and
+   the copy is as the first run left it. To see the state of a copy without
+   changing it (expect two "ALREADY PATCHED" lines, the second ending in
+   "(x0 [0.01, 0.5]); nothing written", then "RESULT: 61 passed, 0 failed";
+   then go on to step 5a):
+python apply_n02_ranges_patch.py --check && python apply_n03_x0_patch.py --check && python smoke_test_freeze.py | tail -3
+   The line of step 4 itself, for a fresh copy:
 python apply_freeze_patch.py --check && python apply_freeze_patch.py && python apply_box_patch.py --check && python apply_box_patch.py && python apply_n02_ranges_patch.py --check && python apply_n02_ranges_patch.py && python apply_n03_x0_patch.py --check && python apply_n03_x0_patch.py && python smoke_test_freeze.py | tail -3
 
 5a. CLAMP. The copy from step 0 is the clone's root file, already clamped, so
