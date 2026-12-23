@@ -151,6 +151,9 @@ units:
     stated_in: docs/project/ANN_model_dossier/01_network_architecture.md, section
       2 (uniform positions; the code cited there is build_topology)
     reach: both
+    mirrors:
+      - TOP-APOS
+      - TOP-NPOS
     places:
       - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
         symbol: get2D_rnd_coordinates
