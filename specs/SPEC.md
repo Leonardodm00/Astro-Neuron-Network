@@ -4712,6 +4712,24 @@ campaign's `job_args.json` `lib_dir`).
      8 spaces gives REGISTER OK), and the targeted edits of the mutation
      test include an indentation tab retyped as spaces under a `# codes:`
      line.
+- Amendment 7 (2026-12-23, D-056 [orchestrator]; the implementer's issue on
+  amendment 6, item 6, shown on three definitions: the tool wrote the line
+  only when the body stood on the line of the `def`).
+  1. Item 6 holds as written, and the tool is made to do it: a text that
+     starts anywhere in the header of its own scope (from the line of the
+     `def` or `class` to the line before the first statement of the body,
+     continued signatures included) gets its `# codes:` line above that
+     definition and above its decorators. One smoke-test case: a body on the
+     next line, and a signature continued over two lines. No fingerprint,
+     residue or digest changes.
+  2. Confirmed as the implementer chose them: a symbolic link anywhere on
+     the path below the root counts; a link is not followed (a linked source
+     is SCHEMA and MISSING, a linked register file SCHEMA and its units are
+     not read); `residues.yaml` or `areas.yaml` that exists and is not a
+     regular file is SCHEMA; anchors and aliases are refused in `areas.yaml`
+     (SCHEMA) and in `residues.yaml` (unreadable: RESIDUE); `load_register`
+     raises for the forbidden entries of `units/`; a temporary file an
+     editor leaves in `units/` is SCHEMA.
 - Register content, first registration (2026-12-23, D-052, D-056
   [orchestrator]; the plan approved by the author on 2026-12-23). Source: the
   inventory drafts `specs/inventory/2026-12-23/` (taken at commit 88de37e;
