@@ -1,0 +1,1873 @@
+# Register of identification codes (specs/SPEC.md, Block 31): astrocytes,
+# gliotransmission, their couplings and initial conditions. Source of the units:
+# specs/inventory/2026-12-23/B_astrocyte_couplings.md.
+units:
+  - code: AST-GAMMA-01
+    name: Activated fraction of the astrocyte receptors
+    kind: equation
+    statement: 'dGamma_A/dt = O_N * (Y_bias + Y_extra*spill_over)^n * (1 - Gamma_A)
+      - Omega_N * (1 + zeta * C/(C + K_KC)) * Gamma_A; the sub-expression (Y_bias
+      + Y_extra*spill_over), in mole, is unit CPL-SPILL. Gamma_A: activated fraction
+      (1); O_N: binding rate (1/mole/second, valid for n = 1); n: cooperativity (1);
+      Omega_N: inactivation rate (1/second); zeta: maximal reduction by PKC (1);
+      C: calcium (mole, used as a concentration); K_KC: calcium affinity of PKC (mole).'
+    stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 2, eq. A2
+    reach: full
+    mirrors:
+      - AIC-DGAMA
+      - AIC-QGAMA
+      - AIC-DDRV
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: Astrocyte_Group
+        text: dGamma_A/dt = O_N *
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: Astrocyte_Group
+        text: |-
+          **n * (1 - Gamma_A) -
+                                Omega_N*(1 + zeta * C/(C + K_KC)) * Gamma_A : 1
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: AST-IP3-01
+    name: IP3 balance
+    kind: equation
+    statement: 'dI/dt = O_beta * Gamma_A + O_delta/(1 + I/K_delta) * C^2/(C^2 + K_delta^2)
+      - O_3K * C^4/(C^4 + K_D^4) * I/(I + K_3K) - Omega_5P * I + I_coupling_tot [+
+      I_exogenous], in mole/second. I: IP3 (mole, used as a concentration); O_beta:
+      maximal rate of PLC-beta (mole/s); O_delta: maximal rate of PLC-delta (mole/s);
+      K_delta: calcium affinity of PLC-delta (mole), also used for its inhibition
+      by I; O_3K: maximal rate of the 3-kinase (mole/s); K_D, K_3K (mole): its calcium
+      and IP3 affinities; Omega_5P: 5-phosphatase rate (1/s); I_coupling_tot: gap-junction
+      flux (mole/s, AST-GJSUM); I_exogenous: AST-EXO, spliced in through the string
+      exo_term. The bracketed term is present only with exo_flux=True.'
+    stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 2, eq. A3; specs/SPEC.md Block 29, eq. 29.1
+    reach: full
+    mirrors:
+      - AIC-DIP3
+      - AIC-QIP3
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: Astrocyte_Group
+        text: |-
+          dI/dt = O_beta * Gamma_A + O_delta/(1 + I/K_delta) * C**2/(C**2 + K_delta**2) -
+                          O_3K * C**4/(C**4 + K_D**4) * I/(I + K_3K) - Omega_5P*I +
+                          I_coupling_tot''' + exo_term + ''' : mole
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: AST-EXO-01
+    name: Exogenous IP3 flux toward a set-point
+    kind: equation
+    statement: 'delta_I_bias = I - I_bias; I_exogenous = -F/2 * (1 + tanh((|delta_I_bias|
+      - I_Theta)/omega_I)) * sign(delta_I_bias), added to dI/dt. I_bias: set-point
+      (mole); F: maximal flux (mole/s); I_Theta: threshold (mole); omega_I: width
+      (mole). With exo_flux=False the three strings exo_term, exo_eqs, exo_par are
+      empty: no term, no definitions, no variable I_bias.'
+    stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 2, eq. A4; specs/SPEC.md Block 29, eq. 29.2
+    reach: option:astro_exo_flux
+    mirrors:
+      - AIC-DEXO
+      - AST-GJFLX
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: Astrocyte_Group
+        text: |-
+          exo_flux = _check_exo_flux(exo_flux)
+              exo_term, exo_eqs, exo_par = '', '', ''
+              if exo_flux:
+                  exo_term = ' + I_exogenous'
+                  exo_eqs = '''
+                  # Exogenous tonic drive toward I_bias (de Pitta soft set-point, threshold-gated):
+                  delta_I_bias = I - I_bias : mole
+                  I_exogenous  = -F/2 * (1 + tanh((abs(delta_I_bias) - I_Theta)/omega_I)) * sign(delta_I_bias) : mole/second
+          '''
+                  exo_par = 'I_bias   : mole'
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: Astrocyte_Group
+        text: ''''''' + exo_eqs + '''''''
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: AST-CA-01
+    name: Calcium balance
+    kind: equation
+    statement: 'dC/dt = (Omega_C * m_inf^3 * h^3 + Omega_L) * (C_T - (1 + rho_A)
+      * C) - O_P * C^2/(C^2 + K_P^2), in mole/second. Omega_C: maximal release rate
+      through IP3 receptors (1/s); Omega_L: leak rate (1/s); C_T: total calcium (mole);
+      rho_A: ER-to-cytoplasm volume ratio (1); O_P: maximal uptake rate (mole/s);
+      K_P: affinity of the pump (mole).'
+    stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 2, eq. A6
+    reach: full
+    mirrors:
+      - AIC-DCA
+      - AIC-QCA
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: Astrocyte_Group
+        text: |-
+          dC/dt = (Omega_C * m_inf**3 * h**3 + Omega_L) * (C_T - (1 + rho_A)*C) -
+                          O_P * C**2/(C**2 + K_P**2) : mole
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: AST-HGATE-01
+    name: Inactivation gate of the IP3 receptor
+    kind: equation
+    statement: 'dh/dt = (h_inf - h)/tau_h. h: fraction of receptors not inactivated
+      (1); tau_h in seconds.'
+    stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 2, eq. A7
+    reach: full
+    mirrors:
+      - AIC-DHGAT
+      - AIC-QHGAT
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: Astrocyte_Group
+        text: 'dh/dt = (h_inf - h)/tau_h : 1'
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: AST-MINF-01
+    name: Steady activation of the IP3 receptor
+    kind: equation
+    statement: 'm_inf = I/(I + d_1) * C/(C + d_5). d_1: IP3 affinity (mole); d_5:
+      activating calcium affinity (mole).'
+    stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 2, eq. A7
+    reach: full
+    mirrors:
+      - AIC-DMINF
+      - AIC-QMINF
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: Astrocyte_Group
+        text: 'm_inf = I/(I + d_1) * C/(C + d_5) : 1'
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: AST-HINF-01
+    name: Steady value of the inactivation gate
+    kind: equation
+    statement: h_inf = Q_2/(Q_2 + C)
+    stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 2, eq. A7
+    reach: full
+    mirrors:
+      - AIC-DHINF
+      - AIC-QHINF
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: Astrocyte_Group
+        text: 'h_inf = Q_2/(Q_2 + C) : 1'
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: AST-TAUH-01
+    name: Time constant of the inactivation gate
+    kind: equation
+    statement: 'tau_h = 1/(O_2 * (Q_2 + C)), in seconds. O_2: inactivating calcium
+      binding rate (1/umole/second in the table).'
+    stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 2, eq. A7
+    reach: full
+    mirrors:
+      - AIC-DTAUH
+      - AIC-QTAUH
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: Astrocyte_Group
+        text: 'tau_h = 1/(O_2 * (Q_2 + C)) : second'
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: AST-Q2-01
+    name: Effective calcium affinity of inactivation
+    kind: equation
+    statement: 'Q_2 = d_2 * (I + d_1)/(I + d_3), in mole. d_2: inactivating calcium
+      affinity; d_3: IP3 affinity with calcium inactivation (mole).'
+    stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 2, eq. A7
+    reach: full
+    mirrors:
+      - AIC-DQ2
+      - AIC-QQ2
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: Astrocyte_Group
+        text: 'Q_2 = d_2 * (I + d_1)/(I + d_3) : mole'
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: AST-NUM-01
+    name: Numerical scheme of the astrocyte group
+    kind: scheme
+    statement: Classical Runge-Kutta of order 4 (method='rk4') on (Gamma_A, I, C,
+      h), state variables stored as float32, with the constants of get_Astroparam(oscillations)
+      as namespace. The step is Brian2's defaultclock.dt (0.05 ms, set by the drivers).
+    stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 9
+    reach: full
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: Astrocyte_Group
+        text: Params_astroGT = get_Astroparam(oscillations)
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: Astrocyte_Group
+        text: Astro = NeuronGroup(N_astro, eqs_A,
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: Astrocyte_Group
+        text: |-
+          method='rk4',
+                                  namespace=Params_astroGT,
+                                  name='Astrocyte', dtype=float32)
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: AST-EVTH-01
+    name: 'Astrocyte calcium event: threshold'
+    kind: rule
+    statement: event when C > C_osc and the cell is not refractory. C_osc = 0.2 umole.
+    stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 2, "Two thresholds"; specs/SPEC.md Block 13
+    reach: full
+    mirrors:
+      - GLT-THR
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: Astrocyte_Group
+        text: threshold='C>C_osc',
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: AST-EVRF-01
+    name: 'Astrocyte calcium event: refractory rule'
+    kind: rule
+    statement: 'after an event the cell stays refractory while C > C_osc: at each
+      step not_refractory := not_refractory or not (C > C_osc). With AST-EVTH: one
+      event per upward crossing.'
+    stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 2, "Two thresholds"; specs/SPEC.md Block 13
+    reach: full
+    mirrors:
+      - GLT-RFR
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: Astrocyte_Group
+        text: refractory='C>C_osc',
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: AST-GJFLX-01
+    name: IP3 flux through one gap junction
+    kind: coupling
+    statement: delta_I = I_post - I_pre; I_coupling = -F_post/2 * (1 + tanh((|delta_I|
+      - I_Theta_post)/omega_I_post)) * sign(delta_I), in mole/s. F, I_Theta, omega_I
+      are those of the receiving (post) astrocyte.
+    stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 2, eq. A5
+    reach: full
+    mirrors:
+      - AST-EXO
+      - AIC-DEXO
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: Astrocyte_Group
+        text: |-
+          delta_I = I_post - I_pre : mole
+                  I_coupling = -F_post/2*(1 + tanh((abs(delta_I) - I_Theta_post)/omega_I_post))*sign(delta_I) : mole/second
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: AST-GJSUM-01
+    name: Sum of the gap-junction fluxes onto an astrocyte
+    kind: coupling
+    statement: I_coupling_tot of astrocyte a = sum over the links b -> a of I_coupling(b
+      -> a), in mole/s; it enters dI/dt (AST-IP3).
+    stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 2, eq. A5
+    reach: full
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: Astrocyte_Group
+        text: 'I_coupling_tot : mole/second'
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: Astrocyte_Group
+        text: 'I_coupling_tot_post = I_coupling : mole/second (summed)'
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: AST-GJNUM-01
+    name: Numerical setting of the gap-junction group (doubtful)
+    kind: scheme
+    statement: method='rk4' and float32 for the group. The model has no differential
+      equation, so the method integrates nothing; float32 applies to any stored variable
+      of the group.
+    stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 9
+    reach: full
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: Astrocyte_Group
+        text: |-
+          GJ = Synapses(Astro, Astro,
+                            model=Gap_Eq,
+                            method='rk4',
+                            namespace=Params_astroGT,
+                            name='Gap_junctions', dtype=float32,
+                            )
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: AST-GJLNK-01
+    name: Gap-junction link table
+    kind: coupling
+    statement: links (i, j) taken from the given list [Source, Target] (pre i, post
+      j), or built by astrocyte_connections when connections is True; no link when
+      connections is None. Each listed pair is one directed link; both directions
+      must be in the list.
+    stated_in: docs/project/ANN_model_dossier/01_network_architecture.md section
+      6
+    reach: full
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: Astrocyte_Group
+        text: |-
+          if connections is True:
+                  Source, Target = astrocyte_connections(
+                      Astro, Params_astroGT['conn_dist'],
+                      topology_mode=topology_mode,
+                      Neuron_group=Neuron_group,
+                      gj_max_dist=gj_max_dist,
+                  )
+                  GJ.connect(i=Source, j=Target)
+
+              elif isinstance(connections, list):
+                  Source, Target = connections[0], connections[1]
+                  GJ.connect(i=Source, j=Target)
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: AST-POS-01
+    name: Random astrocyte positions
+    kind: algorithm
+    statement: x_astro, y_astro ~ U[c_min, c_max] um, independently, by get2D_rnd_coordinates(N_astro,
+      c_min, c_max, seed_astro) (Python random, seeded with seed_astro). The drivers
+      then overwrite the positions with those of the topology.
+    stated_in: docs/project/ANN_model_dossier/01_network_architecture.md section
+      2 (positions as drawn by the pipeline)
+    reach: full
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: Astrocyte_Group
+        text: |-
+          Coordinates = get2D_rnd_coordinates(N_astro, Params_astroGT['c_min'], Params_astroGT['c_max'], seed_astro)
+              Astro.x_astro = Coordinates[:, 0] * um
+              Astro.y_astro = Coordinates[:, 1] * um
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: GLT-XA-01
+    name: Recovery of the releasable gliotransmitter
+    kind: equation
+    statement: 'dx_A/dt = Omega_A * (1 - x_A). x_A: available fraction (1); Omega_A:
+      recycling rate (0.6 1/s).'
+    stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 3, eq. A8
+    reach: full
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: Gliotransmission
+        text: 'dx_A/dt = Omega_A * (1 - x_A) : 1'
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: GLT-GA-01
+    name: Clearance of the released gliotransmitter
+    kind: equation
+    statement: 'dG_A/dt = -Omega_e * G_A. G_A: extracellular gliotransmitter (mole,
+      used as a concentration); Omega_e: clearance rate (5 1/s).'
+    stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 3, eq. A8
+    reach: full
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: Gliotransmission
+        text: 'dG_A/dt = -Omega_e*G_A : mole'
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: GLT-CLINK-01
+    name: Calcium read by the release unit
+    kind: coupling
+    statement: C of release unit a is C of astrocyte a (linked_var, index to index).
+    stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 3
+    reach: full
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: Gliotransmission
+        text: 'C : mole (linked)'
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: Gliotransmission
+        text: Glio_release.C = linked_var(Astro, 'C')
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: GLT-THR-01
+    name: Release threshold
+    kind: rule
+    statement: release when C > C_Theta and the unit is not refractory. C_Theta in
+      mole (default 0.5 umole).
+    stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 3; specs/SPEC.md Block 13
+    reach: full
+    mirrors:
+      - AST-EVTH
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: Gliotransmission
+        text: threshold='C>C_Theta',
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: GLT-RFR-01
+    name: Refractory rule of the release
+    kind: rule
+    statement: 'after a release the unit stays refractory while C > C_Theta: not_refractory
+      := not_refractory or not (C > C_Theta). With GLT-THR: one release per upward
+      crossing.'
+    stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 3; specs/SPEC.md Block 13
+    reach: full
+    mirrors:
+      - AST-EVRF
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: Gliotransmission
+        text: refractory='C>C_Theta',
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: GLT-REL-01
+    name: Gliotransmitter released at an event
+    kind: rule
+    statement: 'at a release: G_A <- G_A + rho_e * G_T * U_A * x_A, with x_A before
+      its decrement. rho_e: volume ratio (6.5e-4); G_T: vesicular gliotransmitter
+      (mole); U_A: release probability (1).'
+    stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 3, eq. A9
+    reach: full
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: Gliotransmission
+        text: G_A += rho_e * G_T * U_A * x_A
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: GLT-DEP-01
+    name: Depletion at a release
+    kind: rule
+    statement: 'at a release: x_A <- x_A - U_A * x_A.'
+    stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 3, eq. A9
+    reach: full
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: Gliotransmission
+        text: x_A -= U_A * x_A
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: GLT-NUM-01
+    name: Numerical scheme of the release group
+    kind: scheme
+    statement: method='rk4' on (x_A, G_A), float32, step defaultclock.dt; the reset
+      string is attached here.
+    stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 9
+    reach: full
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: Gliotransmission
+        text: |-
+          Params_astroGT = get_Astroparam()
+              Glio_release = NeuronGroup(N_astro, eqs_GT,
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: Gliotransmission
+        text: |-
+          reset=gliot_release,
+                                         method='rk4',
+                                         name='Gliot_release',
+                                         namespace=Params_astroGT, dtype=float32)
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: CPL-SPILL-01
+    name: Glutamate concentration that drives the receptors
+    kind: coupling
+    statement: 'Y_bias + Y_extra * spill_over (mole), the glutamate concentration
+      raised to n in AST-GAMMA. Y_extra: median of the linked synapses'' Y_A (mole,
+      CPL-YEXT); spill_over = 0.75 (1), multiplies Y_extra alone; Y_bias: external
+      input (mole), 0 on the main path.'
+    stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 2, eq. A2, and section 6, row of the spill-over factor
+    reach: full
+    mirrors:
+      - AIC-DDRV
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: Astrocyte_Group
+        text: (Y_bias+Y_extra*spill_over)
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: CPL-MEDC-01
+    name: Median of the linked synapses, C++ version
+    kind: algorithm
+    statement: 'astro_median_Y_A(k, t), in mole: for each astrocyte a, with J_a the
+      list of the synapses linked to it and m its length: m odd: the element of rank
+      floor(m/2) (from 0) of the sorted Y_A of these synapses; m even: 0.5 * (that
+      element + the largest of the elements below it); m = 0: 0. Computed in double.
+      Algorithm: the lists J_a are built once, at the first call, from the link arrays;
+      all medians are recomputed at the first call with a new value of t (std::nth_element,
+      std::max_element) and cached; other calls read the cache.'
+    stated_in: specs/SPEC.md Block 10; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 2, eq. A1
+    reach: full
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: <module>
+        text: |-
+          _ASTRO_MEDIAN_CPP = '''
+          #include <vector>
+          #include <algorithm>
+          static std::vector< std::vector<int> > _astro_median_links;
+          static std::vector<double> _astro_median_cache;
+          static double _astro_median_t = -1.0;
+          static bool _astro_median_ready = false;
+          double astro_median_Y_A(const int k, const double t)
+          {
+              if (!_astro_median_ready) {
+                  const size_t n_links = brian::%(pre)s.size();
+                  _astro_median_links.assign(%(n)d, std::vector<int>());
+                  for (size_t s = 0; s < n_links; s++)
+                      _astro_median_links[brian::%(post)s[s]].push_back(brian::%(pre)s[s]);
+                  _astro_median_cache.assign(%(n)d, 0.0);
+                  _astro_median_ready = true;
+              }
+              if (t != _astro_median_t) {
+                  std::vector<double> buf;
+                  for (int a = 0; a < %(n)d; a++) {
+                      const std::vector<int>& L = _astro_median_links[a];
+                      const size_t m = L.size();
+                      if (m == 0) { _astro_median_cache[a] = 0.0; continue; }
+                      buf.resize(m);
+                      for (size_t q = 0; q < m; q++) buf[q] = brian::%(ya)s[L[q]];
+                      const size_t h = m / 2;
+                      std::nth_element(buf.begin(), buf.begin() + h, buf.end());
+                      const double upper = buf[h];
+                      if (m %% 2 == 1) _astro_median_cache[a] = upper;
+                      else _astro_median_cache[a] = 0.5 * (upper + *std::max_element(buf.begin(), buf.begin() + h));
+                  }
+                  _astro_median_t = t;
+              }
+              return _astro_median_cache[k];
+          }
+          '''
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: astro_median_function
+        text: |-
+          dev = get_device()
+              names = dict(ya=dev.get_array_name(synapse.variables['Y_A'], access_data=False),
+                           pre=dev.get_array_name(links.variables['_synaptic_pre'], access_data=False),
+                           post=dev.get_array_name(links.variables['_synaptic_post'], access_data=False),
+                           n=int(n_astro))
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: astro_median_function
+        text: |-
+          f = Function(_median_numpy, arg_units=[1, second], return_unit=mole,
+                           arg_types=['integer', 'float'], return_type='float', stateless=False)
+              f.implementations.add_implementation('cpp', {'support_code': _ASTRO_MEDIAN_CPP % names},
+                                                   name='astro_median_Y_A')
+              return f
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: CPL-YEXT-01
+    name: Writing the pooled glutamate to the astrocyte
+    kind: coupling
+    statement: 'at the start of every step (when=''start'', clock of the group):
+      Y_extra <- astro_median_Y_A(i, t), the median of Y_A over the synapses linked
+      to astrocyte i (CPL-MEDC); held over the step. In mole.'
+    stated_in: specs/SPEC.md Block 10; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 2, eq. A1
+    reach: full
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: Astrocyte_Group
+        text: 'Y_extra : mole'
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: Synapse_to_astro
+        text: |-
+          Astro.namespace['astro_median_Y_A'] = astro_median_function(synapse, Syn_Astro, len(Astro))
+              Astro.run_regularly('Y_extra = astro_median_Y_A(i, t)', when='start',
+                                  name='Astrocyte_Y_extra_median')
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: CPL-SALNK-01
+    name: Synapse-to-astrocyte link table given as a list
+    kind: coupling
+    statement: links (synapse i, astrocyte j) = the given pairs; the exchanged list
+      [Target, Source] is returned for the way back.
+    stated_in: docs/project/ANN_model_dossier/01_network_architecture.md section
+      5
+    reach: full
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: Synapse_to_astro
+        text: |-
+          elif isinstance(connections, list):
+                  Source, Target = connections[0], connections[1]
+                  Syn_Astro.connect(i=Source, j=Target)
+                  Connections_list = [Target, Source]
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: CPL-GASYN-01
+    name: Gliotransmitter seen by a synapse
+    kind: coupling
+    statement: G_A_syn of synapse s = sum over the release units linked to s of their
+      G_A, in mole.
+    stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 3, eq. A10
+    reach: full
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: Astro_to_Syn
+        text: 'G_A_syn_post = G_A_pre : mole (summed)'
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: CPL-ASLNK-01
+    name: Astrocyte-to-synapse link table
+    kind: coupling
+    statement: links (release unit i, synapse j) = Connections_list, the synapse-to-astrocyte
+      pairs with their two columns exchanged.
+    stated_in: docs/project/ANN_model_dossier/01_network_architecture.md section
+      5, item 3
+    reach: full
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: Astro_to_Syn
+        text: |-
+          Source, Target = connections[0], connections[1]
+              Astro_Syn.connect(i=Source, j=Target)
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: CPL-ASNUM-01
+    name: Numerical setting of the astrocyte-to-synapse group (doubtful)
+    kind: scheme
+    statement: method='rk4', float32; the model has no differential equation.
+    reach: full
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: Astro_to_Syn
+        text: Astro_Syn = Synapses(Glio_release, synapse,
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: Astro_to_Syn
+        text: |-
+          method='rk4',                     # was: 'gsl ' (Report 3 §B.4)
+                                   name='ecs_astro_to_syn', dtype=float32,
+                                   )
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: CPL-SICX-01
+    name: 'SIC: receptors with gliotransmitter bound'
+    kind: equation
+    statement: 'dx_sic/dt = k_on_sic * H(G_A_pre) * (1 - x_sic) - x_sic/tau_d_sic,
+      H(G) = (G/EC50_sic)^n_sic / (1 + (G/EC50_sic)^n_sic). x_sic: bound fraction
+      of the pair''s receptors (1); k_on_sic: 3.596 1/ms; tau_d_sic: 651.9 ms; EC50_sic:
+      3 mmole; n_sic: 1.9; G_A_pre: gliotransmitter of the presynaptic release unit
+      (mole).'
+    stated_in: specs/SPEC.md Block 12; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 4, eq. A11
+    reach: full
+    label: SIC_SCHEME
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: Astro_to_Neuron_SIC
+        text: 'dx_sic/dt = k_on_sic*((G_A_pre/EC50_sic)**n_sic/(1 + (G_A_pre/EC50_sic)**n_sic))*(1
+          - x_sic) - x_sic/tau_d_sic : 1 (clock-driven)'
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: CPL-SICR-01
+    name: 'SIC: open receptors'
+    kind: equation
+    statement: 'dr_sic/dt = (x_sic - r_sic)/tau_r_sic. r_sic: open fraction (1);
+      tau_r_sic = 2 ms.'
+    stated_in: specs/SPEC.md Block 12; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 4, eq. A11
+    reach: full
+    label: SIC_SCHEME
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: Astro_to_Neuron_SIC
+        text: 'dr_sic/dt = (x_sic - r_sic)/tau_r_sic : 1 (clock-driven)'
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: CPL-SICSM-01
+    name: 'SIC: sum over the partner astrocytes'
+    kind: coupling
+    statement: r_sic_tot of neuron i = sum over its SIC pairs (release unit a, neuron
+      i) of r_sic (1).
+    stated_in: specs/SPEC.md Block 12; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 4, eq. A12
+    reach: full
+    label: SIC_SCHEME
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: Astro_to_Neuron_SIC
+        text: 'r_sic_tot_post = r_sic : 1 (summed)'
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: CPL-SICLK-01
+    name: 'SIC: link table'
+    kind: coupling
+    statement: links (release unit a, neuron i) = the given pairs connections = [src,
+      tgt]; none when the list is empty.
+    stated_in: specs/SPEC.md Block 12; docs/project/ANN_model_dossier/01_network_architecture.md
+      section 7
+    reach: full
+    label: SIC_SCHEME
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: Astro_to_Neuron_SIC
+        text: |-
+          src = np.asarray(connections[0], dtype=np.int64).ravel()
+              tgt = np.asarray(connections[1], dtype=np.int64).ravel()
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: Astro_to_Neuron_SIC
+        text: |-
+          if len(src):
+                  SIC.connect(i=src.astype(np.int32), j=tgt.astype(np.int32))
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: CPL-SICI0-01
+    name: 'SIC: initial state'
+    kind: rule
+    statement: x_sic(0) = r_sic(0) = 0 for every pair; set only when the pair list
+      is not empty.
+    stated_in: specs/SPEC.md Block 12; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 4
+    reach: full
+    label: SIC_SCHEME
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: Astro_to_Neuron_SIC
+        text: |-
+          SIC.x_sic = 0.0
+                  SIC.r_sic = 0.0
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: CPL-SICNM-01
+    name: 'SIC: numerical scheme'
+    kind: scheme
+    statement: 'method=''exponential_euler'' on (x_sic, r_sic), float64, step defaultclock.dt.
+      As Brian2 generates it: x_sic relaxes exponentially with G_A held over the
+      step; r_sic relaxes toward the x_sic of the start of the step.'
+    stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 9
+    reach: full
+    label: SIC_SCHEME
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: Astro_to_Neuron_SIC
+        text: |-
+          namespace = dict(get_SICparam() if params is None else params)
+              SIC = Synapses(Glio_release, neurons,
+                             model='''
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: Astro_to_Neuron_SIC
+        text: |-
+          method='exponential_euler',
+                             namespace=namespace,
+                             name='ecs_astro_to_neuron_sic', dtype=float64)
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: AIC-QUNIT-01
+    name: 'Quiescent state: constants without units (doubtful)'
+    kind: table
+    statement: 'each constant divided by its unit: umole, umole/s, 1/s; the rates
+      in 1/s multiplied by second, O_2 by umole*second (result in 1/(umole s)); rho_A
+      is taken as it is.'
+    reach: full
+    mirrors:
+      - AIC-DUNIT
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: _astrocyte_steady_state
+        text: |-
+          p_num = {
+                  'O_beta':   p['O_beta']   / (umole/second),
+                  'O_delta':  p['O_delta']  / (umole/second),
+                  'K_delta':  p['K_delta']  / umole,
+                  'O_3K':     p['O_3K']     / (umole/second),
+                  'K_D':      p['K_D']      / umole,
+                  'K_3K':     p['K_3K']     / umole,
+                  'Omega_5P': p['Omega_5P'] * second,
+                  'Omega_C':  p['Omega_C']  * second,
+                  'Omega_L':  p['Omega_L']  * second,
+                  'O_P':      p['O_P']      / (umole/second),
+                  'K_P':      p['K_P']      / umole,
+                  'C_T':      p['C_T']      / umole,
+                  'rho_A':    p['rho_A'],
+                  'd_1':      p['d_1']      / umole,
+                  'd_2':      p['d_2']      / umole,
+                  'd_3':      p['d_3']      / umole,
+                  'd_5':      p['d_5']      / umole,
+                  'O_2':      p['O_2']      * umole * second,    # 1/(umol*s) -> dimensionless after multiplying by umol*s
+              }
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: AIC-QMINF-01
+    name: 'Quiescent state: m_inf'
+    kind: equation
+    statement: m_inf = I/(I + d_1) * C/(C + d_5) (1)
+    stated_in: specs/SPEC.md Block 13 (named there as the former start)
+    reach: full
+    mirrors:
+      - AST-MINF
+      - AIC-DMINF
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: _astrocyte_steady_state.rhs
+        text: m_inf = (I / (I + p_num['d_1'])) * (C / (C + p_num['d_5']))
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: AIC-QQ2-01
+    name: 'Quiescent state: Q_2'
+    kind: equation
+    statement: Q_2 = d_2 * (I + d_1)/(I + d_3) (umole)
+    stated_in: specs/SPEC.md Block 13 (named there as the former start)
+    reach: full
+    mirrors:
+      - AST-Q2
+      - AIC-DQ2
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: _astrocyte_steady_state.rhs
+        text: Q_2   = p_num['d_2'] * (I + p_num['d_1']) / (I + p_num['d_3'])
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: AIC-QHINF-01
+    name: 'Quiescent state: h_inf'
+    kind: equation
+    statement: h_inf = Q_2/(Q_2 + C) (1)
+    stated_in: specs/SPEC.md Block 13 (named there as the former start)
+    reach: full
+    mirrors:
+      - AST-HINF
+      - AIC-DHINF
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: _astrocyte_steady_state.rhs
+        text: h_inf = Q_2 / (Q_2 + C)
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: AIC-QTAUH-01
+    name: 'Quiescent state: tau_h'
+    kind: equation
+    statement: tau_h = 1/(O_2 * (Q_2 + C)) (s)
+    stated_in: specs/SPEC.md Block 13 (named there as the former start)
+    reach: full
+    mirrors:
+      - AST-TAUH
+      - AIC-DTAUH
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: _astrocyte_steady_state.rhs
+        text: tau_h = 1.0 / (p_num['O_2'] * (Q_2 + C))
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: AIC-QGAMA-01
+    name: 'Quiescent state: receptors'
+    kind: equation
+    statement: dGamma_A = 0 (no glutamate drive, and Gamma_A starts at 0)
+    stated_in: specs/SPEC.md Block 13 (named there as the former start)
+    reach: full
+    mirrors:
+      - AST-GAMMA
+      - AIC-DGAMA
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: _astrocyte_steady_state.rhs
+        text: dGamma_A = 0.0
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: AIC-QIP3-01
+    name: 'Quiescent state: IP3 balance'
+    kind: equation
+    statement: dI = O_delta/(1 + I/K_delta) * C^2/(C^2 + K_delta^2) - O_3K * C^4/(C^4
+      + K_D^4) * I/(I + K_3K) - Omega_5P * I (umole/s); no O_beta * Gamma_A, gap-junction
+      or exogenous term
+    stated_in: specs/SPEC.md Block 13 (named there as the former start)
+    reach: full
+    mirrors:
+      - AST-IP3
+      - AIC-DIP3
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: _astrocyte_steady_state.rhs
+        text: |-
+          dI = (p_num['O_delta'] / (1 + I / p_num['K_delta'])) * \
+                       (C**2 / (C**2 + p_num['K_delta']**2)) \
+                       - p_num['O_3K'] * (C**4 / (C**4 + p_num['K_D']**4)) * \
+                         (I / (I + p_num['K_3K'])) \
+                       - p_num['Omega_5P'] * I
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: AIC-QCA-01
+    name: 'Quiescent state: calcium balance'
+    kind: equation
+    statement: dC = (Omega_C * m_inf^3 * h^3 + Omega_L) * (C_T - (1 + rho_A) * C)
+      - O_P * C^2/(C^2 + K_P^2) (umole/s)
+    stated_in: specs/SPEC.md Block 13 (named there as the former start)
+    reach: full
+    mirrors:
+      - AST-CA
+      - AIC-DCA
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: _astrocyte_steady_state.rhs
+        text: |-
+          dC = (p_num['Omega_C'] * m_inf**3 * h**3 + p_num['Omega_L']) * \
+                       (p_num['C_T'] - (1 + p_num['rho_A']) * C) \
+                       - p_num['O_P'] * (C**2 / (C**2 + p_num['K_P']**2))
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: AIC-QHGAT-01
+    name: 'Quiescent state: inactivation gate'
+    kind: equation
+    statement: dh = (h_inf - h)/tau_h (1/s)
+    stated_in: specs/SPEC.md Block 13 (named there as the former start)
+    reach: full
+    mirrors:
+      - AST-HGATE
+      - AIC-DHGAT
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: _astrocyte_steady_state.rhs
+        text: dh = (h_inf - h) / tau_h
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: AIC-QINT-01
+    name: 'Quiescent state: integration and final value'
+    kind: algorithm
+    statement: integrate (dGamma_A, dI, dC, dh) from (Gamma_A, I, C, h) = (0, 0.1
+      umole, 0.05 umole, 0.9) over [0, t_max] = 300 s (scipy odeint, rtol 1e-8, atol
+      1e-10, mxstep 5000, 2001 output times); the state at the last time is returned.
+    stated_in: specs/SPEC.md Block 13 (named there as the former start)
+    reach: full
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: _astrocyte_steady_state.rhs
+        text: return [dGamma_A, dI, dC, dh]
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: _astrocyte_steady_state
+        text: |-
+          y0 = [0.0, 0.1, 0.05, 0.9]
+              t = np.linspace(0.0, t_max, 2001)
+              sol = odeint(rhs, y0, t, rtol=1e-8, atol=1e-10, mxstep=5000)
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: _astrocyte_steady_state
+        text: |-
+          return {
+                  'Gamma_A': float(sol[-1, 0]),
+                  'I':       float(sol[-1, 1]) * umole,
+                  'C':       float(sol[-1, 2]) * umole,
+                  'h':       float(sol[-1, 3]),
+              }
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: AIC-STEAD-01
+    name: Start from the quiescent state with jitter
+    kind: rule
+    statement: Gamma_A(0) = that of the quiescent state (AIC-QINT); I(0), C(0), h(0)
+      = the quiescent value times the per-cell jitter factors jI, jC, jh of AIC-JIT
+      (within 5 % of 1).
+    stated_in: specs/SPEC.md Block 13 (named there as the former start)
+    reach: full
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: Astrocyte_Group
+        text: |-
+          elif ics == 'steady':
+                  # Steady-state from integrating the isolated astrocyte equations,
+                  # plus ±5% per-cell jitter to break perfect symmetry.
+                  ss = _astrocyte_steady_state(Params_astroGT)
+                  # the same draws as always, in the order I, C, h (SPEC Block 13)
+                  jI, jC, jh = astro_ic_jitter(N_astro, seed_astro)
+
+                  Astro.Gamma_A = ss['Gamma_A']                          # ~0; jitter would be meaningless
+                  Astro.I       = (ss['I'] / umole) * jI * umole
+                  Astro.C       = (ss['C'] / umole) * jC * umole
+                  Astro.h       = ss['h'] * jh
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: AIC-JIT-01
+    name: Per-cell jitter factors
+    kind: algorithm
+    statement: three arrays 1 + 0.05 * (2u - 1), u ~ U[0,1) per astrocyte, in the
+      order I, C, h, from numpy.random.default_rng(seed_astro); so factors in [0.95,
+      1.05).
+    stated_in: specs/SPEC.md Block 13
+    reach: full
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: astro_ic_jitter
+        text: |-
+          rng_ic = np.random.default_rng(seed_astro)
+              return tuple(1.0 + 0.05 * (2.0 * rng_ic.random(int(N_astro)) - 1.0) for _ in range(3))
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: AIC-ASREF-01
+    name: Astrocytes start refractory
+    kind: rule
+    statement: 'not_refractory(0) = False for every astrocyte: an event needs C to
+      be at or below C_osc first.'
+    stated_in: specs/SPEC.md Block 13; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 5
+    reach: full
+    label: ASTRO_IC_SCHEME
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: Astrocyte_Group
+        text: Astro.not_refractory = False
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: AIC-DUNIT-01
+    name: 'Driven state: constants in uM and s (doubtful)'
+    kind: table
+    statement: each constant of get_Astroparam(oscillations) divided by its unit
+      (uM, uM/s, 1/s, 1/(uM s)), as a float; rho_A, zeta, n and spill_over are taken
+      as they are.
+    stated_in: specs/SPEC.md Block 13
+    reach: full
+    mirrors:
+      - AIC-QUNIT
+    label: ASTRO_IC_SCHEME
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: _astro_constants_um
+        text: |-
+          p = get_Astroparam(oscillations)
+              c = dict(
+                  d_1=p['d_1'] / umole, O_2=p['O_2'] * umole * second, d_2=p['d_2'] / umole,
+                  d_3=p['d_3'] / umole, d_5=p['d_5'] / umole, C_T=p['C_T'] / umole,
+                  rho_A=p['rho_A'], Omega_C=p['Omega_C'] * second, Omega_L=p['Omega_L'] * second,
+                  O_P=p['O_P'] / (umole / second), K_P=p['K_P'] / umole,
+                  O_delta=p['O_delta'] / (umole / second), K_delta=p['K_delta'] / umole,
+                  K_D=p['K_D'] / umole, K_3K=p['K_3K'] / umole, Omega_N=p['Omega_N'] * second,
+                  K_KC=p['K_KC'] / umole, zeta=p['zeta'], n=p['n'], spill_over=p['spill_over'],
+                  O_beta=p['O_beta'] / (umole / second), O_3K=p['O_3K'] / (umole / second),
+                  Omega_5P=p['Omega_5P'] * second, I_bias=p['I_bias'] / umole,
+                  F=p['F'] / (umole / second), I_Theta=p['I_Theta'] / umole,
+                  omega_I=p['omega_I'] / umole, O_N=p['O_N'] * umole * second)
+              return {k: float(v) for k, v in c.items()}
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: AIC-DPAR-01
+    name: 'Driven state: which constants follow the run'
+    kind: rule
+    statement: the eight names O_beta, O_3K, Omega_5P, I_bias, F, I_Theta, omega_I,
+      O_N take the run's values; every other constant keeps the value of the set.
+    stated_in: specs/SPEC.md Block 13; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 5
+    reach: full
+    label: ASTRO_IC_SCHEME
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: <module>
+        text: |-
+          ASTRO_IC_PARAMS = ('O_beta', 'O_3K', 'Omega_5P', 'I_bias', 'F', 'I_Theta',
+                             'omega_I', 'O_N')
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: astro_driven_state
+        text: |-
+          c = _astro_constants_um(oscillations)
+              exo_flux = _check_exo_flux(exo_flux)
+              for k, v in (astro_params or {}).items():
+                  if k not in ASTRO_IC_PARAMS:
+                      raise KeyError('astro_driven_state: %r is not one of %s' % (k, ASTRO_IC_PARAMS))
+                  c[k] = float(v)
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: AIC-DDRV-01
+    name: 'Driven state: glutamate drive'
+    kind: equation
+    statement: drive = O_N * (Y * spill_over)^n (1/s), Y = Y_uM constant in time
+      (uM); Y_bias = 0.
+    stated_in: specs/SPEC.md Block 13; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 5
+    reach: full
+    mirrors:
+      - CPL-SPILL
+      - AST-GAMMA
+    label: ASTRO_IC_SCHEME
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: astro_driven_state
+        text: Y = float(Y_uM)
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: astro_driven_state
+        text: drive = c['O_N'] * (Y * c['spill_over']) ** c['n']
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: AIC-DMINF-01
+    name: 'Driven state: m_inf'
+    kind: equation
+    statement: m_inf = I/(I + d_1) * C/(C + d_5) (1)
+    stated_in: specs/SPEC.md Block 13; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 5
+    reach: full
+    mirrors:
+      - AST-MINF
+      - AIC-QMINF
+    label: ASTRO_IC_SCHEME
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: astro_driven_state.rhs
+        text: m_inf = I / (I + c['d_1']) * C / (C + c['d_5'])
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: AIC-DQ2-01
+    name: 'Driven state: Q_2'
+    kind: equation
+    statement: Q2 = d_2 * (I + d_1)/(I + d_3) (uM)
+    stated_in: specs/SPEC.md Block 13; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 5
+    reach: full
+    mirrors:
+      - AST-Q2
+      - AIC-QQ2
+    label: ASTRO_IC_SCHEME
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: astro_driven_state.rhs
+        text: Q2 = c['d_2'] * (I + c['d_1']) / (I + c['d_3'])
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: AIC-DHINF-01
+    name: 'Driven state: h_inf'
+    kind: equation
+    statement: h_inf = Q2/(Q2 + C) (1)
+    stated_in: specs/SPEC.md Block 13; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 5
+    reach: full
+    mirrors:
+      - AST-HINF
+      - AIC-QHINF
+    label: ASTRO_IC_SCHEME
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: astro_driven_state.rhs
+        text: h_inf = Q2 / (Q2 + C)
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: AIC-DTAUH-01
+    name: 'Driven state: tau_h'
+    kind: equation
+    statement: tau_h = 1/(O_2 * (Q2 + C)) (s)
+    stated_in: specs/SPEC.md Block 13; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 5
+    reach: full
+    mirrors:
+      - AST-TAUH
+      - AIC-QTAUH
+    label: ASTRO_IC_SCHEME
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: astro_driven_state.rhs
+        text: tau_h = 1.0 / (c['O_2'] * (Q2 + C))
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: AIC-DEXO-01
+    name: 'Driven state: exogenous flux'
+    kind: equation
+    statement: 'if exo_flux: dI_b = I - I_bias, I_exo = -F/2 * (1 + tanh((|dI_b|
+      - I_Theta)/omega_I)) * sign(dI_b) (uM/s); otherwise I_exo = 0.'
+    stated_in: specs/SPEC.md Block 13; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 5
+    reach: full
+    mirrors:
+      - AST-EXO
+      - AST-GJFLX
+    label: ASTRO_IC_SCHEME
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: astro_driven_state.rhs
+        text: |-
+          if exo_flux:
+                      dI_b = I - c['I_bias']
+                      I_exo = -c['F'] / 2.0 * (1.0 + np.tanh((abs(dI_b) - c['I_Theta']) / c['omega_I'])) * np.sign(dI_b)
+                  else:
+                      I_exo = 0.0
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: AIC-DGAMA-01
+    name: 'Driven state: receptors'
+    kind: equation
+    statement: dG = drive * (1 - G) - Omega_N * (1 + zeta * C/(C + K_KC)) * G (1/s),
+      with G = Gamma_A and drive from AIC-DDRV
+    stated_in: specs/SPEC.md Block 13; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 5
+    reach: full
+    mirrors:
+      - AST-GAMMA
+      - AIC-QGAMA
+    label: ASTRO_IC_SCHEME
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: astro_driven_state.rhs
+        text: dG = drive * (1.0 - G) - c['Omega_N'] * (1.0 + c['zeta'] * C / (C +
+          c['K_KC'])) * G
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: AIC-DIP3-01
+    name: 'Driven state: IP3 balance'
+    kind: equation
+    statement: dI = O_beta * G + O_delta/(1 + I/K_delta) * C^2/(C^2 + K_delta^2)
+      - O_3K * C^4/(C^4 + K_D^4) * I/(I + K_3K) - Omega_5P * I + I_exo (uM/s), with
+      G = Gamma_A; no gap-junction flux
+    stated_in: specs/SPEC.md Block 13; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 5
+    reach: full
+    mirrors:
+      - AST-IP3
+      - AIC-QIP3
+    label: ASTRO_IC_SCHEME
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: astro_driven_state.rhs
+        text: |-
+          dI = (c['O_beta'] * G + c['O_delta'] / (1.0 + I / c['K_delta']) * C**2 / (C**2 + c['K_delta']**2)
+                        - c['O_3K'] * C**4 / (C**4 + c['K_D']**4) * I / (I + c['K_3K']) - c['Omega_5P'] * I + I_exo)
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: AIC-DCA-01
+    name: 'Driven state: calcium balance'
+    kind: equation
+    statement: dC = (Omega_C * m_inf^3 * h^3 + Omega_L) * (C_T - (1 + rho_A) * C)
+      - O_P * C^2/(C^2 + K_P^2) (uM/s)
+    stated_in: specs/SPEC.md Block 13; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 5
+    reach: full
+    mirrors:
+      - AST-CA
+      - AIC-QCA
+    label: ASTRO_IC_SCHEME
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: astro_driven_state.rhs
+        text: |-
+          dC = ((c['Omega_C'] * m_inf**3 * h**3 + c['Omega_L']) * (c['C_T'] - (1.0 + c['rho_A']) * C)
+                        - c['O_P'] * C**2 / (C**2 + c['K_P']**2))
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: AIC-DHGAT-01
+    name: 'Driven state: inactivation gate'
+    kind: equation
+    statement: dh = (h_inf - h)/tau_h (1/s)
+    stated_in: specs/SPEC.md Block 13; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 5
+    reach: full
+    mirrors:
+      - AST-HGATE
+      - AIC-QHGAT
+    label: ASTRO_IC_SCHEME
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: astro_driven_state.rhs
+        text: dh = (h_inf - h) / tau_h
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: AIC-DINT-01
+    name: 'Driven state: integration'
+    kind: algorithm
+    statement: 'integrate from (Gamma_A, I, C, h) = (0, 0.1 uM, 0.05 uM, 0.9) over
+      [0, T] = 600 s: scipy solve_ivp, LSODA, rtol 1e-8, atol 1e-10, max_step 0.5
+      s, dense output.'
+    stated_in: specs/SPEC.md Block 13; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 5
+    reach: full
+    label: ASTRO_IC_SCHEME
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: astro_driven_state.rhs
+        text: return [dG, dI, dC, dh]
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: astro_driven_state
+        text: |-
+          sol = solve_ivp(rhs, (0.0, float(T)), [0.0, 0.1, 0.05, 0.9], method='LSODA',
+                              rtol=1e-8, atol=1e-10, max_step=0.5, dense_output=True)
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: AIC-DOSC-01
+    name: 'Driven state: fixed point or oscillation'
+    kind: algorithm
+    statement: 'on 20001 equally spaced times of the last tail = 100 s: osc is true
+      iff max C - min C > 1e-4 uM.'
+    stated_in: specs/SPEC.md Block 13; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 5
+    reach: full
+    label: ASTRO_IC_SCHEME
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: astro_driven_state
+        text: |-
+          tt = np.linspace(float(T) - float(tail), float(T), 20001)
+              Yt = sol.sol(tt)
+              C = Yt[2]
+              osc = bool(C.max() - C.min() > 1e-4)
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: AIC-DSTAT-01
+    name: 'Driven state: state returned without a cycle'
+    kind: algorithm
+    statement: 'not oscillating: the state at T; oscillating: the state at the sampled
+      minimum of C over the tail (replaced by the first sample of the cycle if AIC-DCYC
+      finds one).'
+    stated_in: specs/SPEC.md Block 13; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 5
+    reach: full
+    label: ASTRO_IC_SCHEME
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: astro_driven_state
+        text: |-
+          k = int(np.argmin(C)) if osc else len(tt) - 1
+              G, I, Cv, h = (float(v) for v in Yt[:, k])
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: AIC-DTRGH-01
+    name: 'Driven state: troughs and period'
+    kind: algorithm
+    statement: 'troughs = scipy.signal.find_peaks(-C) with prominence at least 0.25
+      * (max C - min C); with two or more: t0, t1 = the last two, period = t1 - t0
+      (s).'
+    stated_in: specs/SPEC.md Block 13; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 5
+    reach: full
+    label: ASTRO_IC_SCHEME
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: astro_driven_state
+        text: |-
+          if osc:
+                  from scipy.signal import find_peaks
+                  tr, _ = find_peaks(-C, prominence=0.25 * float(C.max() - C.min()))
+                  if len(tr) >= 2:
+                      t0, t1 = float(tt[tr[-2]]), float(tt[tr[-1]])
+                      period = t1 - t0
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: AIC-DCYC-01
+    name: 'Driven state: sampled cycle'
+    kind: algorithm
+    statement: cycle[k] = state(t0 + period * k/n_cycle), k = 0 .. n_cycle - 1, from
+      the dense output; the returned state is cycle[0].
+    stated_in: specs/SPEC.md Block 13; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 5
+    reach: full
+    label: ASTRO_IC_SCHEME
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: astro_driven_state
+        text: cycle = np.ascontiguousarray(sol.sol(t0 + period * np.arange(int(n_cycle))
+          / int(n_cycle)).T)
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: astro_driven_state
+        text: G, I, Cv, h = (float(v) for v in cycle[0])
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: AIC-PHASE-01
+    name: Phase of each astrocyte on the cycle
+    kind: algorithm
+    statement: phase of each astrocyte ~ U[0,1), from default_rng(SeedSequence([seed_astro,
+      13])); unseeded if seed_astro is None.
+    stated_in: specs/SPEC.md Block 13; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 5
+    reach: full
+    label: ASTRO_IC_SCHEME
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: astro_ic_phases
+        text: |-
+          ss = np.random.SeedSequence(None if seed_astro is None else [int(seed_astro), 13])
+              return np.random.default_rng(ss).random(int(N_astro))
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: AIC-LINK-01
+    name: Drive of linked and unlinked astrocytes
+    kind: rule
+    statement: an astrocyte with at least one synapse link starts from the driven
+      state at Y = Y_ref_uM (default ASTRO_IC_Y_REF_UM = 1700 uM), one without from
+      that at Y = 0.
+    stated_in: specs/SPEC.md Block 13; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 5
+    reach: full
+    label: ASTRO_IC_SCHEME
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: <module>
+        text: ASTRO_IC_Y_REF_UM = 1700.0
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: astro_driven_ics
+        text: |-
+          states = {}
+              for flag in (True, False):
+                  if np.any(linked == flag):
+                      states[flag] = astro_driven_state(astro_params, Y_ref_uM if flag else 0.0,
+                                                        oscillations=oscillations, exo_flux=exo_flux)
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: AIC-PHIDX-01
+    name: Start on a cycle at the own phase
+    kind: rule
+    statement: 'for the astrocytes m of a kind (linked or not) whose driven state
+      is a cycle: idx = min(floor(phase * n), n - 1), n = length of the cycle; (Gamma_A,
+      I, C, h)(0) = cycle[idx].'
+    stated_in: specs/SPEC.md Block 13; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 5
+    reach: full
+    label: ASTRO_IC_SCHEME
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: astro_driven_ics
+        text: |-
+          m = linked == flag
+                  if st['cycle'] is not None:
+                      cyc = st['cycle']
+                      idx = np.minimum((phases[m] * len(cyc)).astype(np.int64), len(cyc) - 1)
+                      for j, k in enumerate(('Gamma_A', 'I', 'C', 'h')):
+                          ics[k][m] = cyc[idx, j]
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: AIC-FIXPT-01
+    name: Start at the common state
+    kind: rule
+    statement: every astrocyte of a kind (linked or not) without a cycle starts exactly
+      at the state returned; no jitter.
+    stated_in: specs/SPEC.md Block 13; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 5
+    reach: full
+    label: ASTRO_IC_SCHEME
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: astro_driven_ics
+        text: |-
+          else:
+                      for k in ('Gamma_A', 'I', 'C', 'h'):
+                          ics[k][m] = st[k]
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: AIC-GLREF-01
+    name: Release units start refractory
+    kind: rule
+    statement: 'not_refractory(0) = False: a release needs C to be at or below C_Theta
+      first.'
+    stated_in: specs/SPEC.md Block 13; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 5
+    reach: full
+    label: ASTRO_IC_SCHEME
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: Gliotransmission
+        text: Glio_release.not_refractory = False
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: AIC-GA0-01
+    name: Initial gliotransmitter
+    kind: rule
+    statement: G_A(0) = 0 mole.
+    stated_in: specs/SPEC.md Block 13; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 5
+    reach: full
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: Gliotransmission
+        text: Glio_release.G_A = 0.0 * mole
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
+  - code: AIC-XAJIT-01
+    name: Initial gliotransmitter reserve with jitter
+    kind: algorithm
+    statement: x_A(0) = 1 - 0.05 u, u ~ U[0,1) per unit, from default_rng(seed_astro
+      + 1); unseeded if seed_astro is None; so x_A(0) in (0.95, 1].
+    stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 5
+    reach: full
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: Gliotransmission
+        text: |-
+          if ics == 'jitter':
+                  rng_ic = np.random.default_rng(
+                      None if seed_astro is None else seed_astro + 1
+                  )
+                  # ±5% around the full reserve x_A = 1
+                  Glio_release.x_A = 1.0 - 0.05 * rng_ic.random(N_astro)
+    history:
+      - rev: '01'
+        date: '2026-12-23'
+        commit: 37fd747
+        decision: D-052
+        block: 31
+        change: first registration
