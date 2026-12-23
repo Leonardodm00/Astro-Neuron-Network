@@ -1,0 +1,1121 @@
+units:
+- code: NEU-VM-01
+  name: membrane potential equation (CAdEx)
+  kind: equation
+  statement: dV/dt = noise + [ gl (El - V) + gl DeltaT exp((V - VT)/DeltaT) + gA (EA - V) + I_inj bias_unit
+    - I_syn ] / Cm. V [V]; noise [V/s]; gl, gA [S]; El, VT, DeltaT, EA [V]; I_inj [A]; bias_unit [1];
+    I_syn [A]; Cm [F]. noise is not divided by Cm here.
+  stated_in: specs/SPEC.md section 2, Block 1; docs/project/ANN_model_dossier/02_neuron_model.md section
+    1 (N1)
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: dV/dt  = noise + (gl*(El-V) + gl*DeltaT*exp((V-VT)/DeltaT) + gA*(EA-V) + I_inj*bias_unit - I_syn)/Cm
+  history:
+  - rev: '01'
+    date: '2026-12-23'
+    commit: 37fd747
+    decision: D-052
+    block: 31
+    change: first registration
+- code: NEU-HOLD-01
+  name: refractory hold of V
+  kind: rule
+  statement: dV/dt = 0 (V is not written by the state updater) while the neuron is refractory, that is
+    for t - lastspike < t_ref; with NEU-RESET, V = VR during that time. gA, the synapses and the noise
+    draw continue.
+  stated_in: specs/SPEC.md section 2, Block 1; docs/project/ANN_model_dossier/02_neuron_model.md section
+    1 (N5)
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: ': volt (unless refractory)'
+  history:
+  - rev: '01'
+    date: '2026-12-23'
+    commit: 37fd747
+    decision: D-052
+    block: 31
+    change: first registration
+- code: NEU-REFR-01
+  name: refractory period
+  kind: rule
+  statement: not_refractory = [ timestep(t - lastspike) >= timestep(t_ref) ], t_ref = params_NN['t_ref']
+    = 3 ms (namespace value). A refractory neuron cannot spike.
+  stated_in: specs/SPEC.md section 2, Block 1; docs/project/ANN_model_dossier/02_neuron_model.md section
+    1 (N5)
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: refractory=params_NN['t_ref']
+  history:
+  - rev: '01'
+    date: '2026-12-23'
+    commit: 37fd747
+    decision: D-052
+    block: 31
+    change: first registration
+- code: NEU-GA-01
+  name: adaptation conductance equation
+  kind: equation
+  statement: dgA/dt = [ gbarA / (1 + exp((VA - V)/DeltaA)) - gA ] / tauA. gA, gbarA [S]; VA, DeltaA [V];
+    tauA [s]. Not held during refractoriness.
+  stated_in: specs/SPEC.md section 2; docs/project/ANN_model_dossier/02_neuron_model.md section 1 (N2)
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: 'dgA/dt = (gbarA/(1 + exp((VA-V)/DeltaA)) - gA)/tauA                                     : siemens'
+  history:
+  - rev: '01'
+    date: '2026-12-23'
+    commit: 37fd747
+    decision: D-052
+    block: 31
+    change: first registration
+- code: NEU-NOISE-01
+  name: membrane noise draw
+  kind: algorithm
+  statement: noise = sigma sqrt(2 gl_ref / Cm) randn() / sqrt(dt), randn() ~ N(0,1), one independent draw
+    per neuron per step, held over the step. sigma [V]; gl_ref [S] (namespace constant); Cm [F] (per neuron);
+    dt [s]; noise [V/s].
+  stated_in: specs/SPEC.md section 2; docs/project/ANN_model_dossier/02_neuron_model.md section 1 (N3)
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: 'noise = sigma*(2*gl_ref/Cm)**.5*randn()/sqrt(dt) : volt/second (constant over dt)'
+  history:
+  - rev: '01'
+    date: '2026-12-23'
+    commit: 37fd747
+    decision: D-052
+    block: 31
+    change: first registration
+- code: NEU-BIAS-01
+  name: frozen per-neuron bias draw
+  kind: algorithm
+  statement: bias_unit = rand() - 0.5, rand() ~ Uniform[0,1), once per neuron at build; the bias current
+    is I_inj bias_unit [A] (term of NEU-VM).
+  stated_in: docs/project/ANN_model_dossier/02_neuron_model.md section 1 (initial conditions); specs/SPEC.md
+    Block 11
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: N.bias_unit = '(rand() - 0.5)'
+  history:
+  - rev: '01'
+    date: '2026-12-23'
+    commit: 37fd747
+    decision: D-052
+    block: 31
+    change: first registration
+- code: NEU-VSPAN-01
+  name: span of the initial potential
+  kind: equation
+  statement: 'V0_span = params_NN[''VT''] - params_NN[''El''] [V], from the library values (-51.0 and
+    -58.2 mV: 7.2 mV), not from the run''s VT.'
+  stated_in: docs/project/ANN_model_dossier/02_neuron_model.md section 1 (initial conditions); specs/SPEC.md
+    Block 11
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: params_NN['V0_span'] = params_NN['VT'] - params_NN['El']
+  history:
+  - rev: '01'
+    date: '2026-12-23'
+    commit: 37fd747
+    decision: D-052
+    block: 31
+    change: first registration
+- code: NEU-VINIT-01
+  name: initial membrane potential draw
+  kind: algorithm
+  statement: V(0) = El + rand() V0_span, rand() ~ Uniform[0,1), per neuron, once at build. V, El, V0_span
+    [V].
+  stated_in: docs/project/ANN_model_dossier/02_neuron_model.md section 1 (initial conditions); specs/SPEC.md
+    Block 11
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: N.V  = 'El + rand() * V0_span'
+  history:
+  - rev: '01'
+    date: '2026-12-23'
+    commit: 37fd747
+    decision: D-052
+    block: 31
+    change: first registration
+- code: NEU-GAINI-01
+  name: initial adaptation conductance
+  kind: rule
+  statement: gA(0) = 0 nS for every neuron
+  stated_in: docs/project/ANN_model_dossier/02_neuron_model.md section 1 (initial conditions)
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: N.gA = 0 * nS
+  history:
+  - rev: '01'
+    date: '2026-12-23'
+    commit: 37fd747
+    decision: D-052
+    block: 31
+    change: first registration
+- code: NEU-THR-01
+  name: spike detection threshold
+  kind: rule
+  statement: spike if V > VD (and not refractory, NEU-REFR); VD = -40 mV (namespace constant).
+  stated_in: specs/SPEC.md section 2; docs/project/ANN_model_dossier/02_neuron_model.md section 1 (N4)
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: threshold='V > VD'
+  history:
+  - rev: '01'
+    date: '2026-12-23'
+    commit: 37fd747
+    decision: D-052
+    block: 31
+    change: first registration
+- code: NEU-RESET-01
+  name: reset of V
+  kind: rule
+  statement: 'at a spike: V <- VR'
+  stated_in: specs/SPEC.md section 2; docs/project/ANN_model_dossier/02_neuron_model.md section 1 (N4)
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: reset='V = VR
+  history:
+  - rev: '01'
+    date: '2026-12-23'
+    commit: 37fd747
+    decision: D-052
+    block: 31
+    change: first registration
+- code: NEU-GAINC-01
+  name: spike-triggered adaptation increment
+  kind: rule
+  statement: 'at a spike: gA <- gA + delta_gA [S]'
+  stated_in: specs/SPEC.md section 2; docs/project/ANN_model_dossier/02_neuron_model.md section 1 (N4)
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: gA += delta_gA
+  history:
+  - rev: '01'
+    date: '2026-12-23'
+    commit: 37fd747
+    decision: D-052
+    block: 31
+    change: first registration
+- code: NEU-INT-01
+  name: numerical scheme of the neuron group
+  kind: scheme
+  statement: method exponential_euler, state in float64. For each variable y with dy/dt = A y + B, y(t+dt)
+    = -B/A + (y + B/A) exp(A dt), A and B frozen at the values at t.
+  stated_in: docs/project/ANN_model_dossier/02_neuron_model.md section 5
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: N = NeuronGroup(Nn, model=eqs_NN, name='Neuron', namespace=params_NN,
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: method='exponential_euler', dtype=float64)
+  history:
+  - rev: '01'
+    date: '2026-12-23'
+    commit: 37fd747
+    decision: D-052
+    block: 31
+    change: first registration
+- code: NEU-POS-01
+  name: neuron positions
+  kind: algorithm
+  statement: x, y ~ Uniform(c_min, c_max) in um, independent per neuron, from get2D_rnd_coordinates(N.N,
+    c_min, c_max, seed_neu); c_min = 0, c_max = 1100 (library).
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: |-
+      Coordinates = get2D_rnd_coordinates(N.N,params_NN['c_min'],params_NN['c_max'],seed_neu)
+          N.x = Coordinates[:,0]*um
+          N.y = Coordinates[:,1]*um
+  history:
+  - rev: '01'
+    date: '2026-12-23'
+    commit: 37fd747
+    decision: D-052
+    block: 31
+    change: first registration
+- code: NEU-PDEF-01
+  name: library values written to the per-neuron parameters (doubtful)
+  kind: rule
+  statement: 'p = params_NN[p] for every neuron, p in {sigma, Cm, gl, gbarA, delta_gA, tauA, DeltaT, VT,
+    VA, DeltaA, VR, g_ampa, g_nmda, I_inj}: homogeneous parameters.'
+  stated_in: docs/project/ANN_model_dossier/05_parameters_and_campaign_settings.md section 4; docs/project/ANN_model_dossier/02_neuron_model.md
+    section 2
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: |-
+      N.sigma    = params_NN['sigma']
+          N.Cm       = params_NN['Cm']
+          N.gl       = params_NN['gl']
+          N.gbarA    = params_NN['gbarA']
+          N.delta_gA = params_NN['delta_gA']
+          N.tauA     = params_NN['tauA']
+          N.DeltaT   = params_NN['DeltaT']
+          N.VT       = params_NN['VT']
+          N.VA       = params_NN['VA']
+          N.DeltaA   = params_NN['DeltaA']
+          N.VR       = params_NN['VR']
+          N.g_ampa   = params_NN['g_ampa']
+          N.g_nmda   = params_NN['g_nmda']
+          N.I_inj     = params_NN['I_inj']
+  history:
+  - rev: '01'
+    date: '2026-12-23'
+    commit: 37fd747
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SYN-XS-01
+  name: available glutamate resource
+  kind: equation
+  statement: dx_S/dt = Omega_d (1 - x_S) - r_Ar. x_S [1]; Omega_d, r_Ar [1/s].
+  stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 1 (S1)
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: 'dx_S/dt = Omega_d * (1 - x_S) -  r_Ar: 1 (clock-driven)'
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: 'dx_S/dt = Omega_d *(1 - x_S) -  r_Ar: 1 (clock-driven)'
+  history:
+  - rev: '01'
+    date: '2026-12-23'
+    commit: 37fd747
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SYN-USR-01
+  name: decay of the synchronous release probability
+  kind: equation
+  statement: dusr/dt = -Omega_f_sr usr. usr [1]; Omega_f_sr [1/s].
+  stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 1 (S1)
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: 'dusr/dt = -Omega_f_sr * usr : 1 (clock-driven)'
+    count: 2
+  history:
+  - rev: '01'
+    date: '2026-12-23'
+    commit: 37fd747
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SYN-RAR-01
+  name: asynchronous release rate of resource
+  kind: equation
+  statement: r_Ar = x0 nar [1/s]
+  stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 1 (S3)
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: 'r_Ar = x0*nar : Hz'
+    count: 2
+  history:
+  - rev: '01'
+    date: '2026-12-23'
+    commit: 37fd747
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SYN-NAR-01
+  name: asynchronous quanta draw
+  kind: algorithm
+  statement: nar = k/dt [1/s], k ~ Binomial( floor(x_S/x0), uar dt ), one draw per synapse per step, held
+    over the step.
+  stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 1 (S3); specs/SPEC.md Blocks 26,
+    27
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: nar = Binomial_fun(int(floor(x_S/x0)),uar*dt)/dt :Hz (constant over dt)
+    count: 2
+  history:
+  - rev: '01'
+    date: '2026-12-23'
+    commit: 37fd747
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SYN-UAR-01
+  name: decay of the asynchronous release rate
+  kind: equation
+  statement: duar/dt = -uar Omega_f_ar. uar, Omega_f_ar [1/s].
+  stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 1 (S1)
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: duar/dt = -uar*Omega_f_ar :Hz (clock-driven)
+    count: 2
+  history:
+  - rev: '01'
+    date: '2026-12-23'
+    commit: 37fd747
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SYN-GAMMA-01
+  name: activated fraction of presynaptic receptors
+  kind: equation
+  statement: dGamma_S/dt = O_G G_A_syn (1 - Gamma_S) - Omega_G Gamma_S. Gamma_S [1]; O_G [1/(mole s)];
+    G_A_syn [mole, read as a concentration]; Omega_G [1/s].
+  stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 4 (S12)
+  reach: full
+  places:
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: 'dGamma_S/dt = O_G * G_A_syn * (1 - Gamma_S) - Omega_G * Gamma_S : 1 (clock-driven)'
+  history:
+  - rev: '01'
+    date: '2026-12-23'
+    commit: 37fd747
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SYN-U0N-01
+  name: release increment without astrocytes
+  kind: rule
+  statement: U_0 = U_0_sr (local to the spike code) [1]
+  stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 1 (S2)
+  reach: neuronal
+  places:
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: U_0 =  U_0_sr
+  history:
+  - rev: '01'
+    date: '2026-12-23'
+    commit: 37fd747
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SYN-U0A-01
+  name: release increment modulated by the astrocyte
+  kind: coupling
+  statement: U_0 = (1 - Gamma_S) U_0_sr + alpha_syn Gamma_S [1]
+  stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 1 (S2) and section 4
+  reach: full
+  places:
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: U_0 =  (1 - Gamma_S) * U_0_sr + alpha_syn * Gamma_S
+  history:
+  - rev: '01'
+    date: '2026-12-23'
+    commit: 37fd747
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SYN-FACIL-01
+  name: facilitation at a presynaptic spike
+  kind: rule
+  statement: usr <- usr + U_0 (1 - usr)
+  stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 1 (S2)
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: usr += U_0 * (1 - usr)
+    count: 2
+  history:
+  - rev: '01'
+    date: '2026-12-23'
+    commit: 37fd747
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SYN-REL-01
+  name: synchronous release
+  kind: rule
+  statement: r_Sr = usr x_S [1], with usr after SYN-FACIL and x_S before SYN-DEPL
+  stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 1 (S2)
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: r_Sr = usr * x_S
+    count: 2
+  history:
+  - rev: '01'
+    date: '2026-12-23'
+    commit: 37fd747
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SYN-DEPL-01
+  name: depletion by synchronous release
+  kind: rule
+  statement: x_S <- x_S - r_Sr
+  stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 1 (S2)
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: x_S -= r_Sr
+    count: 2
+  history:
+  - rev: '01'
+    date: '2026-12-23'
+    commit: 37fd747
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SYN-UARK-01
+  name: increment of the asynchronous rate at a spike
+  kind: rule
+  statement: uar <- uar + U_0_ar (Umax - uar). U_0_ar [1]; Umax [1/s].
+  stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 1 (S2)
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: uar += U_0_ar*(Umax-uar)
+    count: 2
+  history:
+  - rev: '01'
+    date: '2026-12-23'
+    commit: 37fd747
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SYN-YS-01
+  name: 'fast cleft glutamate: clearance and asynchronous source'
+  kind: equation
+  statement: dY_S/dt = -Omega_c Y_S + rho Y_T r_Ar. Y_S, Y_T [mole in the code, read as concentration];
+    Omega_c [1/s] = 500 /s; rho [1].
+  stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 2 (S4); specs/SPEC.md Block 26
+    (H1)
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: 'dY_S/dt = -Omega_c * Y_S + rho * Y_T * r_Ar       : mole (clock-driven)'
+  history:
+  - rev: '01'
+    date: '2026-12-23'
+    commit: 37fd747
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SYN-YA-01
+  name: 'slow spillover glutamate: clearance and asynchronous source'
+  kind: equation
+  statement: dY_A/dt = -Omega_Aclear Y_A + rho Y_T r_Ar. Omega_Aclear [1/s] = 33.3 /s.
+  stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 2 (S5)
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: 'dY_A/dt = -Omega_Aclear * Y_A + rho * Y_T * r_Ar  : mole (clock-driven)'
+  history:
+  - rev: '01'
+    date: '2026-12-23'
+    commit: 37fd747
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SYN-YSK-01
+  name: synchronous release into the fast cleft pool
+  kind: rule
+  statement: Y_S <- Y_S + rho Y_T r_Sr
+  stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 2 (S4)
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: Y_S += rho * Y_T * r_Sr
+  history:
+  - rev: '01'
+    date: '2026-12-23'
+    commit: 37fd747
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SYN-YAK-01
+  name: synchronous release into the spillover pool
+  kind: rule
+  statement: Y_A <- Y_A + rho Y_T r_Sr
+  stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 2 (S5)
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: Y_A += rho * Y_T * r_Sr
+  history:
+  - rev: '01'
+    date: '2026-12-23'
+    commit: 37fd747
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SYN-AMPA-01
+  name: AMPA open fraction decay
+  kind: equation
+  statement: dr_ampa/dt = -r_ampa / tau_decay_ampa; tau_decay_ampa = 5 ms (namespace)
+  stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 3 (S7)
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: 'dr_ampa/dt = -r_ampa/tau_decay_ampa : 1 (clock-driven)'
+  history:
+  - rev: '01'
+    date: '2026-12-23'
+    commit: 37fd747
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SYN-NMDAX-01
+  name: NMDA reservoir decay
+  kind: equation
+  statement: dx_r_nmda/dt = -x_r_nmda / tau_decay_nmda; tau_decay_nmda = 100 ms (namespace)
+  stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 3 (S7)
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: 'dx_r_nmda/dt = -x_r_nmda/tau_decay_nmda                : 1 (clock-driven)'
+  history:
+  - rev: '01'
+    date: '2026-12-23'
+    commit: 37fd747
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SYN-NMDAR-01
+  name: NMDA open fraction
+  kind: equation
+  statement: dr_nmda/dt = (x_r_nmda - r_nmda) / tau_rise_nmda; tau_rise_nmda = 2 ms (namespace)
+  stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 3 (S7)
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: 'dr_nmda/dt   = (x_r_nmda - r_nmda)/tau_rise_nmda       : 1 (clock-driven)'
+  history:
+  - rev: '01'
+    date: '2026-12-23'
+    commit: 37fd747
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SYN-SUMA-01
+  name: sum of AMPA open fractions on the neuron
+  kind: coupling
+  statement: r_ampa_tot of neuron i = sum of r_ampa over the synapses whose postsynaptic neuron is i [1]
+  stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 3 (S9)
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: 'r_ampa_tot_post = r_ampa : 1 (summed)'
+  history:
+  - rev: '01'
+    date: '2026-12-23'
+    commit: 37fd747
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SYN-SUMN-01
+  name: sum of NMDA open fractions on the neuron
+  kind: coupling
+  statement: r_nmda_tot of neuron i = sum of r_nmda over the synapses whose postsynaptic neuron is i [1]
+  stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 3 (S9)
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: 'r_nmda_tot_post = r_nmda : 1 (summed)'
+  history:
+  - rev: '01'
+    date: '2026-12-23'
+    commit: 37fd747
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SYN-KAMPA-01
+  name: AMPA increment at a presynaptic spike
+  kind: coupling
+  statement: r_ampa <- r_ampa + H (1 - r_ampa), H = (Y_S/EC50_ampa)^n_ampa / (1 + (Y_S/EC50_ampa)^n_ampa),
+    Y_S after SYN-YSK
+  stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 3 (S8)
+  reach: both
+  mirrors:
+  - SYN-AHILL
+  - SYN-KNMDA
+  places:
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: r_ampa   += ((Y_S/EC50_ampa)**n_ampa/(1+(Y_S/EC50_ampa)**n_ampa)) * (1 - r_ampa)
+  history:
+  - rev: '01'
+    date: '2026-12-23'
+    commit: 37fd747
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SYN-KNMDA-01
+  name: NMDA reservoir increment at a presynaptic spike
+  kind: coupling
+  statement: x_r_nmda <- x_r_nmda + H (1 - x_r_nmda), H = (Y_S/EC50_nmda)^n_nmda / (1 + (Y_S/EC50_nmda)^n_nmda),
+    Y_S after SYN-YSK
+  stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 3 (S8)
+  reach: both
+  mirrors:
+  - SYN-AHILL
+  - SYN-KAMPA
+  places:
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: x_r_nmda += ((Y_S/EC50_nmda)**n_nmda/(1+(Y_S/EC50_nmda)**n_nmda)) * (1 - x_r_nmda)
+  history:
+  - rev: '01'
+    date: '2026-12-23'
+    commit: 37fd747
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SYN-PREORD-01
+  name: order and timing of the presynaptic-spike code
+  kind: scheme
+  statement: on_pre = [U_0; usr; r_Sr; x_S; uar] then [Y_S; Y_A] then [r_ampa; x_r_nmda], in this order,
+    at each spike of the presynaptic neuron, in the step of the spike (no delay argument); on_post = None.
+  stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 1 (S2) and section 8; specs/SPEC.md
+    Block 26
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: pre = '''
+    count: 2
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: post = None
+    count: 2
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: pre += '''
+    count: 2
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: |-
+      on_pre=pre,
+                       on_post=post,
+  history:
+  - rev: '01'
+    date: '2026-12-23'
+    commit: 37fd747
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SYN-AHILL-01
+  name: gated Hill function of rule A
+  kind: algorithm
+  statement: async_hill(nq, yr, n) = 0 if not (nq > 0.5); yr^n / (1 + yr^n) otherwise. nq, yr, n [1].
+  stated_in: specs/SPEC.md Block 26
+  reach: both
+  mirrors:
+  - SYN-KAMPA
+  - SYN-KNMDA
+  label: ASYNC_RECEPTOR_SCHEME
+  places:
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: async_hill_function
+    text: |-
+      def _async_hill_py(nq, yr, n):
+              nq, yr, n = np.broadcast_arrays(np.asarray(nq, dtype=np.float64),
+                                              np.asarray(yr, dtype=np.float64),
+                                              np.asarray(n, dtype=np.float64))
+              released = nq > 0.5
+              out = np.zeros(nq.shape, dtype=np.float64)
+              power = yr[released] ** n[released]
+              out[released] = power / (1.0 + power)
+              return out[()]                   # a scalar when every argument is one
+
+          gate = Function(_async_hill_py, arg_units=[1, 1, 1], return_unit=1,
+                          stateless=True)
+          gate.implementations.add_implementation('cython', '''
+      cdef double async_hill(double nq, double yr, double n):
+          cdef double power
+          if not (nq > 0.5):
+              return 0.0
+          power = yr ** n
+          return power / (1.0 + power)
+      ''')
+          gate.implementations.add_implementation('cpp', '''
+      double async_hill(double nq, double yr, double n) {
+          if (!(nq > 0.5)) return 0.0;
+          const double power = pow(yr, n);
+          return power / (1.0 + power);
+      }
+      ''')
+          return gate
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: S.namespace['async_hill'] = async_hill_function()
+  history:
+  - rev: '01'
+    date: '2026-12-23'
+    commit: 37fd747
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SYN-RAA-01
+  name: rule A on AMPA
+  kind: coupling
+  statement: 'every step: r_ampa <- r_ampa + async_hill(nar dt, Y_S/EC50_ampa, n_ampa) (1 - r_ampa)'
+  stated_in: specs/SPEC.md Block 26 (H2)
+  reach: both
+  label: ASYNC_RECEPTOR_SCHEME
+  places:
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: r_ampa   += async_hill(nar*dt, Y_S/EC50_ampa, n_ampa) * (1 - r_ampa)
+  history:
+  - rev: '01'
+    date: '2026-12-23'
+    commit: 37fd747
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SYN-RAN-01
+  name: rule A on the NMDA reservoir
+  kind: coupling
+  statement: 'every step: x_r_nmda <- x_r_nmda + async_hill(nar dt, Y_S/EC50_nmda, n_nmda) (1 - x_r_nmda)'
+  stated_in: specs/SPEC.md Block 26 (H3)
+  reach: both
+  label: ASYNC_RECEPTOR_SCHEME
+  places:
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: x_r_nmda += async_hill(nar*dt, Y_S/EC50_nmda, n_nmda) * (1 - x_r_nmda)
+  history:
+  - rev: '01'
+    date: '2026-12-23'
+    commit: 37fd747
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SYN-RASLOT-01
+  name: place of rule A within the step
+  kind: scheme
+  statement: 'slot after_groups, default clock (every step): after the state update of the synapses, before
+    the threshold test and the presynaptic-spike code.'
+  stated_in: specs/SPEC.md Block 26
+  reach: both
+  label: ASYNC_RECEPTOR_SCHEME
+  places:
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: S.run_regularly('''
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: ''''''', when=''after_groups'', name=''Synapse_async_receptors'')'
+  history:
+  - rev: '01'
+    date: '2026-12-23'
+    commit: 37fd747
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SYN-ISYN-01
+  name: total synaptic current without the SIC
+  kind: coupling
+  statement: I_syn = I_ampa + I_nmda [A], inward negative
+  stated_in: specs/SPEC.md section 2; docs/project/ANN_model_dossier/02_neuron_model.md section 1 (N6)
+  reach: neuronal
+  places:
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: 'I_syn =  I_ampa + I_nmda: amp'
+  history:
+  - rev: '01'
+    date: '2026-12-23'
+    commit: 37fd747
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SYN-ISYNF-01
+  name: total synaptic current with the SIC
+  kind: coupling
+  statement: I_syn = I_ampa + I_nmda + I_sic [A], inward negative
+  stated_in: specs/SPEC.md section 2 and Block 12; docs/project/ANN_model_dossier/02_neuron_model.md section
+    1 (N6)
+  reach: full
+  label: SIC_SCHEME
+  places:
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: 'I_syn =  I_ampa + I_nmda + I_sic : amp'
+  history:
+  - rev: '01'
+    date: '2026-12-23'
+    commit: 37fd747
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SYN-IAMPA-01
+  name: AMPA current
+  kind: equation
+  statement: I_ampa = g_ampa (V - E_ampa) r_ampa_tot [A]; g_ampa [S]; E_ampa = 0 mV
+  stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 3 (S10)
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: 'I_ampa = g_ampa*(V-E_ampa)*(r_ampa_tot) : amp'
+    count: 2
+  history:
+  - rev: '01'
+    date: '2026-12-23'
+    commit: 37fd747
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SYN-INMDA-01
+  name: NMDA current with magnesium block
+  kind: equation
+  statement: I_nmda = g_nmda (V - E_nmda) r_nmda_tot / (1 + exp(-0.062 V/mV)/3.57) [A]; g_nmda [S]; E_nmda
+    = 0 mV
+  stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 3 (S11)
+  reach: both
+  mirrors:
+  - SYN-ISIC
+  places:
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: 'I_nmda = g_nmda*(V-E_nmda)*(r_nmda_tot)/(1+exp(-0.062*V/mV)/3.57) : amp'
+    count: 2
+  history:
+  - rev: '01'
+    date: '2026-12-23'
+    commit: 37fd747
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SYN-ISIC-01
+  name: slow inward current on the neuron
+  kind: coupling
+  statement: I_sic = g_sic (V - E_nmda) r_sic_tot / (1 + exp(-0.062 V/mV)/3.57) [A]; g_sic [S] per pair;
+    r_sic_tot [1]
+  stated_in: specs/SPEC.md Block 12; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+    section 4 (A12)
+  reach: full
+  mirrors:
+  - SYN-INMDA
+  label: SIC_SCHEME
+  places:
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: 'I_sic = g_sic*(V-E_nmda)*(r_sic_tot)/(1+exp(-0.062*V/mV)/3.57) : amp'
+  history:
+  - rev: '01'
+    date: '2026-12-23'
+    commit: 37fd747
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SYN-SICON-01
+  name: rule that turns the SIC on
+  kind: rule
+  statement: sic = None -> (Simulated_network == "Full"); sic must be None, True or False; sic = True
+    with any other network raises ValueError. The result selects SYN-ISYNF + SYN-ISIC or SYN-ISYN.
+  stated_in: specs/SPEC.md Block 12
+  reach: both
+  label: SIC_SCHEME
+  places:
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: |-
+      if sic is None:
+              sic = (Simulated_network == 'Full')
+          elif sic not in (True, False):
+              raise ValueError("Neuronal_Network: sic must be None, True or False, "
+                               "got %r" % (sic,))
+          if sic and Simulated_network != 'Full':
+              raise ValueError("Neuronal_Network: the SIC needs the astrocytes "
+                               "(Simulated_network='Full'), got %r" % (Simulated_network,))
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: |-
+      if sic:
+              #
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: |-
+      else:
+              eqs_NN += Equations('''
+  history:
+  - rev: '01'
+    date: '2026-12-23'
+    commit: 37fd747
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SYN-GSICD-01
+  name: library value of the SIC conductance (doubtful)
+  kind: rule
+  statement: g_sic = get_SICparam()['g_sic'] = 40.6 nS for every neuron, when sic is true
+  stated_in: specs/SPEC.md Block 12
+  reach: full
+  label: SIC_SCHEME
+  places:
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: |-
+      if sic:
+              N.g_sic = get_SICparam()['g_sic']
+  history:
+  - rev: '01'
+    date: '2026-12-23'
+    commit: 37fd747
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SYN-INT-01
+  name: numerical scheme of the synapse group
+  kind: scheme
+  statement: method exponential_euler, all differential equations clock-driven, state in float32. y(t+dt)
+    = -B/A + (y + B/A) exp(A dt), A and B frozen at t.
+  stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 8
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: S = Synapses(N, N, model=eqs_Syn,
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: |-
+      name='Synapse',
+                       namespace={**params_Syn, 'Binomial_fun': Binomial_fun},
+                       method='exponential_euler', dtype=float32,
+                       )
+  history:
+  - rev: '01'
+    date: '2026-12-23'
+    commit: 37fd747
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SYN-EDGE-01
+  name: link table neuron -> neuron
+  kind: coupling
+  statement: 'connections a list: Source = connections[0], Target = connections[1]; for each k a synapse
+    from neuron Source[k] to neuron Target[k]; none when Source is empty.'
+  stated_in: docs/project/ANN_model_dossier/01_network_architecture.md section 3
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: |-
+      elif isinstance(connections, list):
+              Source, Target = connections[0], connections[1]
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: |-
+      if len(Source) > 0:
+                  S.connect(i=Source, j=Target)
+  history:
+  - rev: '01'
+    date: '2026-12-23'
+    commit: 37fd747
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SYN-BPOS-01
+  name: bouton positions copied onto the synapses (doubtful)
+  kind: rule
+  statement: 'in the list branch, when there is at least one link and syn_positions is not None: x_syn
+    of synapse k = syn_positions[k,0] um, y_syn of synapse k = syn_positions[k,1] um'
+  stated_in: docs/project/ANN_model_dossier/01_network_architecture.md section 4
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: |-
+      if syn_positions is not None:
+                      S.x_syn = np.asarray(syn_positions[:, 0]) * um
+                      S.y_syn = np.asarray(syn_positions[:, 1]) * um
+  history:
+  - rev: '01'
+    date: '2026-12-23'
+    commit: 37fd747
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SYN-XINI-01
+  name: initial resource
+  kind: rule
+  statement: x_S(0) = 1 for every synapse, when len(S) > 0
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: S.x_S = 1.0
+  history:
+  - rev: '01'
+    date: '2026-12-23'
+    commit: 37fd747
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SYN-PDEF-01
+  name: library values written to the per-synapse parameters (doubtful)
+  kind: rule
+  statement: p = params_Syn[p] for every synapse, p in {EC50_ampa, EC50_nmda, n_ampa, n_nmda, x0, Y_T,
+    O_G, Omega_G}, when len(S) > 0.
+  stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 5
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: |-
+      S.EC50_ampa = params_Syn['EC50_ampa']
+              S.EC50_nmda = params_Syn['EC50_nmda']
+              S.n_ampa    = params_Syn['n_ampa']
+              S.n_nmda    = params_Syn['n_nmda']
+              S.x0        = params_Syn['x0']
+              S.Y_T       = params_Syn['Y_T']
+              S.O_G       = params_Syn['O_G']
+              S.Omega_G   = params_Syn['Omega_G']
+  history:
+  - rev: '01'
+    date: '2026-12-23'
+    commit: 37fd747
+    decision: D-052
+    block: 31
+    change: first registration
