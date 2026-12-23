@@ -59,6 +59,12 @@ brian2 for the import of HPC_main_sweep; bash, sed, awk, grep)
     python3 -m pytest smoke_test_n02_ranges.py -q
         The same checks through pytest.
 
+[2026-12-23, SPEC Block 30] The launcher's defaults are campaign n03's since
+then. This test gives n02's settings explicitly (RANGES=n02, n02's tag, freeze
+list and queue, N02_SETTINGS below) where it relied on the defaults, and runs
+smoke_test_freeze.py with --ranges n02; what it asserts is unchanged. The n03
+settings and the x0 patch are tested by smoke_test_n03.py.
+
 Keep this file pure ASCII so it survives transfer to the cluster.
 """
 from __future__ import annotations
@@ -102,6 +108,9 @@ N02_LINE = ("ranges         : Sigma [1, 15] mV (linear); tauA [3, 20000] ms; Ome
 N01_LINE = ("ranges         : Sigma [3, 15] mV (linear); tauA [10, 2000] ms; Omega_d [0.1, 4.5] 1/s; "
             "g_nmda [0.01, 10] nS; delta_gA [0.005, 10] nS (RANGES=n01)")
 N02_IDX = (0, 4, 10, 15, 16)
+# Campaign n02's settings, the launcher's defaults until 2026-12-23 (SPEC Block 30).
+N02_SETTINGS = dict(RANGES="n02", CAMPAIGN_TAG="lcdup15_rho1300_neur_n02",
+                    QUEUES_SPEC="intel:48:7", FREEZE=F.N02_FREEZE)
 _STATE = {}
 
 
@@ -187,8 +196,10 @@ def launcher(folder, **extra):
     env.update(PATH=str(s["stub"]) + os.pathsep + env.get("PATH", "/usr/bin:/bin"),
                SEED_SCAN_TREE=str(s["tree"]), SIZING_CONFIRMED="1", REFRACTORY_CLAMP="yes",
                DRYRUN="1")
-    for k in ("RANGES", "SIGMA_FLOOR", "CAMPAIGN_TAG"):
+    for k in ("RANGES", "SIGMA_FLOOR", "CAMPAIGN_TAG", "QUEUES_SPEC", "FREEZE", "PILOT",
+              "N_TOPOLOGIES_WORKER", "TARGET", "HEADROOM_PCT", "WALLTIME"):
         env.pop(k, None)
+    env.update(N02_SETTINGS)
     env.update({k: str(v) for k, v in extra.items()})
     return _run(["bash", str(folder / "launch_LCDUP.sh")], folder, env=env)
 
@@ -215,7 +226,7 @@ def import_registry(folder):
             "print(json.dumps(dict(names=list(S.PARAM_NAMES), bounds=S.PARAM_BOUNDS.tolist(),"
             " log=sorted(int(k) for k in S.LOG_PARAMS), theta=S.PARAM_BOUNDS_THETA.tolist(),"
             " free=[S.PARAM_NAMES[i] for i in act], th=th.tolist(), nat=nat.tolist())))"
-            % (str(folder), F.CAMPAIGN_FREEZE, SEED, N_DRAWS))
+            % (str(folder), F.N02_FREEZE, SEED, N_DRAWS))
     r = _run([sys.executable, "-c", code], folder)
     assert r.returncode == 0, f"import of {folder}/HPC_main_sweep.py failed:\n{r.stderr[-2000:]}"
     out = json.loads(r.stdout.strip().splitlines()[-1])
@@ -283,7 +294,7 @@ def test_reference():
     pat, _ref = registries()
     free = pat["free"]
     assert set(free) == F.EXPECTED_FREE and len(free) == 13, free
-    r = _run([sys.executable, "smoke_test_freeze.py"], scratch()["n02"])
+    r = _run([sys.executable, "smoke_test_freeze.py", "--ranges", "n02"], scratch()["n02"])
     lines = r.stdout.strip().splitlines()
     last = next((ln for ln in reversed(lines) if ln.startswith("RESULT:")), "")
     _STATE["freeze_result"] = last

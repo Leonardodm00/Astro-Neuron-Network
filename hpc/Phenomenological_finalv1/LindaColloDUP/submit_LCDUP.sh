@@ -18,9 +18,10 @@
 #   CAMPAIGN_TAG, N_TOPOLOGIES, N_PARAMS_PER_WORKER, C_MAX, SIMTIME,
 #   DENSITY, DENSITY_ASTRO, MODE, SWEEP_GROUP, CONN_RULE, CONN_PERIODIC,
 #   CONN_PROB_LO, CONN_PROB_HI, STOA_GATE_LO, STOA_GATE_HI, CONDA_ENV
-#   RANGES              n02 or n01 (SPEC Block 18): when set, the rows of Sigma,
-#                       tauA, g_nmda and delta_gA of HPC_main_sweep.py are
-#                       checked as the launcher does (exit 2 on a mismatch)
+#   RANGES              n03, n02 or n01 (SPEC Blocks 18 and 30): when set, the
+#                       rows of Sigma, tauA, Omega_d, g_nmda, delta_gA and x0
+#                       of HPC_main_sweep.py are checked as the launcher does
+#                       (exit 2 on a mismatch)
 # The defaults below equal the launcher's and are only used if this file
 # is submitted by hand.
 ##########################################################################
@@ -54,10 +55,12 @@ RANGES_LINE=""
 if [ -n "${RANGES:-}" ]; then
     RANGES_MARK="[LindaColloDUP n02 ranges 2026-12-04]"
     RANGES_DISCARD="LOG_PARAMS.discard(0)   # ${RANGES_MARK} Sigma stays linear on [1, 15] mV (D-009)"
-    if [ "$RANGES" != "n02" ] && [ "$RANGES" != "n01" ]; then
-        echo "ERROR: RANGES=${RANGES}: must be n02 (apply_n02_ranges_patch.py) or n01 (unpatched copy)." >&2
+    if [ "$RANGES" != "n03" ] && [ "$RANGES" != "n02" ] && [ "$RANGES" != "n01" ]; then
+        echo "ERROR: RANGES=${RANGES}: must be n03 (apply_n02_ranges_patch.py, then apply_n03_x0_patch.py), n02 (apply_n02_ranges_patch.py) or n01 (unpatched copy)." >&2
         exit 2
     fi
+    # the five rows below: n03 wants n02's boxes
+    if [ "$RANGES" = "n01" ]; then RANGES_FIVE="n01"; else RANGES_FIVE="n02"; fi
     RANGES_OUT=""
     RANGES_BAD=""
     # index:name:n01 lo:n01 hi:n02 lo:n02 hi:unit
@@ -72,7 +75,7 @@ if [ -n "${RANGES:-}" ]; then
             echo "       (apply_n02_ranges_patch.py and this check need each of the four rows once)" >&2
             exit 2
         fi
-        if [ "$RANGES" = "n02" ]; then _wl="$_l2"; _wh="$_h2"; else _wl="$_l1"; _wh="$_h1"; fi
+        if [ "$RANGES_FIVE" = "n02" ]; then _wl="$_l2"; _wh="$_h2"; else _wl="$_l1"; _wh="$_h1"; fi
         _box="$(printf '%s\n' "$_rows" | awk '{printf "[%g, %g]", $1+0, $2+0}')"
         _ok="$(printf '%s\n' "$_rows" | awk -v a="$_wl" -v b="$_wh" '{print ($1+0 == a+0 && $2+0 == b+0) ? "ok" : "no"}')"
         [ "$_ok" = "ok" ] || RANGES_BAD="${RANGES_BAD}${RANGES_BAD:+, }${_rn} ${_box} (want [${_wl}, ${_wh}])"
@@ -82,7 +85,7 @@ if [ -n "${RANGES:-}" ]; then
     done
     N_RMARK=$(grep -oF "$RANGES_MARK" "${REPO_DIR}/HPC_main_sweep.py" | wc -l | tr -d ' ')
     if grep -qxF "$RANGES_DISCARD" "${REPO_DIR}/HPC_main_sweep.py"; then N_RDISC=1; else N_RDISC=0; fi
-    if [ "$RANGES" = "n02" ]; then
+    if [ "$RANGES_FIVE" = "n02" ]; then
         [ "$N_RMARK" = "6" ] || RANGES_BAD="${RANGES_BAD}${RANGES_BAD:+, }${N_RMARK} of 6 markers"
         [ "$N_RDISC" = "1" ] || RANGES_BAD="${RANGES_BAD}${RANGES_BAD:+, }no LOG_PARAMS.discard(0) line"
     else
@@ -90,7 +93,7 @@ if [ -n "${RANGES:-}" ]; then
     fi
     if [ -n "$RANGES_BAD" ]; then
         echo "ERROR: ${REPO_DIR}/HPC_main_sweep.py does not hold the RANGES=${RANGES} boxes: ${RANGES_BAD}." >&2
-        if [ "$RANGES" = "n02" ]; then
+        if [ "$RANGES_FIVE" = "n02" ]; then
             echo "       Run  python3 apply_n02_ranges_patch.py  in this folder (campaign n02, D-009)," >&2
             echo "       or set RANGES=n01 with a copy that apply_n02_ranges_patch.py has not patched." >&2
         else
@@ -99,6 +102,32 @@ if [ -n "${RANGES:-}" ]; then
         fi
         exit 2
     fi
+    # x0 (SPEC Block 30, D-047): campaign n03 draws it from [0.01, 0.5]
+    # (apply_n03_x0_patch.py); n02 and n01 from the registry's [0.05, 0.5].
+    X0_MARK="[LindaColloDUP n03 x0 2026-12-23]"
+    _rows="$(sed -nE "s/^[[:space:]]*\(([^,]+),[[:space:]]*([^)]+)\).*#[[:space:]]*17[[:space:]]+x0([^A-Za-z0-9_].*)?\$/\1 \2/p" \
+        "${REPO_DIR}/HPC_main_sweep.py")"
+    _n=$(printf '%s' "$_rows" | grep -c .)
+    if [ "$_n" != "1" ]; then
+        echo "ERROR: ${REPO_DIR}/HPC_main_sweep.py has ${_n} x0 rows (\"# 17 x0\"; expected 1)." >&2
+        exit 2
+    fi
+    if [ "$RANGES" = "n03" ]; then _wl="0.01"; _wn="1"; else _wl="0.05"; _wn="0"; fi
+    X0_BOX="$(printf '%s\n' "$_rows" | awk '{printf "[%g, %g]", $1+0, $2+0}')"
+    _ok="$(printf '%s\n' "$_rows" | awk -v a="$_wl" -v b="0.5" '{print ($1+0 == a+0 && $2+0 == b+0) ? "ok" : "no"}')"
+    N_X0MARK=$(grep -oF "$X0_MARK" "${REPO_DIR}/HPC_main_sweep.py" | wc -l | tr -d ' ')
+    if [ "$_ok" != "ok" ] || [ "$N_X0MARK" != "$_wn" ]; then
+        echo "ERROR: ${REPO_DIR}/HPC_main_sweep.py does not hold the RANGES=${RANGES} box of x0: x0 ${X0_BOX} with ${N_X0MARK} marker(s) (want [${_wl}, 0.5] with ${_wn})." >&2
+        if [ "$RANGES" = "n03" ]; then
+            echo "       Run  python3 apply_n03_x0_patch.py  in this folder (campaign n03, D-047)." >&2
+        else
+            echo "       RANGES=${RANGES} needs a copy that apply_n03_x0_patch.py has not patched: restore" >&2
+            echo "       HPC_main_sweep.py.bak-n03x0-* or copy the pipeline again (APPLY_LCDUP.txt step 0)," >&2
+            echo "       or set RANGES=n03." >&2
+        fi
+        exit 2
+    fi
+    if [ "$RANGES" = "n03" ]; then RANGES_OUT="${RANGES_OUT}; x0 ${X0_BOX}"; fi
     RANGES_LINE="${RANGES_OUT} (RANGES=${RANGES})"
 fi
 if [ -n "${SEED_BASE:-}" ] && ! [ "$SEED_BASE" -ge 0 ] 2>/dev/null; then
@@ -108,7 +137,7 @@ fi
 IDX="${PBS_ARRAY_INDEX:-0}"
 
 # --- injected settings (defaults = launch_LCDUP.sh defaults) ---------------
-CAMPAIGN_TAG="${CAMPAIGN_TAG:-lcdup15_rho1300_neur_n02}"   # as launch_LCDUP.sh (n01 until 2026-12-04)
+CAMPAIGN_TAG="${CAMPAIGN_TAG:-lcdup15_rho1300_neur_n03}"   # as launch_LCDUP.sh (n02 until 2026-12-23; n01 until 2026-12-04)
 N_TOPOLOGIES="${N_TOPOLOGIES:-32}"
 N_PARAMS_PER_WORKER="${N_PARAMS_PER_WORKER:-1}"
 C_MAX="${C_MAX:-350}"

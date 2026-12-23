@@ -235,3 +235,12 @@ implementation:
     needs_theory: []
     needs_hpc: false
     jobs: []
+  - id: I19
+    title: "Campaign lcdup15 n03, the neurons-only rerun"
+    summary: "Campaign n02 run again with rule A, EC50_ampa and EC50_nmda held at 6.4 and 3.87 mM and x0 on [0.01, 0.5]: the x0 patch, the launcher's and worker's n03 settings, the queue list as a setting, the 960-run pilot. Its cluster jobs are the LindaColloDUP worker's (stage I4)."
+    block: 30
+    parent: S5
+    depends_on: [I4, I17, I18]
+    needs_theory: []
+    needs_hpc: false
+    jobs: []

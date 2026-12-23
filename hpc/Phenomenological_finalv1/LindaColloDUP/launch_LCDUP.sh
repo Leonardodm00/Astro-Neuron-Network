@@ -8,6 +8,17 @@
 #     SIZING_CONFIRMED=1 REFRACTORY_CLAMP=yes DRYRUN=1 bash launch_LCDUP.sh   # print every qsub
 #     SIZING_CONFIRMED=1 REFRACTORY_CLAMP=yes bash launch_LCDUP.sh            # launch
 #     SEED_BASE_OVERRIDE=<n> ...                         # replay a launch's seeds
+#     PILOT=1 SIZING_CONFIRMED=1 REFRACTORY_CLAMP=yes [DRYRUN=1] bash launch_LCDUP.sh   # the pilot (n03)
+#
+# Campaign n03 (2026-12-23; decision log D-046, D-047; specs/SPEC.md Block 30):
+# n02 run again with rule A (asynchronous release opens the postsynaptic
+# receptors; required), EC50_ampa and EC50_nmda held at 6.4 and 3.87 mM, x0
+# drawn from [0.01, 0.5] (apply_n03_x0_patch.py), on one cfd, ten intel and
+# five cpu nodes, after a pilot of 960 runs (PILOT=1). To relaunch with n02's
+# settings: RANGES=n02 CAMPAIGN_TAG=<new tag> QUEUES_SPEC=intel:48:7
+# FREEZE=Cm,I_inj,VA=-48,DeltaA,VR=-58.2,EC50_ampa,EC50_nmda,alpha_syn,O_G,Omega_G
+# on a copy without the x0 patch (the code is then still the clone's, rule A
+# included: n02's own code is the pipeline before main 462ffc3).
 #
 # REFRACTORY_CLAMP has no default: say yes if ASD_fun_BD_cpp.py was patched
 # with apply_refractory_clamp.py (V held at VR during t_ref), no if it was
@@ -66,13 +77,29 @@ G_BOXES="$(sed -nE 's/^[[:space:]]*\(([^,]+),[[:space:]]*([^)]+)\).*#[[:space:]]
 # ===========================================================================
 SIZING_CONFIRMED="${SIZING_CONFIRMED:-0}"
 
+# --- pilot (campaign n03; SPEC Block 30, D-047) -------------------------------
+# PILOT=1: about 1000 runs before the launch, as a campaign of its own
+# (<tag>_pilot): 5 intel tasks of 4 topologies x 48 parameter vectors = 960
+# runs of 20 networks. Each of the five settings below keeps a value given in
+# the environment; without PILOT=1 their defaults are the ones they had.
+PILOT="${PILOT:-0}"
+if [ "$PILOT" != "0" ] && [ "$PILOT" != "1" ]; then
+    echo "ERROR: PILOT=${PILOT}: must be 0 or 1." >&2
+    exit 4
+fi
+if [ "$PILOT" = "1" ]; then
+    _D_QUEUES="intel:48:5"; _D_NTOPO=4; _D_TARGET=960; _D_HEADROOM=100; _D_WALLTIME="08:00:00"
+else
+    _D_QUEUES="cfd:192:1 intel:48:10 cpu:48:5"; _D_NTOPO=32; _D_TARGET=1000000; _D_HEADROOM=200; _D_WALLTIME="24:00:00"
+fi
+
 C_MAX="${C_MAX:-350}"                # um, culture side (as MEAMA)
 SIMTIME="${SIMTIME:-180}"            # s, biological time per simulation
-N_TOPOLOGIES_WORKER="${N_TOPOLOGIES_WORKER:-32}"   # topologies per task (~14-18 h, estimate)
+N_TOPOLOGIES_WORKER="${N_TOPOLOGIES_WORKER:-$_D_NTOPO}"   # topologies per task: 32 (~14-18 h, estimate); pilot 4
 K_PARAMS="${K_PARAMS:-1}"            # parameter vectors per worker per topology (as MEAMA)
-WALLTIME="${WALLTIME:-24:00:00}"     # as MEAMA
-TARGET="${TARGET:-1000000}"          # as MEAMA
-HEADROOM_PCT="${HEADROOM_PCT:-200}"  # as MEAMA
+WALLTIME="${WALLTIME:-$_D_WALLTIME}"     # 24:00:00 as MEAMA; pilot 08:00:00
+TARGET="${TARGET:-$_D_TARGET}"          # 1000000 as MEAMA; pilot 960
+HEADROOM_PCT="${HEADROOM_PCT:-$_D_HEADROOM}"  # 200 as MEAMA; pilot 100
 
 # --- population: neurons only -------------------------------------------------
 # rho_neuron = RHO_TOTAL * (1 - ASTRO_FRAC); ASTRO_FRAC must stay 0 here.
@@ -80,14 +107,18 @@ RHO_TOTAL="${RHO_TOTAL:-1300}"       # cells/mm^2 -> 1300 neurons/mm^2
 ASTRO_FRAC="${ASTRO_FRAC:-0}"
 
 # --- campaign configuration ---------------------------------------------------
-CAMPAIGN_TAG="${CAMPAIGN_TAG:-lcdup15_rho1300_neur_n02}"   # n01 until 2026-12-04 (SPEC Block 18)
+CAMPAIGN_TAG="${CAMPAIGN_TAG:-lcdup15_rho1300_neur_n03}"   # n02 until 2026-12-23 (SPEC Block 30); n01 until 2026-12-04 (SPEC Block 18)
+if [ "$PILOT" = "1" ]; then CAMPAIGN_TAG="${CAMPAIGN_TAG}_pilot"; fi
 CONDA_ENV="${CONDA_ENV:-brian_final}"
 MODE="${MODE:-Neuronal}"
 SWEEP_GROUP="${SWEEP_GROUP:-neuron_synapse}"
 # Axes taken out of SWEEP_GROUP: NAME = held at its nominal value,
 # NAME=VALUE = held at VALUE (natural units). Leaves 13 free axes.
 # VA, VR at the registry values (decided 2026-10-30; equal to the nominals).
-FREEZE="${FREEZE:-Cm,I_inj,VA=-48,DeltaA,VR=-58.2,EC50_ampa,EC50_nmda,alpha_syn,O_G,Omega_G}"
+# EC50_ampa and EC50_nmda held at 6.4 and 3.87 mM since campaign n03
+# (2026-12-23, D-046); n01 and n02 held them at the nominals, 8.6 and 3.0 mM
+# (the two names without a value).
+FREEZE="${FREEZE:-Cm,I_inj,VA=-48,DeltaA,VR=-58.2,EC50_ampa=6.4,EC50_nmda=3.87,alpha_syn,O_G,Omega_G}"
 CONN_RULE="${CONN_RULE:-flat}"
 CONN_PERIODIC="${CONN_PERIODIC:-0}"
 CONN_PROB_LO="${CONN_PROB_LO:-0.01}" # conn_prob ~ U[LO, HI], one draw per topology (decided 2026-10-30)
@@ -98,7 +129,10 @@ STOA_GATE_HI="${STOA_GATE_HI:-1.0}"
 # 2026-12-04, D-009, D-016): n02 = the handoff's extended boxes, set in HPC_main_sweep.py by
 # apply_n02_ranges_patch.py; n01 = n01's boxes, an unpatched copy. The rows of
 # the file must hold the boxes RANGES names.
-RANGES="${RANGES:-n02}"
+# n03 (SPEC Block 30; decided 2026-12-23, D-047) = n02's five boxes and x0 on
+# [0.01, 0.5], set by apply_n03_x0_patch.py; for n02 and n01 the row of x0 must
+# be the registry's [0.05, 0.5].
+RANGES="${RANGES:-n03}"
 
 # --- Queues: "name:ncpus:concurrency" -------------------------------------------
 # Decided 2026-11-02: one cfd node (AMD EPYC, 192 cores) and four 48-core cpu
@@ -107,18 +141,47 @@ RANGES="${RANGES:-n02}"
 # split by ncpus x concurrency (192 each here: half the simulations per queue).
 # [corrected 2026-12-04 19:37, D-018: n02 runs on 336 cores, all intel: seven
 # 48-core intel nodes at once; the cfd + cpu split above is not used.]
-QUEUES=(
-    "intel:48:7"
-)
+# [2026-12-23, D-047, campaign n03: one cfd node, ten intel nodes and five cpu
+# nodes at once, 192 + 480 + 240 = 912 cores. The list is a setting since then:
+# QUEUES_SPEC, space-separated name:ncpus:concurrency items; n02's list was
+# "intel:48:7"; the pilot's default is "intel:48:5".]
+# Unset or empty: the default, as for the other settings. The items may be
+# separated by any blank, a line break included. A queue name may come once:
+# NODETAG is the queue name, so two arrays of one queue would write the same
+# task folders (sweep_<name>_task<k>). [SPEC Block 30, amendment 1]
+QUEUES_SPEC="${QUEUES_SPEC:-$_D_QUEUES}"
+QUEUES_SPEC="$(printf '%s' "$QUEUES_SPEC" | tr '\n\t\r' '   ')"
+read -r -a QUEUES <<< "$QUEUES_SPEC"
+if [ "${#QUEUES[@]}" -lt 1 ]; then
+    echo "ERROR: QUEUES_SPEC is empty: give name:ncpus:concurrency items." >&2
+    exit 4
+fi
+_q_seen=" "
+for q in "${QUEUES[@]}"; do
+    if ! printf '%s' "$q" | grep -Eq '^[A-Za-z0-9_]+:[1-9][0-9]*:[1-9][0-9]*$'; then
+        echo "ERROR: QUEUES_SPEC item '${q}' is not name:ncpus:concurrency." >&2
+        exit 4
+    fi
+    _q_name="${q%%:*}"
+    case "$_q_seen" in
+        *" ${_q_name} "*)
+            echo "ERROR: QUEUES_SPEC names the queue '${_q_name}' twice: its two job arrays would write" >&2
+            echo "       the same task folders (sweep_${_q_name}_task<k>). Give each queue once." >&2
+            exit 4 ;;
+    esac
+    _q_seen="${_q_seen}${_q_name} "
+done
 # ===========================================================================
 
 # --- ranges: read from the folder's HPC_main_sweep.py (SPEC Block 18) ---------
 RANGES_MARK="[LindaColloDUP n02 ranges 2026-12-04]"
 RANGES_DISCARD="LOG_PARAMS.discard(0)   # ${RANGES_MARK} Sigma stays linear on [1, 15] mV (D-009)"
-if [ "$RANGES" != "n02" ] && [ "$RANGES" != "n01" ]; then
-    echo "ERROR: RANGES=${RANGES}: must be n02 (apply_n02_ranges_patch.py) or n01 (unpatched copy)." >&2
+if [ "$RANGES" != "n03" ] && [ "$RANGES" != "n02" ] && [ "$RANGES" != "n01" ]; then
+    echo "ERROR: RANGES=${RANGES}: must be n03 (apply_n02_ranges_patch.py, then apply_n03_x0_patch.py), n02 (apply_n02_ranges_patch.py) or n01 (unpatched copy)." >&2
     exit 2
 fi
+# the five rows below: n03 wants n02's boxes
+if [ "$RANGES" = "n01" ]; then RANGES_FIVE="n01"; else RANGES_FIVE="n02"; fi
 RANGES_OUT=""
 RANGES_BAD=""
 # index:name:n01 lo:n01 hi:n02 lo:n02 hi:unit
@@ -133,7 +196,7 @@ for _r in "0:Sigma:3:15:1:15:mV" "4:tauA:10:2000:3:20000:ms" "10:Omega_d:0.1:4.5
         echo "       (apply_n02_ranges_patch.py and this check need each of the five rows once)" >&2
         exit 2
     fi
-    if [ "$RANGES" = "n02" ]; then _wl="$_l2"; _wh="$_h2"; else _wl="$_l1"; _wh="$_h1"; fi
+    if [ "$RANGES_FIVE" = "n02" ]; then _wl="$_l2"; _wh="$_h2"; else _wl="$_l1"; _wh="$_h1"; fi
     _box="$(printf '%s\n' "$_rows" | awk '{printf "[%g, %g]", $1+0, $2+0}')"
     _ok="$(printf '%s\n' "$_rows" | awk -v a="$_wl" -v b="$_wh" '{print ($1+0 == a+0 && $2+0 == b+0) ? "ok" : "no"}')"
     [ "$_ok" = "ok" ] || RANGES_BAD="${RANGES_BAD}${RANGES_BAD:+, }${_rn} ${_box} (want [${_wl}, ${_wh}])"
@@ -143,7 +206,7 @@ for _r in "0:Sigma:3:15:1:15:mV" "4:tauA:10:2000:3:20000:ms" "10:Omega_d:0.1:4.5
 done
 N_RMARK=$(grep -oF "$RANGES_MARK" "${REPO_DIR}/HPC_main_sweep.py" | wc -l | tr -d ' ')
 if grep -qxF "$RANGES_DISCARD" "${REPO_DIR}/HPC_main_sweep.py"; then N_RDISC=1; else N_RDISC=0; fi
-if [ "$RANGES" = "n02" ]; then
+if [ "$RANGES_FIVE" = "n02" ]; then
     [ "$N_RMARK" = "6" ] || RANGES_BAD="${RANGES_BAD}${RANGES_BAD:+, }${N_RMARK} of 6 markers"
     [ "$N_RDISC" = "1" ] || RANGES_BAD="${RANGES_BAD}${RANGES_BAD:+, }no LOG_PARAMS.discard(0) line"
 else
@@ -151,7 +214,7 @@ else
 fi
 if [ -n "$RANGES_BAD" ]; then
     echo "ERROR: ${REPO_DIR}/HPC_main_sweep.py does not hold the RANGES=${RANGES} boxes: ${RANGES_BAD}." >&2
-    if [ "$RANGES" = "n02" ]; then
+    if [ "$RANGES_FIVE" = "n02" ]; then
         echo "       Run  python3 apply_n02_ranges_patch.py  in this folder (campaign n02, D-009)," >&2
         echo "       or set RANGES=n01 with a copy that apply_n02_ranges_patch.py has not patched." >&2
     else
@@ -160,6 +223,32 @@ if [ -n "$RANGES_BAD" ]; then
     fi
     exit 2
 fi
+# x0 (SPEC Block 30, D-047): campaign n03 draws it from [0.01, 0.5]
+# (apply_n03_x0_patch.py); n02 and n01 from the registry's [0.05, 0.5].
+X0_MARK="[LindaColloDUP n03 x0 2026-12-23]"
+_rows="$(sed -nE "s/^[[:space:]]*\(([^,]+),[[:space:]]*([^)]+)\).*#[[:space:]]*17[[:space:]]+x0([^A-Za-z0-9_].*)?\$/\1 \2/p" \
+    "${REPO_DIR}/HPC_main_sweep.py")"
+_n=$(printf '%s' "$_rows" | grep -c .)
+if [ "$_n" != "1" ]; then
+    echo "ERROR: ${REPO_DIR}/HPC_main_sweep.py has ${_n} x0 rows (\"# 17 x0\"; expected 1)." >&2
+    exit 2
+fi
+if [ "$RANGES" = "n03" ]; then _wl="0.01"; _wn="1"; else _wl="0.05"; _wn="0"; fi
+X0_BOX="$(printf '%s\n' "$_rows" | awk '{printf "[%g, %g]", $1+0, $2+0}')"
+_ok="$(printf '%s\n' "$_rows" | awk -v a="$_wl" -v b="0.5" '{print ($1+0 == a+0 && $2+0 == b+0) ? "ok" : "no"}')"
+N_X0MARK=$(grep -oF "$X0_MARK" "${REPO_DIR}/HPC_main_sweep.py" | wc -l | tr -d ' ')
+if [ "$_ok" != "ok" ] || [ "$N_X0MARK" != "$_wn" ]; then
+    echo "ERROR: ${REPO_DIR}/HPC_main_sweep.py does not hold the RANGES=${RANGES} box of x0: x0 ${X0_BOX} with ${N_X0MARK} marker(s) (want [${_wl}, 0.5] with ${_wn})." >&2
+    if [ "$RANGES" = "n03" ]; then
+        echo "       Run  python3 apply_n03_x0_patch.py  in this folder (campaign n03, D-047)." >&2
+    else
+        echo "       RANGES=${RANGES} needs a copy that apply_n03_x0_patch.py has not patched: restore" >&2
+        echo "       HPC_main_sweep.py.bak-n03x0-* or copy the pipeline again (APPLY_LCDUP.txt step 0)," >&2
+        echo "       or set RANGES=n03." >&2
+    fi
+    exit 2
+fi
+if [ "$RANGES" = "n03" ]; then RANGES_OUT="${RANGES_OUT}; x0 ${X0_BOX}"; fi
 RANGES_LINE="${RANGES_OUT} (RANGES=${RANGES})"
 
 # --- guards -----------------------------------------------------------------
@@ -193,6 +282,25 @@ fi
 if [ "$REFRACTORY_CLAMP" != "$CLAMP_STATE" ]; then
     echo "ERROR: REFRACTORY_CLAMP=${REFRACTORY_CLAMP}, but in ASD_fun_BD_cpp.py V held during t_ref = ${CLAMP_STATE}:" >&2
     echo "       ${DV_LINE}" >&2
+    exit 4
+fi
+# Receptor rule of asynchronous release (SPEC Blocks 26, 27, 30): since
+# 2026-12-22 the library names it in ASYNC_RECEPTOR_SCHEME. Campaign n03
+# (RANGES=n03) requires rule A; every run's records carry the scheme anyway.
+ASYNC_REQUIRED="ruleA-v1-2026-12-22"
+N_SCHEME=$(grep -Ec "^ASYNC_RECEPTOR_SCHEME[[:space:]]*=[[:space:]]*'[^']*'" "${REPO_DIR}/ASD_fun_BD_cpp.py")
+if [ "$N_SCHEME" -gt 1 ]; then
+    echo "ERROR: ${N_SCHEME} ASYNC_RECEPTOR_SCHEME lines in ASD_fun_BD_cpp.py (expected at most 1)." >&2
+    exit 4
+fi
+if [ "$N_SCHEME" = "1" ]; then
+    ASYNC_SCHEME="$(sed -nE "s/^ASYNC_RECEPTOR_SCHEME[[:space:]]*=[[:space:]]*'([^']*)'.*/\1/p" "${REPO_DIR}/ASD_fun_BD_cpp.py")"
+else
+    ASYNC_SCHEME="none (library without ASYNC_RECEPTOR_SCHEME)"
+fi
+if [ "$RANGES" = "n03" ] && [ "$ASYNC_SCHEME" != "$ASYNC_REQUIRED" ]; then
+    echo "ERROR: campaign n03 runs with rule A (${ASYNC_REQUIRED}), but ASD_fun_BD_cpp.py has: ${ASYNC_SCHEME}." >&2
+    echo "       Copy the pipeline again from the clone's root folder after git pull (APPLY_LCDUP.txt step 0)." >&2
     exit 4
 fi
 if [ "$MODE" != "Neuronal" ]; then
@@ -283,6 +391,9 @@ fi
 
 echo "============================================================"
 echo "LindaColloDUP campaign : ${CAMPAIGN_TAG}"
+if [ "$PILOT" = "1" ]; then
+    echo "pilot          : yes (queues, topologies per task, target, headroom and walltime at the pilot's defaults unless given)"
+fi
 echo "REPO_DIR       : ${REPO_DIR}"
 echo "Launch ID      : ${LAUNCH_ID}"
 echo "Seed range     : [${LAUNCH_BASE}, $((LAUNCH_BASE + LAUNCH_SPAN)))"
@@ -292,6 +403,7 @@ echo "------------------------------------------------------------"
 echo "mode/group/rule: ${MODE} / ${SWEEP_GROUP} / ${CONN_RULE} (periodic=${CONN_PERIODIC})"
 echo "freeze         : ${FREEZE}"
 echo "V clamp (t_ref): ${CLAMP_STATE}   [${DV_LINE}]"
+echo "async release  : ${ASYNC_SCHEME}"
 echo "conn_prob      : U[${CONN_PROB_LO}, ${CONN_PROB_HI}] per topology"
 echo "g boxes        : ${G_BOXES}"
 echo "ranges         : ${RANGES_LINE}"
@@ -379,6 +491,8 @@ mkdir -p "${REPO_DIR}/campaign_${CAMPAIGN_TAG}"
     echo "freeze         : ${FREEZE}"
     echo "v_clamp_tref   : ${CLAMP_STATE}"
     echo "dV/dt line     : ${DV_LINE}"
+    echo "async release  : ${ASYNC_SCHEME}"
+    echo "pilot          : ${PILOT}"
     echo "density / well : ${DENSITY} neurons/mm^2, Nn=${NN_EXP} / ${C_MAX} um"
     echo "simtime        : ${SIMTIME} s"
     echo "conn_prob      : U[${CONN_PROB_LO}, ${CONN_PROB_HI}] (${CONN_RULE})"
