@@ -1,0 +1,3482 @@
+[
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "NEU-VM",
+  "name": "membrane potential equation (CAdEx)",
+  "place": "ASD_fun_BD_cpp.py:1060",
+  "symbol": "`Neuronal_Network`",
+  "form": "a line of a Brian2 equations string",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "NEU-HOLD",
+  "name": "refractory hold of V",
+  "place": "ASD_fun_BD_cpp.py:1060",
+  "symbol": "`Neuronal_Network`",
+  "form": "a line of a Brian2 equations string (the flag at its end)",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "NEU-REFR",
+  "name": "refractory period",
+  "place": "ASD_fun_BD_cpp.py:1384",
+  "symbol": "`Neuronal_Network`",
+  "form": "Python statements (argument of `NeuronGroup`)",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "NEU-GA",
+  "name": "adaptation conductance equation",
+  "place": "ASD_fun_BD_cpp.py:1061",
+  "symbol": "`Neuronal_Network`",
+  "form": "a line of a Brian2 equations string",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "NEU-NOISE",
+  "name": "membrane noise draw",
+  "place": "ASD_fun_BD_cpp.py:1065",
+  "symbol": "`Neuronal_Network`",
+  "form": "a line of a Brian2 equations string (subexpression, constant over dt)",
+  "reached": "Neuronal and Full",
+  "label": "none in this file; the drivers record RNG_SCHEME (HPC_single_run.py:513)"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "NEU-ICELL",
+  "name": "intrinsic ionic current for the electrode model",
+  "place": "ASD_fun_BD_cpp.py:1070",
+  "symbol": "`Neuronal_Network`",
+  "form": "a line of a Brian2 equations string (subexpression)",
+  "reached": "not called from the main path",
+  "label": "none"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "NEU-BIAS",
+  "name": "frozen per-neuron bias draw",
+  "place": "ASD_fun_BD_cpp.py:1421",
+  "symbol": "`Neuronal_Network`",
+  "form": "Python statements (Brian2 string expression)",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "NEU-VSPAN",
+  "name": "span of the initial potential",
+  "place": "ASD_fun_BD_cpp.py:1367",
+  "symbol": "`Neuronal_Network`",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "NEU-VINIT",
+  "name": "initial membrane potential draw",
+  "place": "ASD_fun_BD_cpp.py:1399",
+  "symbol": "`Neuronal_Network`",
+  "form": "Python statements (Brian2 string expression)",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "NEU-GAINI",
+  "name": "initial adaptation conductance",
+  "place": "ASD_fun_BD_cpp.py:1400",
+  "symbol": "`Neuronal_Network`",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "NEU-THR",
+  "name": "spike detection threshold",
+  "place": "ASD_fun_BD_cpp.py:1383",
+  "symbol": "`Neuronal_Network`",
+  "form": "a statement of a Brian2 code string (threshold)",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "NEU-RESET",
+  "name": "reset of V",
+  "place": "ASD_fun_BD_cpp.py:1383",
+  "symbol": "`Neuronal_Network`",
+  "form": "a statement of a Brian2 code string (reset)",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "NEU-GAINC",
+  "name": "spike-triggered adaptation increment",
+  "place": "ASD_fun_BD_cpp.py:1383",
+  "symbol": "`Neuronal_Network`",
+  "form": "a statement of a Brian2 code string (reset)",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "NEU-INT",
+  "name": "numerical scheme of the neuron group",
+  "place": "ASD_fun_BD_cpp.py:1382, 1385",
+  "symbol": "`Neuronal_Network`",
+  "form": "Python statements (arguments of `NeuronGroup`)",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "NEU-POS",
+  "name": "neuron positions",
+  "place": "ASD_fun_BD_cpp.py:1431-1433",
+  "symbol": "`Neuronal_Network`",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "NEU-PDEF",
+  "name": "library values written to the per-neuron parameters (doubtful)",
+  "place": "ASD_fun_BD_cpp.py:1407-1420",
+  "symbol": "`Neuronal_Network`",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "SYN-XS",
+  "name": "available glutamate resource",
+  "place": "ASD_fun_BD_cpp.py:1138, 1203",
+  "symbol": "`Neuronal_Network`",
+  "form": "a line of a Brian2 equations string",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "SYN-USR",
+  "name": "decay of the synchronous release probability",
+  "place": "ASD_fun_BD_cpp.py:1141, 1206",
+  "symbol": "`Neuronal_Network`",
+  "form": "a line of a Brian2 equations string",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "SYN-RAR",
+  "name": "asynchronous release rate of resource",
+  "place": "ASD_fun_BD_cpp.py:1145, 1210",
+  "symbol": "`Neuronal_Network`",
+  "form": "a line of a Brian2 equations string (subexpression)",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "SYN-NAR",
+  "name": "asynchronous quanta draw",
+  "place": "ASD_fun_BD_cpp.py:1146, 1211",
+  "symbol": "`Neuronal_Network`",
+  "form": "a line of a Brian2 equations string (subexpression, constant over dt)",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "SYN-UAR",
+  "name": "decay of the asynchronous release rate",
+  "place": "ASD_fun_BD_cpp.py:1147, 1212",
+  "symbol": "`Neuronal_Network`",
+  "form": "a line of a Brian2 equations string",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "SYN-GAMMA",
+  "name": "activated fraction of presynaptic receptors",
+  "place": "ASD_fun_BD_cpp.py:1199",
+  "symbol": "`Neuronal_Network`",
+  "form": "a line of a Brian2 equations string",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "SYN-U0N",
+  "name": "release increment without astrocytes",
+  "place": "ASD_fun_BD_cpp.py:1179",
+  "symbol": "`Neuronal_Network`",
+  "form": "a statement of a Brian2 code string (on_pre)",
+  "reached": "Neuronal only",
+  "label": "none"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "SYN-U0A",
+  "name": "release increment modulated by the astrocyte",
+  "place": "ASD_fun_BD_cpp.py:1247",
+  "symbol": "`Neuronal_Network`",
+  "form": "a statement of a Brian2 code string (on_pre)",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "SYN-FACIL",
+  "name": "facilitation at a presynaptic spike",
+  "place": "ASD_fun_BD_cpp.py:1180, 1249",
+  "symbol": "`Neuronal_Network`",
+  "form": "a statement of a Brian2 code string (on_pre)",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "SYN-REL",
+  "name": "synchronous release",
+  "place": "ASD_fun_BD_cpp.py:1181, 1250",
+  "symbol": "`Neuronal_Network`",
+  "form": "a statement of a Brian2 code string (on_pre)",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "SYN-DEPL",
+  "name": "depletion by synchronous release",
+  "place": "ASD_fun_BD_cpp.py:1182, 1251",
+  "symbol": "`Neuronal_Network`",
+  "form": "a statement of a Brian2 code string (on_pre)",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "SYN-UARK",
+  "name": "increment of the asynchronous rate at a spike",
+  "place": "ASD_fun_BD_cpp.py:1183, 1252",
+  "symbol": "`Neuronal_Network`",
+  "form": "a statement of a Brian2 code string (on_pre)",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "SYN-YS",
+  "name": "fast cleft glutamate: clearance and asynchronous source",
+  "place": "ASD_fun_BD_cpp.py:1269",
+  "symbol": "`Neuronal_Network`",
+  "form": "a line of a Brian2 equations string",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "SYN-YA",
+  "name": "slow spillover glutamate: clearance and asynchronous source",
+  "place": "ASD_fun_BD_cpp.py:1270",
+  "symbol": "`Neuronal_Network`",
+  "form": "a line of a Brian2 equations string",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "SYN-YSK",
+  "name": "synchronous release into the fast cleft pool",
+  "place": "ASD_fun_BD_cpp.py:1273",
+  "symbol": "`Neuronal_Network`",
+  "form": "a statement of a Brian2 code string (on_pre)",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "SYN-YAK",
+  "name": "synchronous release into the spillover pool",
+  "place": "ASD_fun_BD_cpp.py:1274",
+  "symbol": "`Neuronal_Network`",
+  "form": "a statement of a Brian2 code string (on_pre)",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "SYN-HILL",
+  "name": "Hill activation subexpressions (diagnostic)",
+  "place": "ASD_fun_BD_cpp.py:1284-1285",
+  "symbol": "`Neuronal_Network`",
+  "form": "a line of a Brian2 equations string (subexpressions)",
+  "reached": "not called from the main path",
+  "label": "none"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "SYN-AMPA",
+  "name": "AMPA open fraction decay",
+  "place": "ASD_fun_BD_cpp.py:1288",
+  "symbol": "`Neuronal_Network`",
+  "form": "a line of a Brian2 equations string",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "SYN-NMDAX",
+  "name": "NMDA reservoir decay",
+  "place": "ASD_fun_BD_cpp.py:1292",
+  "symbol": "`Neuronal_Network`",
+  "form": "a line of a Brian2 equations string",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "SYN-NMDAR",
+  "name": "NMDA open fraction",
+  "place": "ASD_fun_BD_cpp.py:1293",
+  "symbol": "`Neuronal_Network`",
+  "form": "a line of a Brian2 equations string",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "SYN-SUMA",
+  "name": "sum of AMPA open fractions on the neuron",
+  "place": "ASD_fun_BD_cpp.py:1295",
+  "symbol": "`Neuronal_Network`",
+  "form": "a line of a Brian2 equations string (summed variable)",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "SYN-SUMN",
+  "name": "sum of NMDA open fractions on the neuron",
+  "place": "ASD_fun_BD_cpp.py:1296",
+  "symbol": "`Neuronal_Network`",
+  "form": "a line of a Brian2 equations string (summed variable)",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "SYN-KAMPA",
+  "name": "AMPA increment at a presynaptic spike",
+  "place": "ASD_fun_BD_cpp.py:1312",
+  "symbol": "`Neuronal_Network`",
+  "form": "a statement of a Brian2 code string (on_pre)",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "SYN-KNMDA",
+  "name": "NMDA reservoir increment at a presynaptic spike",
+  "place": "ASD_fun_BD_cpp.py:1313",
+  "symbol": "`Neuronal_Network`",
+  "form": "a statement of a Brian2 code string (on_pre)",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "SYN-PREORD",
+  "name": "order and timing of the presynaptic-spike code",
+  "place": "ASD_fun_BD_cpp.py:1177-1178, 1184-1185, 1245-1246, 1254-1255, 1272, 1275, 1311, 1314, 1439-1440",
+  "symbol": "`Neuronal_Network`",
+  "form": "Python statements (assembly of the on_pre string) and arguments of `Synapses`",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "SYN-AHILL",
+  "name": "gated Hill function of rule A",
+  "place": "ASD_fun_BD_cpp.py:929-971, 1450",
+  "symbol": "`async_hill_function`; `Neuronal_Network`",
+  "form": "Python statements, a Cython snippet and a C++ snippet in strings",
+  "reached": "Neuronal and Full",
+  "label": "ASYNC_RECEPTOR_SCHEME"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "SYN-RAA",
+  "name": "rule A on AMPA",
+  "place": "ASD_fun_BD_cpp.py:1452",
+  "symbol": "`Neuronal_Network`",
+  "form": "a statement of a Brian2 code string (run_regularly)",
+  "reached": "Neuronal and Full",
+  "label": "ASYNC_RECEPTOR_SCHEME"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "SYN-RAN",
+  "name": "rule A on the NMDA reservoir",
+  "place": "ASD_fun_BD_cpp.py:1453",
+  "symbol": "`Neuronal_Network`",
+  "form": "a statement of a Brian2 code string (run_regularly)",
+  "reached": "Neuronal and Full",
+  "label": "ASYNC_RECEPTOR_SCHEME"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "SYN-RASLOT",
+  "name": "place of rule A within the step",
+  "place": "ASD_fun_BD_cpp.py:1451, 1454",
+  "symbol": "`Neuronal_Network`",
+  "form": "Python statements (arguments of `run_regularly`)",
+  "reached": "Neuronal and Full",
+  "label": "ASYNC_RECEPTOR_SCHEME"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "SYN-ISYN",
+  "name": "total synaptic current without the SIC",
+  "place": "ASD_fun_BD_cpp.py:1334",
+  "symbol": "`Neuronal_Network`",
+  "form": "a line of a Brian2 equations string (subexpression)",
+  "reached": "Neuronal only",
+  "label": "none"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "SYN-ISYNF",
+  "name": "total synaptic current with the SIC",
+  "place": "ASD_fun_BD_cpp.py:1323",
+  "symbol": "`Neuronal_Network`",
+  "form": "a line of a Brian2 equations string (subexpression)",
+  "reached": "Full only",
+  "label": "SIC_SCHEME"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "SYN-IAMPA",
+  "name": "AMPA current",
+  "place": "ASD_fun_BD_cpp.py:1324, 1335",
+  "symbol": "`Neuronal_Network`",
+  "form": "a line of a Brian2 equations string (subexpression)",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "SYN-INMDA",
+  "name": "NMDA current with magnesium block",
+  "place": "ASD_fun_BD_cpp.py:1325, 1336",
+  "symbol": "`Neuronal_Network`",
+  "form": "a line of a Brian2 equations string (subexpression)",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "SYN-ISIC",
+  "name": "slow inward current on the neuron",
+  "place": "ASD_fun_BD_cpp.py:1326",
+  "symbol": "`Neuronal_Network`",
+  "form": "a line of a Brian2 equations string (subexpression)",
+  "reached": "Full only",
+  "label": "SIC_SCHEME"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "SYN-SICON",
+  "name": "rule that turns the SIC on",
+  "place": "ASD_fun_BD_cpp.py:1037-1044, 1318, 1332",
+  "symbol": "`Neuronal_Network`",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "SIC_SCHEME"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "SYN-GSICD",
+  "name": "library value of the SIC conductance (doubtful)",
+  "place": "ASD_fun_BD_cpp.py:1422-1423",
+  "symbol": "`Neuronal_Network`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "SIC_SCHEME"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "SYN-INT",
+  "name": "numerical scheme of the synapse group",
+  "place": "ASD_fun_BD_cpp.py:1438, 1441-1444",
+  "symbol": "`Neuronal_Network`",
+  "form": "Python statements (arguments of `Synapses`)",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "SYN-CONNP",
+  "name": "random wiring inside the library",
+  "place": "ASD_fun_BD_cpp.py:1466",
+  "symbol": "`Neuronal_Network`",
+  "form": "Python statements",
+  "reached": "not called from the main path",
+  "label": "none"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "SYN-BOUT",
+  "name": "bouton placement inside the library",
+  "place": "ASD_fun_BD_cpp.py:1468-1476",
+  "symbol": "`Neuronal_Network`",
+  "form": "Python statements",
+  "reached": "not called from the main path",
+  "label": "none"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "SYN-EDGE",
+  "name": "link table neuron -> neuron",
+  "place": "ASD_fun_BD_cpp.py:1478-1486",
+  "symbol": "`Neuronal_Network`",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "SYN-BPOS",
+  "name": "bouton positions copied onto the synapses (doubtful)",
+  "place": "ASD_fun_BD_cpp.py:1489-1491",
+  "symbol": "`Neuronal_Network`",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "SYN-XINI",
+  "name": "initial resource",
+  "place": "ASD_fun_BD_cpp.py:1498",
+  "symbol": "`Neuronal_Network`",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "SYN-PDEF",
+  "name": "library values written to the per-synapse parameters (doubtful)",
+  "place": "ASD_fun_BD_cpp.py:1504-1511",
+  "symbol": "`Neuronal_Network`",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "A_neuron_synapse",
+  "stem": "SYN-RINI",
+  "name": "random initial synapse state",
+  "place": "ASD_fun_BD_cpp.py:1515-1519",
+  "symbol": "`Neuronal_Network`",
+  "form": "Python statements (Brian2 string expressions)",
+  "reached": "not called from the main path",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AST-GAMMA",
+  "name": "Activated fraction of the astrocyte receptors",
+  "place": "ASD_fun_BD_cpp.py:1957-1958",
+  "symbol": "`Astrocyte_Group`, `eqs_A`",
+  "form": "a line of a Brian2 equations string (one equation, two lines)",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AST-IP3",
+  "name": "IP3 balance",
+  "place": "ASD_fun_BD_cpp.py:1961-1963",
+  "symbol": "`Astrocyte_Group`, `eqs_A`",
+  "form": "a line of a Brian2 equations string (one equation, three lines; line 1963 also splices in `exo_term`)",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AST-EXO",
+  "name": "Exogenous IP3 flux toward a set-point",
+  "place": "ASD_fun_BD_cpp.py:1944-1953, 1964",
+  "symbol": "`Astrocyte_Group`, `exo_term`, `exo_eqs`, `exo_par`",
+  "form": "two lines of a Brian2 equations string, assembled by Python statements",
+  "reached": "Full only (option, default off)",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AST-CA",
+  "name": "Calcium balance",
+  "place": "ASD_fun_BD_cpp.py:1970-1971",
+  "symbol": "`Astrocyte_Group`, `eqs_A`",
+  "form": "a line of a Brian2 equations string (one equation, two lines)",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AST-HGATE",
+  "name": "Inactivation gate of the IP3 receptor",
+  "place": "ASD_fun_BD_cpp.py:1972",
+  "symbol": "`Astrocyte_Group`, `eqs_A`",
+  "form": "a line of a Brian2 equations string",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AST-MINF",
+  "name": "Steady activation of the IP3 receptor",
+  "place": "ASD_fun_BD_cpp.py:1973",
+  "symbol": "`Astrocyte_Group`, `eqs_A`",
+  "form": "a line of a Brian2 equations string",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AST-HINF",
+  "name": "Steady value of the inactivation gate",
+  "place": "ASD_fun_BD_cpp.py:1974",
+  "symbol": "`Astrocyte_Group`, `eqs_A`",
+  "form": "a line of a Brian2 equations string",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AST-TAUH",
+  "name": "Time constant of the inactivation gate",
+  "place": "ASD_fun_BD_cpp.py:1975",
+  "symbol": "`Astrocyte_Group`, `eqs_A`",
+  "form": "a line of a Brian2 equations string",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AST-Q2",
+  "name": "Effective calcium affinity of inactivation",
+  "place": "ASD_fun_BD_cpp.py:1976",
+  "symbol": "`Astrocyte_Group`, `eqs_A`",
+  "form": "a line of a Brian2 equations string",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AST-NUM",
+  "name": "Numerical scheme of the astrocyte group",
+  "place": "ASD_fun_BD_cpp.py:2007, 2011, 2014-2016",
+  "symbol": "`Astrocyte_Group`, `Astro = NeuronGroup(...)`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AST-EVTH",
+  "name": "Astrocyte calcium event: threshold",
+  "place": "ASD_fun_BD_cpp.py:2012",
+  "symbol": "`Astrocyte_Group`, `threshold`",
+  "form": "a statement of a Brian2 code string (threshold)",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AST-EVRF",
+  "name": "Astrocyte calcium event: refractory rule",
+  "place": "ASD_fun_BD_cpp.py:2013",
+  "symbol": "`Astrocyte_Group`, `refractory`",
+  "form": "a statement of a Brian2 code string (refractory condition)",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AST-GJFLX",
+  "name": "IP3 flux through one gap junction",
+  "place": "ASD_fun_BD_cpp.py:2075-2076",
+  "symbol": "`Astrocyte_Group`, `Gap_Eq`",
+  "form": "a line of a Brian2 equations string (two lines)",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AST-GJSUM",
+  "name": "Sum of the gap-junction fluxes onto an astrocyte",
+  "place": "ASD_fun_BD_cpp.py:1966, 2077",
+  "symbol": "`Astrocyte_Group`, `Gap_Eq` and `eqs_A`",
+  "form": "a line of a Brian2 equations string (summed variable) and the declaration it writes",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AST-GJNUM",
+  "name": "Numerical setting of the gap-junction group",
+  "place": "ASD_fun_BD_cpp.py:2080-2085",
+  "symbol": "`Astrocyte_Group`, `GJ = Synapses(...)`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AST-GJLNK",
+  "name": "Gap-junction link table",
+  "place": "ASD_fun_BD_cpp.py:2096-2107",
+  "symbol": "`Astrocyte_Group`, `GJ.connect`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AST-GJDST",
+  "name": "Gap-junction rule by distance",
+  "place": "ASD_fun_BD_cpp.py:1837-1839, 1854-1879",
+  "symbol": "`astrocyte_connections`, branch `distance`",
+  "form": "Python statements",
+  "reached": "not called from the main path",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AST-GJVOR",
+  "name": "Gap-junction rule by joint Voronoi adjacency",
+  "place": "ASD_fun_BD_cpp.py:1841-1852",
+  "symbol": "`astrocyte_connections`, branch `wallach`",
+  "form": "Python statements",
+  "reached": "not called from the main path",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AST-POS",
+  "name": "Random astrocyte positions",
+  "place": "ASD_fun_BD_cpp.py:2067-2069",
+  "symbol": "`Astrocyte_Group`",
+  "form": "Python statements",
+  "reached": "Full only (then overwritten)",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AST-STPOI",
+  "name": "External stimulation: Poisson input",
+  "place": "ASD_fun_BD_cpp.py:2121",
+  "symbol": "`Astrocyte_Group`, `Astrocytic` branch",
+  "form": "Python statements",
+  "reached": "not called from the main path",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AST-STDEC",
+  "name": "External stimulation: glutamate decay",
+  "place": "ASD_fun_BD_cpp.py:2127",
+  "symbol": "`Astrocyte_Group`, `Astrocytic` branch, `Glu_stim_Eq`",
+  "form": "a line of a Brian2 equations string",
+  "reached": "not called from the main path",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AST-STSUM",
+  "name": "External stimulation: sum onto the astrocyte",
+  "place": "ASD_fun_BD_cpp.py:2128",
+  "symbol": "`Astrocyte_Group`, `Astrocytic` branch, `Glu_stim_Eq`",
+  "form": "a line of a Brian2 equations string (summed variable)",
+  "reached": "not called from the main path",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AST-STINC",
+  "name": "External stimulation: increment at an input event",
+  "place": "ASD_fun_BD_cpp.py:2131-2138",
+  "symbol": "`Astrocyte_Group`, `Astrocytic` branch, `pre`, `post`",
+  "form": "a statement of a Brian2 code string (on_pre)",
+  "reached": "not called from the main path",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AST-STNUM",
+  "name": "External stimulation: numerical scheme",
+  "place": "ASD_fun_BD_cpp.py:2142-2143",
+  "symbol": "`Astrocyte_Group`, `Astrocytic` branch",
+  "form": "Python statements",
+  "reached": "not called from the main path",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AST-STLNK",
+  "name": "External stimulation: choice of the stimulated cells",
+  "place": "ASD_fun_BD_cpp.py:2110-2111, 2146-2148",
+  "symbol": "`Astrocyte_Group`, `Astrocytic` branch",
+  "form": "Python statements",
+  "reached": "not called from the main path",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "GLT-XA",
+  "name": "Recovery of the releasable gliotransmitter",
+  "place": "ASD_fun_BD_cpp.py:2184",
+  "symbol": "`Gliotransmission`, `eqs_GT`",
+  "form": "a line of a Brian2 equations string",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "GLT-GA",
+  "name": "Clearance of the released gliotransmitter",
+  "place": "ASD_fun_BD_cpp.py:2185",
+  "symbol": "`Gliotransmission`, `eqs_GT`",
+  "form": "a line of a Brian2 equations string",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "GLT-CLINK",
+  "name": "Calcium read by the release unit",
+  "place": "ASD_fun_BD_cpp.py:2183, 2209",
+  "symbol": "`Gliotransmission`, `eqs_GT` and `linked_var`",
+  "form": "a line of a Brian2 equations string (linked variable) and a Python statement",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "GLT-THR",
+  "name": "Release threshold",
+  "place": "ASD_fun_BD_cpp.py:2200",
+  "symbol": "`Gliotransmission`, `threshold`",
+  "form": "a statement of a Brian2 code string (threshold)",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "GLT-RFR",
+  "name": "Refractory rule of the release",
+  "place": "ASD_fun_BD_cpp.py:2201",
+  "symbol": "`Gliotransmission`, `refractory`",
+  "form": "a statement of a Brian2 code string (refractory condition)",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "GLT-REL",
+  "name": "Gliotransmitter released at an event",
+  "place": "ASD_fun_BD_cpp.py:2194",
+  "symbol": "`Gliotransmission`, `gliot_release`",
+  "form": "a statement of a Brian2 code string (reset)",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "GLT-DEP",
+  "name": "Depletion at a release",
+  "place": "ASD_fun_BD_cpp.py:2195",
+  "symbol": "`Gliotransmission`, `gliot_release`",
+  "form": "a statement of a Brian2 code string (reset)",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "GLT-NUM",
+  "name": "Numerical scheme of the release group",
+  "place": "ASD_fun_BD_cpp.py:2198-2199, 2202-2205",
+  "symbol": "`Gliotransmission`, `Glio_release = NeuronGroup(...)`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "CPL-SPILL",
+  "name": "Glutamate concentration that drives the receptors",
+  "place": "ASD_fun_BD_cpp.py:1957",
+  "symbol": "`Astrocyte_Group`, `eqs_A`, sub-expression of line 1957",
+  "form": "a sub-expression of a line of a Brian2 equations string",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "CPL-MEDC",
+  "name": "Median of the linked synapses, C++ version",
+  "place": "ASD_fun_BD_cpp.py:2365-2400, 2414-2418, 2429-2433",
+  "symbol": "`_ASTRO_MEDIAN_CPP`; `astro_median_function` (the names filled in and the registration)",
+  "form": "a C++ snippet in a string, with the Python statements that bind it to the arrays",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "CPL-MEDN",
+  "name": "Median of the linked synapses, NumPy version",
+  "place": "ASD_fun_BD_cpp.py:2420-2427",
+  "symbol": "`astro_median_function`, `_median_numpy`",
+  "form": "Python statements",
+  "reached": "not called from the main path",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "CPL-YEXT",
+  "name": "Writing the pooled glutamate to the astrocyte",
+  "place": "ASD_fun_BD_cpp.py:1981, 2348-2350",
+  "symbol": "`Synapse_to_astro`, `Astro.run_regularly`",
+  "form": "a statement of a Brian2 code string (run_regularly), with the declaration it writes",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "CPL-SALNK",
+  "name": "Synapse-to-astrocyte link table given as a list",
+  "place": "ASD_fun_BD_cpp.py:2335-2338",
+  "symbol": "`Synapse_to_astro`, list branch",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "CPL-SANEA",
+  "name": "Synapse-to-astrocyte rule: nearest astrocyte",
+  "place": "ASD_fun_BD_cpp.py:2301-2316",
+  "symbol": "`Synapse_to_astro`, branch `wallach`",
+  "form": "Python statements",
+  "reached": "not called from the main path",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "CPL-SADST",
+  "name": "Synapse-to-astrocyte rule: Gaussian probability of distance",
+  "place": "ASD_fun_BD_cpp.py:2318-2327",
+  "symbol": "`Synapse_to_astro`, branch `distance`",
+  "form": "a Brian2 connection condition and probability string",
+  "reached": "not called from the main path",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "CPL-GASYN",
+  "name": "Gliotransmitter seen by a synapse",
+  "place": "ASD_fun_BD_cpp.py:2447",
+  "symbol": "`Astro_to_Syn`",
+  "form": "a line of a Brian2 equations string (summed variable)",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "CPL-ASLNK",
+  "name": "Astrocyte-to-synapse link table",
+  "place": "ASD_fun_BD_cpp.py:2453-2454",
+  "symbol": "`Astro_to_Syn`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "CPL-ASNUM",
+  "name": "Numerical setting of the astrocyte-to-synapse group",
+  "place": "ASD_fun_BD_cpp.py:2444, 2449-2451",
+  "symbol": "`Astro_to_Syn`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "CPL-SICX",
+  "name": "SIC: receptors with gliotransmitter bound",
+  "place": "ASD_fun_BD_cpp.py:2496",
+  "symbol": "`Astro_to_Neuron_SIC`",
+  "form": "a line of a Brian2 equations string",
+  "reached": "Full only",
+  "label": "`SIC_SCHEME`"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "CPL-SICR",
+  "name": "SIC: open receptors",
+  "place": "ASD_fun_BD_cpp.py:2497",
+  "symbol": "`Astro_to_Neuron_SIC`",
+  "form": "a line of a Brian2 equations string",
+  "reached": "Full only",
+  "label": "`SIC_SCHEME`"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "CPL-SICSM",
+  "name": "SIC: sum over the partner astrocytes",
+  "place": "ASD_fun_BD_cpp.py:2498",
+  "symbol": "`Astro_to_Neuron_SIC`",
+  "form": "a line of a Brian2 equations string (summed variable)",
+  "reached": "Full only",
+  "label": "`SIC_SCHEME`"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "CPL-SICLK",
+  "name": "SIC: link table",
+  "place": "ASD_fun_BD_cpp.py:2484-2485, 2503-2504",
+  "symbol": "`Astro_to_Neuron_SIC`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "`SIC_SCHEME`"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "CPL-SICI0",
+  "name": "SIC: initial state",
+  "place": "ASD_fun_BD_cpp.py:2505-2506",
+  "symbol": "`Astro_to_Neuron_SIC`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "`SIC_SCHEME`"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "CPL-SICNM",
+  "name": "SIC: numerical scheme",
+  "place": "ASD_fun_BD_cpp.py:2493-2495, 2500-2502",
+  "symbol": "`Astro_to_Neuron_SIC`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "`SIC_SCHEME`"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AIC-QUNIT",
+  "name": "Quiescent state: constants without units",
+  "place": "ASD_fun_BD_cpp.py:1556-1575",
+  "symbol": "`_astrocyte_steady_state`, `p_num`",
+  "form": "Python statements",
+  "reached": "Full only (then overwritten)",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AIC-QMINF",
+  "name": "Quiescent state: m_inf",
+  "place": "ASD_fun_BD_cpp.py:1581",
+  "symbol": "`_astrocyte_steady_state`, `rhs`",
+  "form": "Python statements",
+  "reached": "Full only (then overwritten)",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AIC-QQ2",
+  "name": "Quiescent state: Q_2",
+  "place": "ASD_fun_BD_cpp.py:1582",
+  "symbol": "`_astrocyte_steady_state`, `rhs`",
+  "form": "Python statements",
+  "reached": "Full only (then overwritten)",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AIC-QHINF",
+  "name": "Quiescent state: h_inf",
+  "place": "ASD_fun_BD_cpp.py:1583",
+  "symbol": "`_astrocyte_steady_state`, `rhs`",
+  "form": "Python statements",
+  "reached": "Full only (then overwritten)",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AIC-QTAUH",
+  "name": "Quiescent state: tau_h",
+  "place": "ASD_fun_BD_cpp.py:1584",
+  "symbol": "`_astrocyte_steady_state`, `rhs`",
+  "form": "Python statements",
+  "reached": "Full only (then overwritten)",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AIC-QGAMA",
+  "name": "Quiescent state: receptors",
+  "place": "ASD_fun_BD_cpp.py:1586",
+  "symbol": "`_astrocyte_steady_state`, `rhs`",
+  "form": "Python statements",
+  "reached": "Full only (then overwritten)",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AIC-QIP3",
+  "name": "Quiescent state: IP3 balance",
+  "place": "ASD_fun_BD_cpp.py:1593-1597",
+  "symbol": "`_astrocyte_steady_state`, `rhs`",
+  "form": "Python statements",
+  "reached": "Full only (then overwritten)",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AIC-QCA",
+  "name": "Quiescent state: calcium balance",
+  "place": "ASD_fun_BD_cpp.py:1598-1600",
+  "symbol": "`_astrocyte_steady_state`, `rhs`",
+  "form": "Python statements",
+  "reached": "Full only (then overwritten)",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AIC-QHGAT",
+  "name": "Quiescent state: inactivation gate",
+  "place": "ASD_fun_BD_cpp.py:1601",
+  "symbol": "`_astrocyte_steady_state`, `rhs`",
+  "form": "Python statements",
+  "reached": "Full only (then overwritten)",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AIC-QINT",
+  "name": "Quiescent state: integration and final value",
+  "place": "ASD_fun_BD_cpp.py:1602, 1605-1607, 1609-1614",
+  "symbol": "`_astrocyte_steady_state`",
+  "form": "Python statements",
+  "reached": "Full only (then overwritten)",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AIC-STEAD",
+  "name": "Start from the quiescent state with jitter",
+  "place": "ASD_fun_BD_cpp.py:2047-2057",
+  "symbol": "`Astrocyte_Group`, `ics == 'steady'`",
+  "form": "Python statements",
+  "reached": "Full only (then overwritten)",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AIC-JIT",
+  "name": "Per-cell jitter factors",
+  "place": "ASD_fun_BD_cpp.py:1738-1739",
+  "symbol": "`astro_ic_jitter`",
+  "form": "Python statements",
+  "reached": "Full only (then overwritten)",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AIC-RAND",
+  "name": "Legacy random start of the astrocytes",
+  "place": "ASD_fun_BD_cpp.py:2040-2045",
+  "symbol": "`Astrocyte_Group`, `ics == 'rand'`",
+  "form": "a statement of a Brian2 code string (string assignments)",
+  "reached": "not called from the main path",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AIC-ASREF",
+  "name": "Astrocytes start refractory",
+  "place": "ASD_fun_BD_cpp.py:2021",
+  "symbol": "`Astrocyte_Group`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "`ASTRO_IC_SCHEME`"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AIC-DUNIT",
+  "name": "Driven state: constants in uM and s",
+  "place": "ASD_fun_BD_cpp.py:1632-1645",
+  "symbol": "`_astro_constants_um`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "`ASTRO_IC_SCHEME`"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AIC-DPAR",
+  "name": "Driven state: which constants follow the run",
+  "place": "ASD_fun_BD_cpp.py:1626-1627, 1677-1682",
+  "symbol": "`ASTRO_IC_PARAMS`; `astro_driven_state`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "`ASTRO_IC_SCHEME`"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AIC-DDRV",
+  "name": "Driven state: glutamate drive",
+  "place": "ASD_fun_BD_cpp.py:1683, 1686",
+  "symbol": "`astro_driven_state`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "`ASTRO_IC_SCHEME`"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AIC-DMINF",
+  "name": "Driven state: m_inf",
+  "place": "ASD_fun_BD_cpp.py:1690",
+  "symbol": "`astro_driven_state`, `rhs`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "`ASTRO_IC_SCHEME`"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AIC-DQ2",
+  "name": "Driven state: Q_2",
+  "place": "ASD_fun_BD_cpp.py:1691",
+  "symbol": "`astro_driven_state`, `rhs`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "`ASTRO_IC_SCHEME`"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AIC-DHINF",
+  "name": "Driven state: h_inf",
+  "place": "ASD_fun_BD_cpp.py:1692",
+  "symbol": "`astro_driven_state`, `rhs`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "`ASTRO_IC_SCHEME`"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AIC-DTAUH",
+  "name": "Driven state: tau_h",
+  "place": "ASD_fun_BD_cpp.py:1693",
+  "symbol": "`astro_driven_state`, `rhs`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "`ASTRO_IC_SCHEME`"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AIC-DEXO",
+  "name": "Driven state: exogenous flux",
+  "place": "ASD_fun_BD_cpp.py:1694-1698",
+  "symbol": "`astro_driven_state`, `rhs`",
+  "form": "Python statements",
+  "reached": "Full only (flux off by default)",
+  "label": "`ASTRO_IC_SCHEME`"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AIC-DGAMA",
+  "name": "Driven state: receptors",
+  "place": "ASD_fun_BD_cpp.py:1699",
+  "symbol": "`astro_driven_state`, `rhs`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "`ASTRO_IC_SCHEME`"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AIC-DIP3",
+  "name": "Driven state: IP3 balance",
+  "place": "ASD_fun_BD_cpp.py:1700-1701",
+  "symbol": "`astro_driven_state`, `rhs`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "`ASTRO_IC_SCHEME`"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AIC-DCA",
+  "name": "Driven state: calcium balance",
+  "place": "ASD_fun_BD_cpp.py:1702-1703",
+  "symbol": "`astro_driven_state`, `rhs`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "`ASTRO_IC_SCHEME`"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AIC-DHGAT",
+  "name": "Driven state: inactivation gate",
+  "place": "ASD_fun_BD_cpp.py:1704",
+  "symbol": "`astro_driven_state`, `rhs`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "`ASTRO_IC_SCHEME`"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AIC-DINT",
+  "name": "Driven state: integration",
+  "place": "ASD_fun_BD_cpp.py:1705, 1707-1708",
+  "symbol": "`astro_driven_state`, `rhs`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "`ASTRO_IC_SCHEME`"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AIC-DOSC",
+  "name": "Driven state: fixed point or oscillation",
+  "place": "ASD_fun_BD_cpp.py:1711-1714",
+  "symbol": "`astro_driven_state`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "`ASTRO_IC_SCHEME`"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AIC-DSTAT",
+  "name": "Driven state: state returned without a cycle",
+  "place": "ASD_fun_BD_cpp.py:1716-1717",
+  "symbol": "`astro_driven_state`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "`ASTRO_IC_SCHEME`"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AIC-DTRGH",
+  "name": "Driven state: troughs and period",
+  "place": "ASD_fun_BD_cpp.py:1718-1723",
+  "symbol": "`astro_driven_state`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "`ASTRO_IC_SCHEME`"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AIC-DCYC",
+  "name": "Driven state: sampled cycle",
+  "place": "ASD_fun_BD_cpp.py:1724, 1727",
+  "symbol": "`astro_driven_state`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "`ASTRO_IC_SCHEME`"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AIC-PHASE",
+  "name": "Phase of each astrocyte on the cycle",
+  "place": "ASD_fun_BD_cpp.py:1747-1748",
+  "symbol": "`astro_ic_phases`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "`ASTRO_IC_SCHEME`"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AIC-LINK",
+  "name": "Drive of linked and unlinked astrocytes",
+  "place": "ASD_fun_BD_cpp.py:1623, 1775-1779",
+  "symbol": "`ASTRO_IC_Y_REF_UM`; `astro_driven_ics`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "`ASTRO_IC_SCHEME`"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AIC-PHIDX",
+  "name": "Start on a cycle at the own phase",
+  "place": "ASD_fun_BD_cpp.py:1782-1787",
+  "symbol": "`astro_driven_ics`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "`ASTRO_IC_SCHEME`"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AIC-FIXPT",
+  "name": "Start at the common state",
+  "place": "ASD_fun_BD_cpp.py:1788-1790",
+  "symbol": "`astro_driven_ics`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "`ASTRO_IC_SCHEME`"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AIC-GLREF",
+  "name": "Release units start refractory",
+  "place": "ASD_fun_BD_cpp.py:2214",
+  "symbol": "`Gliotransmission`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "`ASTRO_IC_SCHEME`"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AIC-GA0",
+  "name": "Initial gliotransmitter",
+  "place": "ASD_fun_BD_cpp.py:2208",
+  "symbol": "`Gliotransmission`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AIC-XAJIT",
+  "name": "Initial gliotransmitter reserve with jitter",
+  "place": "ASD_fun_BD_cpp.py:2223-2228",
+  "symbol": "`Gliotransmission`, `ics == 'jitter'`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AIC-XARND",
+  "name": "Legacy random start of the release units",
+  "place": "ASD_fun_BD_cpp.py:2229-2232",
+  "symbol": "`Gliotransmission`, `ics == 'rand'`",
+  "form": "a statement of a Brian2 code string (string assignments)",
+  "reached": "not called from the main path",
+  "label": "none"
+ },
+ {
+  "inv": "B_astrocyte_couplings",
+  "stem": "AIC-XAONE",
+  "name": "Full initial reserve",
+  "place": "ASD_fun_BD_cpp.py:2233-2234",
+  "symbol": "`Gliotransmission`, `else`",
+  "form": "Python statements",
+  "reached": "not called from the main path",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "NET-LINPR",
+  "name": "linear distance-dependent connection probability",
+  "place": "ASD_fun_BD_cpp.py:378-391",
+  "symbol": "`Distance_based_connections`",
+  "form": "Python statements",
+  "reached": "not called",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "NET-LINDR",
+  "name": "Bernoulli draw of the linear rule, autapses removed",
+  "place": "ASD_fun_BD_cpp.py:376, 393-403",
+  "symbol": "`Distance_based_connections`",
+  "form": "Python statements",
+  "reached": "not called",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "NET-WBDIST",
+  "name": "pair distance for the Weibull rule",
+  "place": "ASD_fun_BD_cpp.py:454-456, 461-462, 466",
+  "symbol": "`weibull_connections`",
+  "form": "Python statements",
+  "reached": "Neuronal and Full (weibull only)",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "NET-WBWRAP",
+  "name": "minimum-image wrap on the flat torus",
+  "place": "ASD_fun_BD_cpp.py:463-465",
+  "symbol": "`weibull_connections`",
+  "form": "Python statements",
+  "reached": "Neuronal and Full (weibull only)",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "NET-WBKERN",
+  "name": "Weibull (stretched-exponential) connection probability",
+  "place": "ASD_fun_BD_cpp.py:467",
+  "symbol": "`weibull_connections`",
+  "form": "Python statements",
+  "reached": "Neuronal and Full (weibull only)",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "NET-WBAUT",
+  "name": "no autapses in the Weibull rule",
+  "place": "ASD_fun_BD_cpp.py:468-470",
+  "symbol": "`weibull_connections`",
+  "form": "Python statements",
+  "reached": "Neuronal and Full (weibull only)",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "NET-WBDRAW",
+  "name": "Bernoulli draw of the Weibull rule and the edge list",
+  "place": "ASD_fun_BD_cpp.py:453, 458-460, 471-478",
+  "symbol": "`weibull_connections`",
+  "form": "Python statements",
+  "reached": "Neuronal and Full (weibull only)",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "NET-ADJLST",
+  "name": "adjacency matrix to source and target lists",
+  "place": "ASD_fun_BD_cpp.py:522-552",
+  "symbol": "`unfold_ADJ`",
+  "form": "Python statements",
+  "reached": "not called",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "NET-XYLIB",
+  "name": "uniform random positions, library version",
+  "place": "ASD_fun_BD_cpp.py:2943-2950",
+  "symbol": "`get2D_rnd_coordinates`",
+  "form": "Python statements",
+  "reached": "Neuronal and Full (result overwritten)",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "NET-GJVOR",
+  "name": "gap-junction candidates: astrocyte pairs adjacent in the joint tessellation",
+  "place": "ASD_fun_BD_cpp.py:3000-3001, 3009, 3011-3012, 3018-3034",
+  "symbol": "`voronoi_astro_gj_pairs`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "NET-GJCAP",
+  "name": "distance cap on the gap junctions",
+  "place": "ASD_fun_BD_cpp.py:3035-3037",
+  "symbol": "`voronoi_astro_gj_pairs`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "NET-GJBID",
+  "name": "each gap junction in both directions",
+  "place": "ASD_fun_BD_cpp.py:3038-3046",
+  "symbol": "`voronoi_astro_gj_pairs`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "NET-GJDEG",
+  "name": "degenerate point sets give no gap junctions",
+  "place": "ASD_fun_BD_cpp.py:3003-3005, 3013-3016",
+  "symbol": "`voronoi_astro_gj_pairs`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "NET-SICVOR",
+  "name": "slow-inward-current pairs: astrocyte and neuron adjacent in the joint tessellation",
+  "place": "ASD_fun_BD_cpp.py:3076-3082, 3085, 3093-3094, 3101-3106, 3110-3111",
+  "symbol": "`sic_pairs`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "SIC_SCHEME"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "NET-SICCAP",
+  "name": "distance cap on the SIC pairs",
+  "place": "ASD_fun_BD_cpp.py:3083-3084, 3107-3109",
+  "symbol": "`sic_pairs`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "SIC_SCHEME"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "NET-SICTWO",
+  "name": "two cells only: one neuron and one astrocyte",
+  "place": "ASD_fun_BD_cpp.py:3086-3092",
+  "symbol": "`sic_pairs`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "SIC_SCHEME"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "NET-SICDEG",
+  "name": "degenerate point sets raise",
+  "place": "ASD_fun_BD_cpp.py:3095-3100",
+  "symbol": "`sic_pairs`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "SIC_SCHEME"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "NET-STANN",
+  "name": "each synapse to its nearest astrocyte",
+  "place": "ASD_fun_BD_cpp.py:3145-3152",
+  "symbol": "`nearest_astro_for_synapse`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "NET-STCUT",
+  "name": "cutoff on the synapse-astrocyte distance",
+  "place": "ASD_fun_BD_cpp.py:3154-3158",
+  "symbol": "`nearest_astro_for_synapse`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "GEO-NORMRG",
+  "name": "linear rescaling to a range, midpoint if degenerate",
+  "place": "ASD_fun_BD_cpp.py:496-508",
+  "symbol": "`normalize_to_range`",
+  "form": "Python statements",
+  "reached": "not called",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "GEO-GRID",
+  "name": "rectangular grid of points",
+  "place": "ASD_fun_BD_cpp.py:2529-2539",
+  "symbol": "`generate_grid_points`",
+  "form": "Python statements",
+  "reached": "not called",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "GEO-GRID12",
+  "name": "12-electrode layout",
+  "place": "ASD_fun_BD_cpp.py:2888-2903",
+  "symbol": "`Get_12grid`",
+  "form": "Python statements",
+  "reached": "not called",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "GEO-RECSIT",
+  "name": "16 recording sites per electrode",
+  "place": "ASD_fun_BD_cpp.py:2911-2930",
+  "symbol": "`Recording_sites`",
+  "form": "Python statements",
+  "reached": "not called",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "GEO-MAPRNG",
+  "name": "linear map between two ranges",
+  "place": "ASD_fun_BD_cpp.py:4136-4144",
+  "symbol": "`map_range`",
+  "form": "Python statements",
+  "reached": "not called (output used as a table)",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "GEO-BRDIAM",
+  "name": "dendrite diameter by distance",
+  "place": "ASD_fun_BD_cpp.py:4186-4194",
+  "symbol": "`get_dendrite_prob`",
+  "form": "Python statements",
+  "reached": "not called (output used as a table)",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "GEO-DENDLN",
+  "name": "dendritic length profile (scaled chi-squared)",
+  "place": "ASD_fun_BD_cpp.py:4197-4223",
+  "symbol": "`get_dendrite_prob`",
+  "form": "Python statements",
+  "reached": "not called (output used as a table)",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "GEO-DENLEN",
+  "name": "dendritic length inside a shell",
+  "place": "ASD_fun_BD_cpp.py:4231-4236",
+  "symbol": "`get_dendrite_prob`",
+  "form": "Python statements",
+  "reached": "not called (output used as a table)",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "GEO-SHELLV",
+  "name": "volume of a spherical shell",
+  "place": "ASD_fun_BD_cpp.py:4240",
+  "symbol": "`get_dendrite_prob`",
+  "form": "Python statements",
+  "reached": "not called (output used as a table)",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "GEO-DENDV",
+  "name": "dendritic volume in a shell",
+  "place": "ASD_fun_BD_cpp.py:4243",
+  "symbol": "`get_dendrite_prob`",
+  "form": "Python statements",
+  "reached": "not called (output used as a table)",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "GEO-FILL",
+  "name": "filled fraction of a shell",
+  "place": "ASD_fun_BD_cpp.py:4245-4247",
+  "symbol": "`get_dendrite_prob`",
+  "form": "Python statements",
+  "reached": "not called (output used as a table)",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "GEO-SHTAB",
+  "name": "table of the shell fractions against radius",
+  "place": "ASD_fun_BD_cpp.py:4280-4302",
+  "symbol": "`generate_dendritic_arbour`",
+  "form": "Python statements",
+  "reached": "not called (output used as a table)",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "GEO-BDIST",
+  "name": "bouton distance drawn from the table",
+  "place": "ASD_fun_BD_cpp.py:4325-4337",
+  "symbol": "`sample_distance_from_soma`",
+  "form": "Python statements",
+  "reached": "not called",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "GEO-BAXIS",
+  "name": "unit vector from presynaptic to postsynaptic soma",
+  "place": "ASD_fun_BD_cpp.py:4378-4383",
+  "symbol": "`get_synapse_coordinates`",
+  "form": "Python statements",
+  "reached": "not called",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "GEO-BREJ",
+  "name": "offset and rejection of the bouton distance",
+  "place": "ASD_fun_BD_cpp.py:4371, 4387-4389",
+  "symbol": "`get_synapse_coordinates`",
+  "form": "Python statements",
+  "reached": "not called",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "GEO-BPOS",
+  "name": "position of the bouton",
+  "place": "ASD_fun_BD_cpp.py:4391-4395",
+  "symbol": "`get_synapse_coordinates`",
+  "form": "Python statements",
+  "reached": "not called",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "MEA-NBR",
+  "name": "which neurons a recording site sees",
+  "place": "ASD_fun_BD_cpp.py:2545-2552, 2712-2715",
+  "symbol": "`Electrode_recording, Electrode_trace`",
+  "form": "Python statements",
+  "reached": "not called",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "MEA-FIELD",
+  "name": "choice between far and near model",
+  "place": "ASD_fun_BD_cpp.py:2722-2724, 2732",
+  "symbol": "`Electrode_trace`",
+  "form": "Python statements",
+  "reached": "not called",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "MEA-FAR",
+  "name": "far neurons: membrane potential over distance squared",
+  "place": "ASD_fun_BD_cpp.py:2728-2730",
+  "symbol": "`Electrode_trace`",
+  "form": "Python statements",
+  "reached": "not called",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "MEA-NEAR",
+  "name": "near neurons: monopole from the cell current",
+  "place": "ASD_fun_BD_cpp.py:2737-2744",
+  "symbol": "`Electrode_trace`",
+  "form": "Python statements",
+  "reached": "not called",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "MEA-SITSUM",
+  "name": "sum over neurons at a site",
+  "place": "ASD_fun_BD_cpp.py:2718-2719, 2753-2759",
+  "symbol": "`Electrode_trace`",
+  "form": "Python statements",
+  "reached": "not called",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "MEA-MEAN",
+  "name": "mean over the sites of an electrode",
+  "place": "ASD_fun_BD_cpp.py:2762-2769",
+  "symbol": "`Electrode_trace`",
+  "form": "Python statements",
+  "reached": "not called",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "MEA-NOISE",
+  "name": "white recording noise",
+  "place": "ASD_fun_BD_cpp.py:2771-2775",
+  "symbol": "`Electrode_trace`",
+  "form": "Python statements",
+  "reached": "not called",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "MEA-VDIFF",
+  "name": "increment of the membrane potential",
+  "place": "ASD_fun_BD_cpp.py:2791-2795",
+  "symbol": "`Voltage_trace`",
+  "form": "Python statements",
+  "reached": "not called",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "MEA-VCONV",
+  "name": "electrode-membrane filter, forward Euler",
+  "place": "ASD_fun_BD_cpp.py:2789, 2798-2807",
+  "symbol": "`Voltage_trace`",
+  "form": "Python statements",
+  "reached": "not called",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "MEA-TFPAR",
+  "name": "transfer-function parameters",
+  "place": "ASD_fun_BD_cpp.py:2868-2872",
+  "symbol": "`TF_params`",
+  "form": "Python statements",
+  "reached": "not called",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "ANL-BPF",
+  "name": "mean removal and band-pass filter",
+  "place": "ASD_fun_BD_cpp.py:3181-3183, 3191-3195",
+  "symbol": "`get_Raster`",
+  "form": "Python statements",
+  "reached": "not called",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "ANL-SPKTH",
+  "name": "spike threshold",
+  "place": "ASD_fun_BD_cpp.py:3196",
+  "symbol": "`get_Raster`",
+  "form": "Python statements",
+  "reached": "not called",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "ANL-SPKPK",
+  "name": "spike detection and raster",
+  "place": "ASD_fun_BD_cpp.py:3197-3208, 3261-3270",
+  "symbol": "`get_Raster`",
+  "form": "Python statements",
+  "reached": "not called",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "ANL-ZSCORE",
+  "name": "standardisation",
+  "place": "ASD_fun_BD_cpp.py:3431-3435",
+  "symbol": "`Standardization`",
+  "form": "Python statements",
+  "reached": "not called",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "ANL-BINW",
+  "name": "bin width in samples",
+  "place": "ASD_fun_BD_cpp.py:3460",
+  "symbol": "`Get_IFR`",
+  "form": "Python statements",
+  "reached": "not called",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "ANL-NBPK",
+  "name": "detection of the network-burst peaks",
+  "place": "ASD_fun_BD_cpp.py:3475-3487",
+  "symbol": "`Get_IFR`",
+  "form": "Python statements",
+  "reached": "not called",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "ANL-NBIFR",
+  "name": "spike counts around each burst peak",
+  "place": "ASD_fun_BD_cpp.py:3463-3473, 3489-3515",
+  "symbol": "`Get_IFR`",
+  "form": "Python statements",
+  "reached": "not called",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "ANL-IFR",
+  "name": "spike counts per bin, whole recording",
+  "place": "ASD_fun_BD_cpp.py:3517-3536",
+  "symbol": "`Get_IFR`",
+  "form": "Python statements",
+  "reached": "not called",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "ANL-GLACT",
+  "name": "global activity, sliding rectangular window",
+  "place": "ASD_fun_BD_cpp.py:3556-3586",
+  "symbol": "`Rect_window`",
+  "form": "Python statements",
+  "reached": "not called",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "ANL-PCANB",
+  "name": "principal components of the concatenated bursts",
+  "place": "ASD_fun_BD_cpp.py:3607-3617, 3635-3636",
+  "symbol": "`get_PCA`",
+  "form": "Python statements",
+  "reached": "not called",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "ANL-PCAMN",
+  "name": "mean burst trajectory",
+  "place": "ASD_fun_BD_cpp.py:3619-3633",
+  "symbol": "`get_PCA`",
+  "form": "Python statements",
+  "reached": "not called",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "ANL-PCA",
+  "name": "principal components of the whole recording",
+  "place": "ASD_fun_BD_cpp.py:3666-3679",
+  "symbol": "`get_PCA`",
+  "form": "Python statements",
+  "reached": "not called",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "ANL-SMSIG",
+  "name": "width of the smoothing kernel in bins",
+  "place": "ASD_fun_BD_cpp.py:3729",
+  "symbol": "`Smoothed_IFR`",
+  "form": "Python statements",
+  "reached": "not called",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "ANL-SMNB",
+  "name": "Gaussian smoothing of each burst window",
+  "place": "ASD_fun_BD_cpp.py:3758-3777",
+  "symbol": "`Smoothed_IFR`",
+  "form": "Python statements",
+  "reached": "not called",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "ANL-SMIFR",
+  "name": "Gaussian smoothing of the whole recording",
+  "place": "ASD_fun_BD_cpp.py:3803-3806, 3817-3821, 3828-3833",
+  "symbol": "`Smoothed_IFR`",
+  "form": "Python statements",
+  "reached": "not called",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "ANL-SMCUM",
+  "name": "Gaussian smoothing of the global activity",
+  "place": "ASD_fun_BD_cpp.py:3843-3863",
+  "symbol": "`get_Smoothed_Cumulative`",
+  "form": "Python statements",
+  "reached": "not called",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "ANL-BURTH",
+  "name": "burst threshold",
+  "place": "ASD_fun_BD_cpp.py:3883",
+  "symbol": "`calculate_mean_burst_duration`",
+  "form": "Python statements",
+  "reached": "not called",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "ANL-BURDUR",
+  "name": "burst durations",
+  "place": "ASD_fun_BD_cpp.py:3880-3882, 3884-3905",
+  "symbol": "`calculate_mean_burst_duration`",
+  "form": "Python statements",
+  "reached": "not called",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "ANL-MBD",
+  "name": "mean burst duration",
+  "place": "ASD_fun_BD_cpp.py:3928-3930",
+  "symbol": "`calculate_mean_burst_duration`",
+  "form": "Python statements",
+  "reached": "not called",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "ANL-CHSPL",
+  "name": "spike times per channel",
+  "place": "ASD_fun_BD_cpp.py:3964-3980",
+  "symbol": "`Neuronal_traces_simulation`",
+  "form": "Python statements",
+  "reached": "not called",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "ANL-TRPCA",
+  "name": "sequence of steps, type PCA",
+  "place": "ASD_fun_BD_cpp.py:4045-4063",
+  "symbol": "`Neuronal_traces_simulation`",
+  "form": "Python statements",
+  "reached": "not called",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "ANL-TRCUM",
+  "name": "sequence of steps, type Cumulative",
+  "place": "ASD_fun_BD_cpp.py:4066-4079, 4116",
+  "symbol": "`Neuronal_traces_simulation`",
+  "form": "Python statements",
+  "reached": "not called",
+  "label": "none"
+ },
+ {
+  "inv": "C_network_geometry",
+  "stem": "ANL-NORMPK",
+  "name": "normalisation to the peak",
+  "place": "ASD_fun_BD_cpp.py:4091-4096",
+  "symbol": "`Neuronal_traces_simulation`",
+  "form": "Python statements",
+  "reached": "not called",
+  "label": "none"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "REG-AXES",
+  "name": "parameter registry: axis order and unit of each axis",
+  "place": "HPC_single_run.py:60-100",
+  "symbol": "`PARAM_NAMES`, `PARAM_UNITS`",
+  "form": "a table of data",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "REG-GROUP",
+  "name": "sweep groups: which axes are free",
+  "place": "HPC_single_run.py:152-189",
+  "symbol": "`NEURON_PARAMS`, `FROZEN_PARAMS`, `SYNAPSE_PARAMS`, `ASTRO_PARAMS`, `EXO_FLUX_PARAMS`, `_grp_idx`, `SWEEP_GROUPS`, `resolve_sweep_group`",
+  "form": "a table of data and Python statements",
+  "reached": "could not tell (partly): lists used by the sweep, groups neuron / neuron_synapse / all and `resolve_sweep_group` not reached",
+  "label": "none"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "REG-CLI",
+  "name": "parameter vector of a single run: options laid over the nominal vector",
+  "place": "HPC_single_run.py:415-438",
+  "symbol": "`resolve_params`",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "REG-ASTRO",
+  "name": "the two astrocyte-model options turned into library arguments",
+  "place": "HPC_single_run.py:197-198, 213-218, 1040",
+  "symbol": "`ASTRO_SET_DEFAULT`, `ASTRO_EXO_FLUX_DEFAULT`, `astro_model_kwargs`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "REG-MSYN",
+  "name": "registry vector to synapse parameters",
+  "place": "HPC_single_run.py:1291-1303",
+  "symbol": "`build_and_run`, dict `run_args`",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "REG-MNEU",
+  "name": "registry vector to neuron parameters",
+  "place": "HPC_single_run.py:1304-1319",
+  "symbol": "`build_and_run`, dict `run_args`",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "REG-MAST",
+  "name": "registry vector to astrocyte and gliotransmission parameters",
+  "place": "HPC_single_run.py:1323-1335",
+  "symbol": "`build_and_run`, `run_args.update`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "REG-MIB",
+  "name": "registry axis 23 to the exogenous IP3 set-point",
+  "place": "HPC_single_run.py:1336-1337",
+  "symbol": "`build_and_run`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "REG-MSIC",
+  "name": "registry axis 37 to the SIC conductance",
+  "place": "HPC_single_run.py:1338-1339",
+  "symbol": "`build_and_run`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "RNG-NETS",
+  "name": "network-level seeds from (seed_device, network key)",
+  "place": "HPC_single_run.py:512, 515-516, 543-562",
+  "symbol": "`derive_network_seeds`, `_NETWORK_SEED_TAGS`, `SEED_MAX`",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "`RNG_SCHEME` (line 513, v2-2026-11-04)"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "RNG-BUILD",
+  "name": "build seed of the network-level draws, with network key 0",
+  "place": "HPC_single_run.py:1069, 1071",
+  "symbol": "`build_and_run`",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "`RNG_SCHEME`"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "RNG-ICS",
+  "name": "seeds passed to the library for the initial state",
+  "place": "HPC_single_run.py:1196-1197, 1219, 1229, 1345",
+  "symbol": "`build_and_run`, call arguments",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "`RNG_SCHEME`"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "RNG-VALID",
+  "name": "admissible range of the run seed",
+  "place": "HPC_single_run.py:565-571, 1070",
+  "symbol": "`validate_run_seed`",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "`RNG_SCHEME`"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "RNG-RESEED",
+  "name": "reseeding of every generator inside the binary",
+  "place": "HPC_single_run.py:522-536",
+  "symbol": "`_RESEED_CPP`",
+  "form": "a C++ snippet in a string",
+  "reached": "Neuronal and Full",
+  "label": "`RNG_SCHEME`"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "RNG-INST",
+  "name": "holder of the run seed and place of the reseed in main()",
+  "place": "HPC_single_run.py:514, 574-598, 1276-1279",
+  "symbol": "`install_run_seed`, `RUN_SEED_HOLDER`",
+  "form": "Python statements with a Brian2 equations string",
+  "reached": "Neuronal and Full",
+  "label": "`RNG_SCHEME`"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "RNG-APPLY",
+  "name": "run seed given to the run and checked after it",
+  "place": "HPC_single_run.py:601-618, 1363-1364, 1366-1368",
+  "symbol": "`check_run_seed`; `build_and_run`",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "`RNG_SCHEME`"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "RNG-TOPO",
+  "name": "generators of the topology draws",
+  "place": "HPC_single_run.py:710-712",
+  "symbol": "`build_topology`",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "RNG-GATE",
+  "name": "generator of the contact gate",
+  "place": "HPC_single_run.py:902-907",
+  "symbol": "`build_topology`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "RNG-BINOM",
+  "name": "Binomial sampler of asynchronous release (inversion of the CDF)",
+  "place": "HPC_single_run.py:1109-1180",
+  "symbol": "`_binom_py`, `Binomial_fun` (Python, Cython and C++ implementations)",
+  "form": "Python statements, a Cython snippet in a string and a C++ snippet in a string",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "RNG-BIAS",
+  "name": "per-neuron bias pattern",
+  "place": "HPC_single_run.py:1203",
+  "symbol": "`build_and_run`, `N.bias_unit`",
+  "form": "other: a Brian2 initial-value string executed before the run",
+  "reached": "Neuronal and Full",
+  "label": "`RNG_SCHEME`"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "TOP-SIZEN",
+  "name": "number of neurons from the areal density",
+  "place": "HPC_single_run.py:476-479",
+  "symbol": "`resolve_population_from_density`",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "TOP-SIZEA",
+  "name": "number of astrocytes from the areal density or the ratio",
+  "place": "HPC_single_run.py:480-487",
+  "symbol": "`resolve_population_from_density`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "TOP-CALL",
+  "name": "mode rule on the astrocyte number and arguments of the topology",
+  "place": "HPC_single_run.py:2347-2349, 2356-2378",
+  "symbol": "`main`",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "TOP-PSRC",
+  "name": "which bouton-distance table is used",
+  "place": "HPC_single_run.py:2287-2310, 2318-2329",
+  "symbol": "`_syn_pdist_candidates`, `_find_syn_pdist_csv`, `_resolve_syn_pdist_csv`",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "TOP-NPOS",
+  "name": "neuron positions",
+  "place": "HPC_single_run.py:715",
+  "symbol": "`build_topology`",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "TOP-FLAT",
+  "name": "distance-independent neuron-to-neuron wiring",
+  "place": "HPC_single_run.py:722-728",
+  "symbol": "`build_topology`",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "TOP-WEIB",
+  "name": "distance-dependent wiring: call of the library kernel",
+  "place": "HPC_single_run.py:729-741",
+  "symbol": "`build_topology` -> `ASD_fun_BD_cpp.weibull_connections`",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "TOP-PDIST",
+  "name": "normalised distribution of bouton distances",
+  "place": "HPC_single_run.py:752-765",
+  "symbol": "`build_topology`, `_sample_distance`",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "TOP-BREJ",
+  "name": "bouton distance: rejection within the pre-post segment",
+  "place": "HPC_single_run.py:770, 789-798",
+  "symbol": "`build_topology`",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "TOP-BPOS",
+  "name": "bouton position on the line between the somata",
+  "place": "HPC_single_run.py:767-768, 772-777, 787, 800-803",
+  "symbol": "`build_topology`",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "TOP-BMID",
+  "name": "bouton position for somata closer than the bias",
+  "place": "HPC_single_run.py:771, 779-785",
+  "symbol": "`build_topology`",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "TOP-NEUR",
+  "name": "Neuronal mode: no astrocyte object in the topology",
+  "place": "HPC_single_run.py:810-824, 826",
+  "symbol": "`build_topology`",
+  "form": "Python statements",
+  "reached": "Neuronal only",
+  "label": "none"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "TOP-APOS",
+  "name": "astrocyte positions",
+  "place": "HPC_single_run.py:829",
+  "symbol": "`build_topology`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "TOP-GJVOR",
+  "name": "gap-junction pairs, joint Voronoi rule: call",
+  "place": "HPC_single_run.py:840-846",
+  "symbol": "`build_topology` -> `ASD_fun_BD_cpp.voronoi_astro_gj_pairs`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "TOP-GJDST",
+  "name": "gap-junction pairs, distance rule",
+  "place": "HPC_single_run.py:847-858",
+  "symbol": "`build_topology`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "TOP-SANEA",
+  "name": "synapse-to-astrocyte link, nearest astrocyte: call",
+  "place": "HPC_single_run.py:861-869",
+  "symbol": "`build_topology` -> `ASD_fun_BD_cpp.nearest_astro_for_synapse`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "TOP-SAGAU",
+  "name": "synapse-to-astrocyte link, Gaussian acceptance",
+  "place": "HPC_single_run.py:870-889",
+  "symbol": "`build_topology`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "TOP-GATE",
+  "name": "astrocyte contact gate",
+  "place": "HPC_single_run.py:702-705, 899-901, 908-910",
+  "symbol": "`build_topology`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "TOP-SIC",
+  "name": "astrocyte-neuron pairs of the slow inward current: call",
+  "place": "HPC_single_run.py:916-917",
+  "symbol": "`build_topology` -> `ASD_fun_BD_cpp.sic_pairs`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "`SIC_SCHEME` (library)"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "TOP-VPOLY",
+  "name": "finite Voronoi polygons clipped to the arena",
+  "place": "HPC_single_run.py:1579-1640, 1711-1756",
+  "symbol": "`_voronoi_finite_polygons_2d`, `_clip_polygon_to_rect`, `_inside`, `_intersect`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "RUN-DEV",
+  "name": "simulator back end",
+  "place": "HPC_single_run.py:1057-1060, 1065",
+  "symbol": "`build_and_run`",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "RUN-DT",
+  "name": "time step",
+  "place": "HPC_single_run.py:1072",
+  "symbol": "`build_and_run`, `defaultclock.dt`",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "RUN-TIME",
+  "name": "duration, compilation and execution of the run",
+  "place": "HPC_single_run.py:1182, 1284-1285, 1365",
+  "symbol": "`build_and_run`",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "RUN-NEUNT",
+  "name": "neuron and synapse groups: library call",
+  "place": "HPC_single_run.py:1188-1195, 1198-1202, 1204",
+  "symbol": "`build_and_run` -> `ASD_fun_BD_cpp.Neuronal_Network`",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "RUN-POS",
+  "name": "positions of cells and boutons handed to the groups",
+  "place": "HPC_single_run.py:1185, 1208-1209, 1225-1226",
+  "symbol": "`build_and_run`",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "RUN-ASTRO",
+  "name": "astrocyte group and gap junctions: library call",
+  "place": "HPC_single_run.py:1217-1218, 1220-1223",
+  "symbol": "`build_and_run` -> `ASD_fun_BD_cpp.Astrocyte_Group`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "RUN-GLIO",
+  "name": "gliotransmitter release group: library call",
+  "place": "HPC_single_run.py:1228",
+  "symbol": "`build_and_run` -> `ASD_fun_BD_cpp.Gliotransmission`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "RUN-STOA",
+  "name": "coupling synapse to astrocyte: library call",
+  "place": "HPC_single_run.py:1231-1234",
+  "symbol": "`build_and_run` -> `ASD_fun_BD_cpp.Synapse_to_astro`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "RUN-ATOS",
+  "name": "coupling astrocyte to synapse: library call",
+  "place": "HPC_single_run.py:1235",
+  "symbol": "`build_and_run` -> `ASD_fun_BD_cpp.Astro_to_Syn`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "RUN-SIC",
+  "name": "coupling astrocyte to neuron, slow inward current: library call",
+  "place": "HPC_single_run.py:1240-1244",
+  "symbol": "`build_and_run` -> `ASD_fun_BD_cpp.Astro_to_Neuron_SIC`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "`SIC_SCHEME` (library)"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "RUN-NET",
+  "name": "objects of the network",
+  "place": "HPC_single_run.py:1213, 1215, 1249-1250, 1252-1255",
+  "symbol": "`build_and_run`",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "RUN-ASTIC",
+  "name": "initial state of the astrocytes for this run's parameters",
+  "place": "HPC_single_run.py:1340-1344, 1346-1352",
+  "symbol": "`build_and_run` -> `ASD_fun_BD_cpp.astro_driven_ics`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "`ASTRO_IC_SCHEME` (library)"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "STA-MFRN",
+  "name": "mean firing rate of the neurons",
+  "place": "HPC_single_run.py:1494-1495, 2260-2261",
+  "symbol": "`plot_neuronal_raster`; `write_summary`",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "STA-MFRA",
+  "name": "mean event rate of the astrocytes",
+  "place": "HPC_single_run.py:1536-1537, 2262-2264",
+  "symbol": "`plot_astrocyte_raster`; `write_summary`",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "STA-TRACE",
+  "name": "population rate in time bins",
+  "place": "HPC_single_run.py:1458-1461",
+  "symbol": "`_add_rate_trace`",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "STA-PEFF",
+  "name": "realised connection probability",
+  "place": "HPC_single_run.py:934, 940-941, 2198, 2212-2215",
+  "symbol": "`_log_topology`; `write_summary`",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "STA-LINKS",
+  "name": "kept links, and SIC pairs per neuron",
+  "place": "HPC_single_run.py:935-936, 944-952, 2199-2200, 2216-2222",
+  "symbol": "`_log_topology`; `write_summary`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "STA-GJU",
+  "name": "number of distinct gap-junction pairs",
+  "place": "HPC_single_run.py:1774-1778",
+  "symbol": "`_count_undirected_pairs`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "REC-SPK",
+  "name": "events recorded: neuronal spikes and astrocyte events",
+  "place": "HPC_single_run.py:1211, 1246, 1376-1384",
+  "symbol": "`build_and_run`, `Spike_monitor_N`, `Spike_monitor_A`",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "REC-STATE",
+  "name": "state variables recorded on request",
+  "place": "HPC_single_run.py:1258-1273, 1401-1426",
+  "symbol": "`build_and_run`, `_harvest_record`",
+  "form": "Python statements",
+  "reached": "not called from the main path",
+  "label": "none"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "REC-RUN",
+  "name": "fields returned by a run",
+  "place": "HPC_single_run.py:1386-1398",
+  "symbol": "`build_and_run`",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "`SIC_SCHEME`, `ASTRO_IC_SCHEME`, `ASYNC_RECEPTOR_SCHEME`"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "REC-KAST",
+  "name": "record key: astrocyte model",
+  "place": "HPC_single_run.py:221-228",
+  "symbol": "`astro_model_record_keys`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "REC-KASY",
+  "name": "record key: receptor rule of asynchronous release",
+  "place": "HPC_single_run.py:955-966",
+  "symbol": "`async_receptor_record_keys`",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "`ASYNC_RECEPTOR_SCHEME`"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "REC-KSIC",
+  "name": "record key: slow inward current",
+  "place": "HPC_single_run.py:969-977",
+  "symbol": "`sic_record_keys`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "`SIC_SCHEME`"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "REC-KIC",
+  "name": "record key: initial state of the astrocytes",
+  "place": "HPC_single_run.py:980-986",
+  "symbol": "`astro_ic_record_keys`",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "`ASTRO_IC_SCHEME`"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "REC-NPZ",
+  "name": "content of iter_0000000.npz",
+  "place": "HPC_single_run.py:513, 2403-2430",
+  "symbol": "`main`, `RNG_SCHEME`",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "`RNG_SCHEME`"
+ },
+ {
+  "inv": "D1_single_run",
+  "stem": "REC-TOPO",
+  "name": "content of topology.npz",
+  "place": "HPC_single_run.py:919-927, 989-994",
+  "symbol": "`build_topology`, `save_topology`",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "REG-REPAIR",
+  "name": "Repair of a short registry imported from HPC_single_run",
+  "place": "HPC_main_sweep.py:115-138",
+  "symbol": "module level, executed at import",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "REG-GROUP",
+  "name": "Sweep groups (which axes are free) and their look-up",
+  "place": "HPC_main_sweep.py:149-190",
+  "symbol": "module level, executed at import; _grp(), resolve_sweep_group()",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "PRI-LOGAX",
+  "name": "Rule that decides which axes are log-sampled",
+  "place": "HPC_main_sweep.py:509-513, 606-609",
+  "symbol": "module level, executed at import; LOG_PARAMS",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "PRI-THBOX",
+  "name": "Prior box in theta coordinates",
+  "place": "HPC_main_sweep.py:614-629",
+  "symbol": "LOG_BASE, _compute_param_bounds_theta(), PARAM_BOUNDS_THETA",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "LOG_BASE = 'natural' (recorded as log_transform)"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "PRI-TONAT",
+  "name": "Transform theta to natural units",
+  "place": "HPC_main_sweep.py:632-639, 671-673, 2001-2003",
+  "symbol": "theta_to_natural(); import-time assert; main()",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "PRI-TOTHET",
+  "name": "Transform natural units to theta",
+  "place": "HPC_main_sweep.py:642-649",
+  "symbol": "natural_to_theta()",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "PRI-DRAW",
+  "name": "Draw of the parameter vectors",
+  "place": "HPC_main_sweep.py:652-658, 1998-2000",
+  "symbol": "sample_theta(); main()",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "PRI-SHIM",
+  "name": "Deprecated natural-unit draw",
+  "place": "HPC_main_sweep.py:661-666",
+  "symbol": "sample_param_vector()",
+  "form": "Python statements",
+  "reached": "not called from the main path",
+  "label": "none"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "PRI-FREEZE",
+  "name": "Freezing of the axes outside the sweep group",
+  "place": "HPC_main_sweep.py:1766-1768, 2011-2013",
+  "symbol": "main()",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "PRI-KERDRW",
+  "name": "Draw of the distance-kernel parameters",
+  "place": "HPC_main_sweep.py:567-568, 1878-1883",
+  "symbol": "sample_kernel_vector(); main()",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "PRI-KERBOX",
+  "name": "Overrides of the kernel box",
+  "place": "HPC_main_sweep.py:575-589, 1833",
+  "symbol": "_apply_kernel_overrides(); main()",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "PRI-CONNP",
+  "name": "Draw of the connection probability",
+  "place": "HPC_main_sweep.py:1866-1870",
+  "symbol": "main()",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "PRI-GATEP",
+  "name": "Draw of the astrocyte contact gate",
+  "place": "HPC_main_sweep.py:1890-1896",
+  "symbol": "main()",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "RNG-MASTER",
+  "name": "Master seed and master generator",
+  "place": "HPC_main_sweep.py:1700-1708, 1774, 1829",
+  "symbol": "_resolve_seed_master(); main()",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "RNG-TOPO",
+  "name": "Seed root of a topology",
+  "place": "HPC_main_sweep.py:1897",
+  "symbol": "main()",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "RNG-TOPOFF",
+  "name": "Seeds of the topology builder",
+  "place": "HPC_main_sweep.py:1898-1901",
+  "symbol": "main()",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "RNG-NET",
+  "name": "Network-level seeds of the worker",
+  "place": "HPC_main_sweep.py:949-953, 984",
+  "symbol": "_worker_entry()",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "RNG_SCHEME (imported)"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "RNG-RUN",
+  "name": "Draw and validation of the run seeds",
+  "place": "HPC_main_sweep.py:954-957, 2015",
+  "symbol": "main(); _worker_entry()",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "RNG_SCHEME"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "RNG-APPLY",
+  "name": "Application of the run seed inside the binary",
+  "place": "HPC_main_sweep.py:1156-1157, 1246",
+  "symbol": "_worker_entry()",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "RNG_SCHEME, RUN_SEED_HOLDER"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "SWP-NWORK",
+  "name": "Number of workers and simulations per topology",
+  "place": "HPC_main_sweep.py:1686-1697, 1773, 1844",
+  "symbol": "_resolve_n_workers(); main()",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "SWP-POP",
+  "name": "Population sizes from the density",
+  "place": "HPC_main_sweep.py:1778-1780",
+  "symbol": "main()",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "SWP-TOPO",
+  "name": "Build of one topology",
+  "place": "HPC_main_sweep.py:1826, 1906-1929",
+  "symbol": "main()",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "SWP-CHUNK",
+  "name": "Assignment of runs to workers",
+  "place": "HPC_main_sweep.py:2033-2036, 2049-2053",
+  "symbol": "main()",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "SWP-DEVICE",
+  "name": "Brian2 standalone device, one build per worker and topology",
+  "place": "HPC_main_sweep.py:972-975, 980, 1161-1162",
+  "symbol": "_worker_entry()",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "SWP-DT",
+  "name": "Time step",
+  "place": "HPC_main_sweep.py:985",
+  "symbol": "_worker_entry()",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "SWP-BINOM",
+  "name": "Binomial sampler of the asynchronous release (three implementations)",
+  "place": "HPC_main_sweep.py:1013-1083",
+  "symbol": "_worker_entry(); _binom_py, Binomial_fun",
+  "form": "Python statements / Cython snippet in a string / C++ snippet in a string",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "SWP-NEUR",
+  "name": "Call that builds neurons and synapses",
+  "place": "HPC_main_sweep.py:1089-1104",
+  "symbol": "_worker_entry()",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "ASYNC_RECEPTOR_SCHEME (imported, recorded)"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "SWP-BIAS",
+  "name": "Per-neuron bias pattern",
+  "place": "HPC_main_sweep.py:1105",
+  "symbol": "_worker_entry()",
+  "form": "a Brian2 code string (initial-value expression)",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "SWP-POS",
+  "name": "Positions taken from the topology",
+  "place": "HPC_main_sweep.py:1086, 1106-1107, 1120-1121",
+  "symbol": "_worker_entry()",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "SWP-ASTMOD",
+  "name": "Choice of the astrocyte model and build of the astrocytes",
+  "place": "HPC_main_sweep.py:959-961, 1113-1119",
+  "symbol": "_worker_entry()",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "SWP-GLIO",
+  "name": "Build of the gliotransmitter release units",
+  "place": "HPC_main_sweep.py:1123-1124",
+  "symbol": "_worker_entry()",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "SWP-STOA",
+  "name": "Coupling synapse to astrocyte: link table",
+  "place": "HPC_main_sweep.py:1126-1129",
+  "symbol": "_worker_entry()",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "SWP-ATOS",
+  "name": "Coupling astrocyte to synapse: link table",
+  "place": "HPC_main_sweep.py:1130",
+  "symbol": "_worker_entry()",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "SWP-SIC",
+  "name": "Coupling astrocyte to neuron: slow-inward-current pairs",
+  "place": "HPC_main_sweep.py:1134-1135",
+  "symbol": "_worker_entry()",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "SIC_SCHEME"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "SWP-LINKED",
+  "name": "Linked astrocytes and their phases",
+  "place": "HPC_main_sweep.py:1140-1142",
+  "symbol": "_worker_entry()",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "ASTRO_IC_SCHEME"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "SWP-NET",
+  "name": "Objects of the network",
+  "place": "HPC_main_sweep.py:1109-1110, 1112, 1144-1149",
+  "symbol": "_worker_entry()",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "SWP-ARGNEU",
+  "name": "Mapping parameter vector to neuron and synapse variables",
+  "place": "HPC_main_sweep.py:1186-1218",
+  "symbol": "_worker_entry()",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "SWP-ARGAST",
+  "name": "Mapping parameter vector to astrocyte, release and SIC variables",
+  "place": "HPC_main_sweep.py:1222-1235",
+  "symbol": "_worker_entry()",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "none"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "SWP-ARGEXO",
+  "name": "Set-point of the exogenous IP3 flux",
+  "place": "HPC_main_sweep.py:1236-1237",
+  "symbol": "_worker_entry()",
+  "form": "Python statements",
+  "reached": "Full only, and not at the defaults (needs --astro_exo_flux on)",
+  "label": "none"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "SWP-ASTIC",
+  "name": "Initial state of the astrocytes per run",
+  "place": "HPC_main_sweep.py:1249-1260",
+  "symbol": "_worker_entry()",
+  "form": "Python statements",
+  "reached": "Full only",
+  "label": "ASTRO_IC_SCHEME"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "SWP-RUN",
+  "name": "Simulated duration and execution of a run",
+  "place": "HPC_main_sweep.py:1085, 1262",
+  "symbol": "_worker_entry()",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "STA-SPIKES",
+  "name": "Spike trains taken from a run",
+  "place": "HPC_main_sweep.py:1267-1274",
+  "symbol": "_worker_entry()",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "STA-NSPK",
+  "name": "Numbers of spikes and events",
+  "place": "HPC_main_sweep.py:1480-1481",
+  "symbol": "_worker_entry()",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "STA-RATE",
+  "name": "Mean firing rate",
+  "place": "HPC_main_sweep.py:1424, 1482",
+  "symbol": "_worker_entry()",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "STA-NRATE",
+  "name": "Rate of each neuron",
+  "place": "HPC_main_sweep.py:1434-1437",
+  "symbol": "_worker_entry()",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "STA-RATECV",
+  "name": "Dispersion of the rates across neurons",
+  "place": "HPC_main_sweep.py:1438",
+  "symbol": "_worker_entry()",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "STA-ACTIVE",
+  "name": "Fraction of active neurons",
+  "place": "HPC_main_sweep.py:1439",
+  "symbol": "_worker_entry()",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "STA-ISICV",
+  "name": "Mean variability of the inter-spike intervals",
+  "place": "HPC_main_sweep.py:1441-1450",
+  "symbol": "_worker_entry()",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "STA-ASTRO",
+  "name": "Mean astrocyte event rate",
+  "place": "HPC_main_sweep.py:1425, 1486-1489",
+  "symbol": "_worker_entry()",
+  "form": "Python statements",
+  "reached": "Neuronal and Full (None under Neuronal)",
+  "label": "none"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "STA-TOPO",
+  "name": "Counts and realised connection density of the topology",
+  "place": "HPC_main_sweep.py:1947, 1978-1986",
+  "symbol": "main()",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "KEEP-NONFIN",
+  "name": "Discard of runs with non-finite spike times",
+  "place": "HPC_main_sweep.py:1280-1289",
+  "symbol": "_worker_entry()",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "KEEP-SEED",
+  "name": "Refusal of a run whose seed was not applied, and stop of the sweep",
+  "place": "HPC_main_sweep.py:1263, 1332-1348, 2107-2108, 2134-2139",
+  "symbol": "_worker_entry(); main()",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "RNG_SCHEME"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "KEEP-DISC",
+  "name": "Discard of a failed run",
+  "place": "HPC_main_sweep.py:1291-1326, 1371",
+  "symbol": "_worker_entry()",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "KEEP-ABORT",
+  "name": "Abandonment of a chunk after consecutive failures",
+  "place": "HPC_main_sweep.py:1181-1182, 1354-1370, 1374",
+  "symbol": "_worker_entry()",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "KEEP-CRASH",
+  "name": "Loss of a chunk when the worker itself fails",
+  "place": "HPC_main_sweep.py:1521-1531",
+  "symbol": "_worker_entry_wrapped()",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "KEEP-TOPO",
+  "name": "Skipping of a topology that fails to build",
+  "place": "HPC_main_sweep.py:1930-1934",
+  "symbol": "main()",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "KEEP-MIXAST",
+  "name": "Refusal of a campaign folder with another astrocyte model",
+  "place": "HPC_main_sweep.py:721-754, 1785",
+  "symbol": "_job_astro_model(), refuse_mixed_astro_models(); main()",
+  "form": "Python statements",
+  "reached": "Neuronal and Full (returns at once under Neuronal)",
+  "label": "none"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "KEEP-OLDMAN",
+  "name": "Refusal to rebuild the manifest of an older Full task",
+  "place": "HPC_main_sweep.py:836-840",
+  "symbol": "rebuild_manifest()",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "REC-CONN",
+  "name": "Connectivity keys written with a run",
+  "place": "HPC_main_sweep.py:229-232, 246-252",
+  "symbol": "CONN_AXES_BY_RULE, conn_record_keys()",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "REC-GATE",
+  "name": "Contact-gate key written with a run",
+  "place": "HPC_main_sweep.py:263-265",
+  "symbol": "stoa_gate_record_keys()",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "none"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "REC-AXES",
+  "name": "Declaration of swept, consumed, fixed and inert axes",
+  "place": "HPC_main_sweep.py:281-410",
+  "symbol": "build_axis_declaration()",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "schema_version 1"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "REC-NPZ",
+  "name": "Content of a run file (npz)",
+  "place": "HPC_main_sweep.py:1378-1421",
+  "symbol": "_worker_entry()",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "RNG_SCHEME, SIC_SCHEME, ASTRO_IC_SCHEME, ASYNC_RECEPTOR_SCHEME are written here"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "REC-SIDE",
+  "name": "Content of the run sidecar (json)",
+  "place": "HPC_main_sweep.py:1452-1479, 1483-1485, 1490-1495",
+  "symbol": "_worker_entry()",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "as REC-NPZ"
+ },
+ {
+  "inv": "D2_main_sweep",
+  "stem": "REC-MANIF",
+  "name": "Content of the manifest",
+  "place": "HPC_main_sweep.py:822-835, 841-885",
+  "symbol": "rebuild_manifest()",
+  "form": "Python statements",
+  "reached": "Neuronal and Full",
+  "label": "manifest_version = 7"
+ }
+]
