@@ -4472,7 +4472,9 @@ campaign's `job_args.json` `lib_dir`).
     `# codes:` line removed, edited, and one placed inside a string (still
     COMMENT missing), two overlapping texts, a stem in force twice, a
     revision gap, a malformed code;
-  - invariants: reformatting whitespace of the whole source changes no
+  - invariants: [superseded by amendment 4, item 1: only trailing
+    whitespace and empty lines change no result] reformatting whitespace of
+    the whole source changes no
     result; `annotate` then `check` is clean and a second `annotate` changes
     no byte; `annotate` leaves the residues equal; `freeze` then `check` is
     clean;
@@ -4518,7 +4520,8 @@ campaign's `job_args.json` `lib_dir`).
        (or is absent from it): the unit's words are the same and its line
        breaks or indentation are not.
      - The whitespace oracle is narrowed: adding or removing trailing
-       spaces, empty lines, and spaces inside a line after its first
+       spaces, empty lines, and [superseded by amendment 4, item 1: spaces
+       inside a line are compared] spaces inside a line after its first
        non-space character changes no result; changing a line's indentation,
        joining two lines or splitting one is reported (LAYOUT inside a unit,
        RESIDUE outside).
@@ -4557,7 +4560,8 @@ campaign's `job_args.json` `lib_dir`).
      not parse is MISSING; a missing `units` folder is SCHEMA; SCHEMA is
      strict (unknown or repeated keys, a `commit` that is not a string, a
      code registered twice); a text that starts in no top-level statement of
-     its scope gets no `# codes:` line; `# codes:` lines go above decorators
+     its scope gets no `# codes:` line [corrected by amendment 6, item 6:
+     the statement is found by line]; `# codes:` lines go above decorators
      and above the logical line; a name defined inside `if` or `try` belongs
      to the enclosing level; only `.py` files are Python; `annotate` refuses
      to write while there is a SCHEMA problem; the order is `annotate`, then
@@ -4678,6 +4682,36 @@ campaign's `job_args.json` `lib_dir`).
      changed `whole_file` place gives two DATA lines in `diff`; `p` counts
      every place of the unit, `whole_file` places included; S(T) is taken
      after decoding, so a byte-order mark is not compared.
+- Amendment 6 (2026-12-23, D-056 [orchestrator]; the second final check,
+  report `specs/test_reports/2026-12-23_1805_incremental.md`: PASS WITH
+  ISSUES, no BLOCKER and no MAJOR; findings F1 to F5, S1, S2). No fingerprint,
+  residue or digest of a file without tabs changes.
+  1. The 79 columns of a `# codes:` line are counted with tabs expanded to 8
+     columns from the column where each stands, as everywhere else in this
+     entry (F1, S1). `annotate` and `check` use the same count, so that
+     retyping an indentation tab as spaces, which leaves S(T) unchanged, is
+     not reported.
+  2. A register file that contains a YAML anchor or alias is SCHEMA, and no
+     command runs without end on one (F2).
+  3. `render` exits 2 with one line on standard error and writes nothing
+     when the register has a SCHEMA problem or cannot be read, as `list` and
+     `digest` do (F3).
+  4. In `specs/register/units/`, every entry other than a regular file
+     named `*.yaml` and the file `.gitkeep` is SCHEMA: a file `*.yml`, any
+     other file, a subfolder (F4).
+  5. A register file, `residues.yaml`, `areas.yaml`, or a file that holds a
+     registered place or is watched, when it is a symbolic link, is SCHEMA,
+     for `check` and for `diff` alike (F5).
+  6. "The statement inside which a registered text starts" is decided by
+     line: the top-level statement of the scope whose lines hold the line on
+     which the text starts; for a text that starts on the line of the scope's
+     own `def` or `class` (in its signature), the `# codes:` line stands
+     above that definition, as the tool does (S2).
+  7. Smoke test: each of items 1 to 5 gets a case (for item 1, the
+     tester's: five codes of 13 characters under one tab; the tab retyped as
+     8 spaces gives REGISTER OK), and the targeted edits of the mutation
+     test include an indentation tab retyped as spaces under a `# codes:`
+     line.
 - Identification codes: none yet; the tool's own algorithms (normalisation,
   fingerprint, residue) are registered with the second inventory.
 - Change scope: none (new files only).
