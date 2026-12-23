@@ -3783,6 +3783,37 @@ on davinci. The two files are replaced by the ones below.
   A1 gives its three reference values on each of the three copies (for
   `hpc/ASD_fun_BD_cpp.py`, whose neuron model Block 26's harness cannot
   drive, by a minimal run of one synapse in both modes). Not run on davinci.
+- Amendment 4 (2026-12-23, D-057 [orchestrator]; change audit of the first
+  registration of identification codes, report
+  `specs/change_audits/2026-12-23_1900_register.md`, F1 and F2, reproduced
+  by the orchestrator: with `# codes:` lines inside the two marked blocks of
+  the reference library, every copy without them was reported STALE).
+  1. An identification comment is a line whose text after its leading
+     spaces starts with `# codes:` (Block 31). Such lines are not part of
+     what the patcher compares or transplants: the reference's two blocks
+     are held without them, and a copy's blocks are compared without them.
+     A copy whose blocks equal the reference's except for identification
+     comments is RULE A.
+  2. With `--apply`, the blocks written into a copy are the reference's
+     without identification comments (a copy is not a registered file).
+  3. Tests. `--self-test`: P18, a copy with one identification comment in
+     each block is RULE A, and a reference with identification comments in
+     its blocks is loaded without them. `smoke_test_apply_async_receptors.py`
+     P9 and `smoke_test_async_receptors.py` A11 compare the library with the
+     commit before rule A byte for byte after removing the library's
+     identification comments.
+  4. Change scope. Changes: `hpc/async_receptors/apply_async_receptors.py`
+     (items 1 and 2: `load_reference`, `classify_lines`, one helper, the
+     self-test case); the comparison of P9 in
+     `hpc/async_receptors/smoke_test_apply_async_receptors.py` and of the
+     last check of A11 in
+     `hpc/Phenomenological_finalv1/smoke_test_async_receptors.py`. Must not
+     change: the status of any file that holds no identification comment
+     (every status, row, verdict line and exit status as before); what
+     `--apply` writes into a copy when the reference holds no identification
+     comment; the markers, the anchors, the placement rule, the keyless
+     driver rule, the git-clone and campaign-age rules; every other check of
+     the two smoke tests; the library and the drivers.
 
 ### Block 29: the astrocytes' default model: FM calcium set, no exogenous IP3 flux, O_N on [0.001, 0.1] (D-039)
 
@@ -4802,8 +4833,9 @@ campaign's `job_args.json` `lib_dir`).
      files are written, each by one independent agent, gated and merged:
      272 codes in force (55 neuron and synapse, 75 astrocyte and couplings,
      16 network, 126 drivers), 421 places in 3 source files, 435 frozen
-     place fingerprints in 75 symbols; by reach 137 both, 118 full, 3
-     neuronal, 12 by option; digest `3a8dd97c3277`. Run by the orchestrator
+     place fingerprints in 75 symbols; by reach 139 both, 118 full, 3
+     neuronal, 12 by option [corrected 2026-12-23: 137 was the count before
+     RNG-TOPO and RNG-TROOT were added; change audit F4]; digest `3a8dd97c3277`. Run by the orchestrator
      on the branch: `annotate` (275 `# codes:` lines added: 114 in
      `ASD_fun_BD_cpp.py`, 95 in `HPC_single_run.py`, 66 in
      `HPC_main_sweep.py`), `freeze`, `check` (REGISTER OK), `annotate
@@ -4837,6 +4869,18 @@ campaign's `job_args.json` `lib_dir`).
      statement, no string, no other comment, no blank line, no line end);
      what any run computes, draws, records or prints; every other file under
      `hpc/`; no `# codes:` line inside a string.
+     Declared after the change audit (report
+     `specs/change_audits/2026-12-23_1900_register.md`, F3 and F5): the
+     SHA-256 of each of the three files changes with the added lines, and
+     with it every hash of them that a launcher or the replay plan records
+     (`lib_sha256` and the like): a record made from this commit on differs
+     in those hashes from one made before, for the same behaviour. No code
+     found compares a recorded hash (the auditor's search; `replay_sets.py`
+     writes it). The line numbers of the three files shift by up to 114, 95
+     and 66: documents that cite them by line are corrected when this branch
+     is merged, and new citations use the code of the unit instead. The
+     comparison of rule A blocks by `apply_async_receptors.py` is amended in
+     Block 27, amendment 4.
 - Identification codes: the tool's own algorithms (normalisation,
   fingerprint, residue) are registered with the second inventory.
 - Change scope: none (new files only).
