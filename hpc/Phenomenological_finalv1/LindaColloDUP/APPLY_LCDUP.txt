@@ -132,8 +132,10 @@ grep -n "^ASYNC_RECEPTOR_SCHEME" ASD_fun_BD_cpp.py
    "PATCHED: HPC_main_sweep.py  (Sigma [1, 15]; tauA [3, 20000]; Omega_d [0.02, 4.5];
    g_nmda [0.01, 30]; delta_gA [0.005, 30]; Sigma linear; backup ...)" and
    "PATCHED: HPC_main_sweep.py  (x0 [0.01, 0.5]; backup ...)", then
-   "RESULT: 61 passed, 0 failed" [SANDBOX 2026-12-23]; 52 for n02, without the
-   x0 patch and its checks):
+   "RESULT: 61 passed, 0 failed" [SANDBOX 2026-12-23]. On a copy without the
+   x0 patch (n02's settings) the test is run as
+   "python smoke_test_freeze.py --ranges n02" and gives "RESULT: 57 passed,
+   0 failed"; without the option it fails 4 checks there):
 python apply_freeze_patch.py --check && python apply_freeze_patch.py && python apply_box_patch.py --check && python apply_box_patch.py && python apply_n02_ranges_patch.py --check && python apply_n02_ranges_patch.py && python apply_n03_x0_patch.py --check && python apply_n03_x0_patch.py && python smoke_test_freeze.py | tail -3
 
 5a. CLAMP. The copy from step 0 is the clone's root file, already clamped, so
@@ -214,8 +216,11 @@ cd ~/ANN/Astro-Neuron-Network/hpc/range_check && SETUP=lcdup bash launch_range_c
    from step 7b to step 8.
    [2026-12-23, campaign n03] Not run for n03 either: the pilot of steps 7c
    and 7d takes its place (D-047). The range check's own lcdup setup still
-   holds EC50_ampa and EC50_nmda at their nominals (its FREEZE default): pass
-   FREEZE=Cm,I_inj,VA=-48,DeltaA,VR=-58.2,EC50_ampa=6.4,EC50_nmda=3.87,alpha_syn,O_G,Omega_G if it is ever run for n03's box.
+   holds EC50_ampa and EC50_nmda at their nominals, and it reads its freeze
+   list from FREEZE_ENC only (a FREEZE given to it is ignored): if it is ever
+   run for n03's box, add
+   FREEZE_ENC=Cm:I_inj:VA@-48:DeltaA:VR@-58.2:EC50_ampa@6.4:EC50_nmda@3.87:alpha_syn:O_G:Omega_G
+   to its two commands.
 
 7c. [n03] THE PILOT (D-047: about 1000 runs before the launch, so that the
    activity classes can be read): 960 draws of the prior, 20 networks of 48

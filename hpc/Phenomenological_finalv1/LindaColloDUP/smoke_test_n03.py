@@ -578,9 +578,22 @@ def test_contract():
     # QUEUES_SPEC
     r = launcher(s["n03"], QUEUES_SPEC="intel:48:7")
     assert r.returncode == 0 and "-J 0-1302%7" in r.stdout and r.stdout.count(",RANGES=n03,") == 1
-    for badq in ("intel:48", "intel:0:7", "intel:48:7 cpu", "in tel:48:7", "intel:48:x"):
+    for badq in ("intel:48", "intel:0:7", "intel:48:7 cpu", "in tel:48:7", "intel:48:x", "   "):
         r = launcher(s["n03"], QUEUES_SPEC=badq)
         assert r.returncode == 4 and "QUEUES_SPEC" in r.stderr, f"QUEUES_SPEC={badq!r}: exit {r.returncode}"
+    # amendment 1: a queue named twice is refused (both arrays would write sweep_cpu_task<k>)
+    r = launcher(s["n03"], QUEUES_SPEC="cpu:48:5 cpu:24:4")
+    assert r.returncode == 4 and "'cpu' twice" in r.stderr, f"queue twice: exit {r.returncode}\n{r.stderr}"
+    r = launcher(s["n03"], QUEUES_SPEC="cfd:192:1 intel:48:10 cfd:192:1")
+    assert r.returncode == 4 and "'cfd' twice" in r.stderr, f"queue twice: exit {r.returncode}\n{r.stderr}"
+    # amendment 1: any blank separates the items, a line break included; nothing is dropped
+    ref = launcher(s["n03"]).stdout
+    r = launcher(s["n03"], QUEUES_SPEC="cfd:192:1\nintel:48:10\tcpu:48:5\n")
+    assert r.returncode == 0 and _mask(r.stdout, s["n03"]) == _mask(ref, s["n03"]), \
+        "a list on three lines is not read as the default list:\n" + r.stdout[-800:] + r.stderr
+    # an empty value is the default, as for the launcher's other settings
+    r = launcher(s["n03"], QUEUES_SPEC="")
+    assert r.returncode == 0 and _mask(r.stdout, s["n03"]) == _mask(ref, s["n03"]), r.stderr
     # a launch with the stub qsub: provenance and submissions
     tag = "n03_smoke_launch"
     r = launcher(s["n03"], DRYRUN=0, CAMPAIGN_TAG=tag)

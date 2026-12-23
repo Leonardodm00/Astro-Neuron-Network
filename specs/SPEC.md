@@ -566,6 +566,12 @@ calibrated rule) and "fully silenced early" when every spiking neuron is early.
 
 ### Block 4: LindaColloDUP launch package
 
+[amended 2026-12-23, D-046, D-047] Campaign n03: the default tag, the freeze
+list with `EC50_ampa=6.4` and `EC50_nmda=3.87`, the x0 row and its patch, the
+setting QUEUES_SPEC in place of the fixed QUEUES array, PILOT and the
+launcher's check of the receptor rule are Block 30; where this entry states
+a default that Block 30 replaces, Block 30 holds.
+
 [amended 2026-12-04, D-009] Campaign n02 draws Sigma, tauA, g_nmda and
 delta_gA on the extended ranges of Block 18: the patch, the launcher's RANGES
 check and the new default tag are Block 18. [corrected 2026-12-04: this note
@@ -908,7 +914,12 @@ first said Sigma on [2, 15] mV with a SIGMA_FLOOR check, D-007, superseded]
 - Job script (`submit_range_check.sh`, 48 cores, walltime 24 h, `-k eo`):
   SETUP = lcdup | giulia (else exit 2). lcdup: LIB_DIR default
   `/davinci-1/home/ldellamea/ANN/Astro-Neuron-Network/hpc/Phenomenological_finalv1/LindaColloDUP`
-  (Block 4's folder); the settings of `launch_LCDUP.sh` written out (FREEZE
+  (Block 4's folder); the settings of `launch_LCDUP.sh` written out
+  [note 2026-12-23, Block 30: they are the launcher's settings for n01 and
+  n02; since Block 30 the launcher's default list holds `EC50_ampa=6.4` and
+  `EC50_nmda=3.87`, and this setup was not changed, because the range check
+  is not run for n03; give the n03 list in FREEZE_ENC to run it there]
+  (FREEZE
   default `Cm,I_inj,VA=-48,DeltaA,VR=-58.2,EC50_ampa,EC50_nmda,alpha_syn,O_G,Omega_G`
   or FREEZE_ENC decoded, `:` for `,` and `@` for `=`; `--conn_prob_lo 0.01
   --conn_prob_hi 0.5`; `--Nn 115` overridden by the density, so Nn = 159);
@@ -4004,9 +4015,11 @@ campaign's `job_args.json` `lib_dir`).
 - Modules (in `hpc/Phenomenological_finalv1/LindaColloDUP/`):
   `apply_n03_x0_patch.py` and `smoke_test_n03.py` (new), and edits to
   `launch_LCDUP.sh`, `submit_LCDUP.sh`, `smoke_test_freeze.py`,
-  `smoke_test_n02_ranges.py` and `APPLY_LCDUP.txt`. No file outside that
-  folder changes: the root pipeline is the one of `main` (rule A, Blocks 26
-  and 27).
+  `smoke_test_n02_ranges.py` and `APPLY_LCDUP.txt`. No code file outside
+  that folder changes: the root pipeline is the one of `main` (rule A,
+  Blocks 26 and 27). [corrected 2026-12-23, amendment 1, D-048: this said
+  "No file outside that folder changes"; the block's commits also change
+  `specs/SPEC.md` and `specs/roadmap/` (Change scope, item 6)]
 - Purpose (the author, 2026-12-23, D-046 and D-047): campaign
   `lcdup15_rho1300_neur_n03`, neurons only, is campaign n02 run again with
 
@@ -4029,12 +4042,42 @@ campaign's `job_args.json` `lib_dir`).
   1. the settings of the table, as new defaults of `launch_LCDUP.sh` and
      `submit_LCDUP.sh`;
   2. the value `n03` of RANGES, with the row of x0 added to the ranges check
-     of both scripts;
+     of both scripts. [amendment 1] The x0 row is checked for n02 and n01
+     too (box [0.05, 0.5], no marker of the x0 patch): a folder whose x0 row
+     is missing, duplicated, patched or not the registry's is now refused
+     for them as well (exit 2). This is the one exception to "behaves as
+     before" below; the error text for a RANGES value that is none of the
+     three now names n03;
   3. the launcher's check of the receptor rule and its banner and
      provenance line `async release`;
   4. the launcher's settings QUEUES_SPEC (in place of the fixed array) and
-     PILOT;
+     PILOT, [amendment 1] with the provenance line `pilot` written by every
+     launch, and the seed span that follows from the number of queues
+     (100,000 seeds per queue: 300,000 with the three default queues);
   5. the patch of the x0 row and the tests and instructions that follow.
+     [amendment 1] What "follow" covers, and nothing more:
+     - `smoke_test_freeze.py --ranges n02` makes 57 checks: the 52 it had,
+       with the same text and in the same order, and five on the x0 row
+       (one in T7, one in T10, three in T11); T9 also requires the freeze
+       list in the worker's call, in both modes;
+     - `smoke_test_n02_ranges.py`: n02's settings given explicitly; no
+       assertion changed;
+     - `APPLY_LCDUP.txt`: the n03 text (steps 3b, 7c, 7d, the fourth patch of
+       step 4, tags and freeze lists) and three corrections of older text
+       that the new file list and patch output made visible: "four extended
+       boxes" to "five"; the tauA and Omega_d ranges printed by the n02
+       ranges patch; the number of files in the byte check of step 2
+       ("twelve", where fourteen were listed, to "fifteen");
+  6. [amendment 1] outside the folder: this entry, the coverage lines and the
+     entry-point rows of `specs/SPEC.md`, and the block's stage in
+     `specs/roadmap/` (I19 in `ANN.yaml`; `ANN.md` regenerated, which also
+     shows the implementation colours recomputed from git at that moment).
+  Not changed, and since this block no longer equal to the launcher's
+  defaults [amendment 1]: the lcdup setup of the range check (Block 6,
+  `hpc/range_check/submit_range_check.sh`) keeps n01/n02's freeze list, with
+  `EC50_ampa` and `EC50_nmda` at their nominals. The range check is not run
+  for n03 (the pilot takes its place, D-047); run on an n03 folder it needs
+  the n03 list in FREEZE_ENC (it ignores FREEZE), as `APPLY_LCDUP.txt` says.
   Must not change: every other line of behaviour of the two scripts. With
   n02's settings given explicitly (`RANGES=n02`,
   `CAMPAIGN_TAG=lcdup15_rho1300_neur_n02`, n02's freeze list,
@@ -4091,11 +4134,19 @@ campaign's `job_args.json` `lib_dir`).
     `async release  : <scheme>`, or `async release  : none (library without ASYNC_RECEPTOR_SCHEME)`.
     RANGES=n03 requires the scheme `ruleA-v1-2026-12-22` (exit 4
     otherwise, naming step 0 of `APPLY_LCDUP.txt`).
-  - QUEUES_SPEC: the queues as space-separated `name:ncpus:concurrency`
-    items, default `cfd:192:1 intel:48:10 cpu:48:5`; an item that does not
-    match `^[A-Za-z0-9_]+:[1-9][0-9]*:[1-9][0-9]*$`, or an empty list,
-    exits 4. The split of the target over the queues, the seed bases and
-    the qsub lines are computed as before from the list.
+  - QUEUES_SPEC: the queues as `name:ncpus:concurrency` items, default
+    `cfd:192:1 intel:48:10 cpu:48:5`. [amendment 1, D-048; this said
+    "space-separated ... or an empty list, exits 4" and was silent on a
+    repeated queue] Unset, or set to the empty string: the default, as for
+    the launcher's other settings. The items are separated by blanks of any
+    kind (space, tab, line break), so a list written on several lines is
+    read whole. Exit 4: a list of blanks only; an item that does not match
+    `^[A-Za-z0-9_]+:[1-9][0-9]*:[1-9][0-9]*$`; a queue name given twice
+    (NODETAG is the queue name, so the two job arrays would write the same
+    task folders `sweep_<name>_task<k>` and the later one would overwrite
+    the earlier; the message names the queue). The split of the target over
+    the queues, the seed bases and the qsub lines are computed as before
+    from the list.
   - PILOT=1 (default 0; another value exits 4): unless given in the
     environment, QUEUES_SPEC is `intel:48:5`, N_TOPOLOGIES_WORKER 4, TARGET
     960, HEADROOM_PCT 100 and WALLTIME 08:00:00; `_pilot` is appended to
@@ -4111,16 +4162,27 @@ campaign's `job_args.json` `lib_dir`).
     686 tasks (`-J 0-685%10`); cpu 263,157 runs, 343 tasks (`-J 0-342%5`).
 - Worker (`submit_LCDUP.sh`): its default tag follows; when RANGES is set
   it applies the launcher's ranges check, n03 included, and prints the same
-  line; when RANGES is not set its behaviour is unchanged. It does not
-  check the receptor rule: every run's records carry
-  `async_receptor_scheme` (Block 27).
+  line; when RANGES is not set the check is skipped, as before.
+  [amendment 1: this said "its behaviour is unchanged"; one thing differs
+  without RANGES: a submission by hand that gives no CAMPAIGN_TAG now
+  writes to `campaign_lcdup15_rho1300_neur_n03`. The launcher always passes
+  the tag.] It does not check the receptor rule: every run's records carry
+  `async_receptor_scheme` (Block 27). Known and left as it is (final check
+  F5): the ranges check is written out in both scripts, because the worker
+  is also submitted and probed by itself; the two copies agree on the
+  3 x 4 matrix of RANGES against folder state, and the worker's hint still
+  says "each of the four rows" where the launcher says "five" (older than
+  this block; n02's messages are kept word for word).
 - `smoke_test_freeze.py`: CAMPAIGN_FREEZE is n03's list (n02's is kept as
   `N02_FREEZE`); a setting `--ranges` (`n03`, default, or `n02`) says which
   copy it runs on; for n03, T9's worker stub gets the x0 row with its
   marker and RANGES=n03, T10 expects row 17 at (0.01, 0.5) and every other
   row as before, T7 expects x0 [0.01, 0.5] log among the swept axes, and a
-  check T11 states the x0 patch as "After the patch" does; for n02 its
-  checks are the ones it had. `smoke_test_n02_ranges.py` gives n02's
+  check T11 states the x0 patch as "After the patch" does; for n02 it makes
+  57 checks, the 52 it had and five on the x0 row (registry box, no marker),
+  and T9 requires the freeze list in the worker's call in both modes
+  [corrected 2026-12-23, amendment 1: this said "its checks are the ones it
+  had"]. `smoke_test_n02_ranges.py` gives n02's
   settings explicitly (RANGES, tag, QUEUES_SPEC, the freeze list) where it
   relied on the launcher's defaults, and calls `smoke_test_freeze.py` with
   `--ranges n02` and n02's freeze list; what it asserts is unchanged.
@@ -4155,7 +4217,11 @@ campaign's `job_args.json` `lib_dir`).
     a library without the scheme line exits 4 with RANGES=n03 and passes
     with RANGES=n02 on an n02 folder (banner `none ...`); two scheme lines
     exit 4; PILOT=1 prints the `_pilot` tag, one intel queue, `-J 0-4%5`
-    and N_TOPOLOGIES=4; PILOT=2 and a malformed QUEUES_SPEC exit 4; a
+    and N_TOPOLOGIES=4; PILOT=2 and a malformed QUEUES_SPEC exit 4;
+    [amendment 1] a QUEUES_SPEC of blanks only exits 4; a queue named twice
+    (`cpu:48:5 cpu:24:4`; `cfd:192:1 intel:48:10 cfd:192:1`) exits 4 and
+    names the queue; the default list written on three lines, and an empty
+    QUEUES_SPEC, give the dry run of the default list; a
     launch with the stub qsub writes the `ranges` and `async release` lines
     into the provenance file; the worker with RANGES=n03 on an n02 folder
     exits 2 and passes its check on an n03 folder;
@@ -4189,7 +4255,10 @@ campaign's `job_args.json` `lib_dir`).
   about 1000 runs). The orchestrator's choices, each changeable by one
   setting: the tag; five cpu nodes for "the rest cpu" (912 cores); the
   pilot as 5 intel tasks of 4 networks; its walltime; the setting
-  QUEUES_SPEC; the launcher's check of the receptor rule.
+  QUEUES_SPEC; the launcher's check of the receptor rule. Amendment 1
+  (2026-12-23, D-048 [orchestrator]): what QUEUES_SPEC accepts and refuses,
+  and the wording of this entry where the two independent checks found it
+  untrue or silent.
 - Status: smoke-tested 2026-12-23 [SANDBOX: Python 3.13.18, numpy 2.5.5,
   brian2 2.10.1]: `apply_n03_x0_patch.py --self-test` PASS;
   `smoke_test_n03.py --sim` 8 pass, 1 skip (convergence: not a
@@ -4200,6 +4269,21 @@ campaign's `job_args.json` `lib_dir`).
   `smoke_test_replay.py`, which reads both scripts, 10 pass, 2 skip, as
   before. Skipped: davinci (PBS, the real queues, the 180 s runs at
   Nn = 159); the pilot itself.
+  Independent checks of commit 156f07d (2026-12-23, Opus):
+  `specs/test_reports/2026-12-23_0930_incremental.md`, PASS WITH ISSUES (no
+  BLOCKER; F1 MAJOR off the default path, F2 and F3 MINOR, F4 and F5 NOTE);
+  `specs/change_audits/2026-12-23_0930_block30.md`, UNDECLARED DIFFERENCES,
+  all MINOR or NOTE, nothing lost (C1 to C7). Settled in amendment 1
+  (D-048): F1 and F2b fixed in the launcher (a repeated queue refused; any
+  blank separates); F2a, S1 to S4 and C1 to C7 by this entry's corrections;
+  F3, F4, C3 in `APPLY_LCDUP.txt`; F5 left, as stated under Worker. After
+  amendment 1 [SANDBOX, the same versions]: `smoke_test_n03.py --sim`
+  8 pass, 1 skip, with the new QUEUES_SPEC cases;
+  `smoke_test_freeze.py` 61 passed (n03) and 57 (`--ranges n02`);
+  `smoke_test_n02_ranges.py` 6 pass, 1 skip; `smoke_test_replay.py` 10
+  pass, 2 skip; `apply_n03_x0_patch.py --self-test` PASS; byte checks
+  clean. The stage's page in `specs/roadmap/` reads the specification
+  from `main`, so it shows Block 30 as planned until the branch is merged.
 
 ## 6. Pipeline entry points
 
@@ -4211,7 +4295,7 @@ campaign's `job_args.json` `lib_dir`).
 | `python apply_refractory_clamp.py --self-test` | Block 4 clamp patcher | embedded fixture | seconds |
 | `python apply_freeze_patch.py --self-test` | Block 4 freeze patcher | embedded fixture | seconds |
 | `python apply_box_patch.py --self-test` | Block 4 g box patcher | embedded fixture | seconds |
-| `python smoke_test_freeze.py` | Block 4, both patches and the axis set | the LindaColloDUP folder after both patches (numpy, matplotlib) | seconds |
+| `python smoke_test_freeze.py` | Block 4, the patches and the axis set | the LindaColloDUP folder after its four patches (freeze, box, n02 ranges, n03 x0); `--ranges n02` on a copy without the x0 patch (numpy, matplotlib) | seconds |
 | `SIZING_CONFIRMED=1 REFRACTORY_CLAMP=yes DRYRUN=1 bash launch_LCDUP.sh` | Block 4 dry run | the LindaColloDUP folder on davinci | seconds |
 | `python3 clamp_cadex_copies.py --self-test` and `python3 smoke_test_clamp_cadex_copies.py` | Block 5 | embedded fixtures; a repository clone for the mock tree | seconds |
 | `python3 clamp_cadex_copies.py <repository root>` | the repository invariant of Block 1 | the repository | seconds |

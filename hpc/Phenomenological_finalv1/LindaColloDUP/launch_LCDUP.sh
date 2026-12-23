@@ -145,17 +145,31 @@ RANGES="${RANGES:-n03}"
 # nodes at once, 192 + 480 + 240 = 912 cores. The list is a setting since then:
 # QUEUES_SPEC, space-separated name:ncpus:concurrency items; n02's list was
 # "intel:48:7"; the pilot's default is "intel:48:5".]
+# Unset or empty: the default, as for the other settings. The items may be
+# separated by any blank, a line break included. A queue name may come once:
+# NODETAG is the queue name, so two arrays of one queue would write the same
+# task folders (sweep_<name>_task<k>). [SPEC Block 30, amendment 1]
 QUEUES_SPEC="${QUEUES_SPEC:-$_D_QUEUES}"
+QUEUES_SPEC="$(printf '%s' "$QUEUES_SPEC" | tr '\n\t\r' '   ')"
 read -r -a QUEUES <<< "$QUEUES_SPEC"
 if [ "${#QUEUES[@]}" -lt 1 ]; then
     echo "ERROR: QUEUES_SPEC is empty: give name:ncpus:concurrency items." >&2
     exit 4
 fi
+_q_seen=" "
 for q in "${QUEUES[@]}"; do
     if ! printf '%s' "$q" | grep -Eq '^[A-Za-z0-9_]+:[1-9][0-9]*:[1-9][0-9]*$'; then
         echo "ERROR: QUEUES_SPEC item '${q}' is not name:ncpus:concurrency." >&2
         exit 4
     fi
+    _q_name="${q%%:*}"
+    case "$_q_seen" in
+        *" ${_q_name} "*)
+            echo "ERROR: QUEUES_SPEC names the queue '${_q_name}' twice: its two job arrays would write" >&2
+            echo "       the same task folders (sweep_${_q_name}_task<k>). Give each queue once." >&2
+            exit 4 ;;
+    esac
+    _q_seen="${_q_seen}${_q_name} "
 done
 # ===========================================================================
 
