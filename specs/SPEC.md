@@ -3820,9 +3820,17 @@ on davinci. The two files are replaced by the ones below.
      a bad reference, exit 2" covers every line between the markers,
      identification comments included, as before the amendment: the check
      is made before those lines are left out. Text only (F2): the header
-     of the patcher, the docstring of its self-test and the headers of the
-     two smoke tests name the identification comments; the printed rows
-     are unchanged.
+     of the patcher and the headers of the two smoke tests name the
+     identification comments, and the docstring of the self-test names its
+     check P18; the printed rows are unchanged.
+  6. Status (2026-12-23) [SANDBOX: python 3.13.18]: run by the
+     orchestrator on a clone of commit 148879f: `--self-test` PASS (with
+     P18); the report over `hpc/` REFERENCE 1, RULE A 2, exit 0;
+     `smoke_test_apply_async_receptors.py` 77 passed, 0 failed;
+     `smoke_test_async_receptors.py --no-sim` 38 passed, 0 failed, 4
+     skipped. Change audits (independent agents): of the amendment,
+     UNDECLARED DIFFERENCES, one MINOR, reverted (item 5); of the revert,
+     ONLY THE DECLARED CHANGE. Not run on davinci.
 
 ### Block 29: the astrocytes' default model: FM calcium set, no exogenous IP3 flux, O_N on [0.001, 0.1] (D-039)
 
@@ -4876,6 +4884,16 @@ campaign's `job_args.json` `lib_dir`).
      PRI 1, REC 1). `areas.yaml` describes the 16 areas and watches no file
      yet. The mathematical reading in each `statement` is the inventory's
      and its writer's: not confirmed by the author.
+     Independent checks of the first registration (commit 5b1b952): final
+     check PASS WITH ISSUES (`specs/test_reports/2026-12-23_1900_incremental.md`:
+     codes, places, place fingerprints and residues recomputed by the
+     tester's own code and equal; all 272 statements read against the code
+     without a disagreement; compiled single run and sweep equal to the
+     base; one MAJOR, the rule A blocks, settled in Block 27 amendment 4);
+     change audit UNDECLARED DIFFERENCES
+     (`specs/change_audits/2026-12-23_1900_register.md`: the same finding,
+     settled the same way; the sources differ by the comment lines only
+     and compiled runs give byte-equal arrays in both modes).
   11. Change scope of the first registration (for the change audit, D-049).
      Changes: in `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py`,
      `HPC_single_run.py` and `HPC_main_sweep.py`, comment lines of the form
