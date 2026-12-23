@@ -477,9 +477,12 @@ def a11(M):
     if old is None:
         skip('the rest of the file against %s: git show failed' % PRE_COMMIT)
         return
-    rest = b'\n'.join(lines[:m0] + lines[m1 + 3:o0 - 1] + lines[o1 + 1:])
-    check(rest == old, 'without the two blocks the file is that of %s, byte for byte (%d bytes)'
-          % (PRE_COMMIT, len(old)))
+    # Block 27, amendment 4: identification comments (`# codes:` lines, Block 31)
+    # are not part of the comparison.
+    rest = b'\n'.join(ln for ln in lines[:m0] + lines[m1 + 3:o0 - 1] + lines[o1 + 1:]
+                      if not ln.lstrip(b' ').startswith(b'# codes:'))
+    check(rest == old, 'without the two blocks and the identification comments the file is that of %s, '
+          'byte for byte (%d bytes)' % (PRE_COMMIT, len(old)))
 
 
 # ---------------------------------------------------------------------------

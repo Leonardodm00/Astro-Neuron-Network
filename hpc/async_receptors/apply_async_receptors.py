@@ -99,6 +99,7 @@ PRUNE_PREFIXES = ("campaign_", "scratch", "mea_out", ".", "__pycache__")
 DRIVER_PREFIX, DRIVER_SUFFIX = "HPC_", ".py"     # a driver: HPC_*.py ...
 LIBRARY_NAME = b"ASD_fun_BD_cpp"                 # ... whose bytes contain this
 RECORD_KEY = "async_receptor_scheme"             # keyless without this (any letter case)
+CODES_PREFIX = "# codes:"                        # identification comment, SPEC Block 31
 TO_PATCH = ("EARLIER", "STALE")
 ATTENTION = ("REFUSED", "NO KEY", "HELD", "FAILED", "GIT CLONE")
 
@@ -115,6 +116,12 @@ class BadReference(ValueError):
 # Custom: no library transplants marked blocks between files. Checked: difflib,
 # the patch(1) format (needs the same context in every copy; the copies differ).
 # ---------------------------------------------------------------------------
+def without_codes(lines):
+    """The lines without identification comments (SPEC Block 27, amendment 4):
+    such a line is neither compared nor transplanted."""
+    return [ln for ln in lines if not ln.lstrip(" ").startswith(CODES_PREFIX)]
+
+
 def marker_spans(lines):
     """((module begin, end), (operation begin, end)) line indices, or None when
     no line holds a marker; ValueError(reason) when the markers are damaged."""
@@ -164,8 +171,10 @@ def classify_lines(lines, ref):
     if spans is not None:
         (mb, me), (ob, oe) = spans
         wrong = [text for bad, text in (
-            (lines[mb:me + 1] != ref.module, "the module block differs from the reference's"),
-            (lines[ob:oe + 1] != ref.operation, "the operation block differs from the reference's")) if bad]
+            (without_codes(lines[mb:me + 1]) != ref.module,
+             "the module block differs from the reference's"),
+            (without_codes(lines[ob:oe + 1]) != ref.operation,
+             "the operation block differs from the reference's")) if bad]
         if wrong:
             return "STALE", "; ".join(wrong)
         return "RULE A", "both blocks identical to the reference's"
@@ -224,7 +233,7 @@ def load_reference(path):
         raise BadReference("%s: %s" % (path, e))
     if spans is None:
         raise BadReference("%s: no marker line of SPEC Block 26" % path)
-    module, operation = (lines[b:e + 1] for b, e in spans)
+    module, operation = (without_codes(lines[b:e + 1]) for b, e in spans)
     if any(ord(ch) > 127 for ln in module + operation for ch in ln):
         raise BadReference("%s: non-ASCII text between the markers" % path)
     return Reference(os.path.realpath(path), module, operation)
@@ -507,6 +516,11 @@ def self_test(reference):
             "altered": ([ln + " " if ln in MARKERS else ln for ln in good], "REFUSED"),
             "noanchor": ([ln for ln in earlier if not ln.startswith(ANCHOR_SYNAPSES)], "REFUSED"),
         }
+        coded = (lines[:mb] + [TEST_MODULE[0], CODES_PREFIX + " AA-BB-01"] + TEST_MODULE[1:]
+                 + lines[me + 1:ob]
+                 + [TEST_OPERATION[0], "    " + CODES_PREFIX + " AA-BB-01 AA-CC-02"]
+                 + TEST_OPERATION[1:] + lines[oe + 1:])
+        cases["coded"] = (coded, "RULE A")
         paths = {k: write("tree/%s/%s" % (k, TARGET), v[0]) for k, v in cases.items()}
         paths["pruned"] = write("tree/early/campaign_x/" + TARGET, earlier)
         old = time.time() - 30 * 3600
@@ -518,6 +532,11 @@ def self_test(reference):
         want[ref] = "REFERENCE"
         expect("P1 statuses, campaign output not entered", found == want)
         expect("P8 a refused file: exit 1", code == 1)
+        loaded = load_reference(paths["coded"])
+        expect("P18 identification comments: a copy with them is RULE A; a reference "
+               "with them is loaded without them",
+               found.get(paths["coded"]) == "RULE A"
+               and (loaded.module, loaded.operation) == (TEST_MODULE, TEST_OPERATION))
         code, _ = run(paths["early"], paths["stale"], paths["ruleA"])
         expect("P2 report mode: exit 3, nothing written", code == 3 and before == {
             p: (content(p), os.stat(p).st_mtime) for p in paths.values()}

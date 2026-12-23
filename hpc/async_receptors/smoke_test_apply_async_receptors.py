@@ -323,9 +323,13 @@ def p9(tmp, ref):
     root = os.path.join(REPO, ROOT_LIB)
     path = write(os.path.join(tmp, 'p9', 'root', NAME), old[ROOT_LIB])
     code, rows, out = tool('--reference', root, '--apply', path)
-    check((code, rows.get(path)) == (0, 'PATCHED') and read(path) == read(root),
-          'root copy of %s + the blocks of the working tree = the working tree\'s root library, byte for byte'
-          % PRE_COMMIT)
+    # Block 27, amendment 4: identification comments (`# codes:` lines, Block 31)
+    # are neither compared nor transplanted, so they are removed from the
+    # working tree's library before the byte comparison.
+    plain = b'\n'.join(ln for ln in read(root).split(b'\n') if not ln.lstrip(b' ').startswith(b'# codes:'))
+    check((code, rows.get(path)) == (0, 'PATCHED') and read(path) == plain,
+          'root copy of %s + the blocks of the working tree = the working tree\'s root library '
+          'without its identification comments, byte for byte' % PRE_COMMIT)
 
 
 def p10():
