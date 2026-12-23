@@ -1,161 +1,622 @@
-"""Smoke test for <ALGORITHM> -- Block <N> in specs/SPEC.md.
-
-Adapt this file for one algorithm: replace every EDIT marker and every
-NotImplementedError. A check that does not apply is not deleted; make it
-raise unittest.SkipTest("<reason>") so the summary shows why it was skipped.
-Until a check is adapted it is reported as TODO and the run fails, so an
-unadapted copy can never pass.
+"""Smoke test for the register of identification codes -- Block 31 in
+specs/SPEC.md (specs/register/eqcodes.py).
 
 Checks, from the strongest oracle to the weakest
-    test_known_answer   analytic or tabulated solution
-    test_reference      independent implementation (library function, or
-                        brute force on a tiny input)
-    test_convergence    discretisations only: observed order p in
-                        e(h) ~ C * h**p, where e(h) is the error at step h
-    test_invariants     conservation laws, symmetries, bounds, normalisation
-    test_contract       output shapes, dtypes and finiteness
-    test_determinism    identical output for an identical seed
-    test_edge_cases     degenerate or boundary inputs named in the spec
+    test_known_answer     normalise, fingerprint, digest on fixed strings; the
+                          residue of a small file written out by hand
+    test_reference        a correct register of a synthetic repository gives
+                          REGISTER OK with the counts expected
+    test_problem_kinds    each seeded defect gives exactly the kinds of
+                          problem that the definitions imply
+    test_convergence      skipped: not a discretisation
+    test_invariants       whitespace, annotate, freeze
+    test_annotate_layout  where the `# codes:` lines go, and their width
+    test_diff             two commits of the temporary repository
+    test_contract         public API, output lines, exit codes, render
+    test_determinism      two runs give the same bytes
+    test_edge_cases       empty register, line breaks, nested functions, files
+                          that are not Python, non-ASCII, missing files
+
+Every check builds its own repository in a temporary folder (test_diff with
+`git init`); nothing else is written and there is no network.
 
 Run
-    python tests/smoke/test_smoke_<algorithm>.py
+    python specs/register/smoke_test_eqcodes.py
         Prints the environment and a PASS / FAIL / ERROR / TODO / SKIP table,
         then the full message of every failure. Exit code 1 if any check
         failed, errored or is still TODO.
-    python -m pytest tests/smoke -q
-        The same checks through pytest (TODO checks show up as failures).
-
-Debug
-    A failed check_close() saves both arrays to
-        tests/smoke/artifacts/<check name>.npz
-    Inspect it with
-        d = np.load("tests/smoke/artifacts/<check name>.npz")
-        diff = d["actual"] - d["expected"]
-        np.unravel_index(np.argmax(np.abs(diff)), diff.shape)
+    python -m pytest specs/register/smoke_test_eqcodes.py -q
+        The same checks through pytest.
 
 Add a check
     Define a function test_<something>() with no arguments that raises
     AssertionError on failure; the runner below and pytest both pick it up.
 
-Keep this file pure ASCII (no Greek letters, dashes or arrows outside ASCII)
-so it survives transfer to the cluster.
+Keep this file pure ASCII, LF.
 """
 from __future__ import annotations
 
+import contextlib
+import copy
+import hashlib
 import importlib.metadata
+import io
+import json
 import platform
-import re
+import shutil
+import subprocess
 import sys
+import tempfile
 import time
 import traceback
 import unittest
 from pathlib import Path
 
-import numpy as np
-from numpy.testing import assert_allclose, assert_array_equal  # noqa: F401
+import yaml
 
-# EDIT: import the code under test, for example
-# from mypackage.model.integrators import trapezoid
+sys.dont_write_bytecode = True  # leave no __pycache__ beside the tool
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import eqcodes  # noqa: E402
 
-SEED = 12345  # EDIT if SPEC.md fixes a seed
-REPORT_PACKAGES = ("numpy", "scipy")  # EDIT: packages whose versions matter
-ARTIFACT_DIR = Path(__file__).resolve().parent / "artifacts"
-_SAVED_ARTIFACTS = []  # files written by check_close during this run
+REPORT_PACKAGES = ("PyYAML",)
+
+# Two functions; a model string with three units on two lines (NEU-VM and
+# NEU-HOLD share the first); the unit SYN-REL a second time in `copy_of_it`.
+MODEL = """\
+import math
+
+GAIN = 2.0
+
+
+def network(n):
+    eqs = '''
+    dV/dt = (EL - V)/tau : volt (unless refractory)
+    dg/dt = -g/tau_g     : siemens
+    '''
+    total = 0.0
+    for k in range(n):
+        total += u*x
+    return eqs, total
+
+
+def copy_of_it(n):
+    y = n + 1
+    total = 0.0
+    for k in range(n):
+        total += u*x
+    return total + y
+"""
+MODEL_PATH = "model/net.py"
+TABLE_PATH = "model/table.csv"
+TABLE = b"a,b\n1,2\n"
+
+VM = "dV/dt = (EL - V)/tau : volt"
+HOLD = "(unless refractory)"
+GATE = "dg/dt = -g/tau_g     : siemens"
+RELEASE = "for k in range(n):\n    total += u*x\n"
 
 
 # --------------------------------------------------------------- helpers ---
 
-def make_rng(seed: int = SEED) -> np.random.Generator:
-    """Fresh generator, to be passed explicitly to the code under test."""
-    return np.random.default_rng(seed)
+def text_place(symbol, text, file=MODEL_PATH, **more):
+    return dict(file=file, symbol=symbol, text=text, **more)
 
 
-def check_close(name, actual, expected, rtol=1e-12, atol=0.0):
-    """numpy.testing.assert_allclose that keeps the evidence on failure.
+def unit(code, places, **more):
+    revisions = [dict(rev="%02d" % n, date="2026-12-23", commit="abc1234",
+                      decision="D-052", block=31, change="revision %d" % n)
+                 for n in range(1, int(code[-2:]) + 1)]
+    out = dict(code=code, name="unit " + code, kind="equation",
+               statement="as in the source", reach="both", places=places,
+               history=revisions)
+    out.update(more)
+    return out
 
-    On failure both arrays are saved to ARTIFACT_DIR/<name>.npz before the
-    AssertionError propagates. Justify rtol and atol at the call site
-    (float64 roundoff, discretisation-error estimate, statistical spread).
-    """
-    actual = np.asarray(actual)
-    expected = np.asarray(expected)
+
+def base_units():
+    table = dict(file=TABLE_PATH, whole_file=True,
+                 sha256=hashlib.sha256(TABLE).hexdigest())
+    return [
+        unit("NEU-VM-01", [text_place("network", VM)]),
+        unit("NEU-HOLD-01", [text_place("network", HOLD)], kind="rule"),
+        unit("SYN-GATE-02", [text_place("network", GATE)], mirrors=["NEU-VM"]),
+        unit("SYN-REL-01", [text_place("network", RELEASE),
+                            text_place("copy_of_it", RELEASE)],
+             kind="algorithm", identical=True),
+        unit("DAT-TAB-03", [table], kind="data", reach="option:table"),
+    ]
+
+
+def write(root, path, data):
+    full = root / path
+    full.parent.mkdir(parents=True, exist_ok=True)
+    full.write_bytes(data if isinstance(data, bytes) else data.encode("utf-8"))
+
+
+def read(root, path):
+    return (root / path).read_bytes().decode("utf-8")
+
+
+def write_units(root, units):
+    # Through JSON, so that no YAML anchors are written for shared objects.
+    plain = json.loads(json.dumps(units))
+    write(root, "specs/register/units/base.yaml",
+          yaml.safe_dump({"units": plain}, sort_keys=False))
+
+
+def edit(root, path, old, new, count=1):
+    text = read(root, path)
+    assert text.count(old) >= 1, "the test's own edit finds no %r" % old
+    write(root, path, text.replace(old, new, count))
+
+
+def run(root, *args):
+    """(exit code, lines of standard output) of one command."""
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        code = eqcodes.main([args[0], "--root", str(root)] + list(args[1:]))
+    return code, out.getvalue().splitlines()
+
+
+@contextlib.contextmanager
+def repository(units=None, files=None, ready=True):
+    """A temporary repository; annotated, frozen and clean when `ready`."""
+    root = Path(tempfile.mkdtemp(prefix="eqcodes_smoke_"))
     try:
-        assert_allclose(actual, expected, rtol=rtol, atol=atol, err_msg=name)
-    except AssertionError:
-        ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
-        safe_name = re.sub(r"[^A-Za-z0-9_.-]+", "_", name)
-        path = ARTIFACT_DIR / f"{safe_name}.npz"
-        np.savez(path, actual=actual, expected=expected)
-        _SAVED_ARTIFACTS.append(path)
-        raise
+        for path, data in (files or {MODEL_PATH: MODEL,
+                                     TABLE_PATH: TABLE}).items():
+            write(root, path, data)
+        write_units(root, base_units() if units is None else units)
+        if ready:
+            for command in ("annotate", "freeze", "check"):
+                code, lines = run(root, command)
+                assert code == 0, (command, lines)
+        yield root
+    finally:
+        shutil.rmtree(root)
 
 
-def observed_order(h, err):
-    """Least-squares slope p of log e(h) = log C + p * log h.
-
-    h: step sizes (any order); err: positive errors e(h) at those steps.
-    """
-    h = np.asarray(h, dtype=float)
-    err = np.asarray(err, dtype=float)
-    if np.any(err <= 0.0):
-        raise ValueError("observed_order needs strictly positive errors")
-    slope, _intercept = np.polyfit(np.log(h), np.log(err), 1)
-    return float(slope)
+def kinds(root):
+    return {kind for kind, _subject, _message in eqcodes.check(root)}
 
 
 # ---------------------------------------------------------------- checks ---
 
 def test_known_answer():
-    # EDIT: an input whose exact output is known analytically or tabulated,
-    # e.g. check_close("known_answer", algorithm(x), exact, rtol=...)
-    raise NotImplementedError("EDIT: known-answer check")
+    cases = {
+        " a \t b\r\n\n c ": b"a b c",
+        "": b"",
+        "x  # Keep 'Case'": b"x # Keep 'Case'",
+        # Only space, tab, line feed and carriage return are whitespace.
+        "a\u00a0 b\x0c c": "a\u00a0 b\x0c c".encode("utf-8"),
+        "G\u00f3rski  2021": "G\u00f3rski 2021".encode("utf-8"),
+    }
+    for text, expected in cases.items():
+        assert eqcodes.normalise(text).encode("utf-8") == expected, repr(text)
+        assert (eqcodes.fingerprint(text)
+                == hashlib.sha256(expected).hexdigest()[:16]), repr(text)
+    # Published SHA-256 test vector for "abc" (FIPS 180-2).
+    assert eqcodes.fingerprint(" abc\n") == "ba7816bf8f01cfea"
+    assert (eqcodes.digest(["SYN-B-01", "NEU-A-02"])
+            == hashlib.sha256(b"NEU-A-02\nSYN-B-01\n").hexdigest()[:12])
+
+    # Residue by hand: longest text first, ties by stem, every occurrence in
+    # the file (that of `g` is not registered there); a text that is part of
+    # a placeholder does not touch it.
+    source = "def f():\n    a = p + q\n    b = p\n\n\ndef g():\n    A = p + q\n"
+    units = [unit("AA-SUM-01", [text_place("f", "a = p + q", "m.py")]),
+             unit("AA-ZED-01", [text_place("f", "p + q", "m.py")]),
+             unit("AA-DUP-01", [text_place("f", "b = p", "m.py")]),
+             unit("AA-ALSO-01", [text_place("f", "b = p", "m.py")]),
+             unit("AA-CAP-01", [text_place("g", "A", "m.py")])]
+    with repository(units, {"m.py": source}, ready=False) as root:
+        inner = "def f(): <<AA-SUM>> <<AA-ALSO>>"
+        outer = "def g(): <<AA-CAP>> = <<AA-ZED>>"
+
+        def sha(text):
+            return hashlib.sha256(text.encode("ascii")).hexdigest()[:16]
+        assert eqcodes.residues(root) == {
+            "files": {"m.py": sha(inner + " " + outer)},
+            "symbols": {"m.py": {"f": sha(inner), "g": sha(outer)}}}
 
 
 def test_reference():
-    # EDIT: compare with an independent implementation on a tiny input,
-    # e.g. a SciPy routine, or a brute-force loop that is obviously correct.
-    raise NotImplementedError("EDIT: reference-implementation check")
+    with repository() as root:
+        code, lines = run(root, "check")
+        assert (code, lines) == (0, [
+            "REGISTER OK: 5 codes in force, 6 places, 2 files"]), lines
+        assert eqcodes.check(root) == []
+        assert eqcodes.codes_in_force(root) == [
+            "DAT-TAB-03", "NEU-HOLD-01", "NEU-VM-01", "SYN-GATE-02",
+            "SYN-REL-01"]
+
+
+def test_problem_kinds():
+    """One defect at a time in a clean repository, with the exact set of
+    kinds. A changed or repeated unit also changes the residue and the codes
+    of its statement, by their definitions, so RESIDUE and COMMENT come with
+    MISSING and AMBIGUOUS."""
+    def source(old, new, count=1):
+        return lambda root: edit(root, MODEL_PATH, old, new, count)
+
+    def register(change):
+        def apply(root):
+            units = base_units()
+            change(units)
+            write_units(root, units)
+        return apply
+
+    def differ(root):
+        # Source and register changed together: each text is found, but the
+        # two copies are no longer equal.
+        head, tail = read(root, MODEL_PATH).split("def copy_of_it")
+        write(root, MODEL_PATH, head + "def copy_of_it"
+              + tail.replace("total += u*x", "total += u*z"))
+        units = base_units()
+        units[3]["places"][1]["text"] = RELEASE.replace("u*x", "u*z")
+        write_units(root, units)
+
+    def into_string(root):
+        line = "    # codes: NEU-HOLD-01 NEU-VM-01 SYN-GATE-02\n"
+        edit(root, MODEL_PATH, line, "")
+        edit(root, MODEL_PATH, "    eqs = '''\n", "    eqs = '''\n" + line)
+
+    def second_revision(units):
+        units.append(copy.deepcopy(units[4]))
+        units[-1].update(code="DAT-TAB-02", history=units[4]["history"][:2])
+
+    def malformed(units):
+        units.append(copy.deepcopy(units[4]))
+        units[-1].update(code="dat-other-03")
+
+    codes_line = "    # codes: NEU-HOLD-01 NEU-VM-01 SYN-GATE-02\n"
+    table = [
+        ("a character changed inside a unit", source("(EL - V)", "(EL + V)"),
+         {"MISSING", "RESIDUE", "COMMENT"}),
+        ("a unit repeated in its scope, same statement",
+         source("(unless refractory)",
+                "(unless refractory) (unless refractory)"),
+         {"AMBIGUOUS", "RESIDUE"}),
+        ("a line added outside every unit",
+         source("    y = n + 1\n", "    y = n + 1\n    y = y + 1\n"),
+         {"RESIDUE"}),
+        ("an identical pair made to differ", differ, {"IDENTICAL"}),
+        ("a data file changed",
+         lambda root: write(root, TABLE_PATH, TABLE + b"3,4\n"), {"DATA"}),
+        ("a data file removed",
+         lambda root: (root / TABLE_PATH).unlink(), {"DATA"}),
+        ("a codes line removed", source(codes_line, ""), {"COMMENT"}),
+        ("a codes line edited", source("NEU-VM-01", "NEU-VM-02"), {"COMMENT"}),
+        ("a codes line too many",
+         source("    y = n", "    # codes: SYN-REL-01\n    y = n"),
+         {"COMMENT"}),
+        # The line is then part of the string, hence of the residue.
+        ("a codes line moved into a string", into_string,
+         {"COMMENT", "RESIDUE"}),
+        ("a stem in force twice", register(second_revision), {"SCHEMA"}),
+        ("a revision gap", register(lambda u: u[4]["history"].pop(1)),
+         {"SCHEMA"}),
+        ("a last revision that is not the code's",
+         register(lambda u: u[4]["history"].pop()), {"SCHEMA"}),
+        ("a malformed code", register(malformed), {"SCHEMA"}),
+        ("an unknown stem in mirrors",
+         register(lambda u: u[2].update(mirrors=["NEU-NONE"])), {"SCHEMA"}),
+        ("a register file that is not YAML",
+         lambda root: write(root, "specs/register/units/z.yaml", "units: ["),
+         {"SCHEMA"}),
+        ("a key given twice in a unit",
+         lambda root: write(root, "specs/register/units/z.yaml",
+                            "units:\n- code: A\n  code: B\n"), {"SCHEMA"}),
+    ]
+    for name, defect, expected in table:
+        with repository() as root:
+            defect(root)
+            problems = eqcodes.check(root)
+            assert {p[0] for p in problems} == expected, (name, problems)
+
+    # The residue names the file and the symbol, and only the symbol touched.
+    with repository() as root:
+        edit(root, MODEL_PATH, "    y = n + 1\n", "    y = n + 2\n")
+        found = eqcodes.check(root)
+        assert [p[:2] for p in found] == [("RESIDUE", MODEL_PATH)] * 2, found
+        assert "the file" in found[0][2] and "copy_of_it" in found[1][2], found
+    # A character added right after a unit leaves its text in place.
+    with repository() as root:
+        edit(root, MODEL_PATH, "/tau : volt", "/tau : volt2")
+        assert kinds(root) == {"RESIDUE"}
+
+    # Two overlapping texts; the contained one changes no residue, so after
+    # annotate nothing but the overlap is left.
+    units = base_units() + [unit("NEU-LEAK-01",
+                                 [text_place("network", "(EL - V)/tau")])]
+    with repository() as root:
+        write_units(root, units)
+        assert run(root, "annotate")[0] == 0
+        assert kinds(root) == {"OVERLAP"}
+        assert run(root, "freeze")[0] == 1
+
+    # All problems are reported, not only the first.
+    with repository() as root:
+        edit(root, MODEL_PATH, "(EL - V)", "(EL + V)")
+        write(root, TABLE_PATH, b"")
+        assert kinds(root) == {"MISSING", "RESIDUE", "COMMENT", "DATA"}
 
 
 def test_convergence():
-    # EDIT (discretisations): errors at decreasing step sizes h, e.g.
-    #   hs = np.array([...]); errs = np.array([abs(run(h) - exact) for h in hs])
-    #   p = observed_order(hs, errs)
-    #   assert abs(p - EXPECTED_ORDER) < 0.1, f"observed order {p:.3f}"
-    # Not a discretisation: raise unittest.SkipTest("<reason>").
-    raise NotImplementedError("EDIT: convergence check")
+    raise unittest.SkipTest("not a discretisation")
 
 
 def test_invariants():
-    # EDIT: properties that must hold for any valid input: conservation,
-    # symmetry, bounds, normalisation, linearity, exactness on a class of
-    # inputs the method integrates or fits exactly.
-    raise NotImplementedError("EDIT: invariant check")
+    # Whitespace: deeper indentation, wider runs, trailing spaces, CRLF. The
+    # single space inside the `# codes:` lines is fixed by the contract.
+    with repository() as root:
+        text = read(root, MODEL_PATH)
+        rows = []
+        for row in text.splitlines():
+            body = row.lstrip(" ")
+            indent = " " * (2 * (len(row) - len(body)))
+            if not body.startswith("# codes:"):
+                body = body.replace(" ", "  ") + "  "
+            rows.append(indent + body)
+        write(root, MODEL_PATH, "\r\n".join(rows) + "\r\n\r\n")
+        assert eqcodes.check(root) == [], eqcodes.check(root)
+
+    with repository(ready=False) as root:
+        before = eqcodes.residues(root)
+        code, lines = run(root, "annotate", "--dry-run")
+        assert (code, lines) == (1, [MODEL_PATH]), lines
+        assert read(root, MODEL_PATH) == MODEL
+        assert run(root, "annotate")[0] == 0
+        once = read(root, MODEL_PATH)
+        assert once != MODEL and eqcodes.residues(root) == before
+        assert run(root, "annotate") == (0, [])
+        assert run(root, "annotate", "--dry-run") == (0, [])
+        assert read(root, MODEL_PATH) == once
+        kept = [r for r in once.splitlines(True) if "# codes:" not in r]
+        assert "".join(kept) == MODEL
+        assert kinds(root) == {"RESIDUE"}
+        assert run(root, "freeze")[0] == 0
+        assert eqcodes.check(root) == []
+        stored = yaml.safe_load(read(root, "specs/register/residues.yaml"))
+        assert stored == before
+
+    # A unit retired: its line is stale, annotate removes it.
+    with repository() as root:
+        units = base_units()
+        units[3]["status"] = "retired"
+        write_units(root, units)
+        assert "COMMENT" in kinds(root)
+        assert run(root, "annotate")[0] == 0 and run(root, "freeze")[0] == 0
+        assert eqcodes.check(root) == []
+        assert "SYN-REL" not in read(root, MODEL_PATH)
+
+
+def test_annotate_layout():
+    many = "    s = '''\n" + "".join("    q%d = %d\n" % (k, k)
+                                     for k in range(8)) + "    '''\n"
+    source = ("import functools\n\n\n"
+              "@functools.lru_cache\n"
+              "def f(x):\n"
+              + many +
+              "    a = 1; b = 2\n"
+              "    return s\n\n\n"
+              "def g(x): return x*2\n")
+    units = [unit("MOD-Q%d-01" % k, [text_place("f", "q%d = %d" % (k, k),
+                                                "m.py")]) for k in range(8)]
+    units += [unit("MOD-DEC-01", [text_place("<module>", "def f(x):", "m.py")]),
+              unit("MOD-SEMI-01", [text_place("f", "b = 2", "m.py")]),
+              unit("MOD-ONE-01", [text_place("g", "return x*2", "m.py")])]
+    with repository(units, {"m.py": source}) as root:
+        rows = read(root, "m.py").splitlines()
+        at = rows.index("@functools.lru_cache")
+        assert rows[at - 1] == "# codes: MOD-DEC-01", rows
+        at = rows.index("    s = '''")
+        assert rows[at - 2:at] == [
+            "    # codes: MOD-Q0-01 MOD-Q1-01 MOD-Q2-01 MOD-Q3-01 MOD-Q4-01 "
+            "MOD-Q5-01",
+            "    # codes: MOD-Q6-01 MOD-Q7-01"], rows
+        assert max(len(r) for r in rows) <= 79
+        assert rows[rows.index("    a = 1; b = 2") - 1] == (
+            "    # codes: MOD-SEMI-01")
+        assert rows[-2:] == ["# codes: MOD-ONE-01", "def g(x): return x*2"]
+        compile("\n".join(rows), "m.py", "exec")
+
+    # A line written inside a text that spans two statements does not hide it.
+    source = "def f(a, b):\n    c = a\n    d = b; e = 1\n    return c\n"
+    units = [unit("MOD-TWO-01", [text_place("f", "c = a\nd = b", "m.py")]),
+             unit("MOD-END-01", [text_place("f", "e = 1", "m.py")])]
+    with repository(units, {"m.py": source}) as root:
+        assert read(root, "m.py").count("# codes:") == 2
+
+
+def test_diff():
+    def git(root, *args):
+        done = subprocess.run(
+            ["git", "-C", str(root), "-c", "user.name=smoke",
+             "-c", "user.email=smoke@example.invalid",
+             "-c", "commit.gpgsign=false", "-c", "core.autocrlf=false"]
+            + list(args), stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        assert done.returncode == 0, done.stdout
+        return done.stdout.decode("ascii", "replace").strip()
+
+    def commit(root):
+        git(root, "add", "-A")
+        git(root, "commit", "-q", "--allow-empty", "-m", "state")
+        return git(root, "rev-parse", "HEAD")
+
+    with repository() as root:
+        git(root, "init", "-q")
+        first = commit(root)
+        same = commit(root)
+        assert run(root, "diff", first, same) == (0, [])
+
+        # One change of each sort: NEU-VM revised, NEU-NEW added, NEU-HOLD
+        # retired, SYN-GATE changed under its code, a line added in copy_of_it.
+        edit(root, MODEL_PATH, "(EL - V)", "(EL + V)")
+        edit(root, MODEL_PATH, "-g/tau_g", "-g/tau_h")
+        edit(root, MODEL_PATH, "y = n + 1", "y = n + 3")
+        units = base_units()
+        units[0] = unit("NEU-VM-02",
+                        [text_place("network", VM.replace("-", "+"))])
+        units[1]["status"] = "retired"
+        units[2]["places"][0]["text"] = GATE.replace("tau_g", "tau_h")
+        units.append(unit("NEU-NEW-01", [text_place("network", "return eqs")]))
+        write_units(root, units)
+        second = commit(root)
+        # The working tree is not read: spoil it.
+        shutil.rmtree(root / "specs")
+        (root / MODEL_PATH).unlink()
+        state = git(root, "status", "--porcelain")
+        code, lines = run(root, "diff", first, second)
+        assert git(root, "status", "--porcelain") == state
+        assert code == 1
+        old, new = (eqcodes.fingerprint(t) for t in
+                    (GATE, GATE.replace("tau_g", "tau_h")))
+        assert lines[:4] == [
+            "RETIRED: NEU-HOLD-01", "ADDED: NEU-NEW-01",
+            "REVISED: NEU-VM-01 -> NEU-VM-02",
+            "TEXT: SYN-GATE-02 unchanged, but %s:network: %s -> %s"
+            % (MODEL_PATH, old, new)], lines
+        assert [r.split(": ")[1] for r in lines[4:]] == [
+            MODEL_PATH, MODEL_PATH + ":copy_of_it", MODEL_PATH + ":network"]
+        assert all(r.startswith("RESIDUE: ") for r in lines[4:])
+
+        # Only a revision: text, register and code together, no residue.
+        git(root, "checkout", "-q", "-f", first)
+        edit(root, MODEL_PATH, "(EL - V)", "(EL + V)")
+        units = base_units()
+        units[0] = unit("NEU-VM-02",
+                        [text_place("network", VM.replace("-", "+"))])
+        write_units(root, units)
+        assert run(root, "annotate")[0] == 0
+        assert eqcodes.check(root) == []
+        code, lines = run(root, "diff", first, commit(root))
+        assert (code, lines) == (1, ["REVISED: NEU-VM-01 -> NEU-VM-02"]), lines
+        with contextlib.redirect_stderr(io.StringIO()):
+            assert run(root, "diff", first, "no-such-commit") == (2, [])
 
 
 def test_contract():
-    # EDIT: output shape and axis order, dtype, finiteness, units where they
-    # are checkable, e.g.
-    #   out = algorithm(x)
-    #   assert out.shape == (n_trials, n_bins), out.shape
-    #   assert out.dtype == np.float64, out.dtype
-    #   assert np.all(np.isfinite(out))
-    raise NotImplementedError("EDIT: output-contract check")
+    kinds_known = ("SCHEMA", "MISSING", "AMBIGUOUS", "IDENTICAL", "DATA",
+                   "RESIDUE", "COMMENT", "OVERLAP", "REGISTER OK")
+    with repository() as root:
+        code, lines = run(root, "list")
+        assert (code, lines) == (0, eqcodes.codes_in_force(root))
+        code, lines = run(root, "list", "--json")
+        assert json.loads("\n".join(lines)) == eqcodes.codes_in_force(root)
+        code, lines = run(root, "digest")
+        assert lines == [eqcodes.digest(eqcodes.codes_in_force(root))]
+        units = eqcodes.load_register(root)
+        assert [u["code"] for u in units] == [u["code"] for u in base_units()]
+
+        assert run(root, "render")[0] == 0
+        page = (root / "specs/REGISTER.md").read_bytes()
+        assert run(root, "render")[0] == 0
+        assert (root / "specs/REGISTER.md").read_bytes() == page
+        text = page.decode("utf-8")
+        assert ("| NEU-VM-01 | unit NEU-VM-01 | equation | both | "
+                "`model/net.py:network` | `%s` |" % eqcodes.fingerprint(VM)
+                ) in text, text
+        assert text.count("| DAT-TAB-0") == 4  # in force, three revisions
+
+        good = {line.split(":")[0] for line in run(root, "check")[1]}
+        assert good == {"REGISTER OK"}
+        edit(root, MODEL_PATH, "(EL - V)", "(EL + V)")
+        write(root, TABLE_PATH, b"")
+        code, lines = run(root, "check")
+        assert code == 1 and len(lines) == len(eqcodes.check(root))
+        assert all(line.split(":")[0] in kinds_known for line in lines), lines
+        frozen = read(root, "specs/register/residues.yaml")
+        code, lines = run(root, "freeze")
+        assert code == 1 and lines
+        assert read(root, "specs/register/residues.yaml") == frozen
+
+        # The command line itself, and its default root.
+        script = root / "specs/register/eqcodes.py"
+        shutil.copy(eqcodes.__file__, script)
+        done = subprocess.run([sys.executable, str(script), "check"],
+                              stdout=subprocess.PIPE, cwd=tempfile.gettempdir())
+        assert done.returncode == 1
+        assert done.stdout.decode("utf-8").splitlines() == run(root, "check")[1]
 
 
 def test_determinism():
-    # EDIT: two runs with the same seed must give bit-identical output, e.g.
-    #   a = algorithm(x, rng=make_rng()); b = algorithm(x, rng=make_rng())
-    #   assert_array_equal(a, b)
-    # No randomness: raise unittest.SkipTest("deterministic algorithm").
-    raise NotImplementedError("EDIT: determinism check")
+    results = []
+    for _ in range(2):
+        with repository() as root:
+            assert run(root, "render")[0] == 0
+            results.append([read(root, p) for p in (
+                MODEL_PATH, "specs/register/residues.yaml",
+                "specs/REGISTER.md")])
+    assert results[0] == results[1]
 
 
 def test_edge_cases():
-    # EDIT: degenerate and boundary inputs named in SPEC.md (empty input,
-    # single sample, zero-length interval, constant signal, ...), each with
-    # its expected behaviour: a value, or a specific exception.
-    raise NotImplementedError("EDIT: edge-case check")
+    # Empty register: with no file, and with an empty list.
+    with repository(units=[], files={"a.txt": "x"}) as root:
+        expected = (0, ["REGISTER OK: 0 codes in force, 0 places, 0 files"])
+        assert run(root, "check") == expected
+        (root / "specs/register/units/base.yaml").unlink()
+        assert run(root, "check") == expected
+        (root / "specs/register/units").rmdir()
+        assert kinds(root) == {"SCHEMA"}  # a wrong --root is not "OK"
+
+    # Occurrences are counted without overlap: "zz" twice in "zzzz".
+    units = [unit("AA-PAIR-01", [text_place("<module>", "zz", "a.txt",
+                                            count=2)])]
+    with repository(units, {"a.txt": "zzzz"}) as root:
+        assert eqcodes.check(root) == []
+
+    # Nested function; the first definition of a name at its level; a file
+    # that is not Python; non-ASCII text; no line end at the end of the file;
+    # a byte-order mark.
+    source = ("\ufeffdef outer():\n    # G\u00f3rski \u2014 eq. 2.1\n"
+              "    def inner(v):\n        w = v*2\n        return w\n"
+              "    return inner\n\n\n"
+              "if True:\n    def twin():\n        return 1\n"
+              "else:\n    def twin():\n        return 2\n"
+              "NAME = 'G\u00f3rski'; END = 1")
+    notes = "step 1:  do\n  this\n# codes: not ours\n"
+    units = [unit("AA-NEST-01", [text_place("outer.inner", "w = v*2", "m.py")]),
+             unit("AA-TWIN-01", [text_place("twin", "return 1", "m.py")]),
+             unit("AA-NAME-01", [text_place("<module>", "NAME = 'G\u00f3rski'",
+                                            "m.py")]),
+             unit("AA-NOTE-01", [text_place("<module>", "1: do this",
+                                            "n.txt")])]
+    with repository(units, {"m.py": source, "n.txt": notes}) as root:
+        assert read(root, "n.txt") == notes
+        text = read(root, "m.py")
+        assert text.startswith("\ufeffdef outer")
+        assert ("        # codes: AA-NEST-01\n        w = v*2\n") in text
+        assert text.endswith("\n# codes: AA-NAME-01\n"
+                             "NAME = 'G\u00f3rski'; END = 1")
+        path = root / "m.py"
+        assert eqcodes.scope_text(path, "outer.inner").startswith(
+            "    def inner(v):\n")
+        assert "return 1" in eqcodes.scope_text(path, "twin")
+        assert eqcodes.scope_text(root / "n.txt", "<module>") == notes
+        for name, symbol in (("m.py", "inner"), ("n.txt", "outer")):
+            try:
+                eqcodes.scope_text(root / name, symbol)
+            except KeyError:
+                continue
+            raise AssertionError("no KeyError for %s in %s" % (symbol, name))
+        # A comment line in a file that is not Python is ordinary text.
+        edit(root, "n.txt", "not ours", "changed")
+        assert kinds(root) == {"RESIDUE"}
+        edit(root, "n.txt", "changed", "not ours")
+
+        # A file that does not parse, a symbol gone, a file gone.
+        edit(root, "m.py", "return inner", "return inner)")
+        assert "MISSING" in kinds(root)
+        edit(root, "m.py", "return inner)", "return inner")
+        assert kinds(root) == set()
+        edit(root, "m.py", "def inner", "def other")
+        assert "MISSING" in kinds(root)
+        path.unlink()
+        problems = eqcodes.check(root)
+        assert {p[0] for p in problems} == {"MISSING"}, problems
+        assert len(problems) == 3 and "does not exist" in problems[0][2]
 
 
 # ---------------------------------------------------------------- runner ---
@@ -168,7 +629,6 @@ def _environment():
         except importlib.metadata.PackageNotFoundError:
             parts.append(f"{package} (not installed)")
     parts.append(platform.platform())
-    parts.append(f"seed {SEED}")
     return " | ".join(parts)
 
 
@@ -207,8 +667,6 @@ def main():
     counts = {s: sum(1 for r in results if r[1] == s)
               for s in ("PASS", "FAIL", "ERROR", "TODO", "SKIP")}
     print("\n-- " + ", ".join(f"{n} {s.lower()}" for s, n in counts.items()))
-    for path in _SAVED_ARTIFACTS:
-        print(f"-- arrays from a failed comparison: {path}")
     failed = counts["FAIL"] + counts["ERROR"] + counts["TODO"]
     return 1 if failed else 0
 

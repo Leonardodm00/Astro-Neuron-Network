@@ -7,69 +7,1170 @@ code to the exact text of its unit in the source; this tool checks that tie.
 
 The full contract (definitions, file format, residue, code comments, command
 line, problem kinds, test oracles) is the entry "Block 31" of specs/SPEC.md.
-This file is the stub of that contract: signatures and docstrings only.
 
 Commands:  check | freeze | annotate [--dry-run] | list [--json] | digest |
            render | diff <commit_a> <commit_b>      (all take --root <repo root>)
 
+Order after a change of the source: edit the register, `annotate`, `freeze`,
+`check`, `render`.
+
+Exit codes: 0 nothing to report, 1 problems or differences reported, 2 the
+command could not run (bad arguments, unreadable register, unknown commit).
+
 Python 3.9 or later; standard library and PyYAML only. Pure ASCII, LF.
 """
-from pathlib import Path
+import argparse
+import ast
+import bisect
+import datetime
+import hashlib
+import io
+import json
+import re
+import subprocess
+import sys
+import tokenize
+import warnings
+from collections import Counter
+from pathlib import Path, PurePosixPath
 
+import yaml
+
+UNITS_DIR = "specs/register/units"
+RESIDUES_FILE = "specs/register/residues.yaml"
+RENDERED_FILE = "specs/REGISTER.md"
+
+CODE_RE = re.compile(r"[A-Z]{2,4}-[A-Z0-9]{2,6}-[0-9]{2}")
+STEM_RE = re.compile(r"[A-Z]{2,4}-[A-Z0-9]{2,6}")
+REACH_RE = re.compile(r"both|full|neuronal|option:\S.*")
+KINDS = ("equation", "rule", "algorithm", "coupling", "scheme", "table", "data")
+STATUSES = ("in force", "retired")
+UNIT_KEYS = {"code", "name", "kind", "statement", "stated_in", "reach",
+             "mirrors", "label", "status", "places", "identical", "history"}
+REVISION_REQUIRED = ("rev", "date", "commit", "decision", "block", "change")
+REVISION_KEYS = set(REVISION_REQUIRED) | {"evidence", "results"}
+TEXT_PLACE_KEYS = {"file", "symbol", "text", "count", "whole_file"}
+FILE_PLACE_KEYS = {"file", "whole_file", "sha256"}
+
+MODULE = "<module>"
+COMMENT_PREFIX = "# codes:"
+COMMENT_COLUMNS = 79
+
+# The whitespace of the contract, and nothing else (not form feed, not the
+# Unicode spaces that the class \s would take).
+NOT_SPACE_RE = re.compile(r"[^ \t\n\r]+")
+LINE_RE = re.compile(r"[^\r\n]*(?:\r\n|\n|\r)|[^\r\n]+")
+
+
+# -------------------------------------------------------------- definitions ---
 
 def normalise(text: str) -> str:
     """N(text): every maximal run of whitespace becomes one space; leading and
     trailing space removed; nothing else altered."""
-    raise NotImplementedError
+    return " ".join(NOT_SPACE_RE.findall(text))
 
 
 def fingerprint(text: str) -> str:
     """First 16 hexadecimal digits of the SHA-256 of normalise(text), UTF-8."""
-    raise NotImplementedError
+    return hashlib.sha256(normalise(text).encode("utf-8")).hexdigest()[:16]
+
+
+def digest(codes: list) -> str:
+    """First 12 hexadecimal digits of the SHA-256 of the sorted codes joined
+    by line feeds, with a final line feed."""
+    joined = "\n".join(sorted(codes)) + "\n"
+    return hashlib.sha256(joined.encode("utf-8")).hexdigest()[:12]
+
+
+def _stem(code):
+    return code.rsplit("-", 1)[0]
+
+
+class _Normalised:
+    """N(text) with the position in `text` of each of its characters."""
+
+    def __init__(self, text):
+        words = list(NOT_SPACE_RE.finditer(text))
+        self.text = " ".join(m.group() for m in words)
+        self._origin = [m.start() for m in words]
+        self._start = []
+        position = 0
+        for match in words:
+            self._start.append(position)
+            position += len(match.group()) + 1
+
+    def _to_source(self, position):
+        word = bisect.bisect_right(self._start, position) - 1
+        return self._origin[word] + position - self._start[word]
+
+    def occurrences(self, target):
+        """[(start, end)] in the source text of the non-overlapping
+        occurrences, left to right, of the normalised, non-empty `target`."""
+        found = []
+        position = self.text.find(target)
+        while position >= 0:
+            last = position + len(target) - 1
+            found.append((self._to_source(position), self._to_source(last) + 1))
+            position = self.text.find(target, last + 1)
+        return found
+
+
+# ------------------------------------------------------------ source files ---
+
+class _SourceError(Exception):
+    """A source file that cannot be decoded, tokenized or parsed."""
+
+
+class _Scope:
+    """A symbol: its character span and the first and last line (from 0) of
+    each of its top-level statements."""
+
+    def __init__(self, start, end, statements):
+        self.start, self.end, self.statements = start, end, statements
+
+
+def _parse(text):
+    """ast.parse without the warnings about the source it reads."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        return ast.parse(text)
+
+
+def _is_python(path):
+    return str(path).endswith(".py")
+
+
+class _Source:
+    """One source file. With strip=True, `text` is the file without its
+    `# codes:` comment lines, which are kept apart in `comments`: {index of the
+    line of `text` they stand above: [raw lines]}."""
+
+    def __init__(self, data, is_python, strip=True):
+        self.is_python = is_python
+        self.comments = {}
+        self.raw_numbers = []     # line of the raw file of each line of text
+        try:
+            self.encoding = "utf-8"
+            if is_python:
+                self.encoding = tokenize.detect_encoding(
+                    io.BytesIO(data).readline)[0]
+            self.lines = LINE_RE.findall(data.decode(self.encoding))
+            if is_python:
+                self._read_python(strip)
+        except (SyntaxError, ValueError, tokenize.TokenError,
+                RecursionError) as exc:
+            raise _SourceError("%s: %s" % (type(exc).__name__, exc)) from None
+        if not self.raw_numbers:
+            self.raw_numbers = list(range(1, len(self.lines) + 1))
+        self.text = "".join(self.lines)
+        self._offsets = [0]
+        for line in self.lines:
+            self._offsets.append(self._offsets[-1] + len(line))
+        self._scopes = {}
+        self._normalised = {}
+
+    def _read_python(self, strip):
+        lines = self.lines
+        # Parsed first: ast gives the clearer message on a broken file.
+        tree = _parse("".join(lines))
+        own, logical, first = set(), {}, None
+        silent = (tokenize.NL, tokenize.INDENT, tokenize.DEDENT,
+                  tokenize.ENDMARKER)
+        for token in tokenize.generate_tokens(iter(lines + [""]).__next__):
+            row = token.start[0] - 1
+            if token.type == tokenize.COMMENT:
+                if (token.string.startswith(COMMENT_PREFIX)
+                        and not lines[row][:token.start[1]].strip()):
+                    own.add(row)
+            elif token.type == tokenize.NEWLINE:
+                for index in range(first if first is not None else row, row + 1):
+                    logical.setdefault(index, first if first is not None else row)
+                first = None
+            elif token.type not in silent and first is None:
+                first = row
+        if strip and own:
+            kept = [i for i in range(len(lines)) if i not in own]
+            new_index = {old: new for new, old in enumerate(kept)}
+            for row in sorted(own):
+                above = bisect.bisect_right(kept, row)
+                self.comments.setdefault(above, []).append(lines[row])
+            self.lines = [lines[i] for i in kept]
+            self.raw_numbers = [i + 1 for i in kept]
+            logical = {new_index[i]: new_index[f] for i, f in logical.items()
+                       if i in new_index}
+            tree = _parse("".join(self.lines))
+        self._tree = tree
+        self._logical = logical
+
+    def scope(self, symbol):
+        """The _Scope of `symbol`; KeyError when it does not exist."""
+        if symbol not in self._scopes:
+            self._scopes[symbol] = self._find_scope(symbol)
+        return self._scopes[symbol]
+
+    def _find_scope(self, symbol):
+        if symbol == MODULE:
+            body = self._tree.body if self.is_python else []
+            return _Scope(0, len(self.text), self._statements(body))
+        if not self.is_python:
+            raise KeyError(symbol)
+        node = self._tree
+        for name in symbol.split("."):
+            node = next((d for d in _definitions(node) if d.name == name), None)
+            if node is None:
+                raise KeyError(symbol)
+        return _Scope(self._offsets[node.lineno - 1],
+                      self._offsets[node.end_lineno],
+                      self._statements(node.body))
+
+    @staticmethod
+    def _statements(body):
+        spans = []
+        for node in body:
+            first = min([node.lineno] + [d.lineno for d in
+                                         getattr(node, "decorator_list", [])])
+            spans.append((first - 1, node.end_lineno - 1))
+        return spans
+
+    def normalised(self, symbol):
+        """_Normalised of the scope text of `symbol`."""
+        if symbol not in self._normalised:
+            scope = self.scope(symbol)
+            self._normalised[symbol] = _Normalised(
+                self.text[scope.start:scope.end])
+        return self._normalised[symbol]
+
+    def occurrences(self, symbol, target):
+        """Character spans in `text` of `target` within the scope."""
+        base = self.scope(symbol).start
+        return [(base + a, base + b)
+                for a, b in self.normalised(symbol).occurrences(target)]
+
+    def comment_line(self, symbol, offset):
+        """Index of the line above which the code of a text starting at
+        `offset` is written, or None when no top-level statement of the scope
+        holds it. A statement that does not begin its own logical line (`def
+        f(x): return x`, `a = 1; b = 2`) takes the beginning of that line."""
+        line = bisect.bisect_right(self._offsets, offset) - 1
+        for first, last in self.scope(symbol).statements:
+            if first <= line <= last:
+                return self._logical.get(first, first)
+        return None
+
+    def eol(self, index):
+        """Line end of line `index`, or of the file when that line has none."""
+        for line in [self.lines[index]] + self.lines:
+            match = re.search(r"[\r\n]+$", line)
+            if match:
+                return match.group()
+        return "\n"
+
+    def with_comments(self, comments):
+        """Bytes of the file with the given `# codes:` lines."""
+        out = []
+        for index, line in enumerate(self.lines):
+            out.extend(comments.get(index, ()))
+            out.append(line)
+        return "".join(out).encode(self.encoding)
+
+
+def _definitions(node):
+    """Functions and classes at the level of `node`, in source order; those
+    inside an `if`, `try`, `with` or loop of that level belong to it."""
+    for child in ast.iter_child_nodes(node):
+        if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef,
+                              ast.ClassDef)):
+            yield child
+        elif not isinstance(child, (ast.expr, ast.arguments)):
+            yield from _definitions(child)
+
+
+def scope_text(path: Path, symbol: str) -> str:
+    """Source text of `symbol` in the file `path`: the whole file for
+    '<module>', the only symbol of a file that is not Python; otherwise the
+    lines lineno..end_lineno of the function or class with that dotted
+    qualified name. Raises KeyError when the symbol does not exist."""
+    path = Path(path)
+    try:
+        source = _Source(path.read_bytes(), _is_python(path), strip=False)
+    except _SourceError as exc:
+        raise ValueError("%s: %s" % (path, exc)) from None
+    scope = source.scope(symbol)
+    return source.text[scope.start:scope.end]
+
+
+# ------------------------------------------- where the files are read from ---
+
+class _WorkTree:
+    """Files of the working tree under `root`."""
+
+    def __init__(self, root):
+        self.root = Path(root)
+
+    def read(self, path):
+        full = self.root / path
+        return full.read_bytes() if full.is_file() else None
+
+    def unit_files(self):
+        """Paths of the register files, sorted; None without the folder."""
+        folder = self.root / UNITS_DIR
+        if not folder.is_dir():
+            return None
+        return ["%s/%s" % (UNITS_DIR, p.name)
+                for p in sorted(folder.glob("*.yaml"), key=lambda p: p.name)]
+
+
+class _GitError(Exception):
+    """git refused a command."""
+
+
+class _CommitTree:
+    """Files of one commit, read from the git objects only."""
+
+    def __init__(self, root, commit):
+        self.root = str(root)
+        self.commit = self._git("rev-parse", "--verify", "--quiet",
+                                commit + "^{commit}").decode("ascii").strip()
+        listing = self._git("ls-tree", "-r", "-z", "--name-only", self.commit)
+        self.paths = set(listing.decode("utf-8", "surrogateescape").split("\0"))
+
+    def _git(self, *args):
+        done = subprocess.run(("git", "-C", self.root) + args,
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        if done.returncode:
+            raise _GitError("git %s failed: %s" % (
+                " ".join(args),
+                done.stderr.decode("utf-8", "replace").strip() or "no message"))
+        return done.stdout
+
+    def read(self, path):
+        if path not in self.paths:
+            return None
+        return self._git("show", "--no-textconv",
+                         "%s:./%s" % (self.commit, path))
+
+    def unit_files(self):
+        folder = PurePosixPath(UNITS_DIR)
+        return sorted(p for p in self.paths
+                      if p.endswith(".yaml") and PurePosixPath(p).parent == folder)
+
+
+# ----------------------------------------------------------- register files ---
+
+def _repeated_key(node):
+    """A key given twice in one mapping of a YAML node, or None. PyYAML keeps
+    the last one silently, which would merge two units after a lost dash."""
+    stack = [node]
+    while stack:
+        current = stack.pop()
+        if isinstance(current, yaml.MappingNode):
+            seen = set()
+            for key, value in current.value:
+                if isinstance(key, yaml.ScalarNode):
+                    if key.value in seen:
+                        return "%s (line %d)" % (key.value,
+                                                 key.start_mark.line + 1)
+                    seen.add(key.value)
+                stack.append(value)
+        elif isinstance(current, yaml.SequenceNode):
+            stack.extend(current.value)
+    return None
+
+
+def _parse_units(data, path):
+    """The list `units` of one register file; ValueError when it has none."""
+    try:
+        # yaml.safe_load in its two steps, to see the repeated keys between.
+        loader = yaml.SafeLoader(data.decode("utf-8"))
+        try:
+            node = loader.get_single_node()
+            repeated = _repeated_key(node)
+            content = loader.construct_document(node) if node else None
+        finally:
+            loader.dispose()
+    except (yaml.YAMLError, ValueError) as exc:
+        raise ValueError("%s: not valid YAML: %s"
+                         % (path, normalise(str(exc)))) from None
+    if repeated:
+        raise ValueError("%s: key given twice: %s" % (path, repeated))
+    if (not isinstance(content, dict) or set(content) != {"units"}
+            or not isinstance(content["units"], list)):
+        raise ValueError("%s: the only top-level key must be `units`, a list"
+                         % path)
+    if not all(isinstance(unit, dict) for unit in content["units"]):
+        raise ValueError("%s: every unit must be a mapping" % path)
+    return content["units"]
+
+
+def _load_units(tree):
+    units = []
+    for path in tree.unit_files() or []:
+        units.extend(_parse_units(tree.read(path), path))
+    return units
 
 
 def load_register(root: Path) -> list:
     """All units of specs/register/units/*.yaml under `root`, as dicts, in
     file-name order then file order. Raises ValueError on a file that is not
     valid YAML or has no top-level list `units`."""
-    raise NotImplementedError
+    return _load_units(_WorkTree(root))
 
 
-def scope_text(path: Path, symbol: str) -> str:
-    """Source text of `symbol` in the file `path`: the whole file for
-    '<module>' (and for any file that is not Python), otherwise the lines
-    lineno..end_lineno of the function or class with that dotted qualified
-    name. Raises KeyError when the symbol does not exist."""
-    raise NotImplementedError
+def _in_force(units):
+    return [u for u in units if u.get("status", "in force") != "retired"]
+
+
+def _codes(units):
+    return sorted(u["code"] for u in _in_force(units)
+                  if isinstance(u.get("code"), str))
+
+
+def codes_in_force(root: Path) -> list:
+    """The codes in force (status not 'retired'), sorted."""
+    return _codes(load_register(root))
+
+
+class _Place:
+    """One well-formed place of a unit in force."""
+
+    def __init__(self, code, entry):
+        self.code = code
+        self.stem = _stem(code)
+        self.file = entry["file"]
+        self.whole = entry.get("whole_file") is True
+        self.symbol = None if self.whole else entry["symbol"]
+        self.text = None if self.whole else normalise(entry["text"])
+        self.count = 1 if self.whole else entry.get("count", 1)
+        self.sha256 = entry["sha256"] if self.whole else None
+
+    @property
+    def where(self):
+        return self.file if self.whole else "%s:%s" % (self.file, self.symbol)
+
+    @property
+    def fingerprint(self):
+        return self.sha256[:16] if self.whole else fingerprint(self.text)
+
+
+def _place_errors(entry):
+    """What is wrong with the format of one place."""
+    if not isinstance(entry, dict):
+        return ["a place must be a mapping"]
+    errors = []
+    file = entry.get("file")
+    if (not isinstance(file, str) or not file or file.startswith("/")
+            or ".." in file.split("/") or str(PurePosixPath(file)) != file):
+        errors.append("`file` must be a plain path from the repository root, "
+                      "got %s" % ascii(file))
+    whole = entry.get("whole_file", False)
+    if not isinstance(whole, bool):
+        errors.append("`whole_file` must be true or false")
+    if whole is True:
+        allowed = FILE_PLACE_KEYS
+        if not re.fullmatch(r"[0-9a-f]{64}", str(entry.get("sha256"))):
+            errors.append("`sha256` must be 64 lower-case hexadecimal digits "
+                          "in quotes")
+    else:
+        allowed = TEXT_PLACE_KEYS
+        if not isinstance(entry.get("symbol"), str) or not entry["symbol"]:
+            errors.append("`symbol` must be a non-empty string")
+        text = entry.get("text")
+        if not isinstance(text, str) or not normalise(text):
+            errors.append("`text` must be a non-empty string")
+        count = entry.get("count", 1)
+        if type(count) is not int or count < 1:
+            errors.append("`count` must be a positive integer")
+    unknown = sorted(str(k) for k in set(entry) - allowed)
+    if unknown:
+        errors.append("unknown key of a place: %s" % ", ".join(unknown))
+    return errors
+
+
+def _revision(value):
+    """A `rev` as two digits: YAML reads an unquoted 01 as the integer 1."""
+    if type(value) is int:
+        return "%02d" % value
+    return value if isinstance(value, str) else None
+
+
+def _history_errors(unit, code):
+    history = unit.get("history")
+    if (not isinstance(history, list) or not history
+            or not all(isinstance(row, dict) for row in history)):
+        return ["`history` must be a non-empty list of revisions"]
+    errors = []
+    for number, row in enumerate(history, 1):
+        for key in REVISION_REQUIRED:
+            if row.get(key) in (None, ""):
+                errors.append("history entry %d has no `%s`" % (number, key))
+        # An unquoted hash of digits only is read as a number, and as octal
+        # with a leading zero, so the hash written would be lost.
+        if row.get("commit") and not isinstance(row["commit"], str):
+            errors.append("history entry %d: `commit` must be a string, in "
+                          "quotes" % number)
+        unknown = sorted(str(k) for k in set(row) - REVISION_KEYS)
+        if unknown:
+            errors.append("history entry %d: unknown key: %s"
+                          % (number, ", ".join(unknown)))
+    revisions = [_revision(row.get("rev")) for row in history]
+    if revisions != ["%02d" % n for n in range(1, len(history) + 1)]:
+        errors.append("the revisions are %s, not 01, 02, ... without a gap"
+                      % ", ".join(str(r) for r in revisions))
+    elif CODE_RE.fullmatch(code) and code[-2:] != revisions[-1]:
+        errors.append("the last revision is %s, the code says %s"
+                      % (revisions[-1], code[-2:]))
+    return errors
+
+
+def _examine(units):
+    """(problems, places): the SCHEMA problems of the units, and the
+    well-formed places of those in force, in register order."""
+    problems, places = [], []
+    stems = {_stem(u["code"]) for u in units if isinstance(u.get("code"), str)}
+    in_force, seen = {}, set()
+    for number, unit in enumerate(units, 1):
+        code = unit.get("code")
+        errors = []
+        if not isinstance(code, str):
+            code = "unit %d" % number
+            errors.append("`code` must be a string")
+        elif not CODE_RE.fullmatch(code):
+            errors.append("the code does not have the form <AREA>-<OBJECT>-<NN>")
+        for key in ("name", "statement"):
+            if not isinstance(unit.get(key), str) or not unit[key].strip():
+                errors.append("`%s` must be a non-empty string" % key)
+        if unit.get("kind") not in KINDS:
+            errors.append("`kind` must be one of %s" % ", ".join(KINDS))
+        reach = unit.get("reach")
+        if not isinstance(reach, str) or not REACH_RE.fullmatch(reach):
+            errors.append("`reach` must be both, full, neuronal or "
+                          "option:<name>, got %s" % ascii(reach))
+        status = unit.get("status", "in force")
+        if status not in STATUSES:
+            errors.append("`status` must be one of %s" % ", ".join(STATUSES))
+        if not isinstance(unit.get("identical", False), bool):
+            errors.append("`identical` must be true or false")
+        mirrors = unit.get("mirrors", [])
+        if not isinstance(mirrors, list):
+            errors.append("`mirrors` must be a list of stems")
+        else:
+            for stem in mirrors:
+                if not isinstance(stem, str) or stem not in stems:
+                    errors.append("`mirrors` names the unknown stem %s" % stem)
+        unknown = sorted(str(k) for k in set(unit) - UNIT_KEYS)
+        if unknown:
+            errors.append("unknown key: %s" % ", ".join(unknown))
+        errors.extend(_history_errors(unit, code))
+
+        stem = _stem(code)
+        twice = status != "retired" and stem in in_force
+        if status != "retired":
+            if twice:
+                errors.append("the stem %s is in force twice (%s and %s)"
+                              % (stem, in_force[stem], code))
+            in_force.setdefault(stem, code)
+        if code in seen and not twice:
+            errors.append("the code is registered twice")
+        seen.add(code)
+
+        entries = unit.get("places", [])
+        if not isinstance(entries, list) or (not entries and status != "retired"):
+            errors.append("`places` must be a list of one or more places")
+            entries = []
+        for entry in entries:
+            wrong = _place_errors(entry)
+            errors.extend(wrong)
+            if not wrong and status != "retired":
+                places.append(_Place(code, entry))
+        problems.extend(("SCHEMA", code, message) for message in errors)
+    return problems, places
+
+
+# ----------------------------------------------------- sources of a register ---
+
+class _Sources:
+    """The source files of a tree, read once each."""
+
+    def __init__(self, tree):
+        self._tree = tree
+        self._read = {}
+
+    def get(self, path):
+        """The _Source of `path`, or a string saying why there is none."""
+        if path not in self._read:
+            data = self._tree.read(path)
+            if data is None:
+                self._read[path] = "the file does not exist"
+            else:
+                try:
+                    self._read[path] = _Source(data, _is_python(path))
+                except _SourceError as exc:
+                    self._read[path] = "the file cannot be read (%s)" % exc
+        return self._read[path]
+
+    def symbol(self, path, symbol):
+        """The _Source of `path` when it holds `symbol`, else the reason."""
+        source = self.get(path)
+        if isinstance(source, _Source):
+            try:
+                source.scope(symbol)
+            except KeyError:
+                return "the symbol %s does not exist" % symbol
+        return source
+
+
+def _residue_text(normalised, targets):
+    """`normalised` with every occurrence of each (text, stem) of `targets`,
+    in the order given, replaced by <<STEM>>. What is already replaced is not
+    searched again: a placeholder is not source text."""
+    pieces = [normalised]              # source text at even indices
+    for text, stem in targets:
+        replaced = []
+        for index, piece in enumerate(pieces):
+            if index % 2:
+                replaced.append(piece)
+                continue
+            parts = piece.split(text)
+            replaced.append(parts[0])
+            for part in parts[1:]:
+                replaced.extend(("<<%s>>" % stem, part))
+        pieces = replaced
+    return "".join(pieces)
+
+
+def _residues(places, sources):
+    """The residues of every file and symbol with a text place that exists."""
+    by_file = {}
+    for place in places:
+        if not place.whole:
+            by_file.setdefault(place.file, []).append(place)
+    out = {"files": {}, "symbols": {}}
+    for path in sorted(by_file):
+        source = sources.get(path)
+        if not isinstance(source, _Source):
+            continue
+        targets = sorted({(p.text, p.stem) for p in by_file[path]},
+                         key=lambda t: (-len(t[0]), t[1], t[0]))
+        symbols = sorted({p.symbol for p in by_file[path]})
+        found = {}
+        for symbol in [MODULE] + symbols:
+            if symbol not in found and isinstance(
+                    sources.symbol(path, symbol), _Source):
+                found[symbol] = fingerprint(_residue_text(
+                    source.normalised(symbol).text, targets))
+        out["files"][path] = found[MODULE]
+        out["symbols"][path] = {s: found[s] for s in symbols if s in found}
+    return out
 
 
 def residues(root: Path) -> dict:
     """{'files': {path: fingerprint}, 'symbols': {path: {symbol: fingerprint}}}
     computed from the present source and register (SPEC Block 31, Residue)."""
-    raise NotImplementedError
+    tree = _WorkTree(root)
+    return _residues(_examine(_load_units(tree))[1], _Sources(tree))
+
+
+def _frozen_residues(tree):
+    """(content of residues.yaml, error); empty without a readable file."""
+    empty = {"files": {}, "symbols": {}}
+    data = tree.read(RESIDUES_FILE)
+    if data is None:
+        return empty, None
+    try:
+        content = yaml.safe_load(data.decode("utf-8"))
+        files, symbols = content["files"], content["symbols"]
+        if not (isinstance(files, dict) and isinstance(symbols, dict)
+                and all(isinstance(v, dict) for v in symbols.values())):
+            raise ValueError("`files` and `symbols` must be mappings")
+    except (yaml.YAMLError, ValueError, KeyError, TypeError) as exc:
+        return empty, normalise("not readable: %s: %s"
+                                % (type(exc).__name__, exc))
+    return {"files": files, "symbols": symbols}, None
+
+
+# ------------------------------------------------------------------ checks ---
+
+def _check_places(places, sources, tree):
+    """MISSING, AMBIGUOUS, DATA and OVERLAP. Overlap is judged between the
+    occurrences that the places register, each within its own scope."""
+    problems, spans = [], {}
+    for number, place in enumerate(places):
+        if place.whole:
+            data = tree.read(place.file)
+            if data is None:
+                problems.append(("DATA", place.code,
+                                 "%s does not exist" % place.file))
+            elif hashlib.sha256(data).hexdigest() != place.sha256:
+                problems.append(("DATA", place.code,
+                                 "%s has SHA-256 %s, registered %s" % (
+                                     place.file,
+                                     hashlib.sha256(data).hexdigest(),
+                                     place.sha256)))
+            continue
+        source = sources.symbol(place.file, place.symbol)
+        found, reason = [], ""
+        if isinstance(source, _Source):
+            found = source.occurrences(place.symbol, place.text)
+            spans.setdefault(place.file, []).extend(
+                (start, end, number) for start, end in found)
+        else:
+            reason = "; " + source
+        if len(found) != place.count:
+            kind = "MISSING" if len(found) < place.count else "AMBIGUOUS"
+            problems.append((kind, place.code, "%s: found %d times, expected %d"
+                             "%s: %s" % (place.where, len(found), place.count,
+                                         reason, ascii(place.text[:60]))))
+    for path in sorted(spans):
+        ordered = sorted(spans[path])
+        reported = set()
+        for index, (_start, end, first) in enumerate(ordered):
+            for start, _end, second in ordered[index + 1:]:
+                if start >= end:
+                    break
+                pair = (min(first, second), max(first, second))
+                if pair not in reported:
+                    reported.add(pair)
+                    problems.append((
+                        "OVERLAP", places[pair[0]].code,
+                        "%s: its text overlaps a text of %s"
+                        % (places[pair[0]].where, places[pair[1]].code)))
+    return problems
+
+
+def _check_identical(units):
+    problems = []
+    for unit in _in_force(units):
+        entries = unit.get("places")
+        if unit.get("identical") is not True or not isinstance(entries, list):
+            continue
+        texts = {normalise(e["text"]) for e in entries
+                 if isinstance(e, dict) and isinstance(e.get("text"), str)}
+        if len(texts) > 1:
+            problems.append(("IDENTICAL", str(unit.get("code")),
+                             "its places have %d different texts" % len(texts)))
+    return problems
+
+
+def _check_residues(places, sources, frozen):
+    """A residue of today that differs from the frozen one or is not frozen,
+    and a frozen one for which the register has no place any more."""
+    problems = []
+    now = _residues(places, sources)
+
+    def compare(path, what, new, old):
+        if old is None:
+            message = "is not in residues.yaml (now %s)" % new
+        elif new != old:
+            message = "is %s, frozen %s" % (new, old)
+        else:
+            return
+        problems.append(("RESIDUE", path, "the residue of %s %s"
+                         % (what, message)))
+
+    for path, value in now["files"].items():
+        compare(path, "the file", value, frozen["files"].get(path))
+        for symbol, inner in now["symbols"][path].items():
+            compare(path, "the symbol %s" % symbol, inner,
+                    frozen["symbols"].get(path, {}).get(symbol))
+    registered = {(p.file, p.symbol) for p in places if not p.whole}
+    files = {path for path, _symbol in registered}
+    stale = [(p, "the file") for p in frozen["files"] if p not in files]
+    stale += [(p, "the symbol %s" % s) for p, inner in frozen["symbols"].items()
+              for s in inner if (p, s) not in registered]
+    for path, what in sorted((str(p), w) for p, w in stale):
+        problems.append(("RESIDUE", path, "residues.yaml holds a residue of %s, "
+                         "which has no registered text" % what))
+    return problems
+
+
+def _expected_comments(source, places):
+    """{line index: [`# codes:` lines]} for one Python file."""
+    codes = {}
+    for place in places:
+        try:
+            found = source.occurrences(place.symbol, place.text)
+        except KeyError:
+            continue
+        for start, _end in found:
+            line = source.comment_line(place.symbol, start)
+            if line is not None:
+                codes.setdefault(line, set()).add(place.code)
+    comments = {}
+    for index, here in codes.items():
+        indent = re.match(r"[ \t\f]*", source.lines[index]).group()
+        rows = []
+        for code in sorted(here):
+            if rows and len(rows[-1]) + 1 + len(code) <= COMMENT_COLUMNS:
+                rows[-1] += " " + code
+            else:
+                rows.append(indent + COMMENT_PREFIX + " " + code)
+        comments[index] = [row + source.eol(index) for row in rows]
+    return comments
+
+
+def _commented_files(units, places, frozen):
+    """Python files whose `# codes:` lines are under control: those with a
+    registered text now, and those that had one (a retired unit, an entry of
+    residues.yaml), where a line left behind is stale."""
+    files = {p.file for p in places if not p.whole}
+    files.update(str(path) for path in frozen["files"])
+    for unit in units:
+        entries = unit.get("places")
+        for entry in entries if isinstance(entries, list) else []:
+            if not _place_errors(entry) and entry.get("whole_file") is not True:
+                files.add(entry["file"])
+    return sorted(f for f in files if _is_python(f))
+
+
+def _comment_state(units, places, sources, frozen):
+    """[(path, source, expected comments)] of the files that can be read."""
+    state = []
+    for path in _commented_files(units, places, frozen):
+        source = sources.get(path)
+        if isinstance(source, _Source):
+            here = [p for p in places if p.file == path and not p.whole]
+            state.append((path, source, _expected_comments(source, here)))
+    return state
+
+
+def _check_comments(state):
+    problems = []
+    for path, source, expected in state:
+        for index in sorted(set(expected) | set(source.comments)):
+            want = expected.get(index, [])
+            have = source.comments.get(index, [])
+            if want == have:
+                continue
+            if index < len(source.raw_numbers):
+                where = "above line %d" % source.raw_numbers[index]
+            else:
+                where = "at the end of the file"
+            shown = [ascii(" / ".join(r.strip() for r in rows)) if rows
+                     else "no line" for rows in (want, have)]
+            if want and have and shown[0] == shown[1]:
+                shown[1] += " with another indentation or line end"
+            problems.append(("COMMENT", path, "%s: expected %s, found %s"
+                             % (where, shown[0], shown[1])))
+    return problems
+
+
+def _tolerant_units(tree):
+    """(units of the readable register files, SCHEMA problems of the rest)."""
+    paths = tree.unit_files()
+    if paths is None:
+        return [], [("SCHEMA", UNITS_DIR, "the folder does not exist")]
+    units, problems = [], []
+    for path in paths:
+        try:
+            units.extend(_parse_units(tree.read(path), path))
+        except ValueError as exc:
+            problems.append(("SCHEMA", path, str(exc)[len(path) + 2:]))
+    return units, problems
+
+
+class _State:
+    """The register of a tree with everything `check` says about it."""
+
+    def __init__(self, tree):
+        self.units, self.problems = _tolerant_units(tree)
+        schema, self.places = _examine(self.units)
+        self.sources = _Sources(tree)
+        frozen, error = _frozen_residues(tree)
+        self.comments = _comment_state(self.units, self.places, self.sources,
+                                       frozen)
+        self.problems += schema
+        self.problems += _check_places(self.places, self.sources, tree)
+        self.problems += _check_identical(self.units)
+        if error:
+            self.problems.append(("RESIDUE", RESIDUES_FILE, error))
+        self.problems += _check_residues(self.places, self.sources, frozen)
+        self.problems += _check_comments(self.comments)
 
 
 def check(root: Path) -> list:
     """Every problem found, as (kind, subject, message) with kind one of
     SCHEMA, MISSING, AMBIGUOUS, IDENTICAL, DATA, RESIDUE, COMMENT, OVERLAP.
     An empty list means the register and the source agree."""
-    raise NotImplementedError
+    return _State(_WorkTree(root)).problems
 
 
-def codes_in_force(root: Path) -> list:
-    """The codes in force (status not 'retired'), sorted."""
-    raise NotImplementedError
+# ---------------------------------------------------------------- commands ---
+
+def _print_problems(problems):
+    for problem in problems:
+        print("%s: %s: %s" % tuple(normalise(str(part)) for part in problem))
 
 
-def digest(codes: list) -> str:
-    """First 12 hexadecimal digits of the SHA-256 of the sorted codes joined
-    by line feeds, with a final line feed."""
-    raise NotImplementedError
+def _command_check(root, _args):
+    state = _State(_WorkTree(root))
+    if state.problems:
+        _print_problems(state.problems)
+        return 1
+    print("REGISTER OK: %d codes in force, %d places, %d files"
+          % (len(_codes(state.units)), len(state.places),
+             len({p.file for p in state.places})))
+    return 0
+
+
+def _command_freeze(root, _args):
+    state = _State(_WorkTree(root))
+    blocking = [p for p in state.problems if p[0] != "RESIDUE"]
+    if blocking:
+        _print_problems(blocking)
+        return 1
+    content = _residues(state.places, state.sources)
+    text = yaml.safe_dump(content, sort_keys=True, allow_unicode=True)
+    (root / RESIDUES_FILE).write_bytes(text.encode("utf-8"))
+    print("wrote %s: %d files, %d symbols" % (
+        RESIDUES_FILE, len(content["files"]),
+        sum(len(s) for s in content["symbols"].values())))
+    return 0
+
+
+def _command_annotate(root, args):
+    state = _State(_WorkTree(root))
+    # With a unit that cannot be read, its codes would be taken out of the
+    # source as stale.
+    schema = [p for p in state.problems if p[0] == "SCHEMA"]
+    if schema:
+        _print_problems(schema)
+        return 1
+    changed = [(path, source.with_comments(expected))
+               for path, source, expected in state.comments
+               if expected != source.comments]
+    for path, data in changed:
+        if not args.dry_run:
+            (root / path).write_bytes(data)
+        print(path)
+    return 1 if args.dry_run and changed else 0
+
+
+def _command_list(root, args):
+    codes = codes_in_force(root)
+    if args.json:
+        print(json.dumps(codes, indent=1))
+    else:
+        for code in codes:
+            print(code)
+    return 0
+
+
+def _command_digest(root, _args):
+    print(digest(codes_in_force(root)))
+    return 0
+
+
+# ------------------------------------------------------------------ render ---
+
+HEADER = """\
+# Register of identification codes -- Astro-Neuron-Network
+
+Every equation and every implementation of an algorithm in this repository
+has an identification code (`scientific-coding`, section 12). The codes and
+their history are kept in `specs/register/units/*.yaml`; this file is written
+from them by `python specs/register/eqcodes.py render` and is not edited by
+hand. It is updated in the commit that changes the code it describes. History
+rows are appended, never edited or deleted.
+
+Format of a code: `<AREA>-<OBJECT>-<NN>` (capitals and digits; `<NN>` is the
+revision, two digits, from `01`).
+"""
+
+
+def _cell(value):
+    """One Markdown table cell."""
+    if value is None:
+        return ""
+    if isinstance(value, (list, tuple)):
+        return ", ".join(_cell(v) for v in value)
+    if isinstance(value, datetime.date):
+        value = value.isoformat()
+    return normalise(str(value)).replace("|", "\\|")
+
+
+def _table(titles, rows):
+    lines = ["| %s |" % " | ".join(titles), "|%s" % ("---|" * len(titles))]
+    lines += ["| %s |" % " | ".join(_cell(c) for c in row) for row in rows]
+    return "\n".join(lines) + "\n"
+
+
+def _render(units, places, frozen):
+    """The text of specs/REGISTER.md."""
+    units = sorted(units, key=lambda u: str(u.get("code")))
+    in_force = _in_force(units)
+    by_code = {}
+    for place in places:
+        by_code.setdefault(place.code, []).append(place)
+
+    def history(unit):
+        rows = unit.get("history")
+        return [r for r in rows if isinstance(r, dict)] \
+            if isinstance(rows, list) else []
+
+    areas = Counter(str(u.get("code")).split("-")[0] for u in in_force)
+    firsts = [(_cell(row.get("date")), _cell(row.get("commit")))
+              for unit in units for row in history(unit)[:1]]
+    parts = [HEADER, "Areas:\n",
+             _table(("Area", "Codes in force"), sorted(areas.items()))]
+    if firsts:
+        parts.append("Earliest first revision: %s, commit %s.\n" % min(firsts))
+
+    rows = []
+    for unit in in_force:
+        here = by_code.get(unit.get("code"), [])
+        rows.append((unit.get("code"), unit.get("name"), unit.get("kind"),
+                     unit.get("reach"),
+                     "<br>".join("`%s`" % p.where for p in here),
+                     "<br>".join("`%s`" % p.fingerprint for p in here)))
+    parts += ["## 1. Codes in force\n",
+              _table(("Code", "Name", "Kind", "Reach", "Places",
+                      "Fingerprint"), rows)]
+
+    rows = []
+    for unit in units:
+        stem = _stem(str(unit.get("code")))
+        for row in history(unit):
+            rows.append(["%s-%s" % (stem, _revision(row.get("rev")))]
+                        + [row.get(k) for k in REVISION_REQUIRED[1:]]
+                        + [row.get("evidence"), row.get("results")])
+    parts += ["## 2. History\n",
+              _table(("Code", "Date", "Commit", "Decision", "Block",
+                      "What changed from the previous revision, and why",
+                      "Evidence", "Results produced with it"), rows)]
+
+    rows = []
+    for unit in units:
+        if unit.get("status") == "retired":
+            last = (history(unit) or [{}])[-1]
+            rows.append((unit.get("code"), unit.get("name"), last.get("date"),
+                         last.get("commit"), last.get("decision"),
+                         last.get("change")))
+    parts += ["## 3. Retired codes\n",
+              _table(("Code (last revision)", "Name",
+                      "Date of the last revision", "Commit", "Decision",
+                      "Last revision"), rows)]
+
+    rows = []
+    for path in sorted(frozen["files"]):
+        rows.append(("`%s`" % path, "whole file",
+                     "`%s`" % frozen["files"][path]))
+        for symbol, value in sorted(frozen["symbols"].get(path, {}).items()):
+            rows.append(("`%s`" % path, "`%s`" % symbol, "`%s`" % value))
+    parts += ["## 4. Residues\n",
+              "As frozen in `specs/register/residues.yaml`.\n",
+              _table(("File", "Symbol", "Residue"), rows)]
+    return "\n".join(parts)
+
+
+def _command_render(root, _args):
+    tree = _WorkTree(root)
+    units = _load_units(tree)
+    text = _render(units, _examine(units)[1], _frozen_residues(tree)[0])
+    (root / RENDERED_FILE).write_bytes(text.encode("utf-8"))
+    print("wrote %s" % RENDERED_FILE)
+    return 0
+
+
+# -------------------------------------------------------------------- diff ---
+
+def _diff(old, new):
+    """Lines saying how two trees differ (SPEC Block 31, `diff`)."""
+    lines, codes, texts, found = [], [], [], []
+    for tree in (old, new):
+        units, problems = _tolerant_units(tree)
+        schema, places = _examine(units)
+        lines += ["SCHEMA: %s: %s: %s" % ((tree.commit[:12],) + p[1:])
+                  for p in problems + schema]
+        by_stem, by_code = {}, {}
+        for code in _codes(units):
+            by_stem.setdefault(_stem(code), []).append(code)
+        for place in places:
+            by_code.setdefault(place.code, {}).setdefault(
+                place.where, []).append((place.fingerprint, place.count))
+        codes.append(by_stem)
+        texts.append(by_code)
+        found.append(_residues(places, _Sources(tree)))
+
+    for stem in sorted(set(codes[0]) | set(codes[1])):
+        a, b = codes[0].get(stem), codes[1].get(stem)
+        if a is None:
+            lines.append("ADDED: %s" % " ".join(b))
+        elif b is None:
+            lines.append("RETIRED: %s" % " ".join(a))
+        elif a != b:
+            lines.append("REVISED: %s -> %s" % (" ".join(a), " ".join(b)))
+
+    def show(entries):
+        return ", ".join(f if n == 1 else "%s (%d times)" % (f, n)
+                         for f, n in sorted(entries or [])) or "no place"
+
+    for code in sorted(set(texts[0]) & set(texts[1])):
+        for where in sorted(set(texts[0][code]) | set(texts[1][code])):
+            a, b = (side[code].get(where) for side in texts)
+            if sorted(a or []) != sorted(b or []):
+                lines.append("TEXT: %s unchanged, but %s: %s -> %s"
+                             % (code, where, show(a), show(b)))
+
+    flat = [{**{(p, ""): v for p, v in side["files"].items()},
+             **{(p, s): v for p, inner in side["symbols"].items()
+                for s, v in inner.items()}} for side in found]
+    for path, symbol in sorted(set(flat[0]) | set(flat[1])):
+        a, b = (side.get((path, symbol), "none") for side in flat)
+        if a != b:
+            lines.append("RESIDUE: %s: %s -> %s"
+                         % (path + (":" + symbol if symbol else ""), a, b))
+    return lines
+
+
+def _command_diff(root, args):
+    lines = _diff(_CommitTree(root, args.commit_a),
+                  _CommitTree(root, args.commit_b))
+    for line in lines:
+        print(normalise(line))
+    return 1 if lines else 0
+
+
+# ------------------------------------------------------------ command line ---
+
+def _parser():
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument("--root", type=Path,
+                        default=Path(__file__).resolve().parents[2],
+                        help="repository root (default: two levels above "
+                             "this script)")
+    parser = argparse.ArgumentParser(
+        prog="eqcodes.py", description="Register of identification codes "
+        "(SPEC Block 31).")
+    commands = parser.add_subparsers(dest="command", required=True)
+
+    def add(name, function, text):
+        command = commands.add_parser(name, parents=[common], help=text)
+        command.set_defaults(function=function)
+        return command
+
+    add("check", _command_check, "compare the register with the source")
+    add("freeze", _command_freeze, "write residues.yaml")
+    add("annotate", _command_annotate, "write the `# codes:` lines"
+        ).add_argument("--dry-run", action="store_true",
+                       help="print the files it would change; exit 1 if any")
+    add("list", _command_list, "the codes in force"
+        ).add_argument("--json", action="store_true", help="as a JSON array")
+    add("digest", _command_digest, "one value for the set of codes in force")
+    add("render", _command_render, "write specs/REGISTER.md")
+    diff = add("diff", _command_diff, "compare two commits")
+    diff.add_argument("commit_a")
+    diff.add_argument("commit_b")
+    return parser
 
 
 def main(argv=None) -> int:
     """Command line; returns the exit code."""
-    raise NotImplementedError
+    args = _parser().parse_args(argv)
+    try:
+        return args.function(args.root, args)
+    except (ValueError, OSError, _GitError) as exc:
+        print("eqcodes.py %s: %s" % (args.command, exc), file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":
