@@ -7,7 +7,7 @@ code to the exact text of its unit in the source; this tool checks that tie.
 
 The full contract (definitions, file format, residue, code comments, command
 line, problem kinds, test oracles) is the entry "Block 31" of specs/SPEC.md,
-with its Amendments 2 to 6 (4 and 5 restate what is compared). A registered text is found by its normalised text, in
+with its Amendments 2 to 7 (4 and 5 restate what is compared). A registered text is found by its normalised text, in
 which line breaks and indentation do not count; what is compared is the
 structural text, in which they do.
 
@@ -144,10 +144,12 @@ class _SourceError(Exception):
 
 class _Scope:
     """A symbol: its character span and the first and last line (from 0) of
-    each of its top-level statements."""
+    each of its top-level statements; `header` is the line of its own `def` or
+    `class`, None for a module."""
 
-    def __init__(self, start, end, statements):
+    def __init__(self, start, end, statements, header=None):
         self.start, self.end, self.statements = start, end, statements
+        self.header = header
 
 
 def _decode(data, is_python):
@@ -271,7 +273,7 @@ class _Source:
                 raise KeyError(symbol)
         return _Scope(self._offsets[node.lineno - 1],
                       self._offsets[node.end_lineno],
-                      self._statements(node.body))
+                      self._statements(node.body), node.lineno - 1)
 
     @staticmethod
     def _statements(body):
@@ -334,12 +336,17 @@ class _Source:
 
     def comment_line(self, symbol, offset):
         """Index of the line above which the code of a text starting at
-        `offset` is written, or None when no top-level statement of the scope
-        holds it. A statement that does not begin its own logical line (`def
+        `offset` is written: the first line of the top-level statement of the
+        scope that holds it; the scope's own definition for a text in its
+        header, before the first statement; None for a text between two
+        statements. A statement that does not begin its own logical line (`def
         f(x): return x`, `a = 1; b = 2`) takes the beginning of that line, and
         a decorated definition its first decorator."""
         line = bisect.bisect_right(self._offsets, offset) - 1
-        for first, last in self.scope(symbol).statements:
+        scope = self.scope(symbol)
+        if scope.header is not None and line < scope.statements[0][0]:
+            return self._decorated.get(scope.header, scope.header)
+        for first, last in scope.statements:
             if first <= line <= last:
                 first = self._logical.get(first, first)
                 return self._decorated.get(first, first)

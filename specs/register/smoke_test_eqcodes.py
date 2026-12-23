@@ -1087,6 +1087,31 @@ def test_annotate_layout():
             "@functools.wraps(g)", "def h(x): return x*3"], rows
         compile("\n".join(rows), "m.py", "exec")
 
+    # A text in the header of its own scope: above the definition and its
+    # decorators, wherever the body stands and the signature ends. In `g` it
+    # joins the code of a text registered in the enclosing scope.
+    source = ("def f(x=K*2): return x\n\n\n"
+              "@wraps\n@cached(1)\ndef g(x=K*3):\n    return x\n\n\n"
+              "class C(Base):\n\n"
+              "    def h(y,\n          x=K*4):  # why\n        return x\n")
+    units = [unit("MOD-FF-01", [text_place("f", "x=K*2", "m.py")]),
+             unit("MOD-GG-01", [text_place("g", "x=K*3", "m.py")]),
+             unit("MOD-MM-01", [text_place("<module>", "def g(", "m.py")]),
+             unit("MOD-CC-01", [text_place("C", "(Base)", "m.py")]),
+             unit("MOD-HH-01", [text_place("C.h", "x=K*4", "m.py")])]
+    with repository(units, {"m.py": source}) as root:
+        once = read(root, "m.py")
+        assert once == (
+            "# codes: MOD-FF-01\ndef f(x=K*2): return x\n\n\n"
+            "# codes: MOD-GG-01 MOD-MM-01\n"
+            "@wraps\n@cached(1)\ndef g(x=K*3):\n    return x\n\n\n"
+            "# codes: MOD-CC-01\nclass C(Base):\n\n"
+            "    # codes: MOD-HH-01\n"
+            "    def h(y,\n          x=K*4):  # why\n        return x\n"), once
+        assert run(root, "check")[0] == 0
+        assert run(root, "annotate") == (0, [])
+        assert read(root, "m.py") == once
+
     # Under a tab the 79 columns count it as 8 (five codes of 13 characters),
     # and the same indentation typed as spaces is the same.
     source = "def f():\n\ts = 'aa bb cc dd ee'\n\treturn s\n"
