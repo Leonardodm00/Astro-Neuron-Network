@@ -4086,6 +4086,26 @@ campaign's `job_args.json` `lib_dir`).
   from the launch id, the seed range and the one new line `async release`;
   the qsub arguments are the same. The worker with RANGES n02 or n01, or
   without RANGES, behaves as before.
+- Change scope of amendment 1 (2026-12-23, D-048; base 156f07d):
+  1. `launch_LCDUP.sh`, the lines that read QUEUES_SPEC: the items may be
+     separated by any blank (space, tab, line feed, carriage return); a
+     queue name given twice exits 4 with a message naming the queue;
+  2. `smoke_test_n03.py`: the cases of item 1 in its contract test (a list
+     of blanks; a queue named twice, two lists; the default list on three
+     lines; an empty value);
+  3. `APPLY_LCDUP.txt`: the sentence of step 4 on the n02 count, and the n03
+     remark on the range check after step 7b (FREEZE_ENC);
+  4. `specs/SPEC.md`: the passages of this entry marked "amendment 1", the
+     n03 paragraph of Block 4, the note in Block 6, the row of
+     `smoke_test_freeze.py` in section 6;
+  5. new files: `specs/test_reports/2026-12-23_0930_incremental.md` and
+     `specs/change_audits/2026-12-23_0930_block30.md`.
+  Must not change: `submit_LCDUP.sh`, `smoke_test_freeze.py`,
+  `smoke_test_n02_ranges.py`, `apply_n03_x0_patch.py`, `specs/roadmap/` and
+  every file not named above. In the launcher: for every QUEUES_SPEC that
+  names each queue once on one line, and for an unset or empty QUEUES_SPEC,
+  the banner, the qsub lines, the seeds and the provenance file are those of
+  156f07d; so are the default launch, the pilot and every other refusal.
 - The patch (`apply_n03_x0_patch.py`), on the folder's `HPC_main_sweep.py`
   after the freeze, box and n02 ranges patches (their order among
   themselves is Block 18's; this patch does not depend on them). In the
