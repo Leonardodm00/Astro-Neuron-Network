@@ -1,0 +1,4637 @@
+units:
+- code: REG-AXES-01
+  name: 'parameter registry: axis order and unit of each axis'
+  kind: table
+  statement: 'Axis k (k = 0..37) of the parameter vector is PARAM_NAMES[k] in the
+    unit PARAM_UNITS[k]: 0 Sigma mV, 1 gbarA nS, 2 EC50_ampa mmole, 3 EC50_nmda mmole,
+    4 tauA ms, 5 U_0_ar (dimensionless), 6 U_max 1/ms, 7 U_0_sr (dimensionless),
+    8 Omega_f_sr 1/s, 9 Omega_f_ar 1/s, 10 Omega_d 1/s, 11 alpha_syn (dimensionless),
+    12 DeltaT mV, 13 VT mV, 14 g_ampa nS, 15 g_nmda nS, 16 delta_gA nS, 17 x0 (dimensionless),
+    18 O_G 1/(uM s), 19 Omega_G 1/s, 20 O_beta uM/s, 21 O_3K uM/s, 22 Omega_5P 1/s,
+    23 I_bias uM, 24 F uM/s, 25 I_Theta uM, 26 omega_I uM, 27 C_Theta uM, 28 U_A
+    (dimensionless), 29 G_T mM, 30 gL nS, 31 VA mV, 32 DeltaA mV, 33 VR mV, 34 I_inj
+    pA, 35 Cm pF, 36 O_N 1/(uM s), 37 g_sic nS.'
+  stated_in: docs/project/ANN_model_dossier/05_parameters_and_campaign_settings.md,
+    section 2; specs/SPEC.md Blocks 8, 12 (axis 37), 29 (axes 23, 36)
+  reach: both
+  mirrors:
+  - REG-REPAIR
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: <module>
+    text: |-
+      PARAM_NAMES = [
+          'Sigma', 'gbarA',                            # 0-1   Neuron  (was Sigma, g_AHP)
+          'EC50_ampa', 'EC50_nmda', 'tauA',            # 2-4   Syn, Syn, Neuron (was Tau_Ca)
+          'U_0_ar', 'U_max', 'U_0_sr',                 # 5-7   Synapse
+          'Omega_f_sr', 'Omega_f_ar', 'Omega_d',       # 8-10  Synapse
+          'alpha_syn',                                 # 11    Synapse
+          'DeltaT', 'VT',                              # 12-13 Neuron  (was g_na, g_kd)
+          'g_ampa', 'g_nmda',                          # 14-15 Synapse (set on neuron)
+          'delta_gA',                                  # 16    Neuron  (was alpha_Ca)
+          'x0',                                        # 17    Synapse
+          'O_G', 'Omega_G',                            # 18-19 Synapse
+          'O_beta', 'O_3K', 'Omega_5P', 'I_bias',      # 20-23 Astrocyte
+          'F', 'I_Theta', 'omega_I',                   # 24-26 Astrocyte
+          'C_Theta', 'U_A', 'G_T',                     # 27-29 Gliot_release
+          'gL', 'VA', 'DeltaA', 'VR',                  # 30-33 Neuron  (NEW: CAdEx)
+          'I_inj',                                     # 34    Neuron  (swept per-neuron bias SCALE)
+          'Cm',                                        # 35    Neuron  (SWEPT membrane capacitance; tau_m axis, gl frozen)
+          'O_N',                                       # 36    Astrocyte (mGluR glutamate-binding rate; ported from the Giulia run)
+          'g_sic',                                     # 37    Astrocyte->neuron SIC conductance per pair (SPEC Block 12)
+      ]
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: <module>
+    text: |-
+      PARAM_UNITS = [
+          'mV', 'nS',
+          'mmole', 'mmole', 'ms',
+          '(dimensionless)', '1/ms', '(dimensionless)',
+          '1/s', '1/s', '1/s',
+          '(dimensionless)',
+          'mV', 'mV',
+          'nS', 'nS',
+          'nS',
+          '(dimensionless)',
+          '1/(uM·s)', '1/s',
+          'uM/s', 'uM/s', '1/s', 'uM',
+          'uM/s', 'uM', 'uM',
+          'uM', '(dimensionless)', 'mM',
+          'nS', 'mV', 'mV', 'mV',
+          'pA',
+          'pF',
+          '1/(uM*s)',
+          'nS',
+      ]
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: REG-GROUP-01
+  name: 'sweep groups: which axes are free, and their look-up'
+  kind: table
+  statement: 'HPC_single_run.py: the lists NEURON_PARAMS (9 axes: Sigma, gbarA, delta_gA,
+    tauA, VA, DeltaA, VR, I_inj, Cm), FROZEN_PARAMS (DeltaT, VT, gL), SYNAPSE_PARAMS
+    (14 axes), ASTRO_PARAMS (11 axes), EXO_FLUX_PARAMS (I_bias); an assertion requires
+    their indices to tile 0..len(PARAM_NAMES)-1 exactly once; SWEEP_GROUPS[''synapse'']
+    and SWEEP_GROUPS[''astro''] are the sorted indices of SYNAPSE_PARAMS and ASTRO_PARAMS.
+    HPC_main_sweep.py: _FROZEN = {DeltaT, VT, gL}; _NEURON_FREE = the same 9 neuron
+    axes, written again; _SYNAPSE_FREE, _ASTRO_FREE = the imported groups ''synapse'',
+    ''astro'' without _FROZEN; _ASTRO_TABLE_FREE = _ASTRO_FREE without I_Theta, omega_I;
+    SWEEP_GROUPS (sorted indices): neuron, synapse, astro, neuron_synapse = neuron
+    + synapse, tripartite = neuron + synapse + _ASTRO_TABLE_FREE, all = neuron +
+    synapse + astro. resolve_sweep_group(name) returns the group''s sorted indices;
+    an unknown name raises ValueError. I_bias is in no group. Registered for the
+    part that is reached: the entries all, neuron and neuron_synapse of SWEEP_GROUPS
+    and the function resolve_sweep_group of HPC_single_run.py are not reached and
+    have no place here.'
+  stated_in: docs/project/ANN_model_dossier/05_parameters_and_campaign_settings.md,
+    section 2; specs/SPEC.md Blocks 8, 29
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: <module>
+    text: |-
+      NEURON_PARAMS  = ['Sigma', 'gbarA', 'delta_gA', 'tauA',
+                        'VA', 'DeltaA', 'VR', 'I_inj', 'Cm']        # 9 free CAdEx axes (Cm carries tau_m)
+      FROZEN_PARAMS  = ['DeltaT', 'VT', 'gL']                      # Bucket-A quartet, frozen at NOMINAL
+      SYNAPSE_PARAMS = ['EC50_ampa', 'EC50_nmda', 'U_0_ar', 'U_max', 'U_0_sr',
+                        'Omega_f_sr', 'Omega_f_ar', 'Omega_d', 'alpha_syn',
+                        'g_ampa', 'g_nmda', 'x0', 'O_G', 'Omega_G']
+      ASTRO_PARAMS   = ['O_beta', 'O_3K', 'Omega_5P', 'F', 'I_Theta',
+                        'omega_I', 'C_Theta', 'U_A', 'G_T', 'O_N', 'g_sic']
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: <module>
+    text: EXO_FLUX_PARAMS = ['I_bias']
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: _grp_idx
+    text: |-
+      def _grp_idx(names):
+          return sorted(PARAM_NAMES.index(n) for n in names)
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: <module>
+    text: |-
+      'synapse':        _grp_idx(SYNAPSE_PARAMS),
+          'astro':          _grp_idx(ASTRO_PARAMS),
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: <module>
+    text: |-
+      assert sorted(_grp_idx(NEURON_PARAMS + SYNAPSE_PARAMS + ASTRO_PARAMS + EXO_FLUX_PARAMS + FROZEN_PARAMS)) \
+             == list(range(len(PARAM_NAMES))), "sweep-group partition does not tile PARAM_NAMES"
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: <module>
+    text: |-
+      _FROZEN = {'DeltaT', 'VT', 'gL'}
+      _idx    = {name: i for i, name in enumerate(PARAM_NAMES)}
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _grp
+    text: |-
+      def _grp(names):
+          return sorted(_idx[n] for n in names if n in _idx)
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: <module>
+    text: |-
+      _NEURON_FREE   = [n for n in
+                        ['Sigma', 'gbarA', 'delta_gA', 'tauA',
+                         'VA', 'DeltaA', 'VR', 'I_inj', 'Cm']
+                        if n in _idx]
+      _SYNAPSE_FREE  = [PARAM_NAMES[i]
+                        for i in SWEEP_GROUPS.get('synapse', [])
+                        if PARAM_NAMES[i] not in _FROZEN]
+      _ASTRO_FREE    = [PARAM_NAMES[i]
+                        for i in SWEEP_GROUPS.get('astro', [])
+                        if PARAM_NAMES[i] not in _FROZEN]
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: <module>
+    text: |-
+      _ASTRO_TABLE_FROZEN = {'I_Theta', 'omega_I'}
+      _ASTRO_TABLE_FREE   = [n for n in _ASTRO_FREE if n not in _ASTRO_TABLE_FROZEN]
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: <module>
+    text: |-
+      SWEEP_GROUPS = {
+          'neuron':         _grp(_NEURON_FREE),
+          'synapse':        _grp(_SYNAPSE_FREE),
+          'astro':          _grp(_ASTRO_FREE),
+          'neuron_synapse': _grp(_NEURON_FREE + _SYNAPSE_FREE),
+          'tripartite':     _grp(_NEURON_FREE + _SYNAPSE_FREE + _ASTRO_TABLE_FREE),
+          'all':            _grp(_NEURON_FREE + _SYNAPSE_FREE + _ASTRO_FREE),
+      }
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: resolve_sweep_group
+    text: |-
+      def resolve_sweep_group(name):                                       # noqa: F811
+          if name not in SWEEP_GROUPS:
+              raise ValueError(
+                  f"unknown --sweep_group {name!r}; choices: {sorted(SWEEP_GROUPS)}")
+          return sorted(SWEEP_GROUPS[name])
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: REG-CLI-01
+  name: 'parameter vector of a single run: options laid over the nominal vector'
+  kind: rule
+  statement: 'p = copy of NOMINAL_PARAMS; for k = 0..29, p[k] = the k-th option of
+    cli_values when it is given (not None); p[k] = NOMINAL_PARAMS[k] for k = 30..37
+    (no option exists). --I_bias given while astro_exo_flux is not ''on'': SystemExit.'
+  stated_in: specs/SPEC.md Block 29 (the refusal of --I_bias)
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: resolve_params
+    text: |-
+      def resolve_params(args) -> np.ndarray:
+          """Merge CLI-supplied values onto the nominal parameter vector."""
+          if args.I_bias is not None and args.astro_exo_flux != 'on':
+              raise SystemExit('ERROR: --I_bias %g has no effect without the exogenous IP3 flux: '
+                               'add --astro_exo_flux on, or drop it (SPEC Block 29)' % args.I_bias)
+          p = NOMINAL_PARAMS.copy()
+          cli_values = [
+              args.Sigma, args.g_AHP,
+              args.EC50_ampa, args.EC50_nmda, args.Tau_Ca,
+              args.U_0_ar, args.U_max, args.U_0_sr,
+              args.Omega_f_sr, args.Omega_f_ar, args.Omega_d,
+              args.alpha_syn, args.g_na, args.g_kd,
+              args.g_ampa, args.g_nmda,
+              args.alpha_Ca,
+              args.x0,
+              args.O_G, args.Omega_G,
+              args.O_beta, args.O_3K, args.Omega_5P, args.I_bias,
+              args.F_gj, args.I_Theta, args.omega_I,
+              args.C_Theta, args.U_A, args.G_T,
+          ]
+          for k, val in enumerate(cli_values):
+              if val is not None:
+                  p[k] = val
+          return p
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: REG-ASTRO-01
+  name: the two astrocyte-model options turned into library arguments
+  kind: rule
+  statement: 'Defaults ASTRO_SET_DEFAULT = ''FM'', ASTRO_EXO_FLUX_DEFAULT = ''off''.
+    astro_model_kwargs(astro_set, astro_exo_flux) = {oscillations: astro_set, exo_flux:
+    (astro_exo_flux == ''on'')}; astro_exo_flux other than ''off'' or ''on'' raises
+    ValueError. build_and_run: astro_kw = astro_model_kwargs(args.astro_set, args.astro_exo_flux).'
+  stated_in: specs/SPEC.md Block 29
+  reach: full
+  mirrors:
+  - SWP-ASTMOD
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: <module>
+    text: |-
+      ASTRO_SET_DEFAULT = 'FM'           # 'FM' | 'AM'
+      ASTRO_EXO_FLUX_DEFAULT = 'off'
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: astro_model_kwargs
+    text: |-
+      def astro_model_kwargs(astro_set, astro_exo_flux):
+          """The two options as keyword arguments of the library's Astrocyte_Group,
+          astro_driven_state and astro_driven_ics."""
+          if astro_exo_flux not in ('off', 'on'):
+              raise ValueError("astro_exo_flux must be 'off' or 'on', got %r" % (astro_exo_flux,))
+          return dict(oscillations=astro_set, exo_flux=(astro_exo_flux == 'on'))
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_and_run
+    text: astro_kw = astro_model_kwargs(args.astro_set, args.astro_exo_flux)
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: REG-MSYN-01
+  name: registry vector to synapse parameters
+  kind: table
+  statement: 'On group Synapse: U_0_ar = params[5]; Umax = params[6] / ms; U_0_sr
+    = params[7]; Omega_f_sr = params[8] / second; Omega_f_ar = params[9] / second;
+    Omega_d = params[10] / second; alpha_syn = params[11]; EC50_ampa = params[2]
+    * mmole; EC50_nmda = params[3] * mmole; x0 = params[17]; O_G = params[18] / umole
+    / second; Omega_G = params[19] / second.'
+  stated_in: docs/project/ANN_model_dossier/05_parameters_and_campaign_settings.md,
+    sections 1-2; docs/project/ANN_model_dossier/03_synapse_model.md, section 5
+  reach: both
+  mirrors:
+  - SWP-ARGNEU
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_and_run
+    text: |-
+      net['Synapse'].U_0_ar:     params[5],
+              net['Synapse'].Umax:       params[6] / ms,
+              net['Synapse'].U_0_sr:     params[7],
+              net['Synapse'].Omega_f_sr: params[8] / second,
+              net['Synapse'].Omega_f_ar: params[9] / second,
+              net['Synapse'].Omega_d:    params[10] / second,
+              net['Synapse'].alpha_syn:  params[11],
+              net['Synapse'].EC50_ampa:  params[2] * mmole,   # was Xi_ampa: params/mmole
+              net['Synapse'].EC50_nmda:  params[3] * mmole,   # was Xi_nmda: params/mmole
+              net['Synapse'].x0:         params[17],
+              net['Synapse'].O_G:        params[18] / umole / second,
+              net['Synapse'].Omega_G:    params[19] / second,
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: REG-MNEU-01
+  name: registry vector to neuron parameters
+  kind: table
+  statement: 'On group Neuron: sigma = params[0] * mV; gbarA = params[1] * nS; tauA
+    = params[4] * ms; DeltaT = params[12] * mV; VT = params[13] * mV; delta_gA =
+    params[16] * nS; gl = params[30] * nS; VA = params[31] * mV; DeltaA = params[32]
+    * mV; VR = params[33] * mV; g_ampa = params[14] * nS; g_nmda = params[15] * nS;
+    I_inj = params[34] * pA; Cm = params[35] * pF.'
+  stated_in: docs/project/ANN_model_dossier/05_parameters_and_campaign_settings.md,
+    sections 1-2; docs/project/ANN_model_dossier/02_neuron_model.md, section 2
+  reach: both
+  mirrors:
+  - SWP-ARGNEU
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_and_run
+    text: |-
+      net['Neuron'].sigma:       params[0]  * mV,
+              net['Neuron'].gbarA:       params[1]  * nS,
+              net['Neuron'].tauA:        params[4]  * ms,
+              net['Neuron'].DeltaT:      params[12] * mV,
+              net['Neuron'].VT:          params[13] * mV,
+              net['Neuron'].delta_gA:    params[16] * nS,
+              net['Neuron'].gl:          params[30] * nS,
+              net['Neuron'].VA:          params[31] * mV,
+              net['Neuron'].DeltaA:      params[32] * mV,
+              net['Neuron'].VR:          params[33] * mV,
+              net['Neuron'].g_ampa:      params[14] * nS,
+              net['Neuron'].g_nmda:      params[15] * nS,
+              net['Neuron'].I_inj:       params[34] * pA,   # swept per-neuron bias SCALE
+              net['Neuron'].Cm:          params[35] * pF,   # SWEPT membrane capacitance (tau_m axis)
+          }
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: REG-MAST-01
+  name: registry vector to astrocyte and gliotransmission parameters
+  kind: table
+  statement: 'If args.mode == ''Full'': on Astrocyte: O_beta = params[20] * umole
+    / second; O_3K = params[21] * umole / second; Omega_5P = params[22] / second;
+    F = params[24] * umole / second; I_Theta = params[25] * umole; omega_I = params[26]
+    * umole; O_N = params[36] / umole / second. On Gliot_release: C_Theta = params[27]
+    * umole; U_A = params[28]; G_T = params[29] * mmole.'
+  stated_in: docs/project/ANN_model_dossier/05_parameters_and_campaign_settings.md,
+    sections 1-2; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md,
+    section 6
+  reach: full
+  mirrors:
+  - SWP-ARGAST
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_and_run
+    text: |-
+      if args.mode == 'Full':
+              run_args.update({
+                  net['Astrocyte'].O_beta:     params[20] * umole / second,
+                  net['Astrocyte'].O_3K:       params[21] * umole / second,
+                  net['Astrocyte'].Omega_5P:   params[22] / second,
+                  net['Astrocyte'].F:          params[24] * umole / second,
+                  net['Astrocyte'].I_Theta:    params[25] * umole,
+                  net['Astrocyte'].omega_I:    params[26] * umole,
+                  net['Gliot_release'].C_Theta: params[27] * umole,
+                  net['Gliot_release'].U_A:     params[28],
+                  net['Gliot_release'].G_T:     params[29] * mmole,
+                  net['Astrocyte'].O_N:         params[36] / umole / second,
+              })
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: REG-MIB-01
+  name: registry axis 23 to the exogenous IP3 set-point
+  kind: rule
+  statement: 'Full mode only. If astro_kw[''exo_flux''] (--astro_exo_flux on): Astrocyte.I_bias
+    = params[23] * umole. Otherwise params[23] is not passed.'
+  stated_in: specs/SPEC.md Block 29
+  reach: option:astro_exo_flux
+  mirrors:
+  - SWP-ARGEXO
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_and_run
+    text: |-
+      if astro_kw['exo_flux']:         # SPEC Block 29: axis 23, read only with the flux on
+                  run_args[net['Astrocyte'].I_bias] = params[23] * umole
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: REG-MSIC-01
+  name: registry axis 37 to the SIC conductance
+  kind: rule
+  statement: 'If sic_on: Neuron.g_sic = params[37] * nS.'
+  stated_in: specs/SPEC.md Block 12
+  reach: full
+  mirrors:
+  - SWP-ARGAST
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_and_run
+    text: |-
+      if sic_on:                       # SPEC Block 12: the SIC conductance, axis 37
+                  run_args[net['Neuron'].g_sic] = params[37] * nS
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: RNG-NETS-01
+  name: network-level seeds from (seed_device, network key)
+  kind: scheme
+  statement: 'SEED_MAX = 2**31 - 1. For (name, tag) in (seed_build, 1), (seed_ic_neuron,
+    2), (seed_ic_synapse, 3), (seed_ic_astro, 4): word = first uint32 word of numpy
+    SeedSequence([seed_device, network_key, tag]); seed = 1 + word mod (SEED_MAX
+    - 1). Negative seed_device or network_key raises ValueError.'
+  stated_in: specs/SPEC.md Block 11; docs/project/ANN_model_dossier/00_README_index.md,
+    section 6
+  reach: both
+  label: RNG_SCHEME
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: <module>
+    text: SEED_MAX = 2**31 - 1
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: <module>
+    text: |-
+      _NETWORK_SEED_TAGS = (('seed_build', 1), ('seed_ic_neuron', 2),
+                            ('seed_ic_synapse', 3), ('seed_ic_astro', 4))
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: derive_network_seeds
+    text: |-
+      def derive_network_seeds(seed_device, network_key):
+          """Seeds for the draws made before the run, one per purpose.
+
+          Each is 1 + (first uint32 word of numpy SeedSequence([seed_device,
+          network_key, tag])) mod (SEED_MAX - 1), tags 1-4: reproducible, distinct per
+          network_key, and sharing no state with each other or with build_topology's
+          generators (those are seeded with the raw seed_neuron / seed_synapse /
+          seed_astro integers). network_key: the topology's topo_seed_base in the
+          sweep, 0 in a single run. Returns {seed_build, seed_ic_neuron,
+          seed_ic_synapse, seed_ic_astro}."""
+          seed_device, network_key = int(seed_device), int(network_key)
+          if seed_device < 0 or network_key < 0:
+              raise ValueError('seed_device and network_key must be >= 0, got %d, %d'
+                               % (seed_device, network_key))
+          out = {}
+          for name, tag in _NETWORK_SEED_TAGS:
+              word = np.random.SeedSequence([seed_device, network_key, tag]).generate_state(
+                  1, dtype=np.uint32)[0]
+              out[name] = 1 + int(word) % (SEED_MAX - 1)
+          return out
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: RNG-BUILD-01
+  name: build seed of the network-level draws, with network key 0
+  kind: scheme
+  statement: net_seeds = derive_network_seeds(args.seed_device, 0), network_key =
+    0; Brian2 device seed = net_seeds['seed_build']. It governs the draws made in
+    the binary before the run (V(0), bias_unit) and, without a run seed, those made
+    during the run.
+  stated_in: specs/SPEC.md Block 11
+  reach: both
+  mirrors:
+  - RNG-NET
+  label: RNG_SCHEME
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_and_run
+    text: net_seeds = derive_network_seeds(args.seed_device, 0)
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_and_run
+    text: devices.device.seed(net_seeds['seed_build'])
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: RNG-ICS-01
+  name: seeds passed to the library for the initial state
+  kind: scheme
+  statement: Neuronal_Network gets seed_neu = net_seeds['seed_ic_neuron'] and seed_syn
+    = net_seeds['seed_ic_synapse']; net_seeds['seed_ic_astro'] goes to Astrocyte_Group
+    (seed_astro), Gliotransmission (seed_astro) and astro_ic_phases(args.Na, .);
+    the last three in Full mode only.
+  stated_in: specs/SPEC.md Blocks 11, 13
+  reach: both
+  mirrors:
+  - SWP-NEUR
+  - SWP-ASTMOD
+  - SWP-GLIO
+  - SWP-LINKED
+  label: RNG_SCHEME
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_and_run
+    text: |-
+      seed_neu=net_seeds['seed_ic_neuron'],
+              seed_syn=net_seeds['seed_ic_synapse'],
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_and_run
+    text: seed_astro=net_seeds['seed_ic_astro'],
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_and_run
+    text: seed_astro=net_seeds['seed_ic_astro'])
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_and_run
+    text: astro_ic_phases(args.Na, net_seeds['seed_ic_astro']),
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: RNG-VALID-01
+  name: admissible range of the run seed
+  kind: rule
+  statement: seed_run must be an integer with 0 <= seed_run < SEED_MAX (2**31 - 1),
+    otherwise ValueError. In build_and_run a seed_run of None stays None.
+  stated_in: specs/SPEC.md Block 11
+  reach: both
+  label: RNG_SCHEME
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: validate_run_seed
+    text: |-
+      def validate_run_seed(seed_run):
+          """seed_run as int, checked to fit the holder (int32): 0 <= seed < SEED_MAX."""
+          s = int(seed_run)
+          if s != seed_run or not 0 <= s < SEED_MAX:
+              raise ValueError('seed_run must be an integer in [0, %d), got %r'
+                               % (SEED_MAX, seed_run))
+          return s
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_and_run
+    text: seed_run = None if args.seed_run is None else validate_run_seed(args.seed_run)
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: RNG-RESEED-01
+  name: reseeding of every generator inside the binary
+  kind: scheme
+  statement: 'C++ in main(): s = run_seed[0]. If s < 0: message on std::cerr and
+    return 97. Otherwise, for each generator i = 0..n-1 of brian::_random_generators:
+    seed(s + i); then run_seed_applied[0] = (int32_t) s.'
+  stated_in: specs/SPEC.md Block 11
+  reach: both
+  label: RNG_SCHEME
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: <module>
+    text: |-
+      _RESEED_CPP = '''
+      {{
+          // SPEC Block 11: reseed every generator from this run's seed (run_args)
+          const long long _block11_seed = (long long) brian::{seed}[0];
+          if (_block11_seed < 0) {{
+              std::cerr << "[Block 11] run seed not set (" << _block11_seed
+                        << "): refusing to run" << std::endl;
+              return 97;
+          }}
+          for (size_t _i = 0; _i < brian::_random_generators.size(); _i++)
+              brian::_random_generators[_i].seed(
+                  (unsigned long) (_block11_seed + (long long) _i));
+          brian::{applied}[0] = (int32_t) _block11_seed;
+      }}
+      '''
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: RNG-INST-01
+  name: holder of the run seed and place of the reseed in main()
+  kind: scheme
+  statement: 'A NeuronGroup of one element named RUN_SEED_HOLDER with run_seed :
+    integer (constant) and run_seed_applied : integer, both -1 at build. Order fixed
+    in main(): initial values, then device.apply_run_args(), then the code of _RESEED_CPP,
+    then the network run. RuntimeError when the device lacks a method needed or run_args
+    were already applied. build_and_run installs it only when seed_run is not None.'
+  stated_in: specs/SPEC.md Block 11
+  reach: both
+  mirrors:
+  - RNG-APPLY
+  label: RNG_SCHEME
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: <module>
+    text: RUN_SEED_HOLDER = 'Run_seed_holder'
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: install_run_seed
+    text: |-
+      def install_run_seed(device, NeuronGroup, name=RUN_SEED_HOLDER):
+          """Make every later device.run() reseed Brian2's generators from run_args.
+
+          Call after the LAST initial-value statement and before net.run(); add the
+          returned group to the Network; give each run run_args[holder.run_seed] =
+          seed_run; after each run call check_run_seed(net, seed_run). Order inside
+          main(): the initial values (network-level draws), set_from_command_line()
+          (made explicit here, so that it precedes the reseed), the reseed, the run."""
+          for attr in ('apply_run_args', 'insert_code', 'get_array_name'):
+              if not callable(getattr(device, attr, None)):
+                  raise RuntimeError('this Brian2 device has no %s(): the run seed cannot '
+                                     'be applied (SPEC Block 11)' % attr)
+          if getattr(device, 'run_args_applied', False):
+              raise RuntimeError('run_args were applied before install_run_seed(): the '
+                                 'reseed would read the seed before it is set')
+          holder = NeuronGroup(1, '''run_seed : integer (constant)
+                                     run_seed_applied : integer''', name=name)
+          holder.run_seed = -1
+          holder.run_seed_applied = -1
+          device.apply_run_args()
+          seed_arr = device.get_array_name(holder.variables['run_seed'], access_data=False)
+          applied_arr = device.get_array_name(holder.variables['run_seed_applied'],
+                                              access_data=False)
+          device.insert_code('main', _RESEED_CPP.format(seed=seed_arr, applied=applied_arr))
+          return holder
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_and_run
+    text: |-
+      seed_holder = None
+          if seed_run is not None:
+              seed_holder = install_run_seed(device, NeuronGroup)
+              net.add(seed_holder)
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: RNG-APPLY-01
+  name: run seed given to the run through run_args, and checked after it
+  kind: scheme
+  statement: 'The run seed travels in run_args: run_args[<holder>.run_seed] = seed_run,
+    for each run. HPC_single_run.py: only when the holder exists (--seed_run given);
+    after the run check_run_seed reads run_seed_applied from the file that the binary
+    wrote and raises SeedNotAppliedError when it differs from seed_run. HPC_main_sweep.py:
+    the holder is always installed (install_run_seed) and added to the network, after
+    the last initial value and before net.run().'
+  stated_in: specs/SPEC.md Block 11; docs/project/ANN_model_dossier/00_README_index.md,
+    section 6; docs/project/ANN_model_dossier/01_network_architecture.md, section
+    9
+  reach: both
+  mirrors:
+  - RNG-INST
+  - KEEP-SEED
+  label: RNG_SCHEME, RUN_SEED_HOLDER
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: check_run_seed
+    text: |-
+      def check_run_seed(net, seed_run, name=RUN_SEED_HOLDER):
+          """After device.run(): the seed the binary applied must equal seed_run.
+
+          Read from the file the binary wrote in this run, not through the variable:
+          Brian2 caches run_seed_applied's build-time value (-1) and refreshes its
+          cache only for variables set by run_args or written by its own code
+          objects, which the inserted C++ is not."""
+          from brian2 import get_device
+          dev = get_device()
+          var = net[name].variables['run_seed_applied']
+          fname = os.path.join(dev.results_dir, dev.get_array_filename(var))
+          applied = int(np.fromfile(fname, dtype=var.dtype)[0])
+          if hasattr(dev, 'array_cache'):
+              dev.array_cache[var] = None       # later reads through Brian2 reload too
+          if applied != int(seed_run):
+              raise SeedNotAppliedError('run seed %d requested, %d applied by the binary'
+                                        % (int(seed_run), applied))
+          return applied
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_and_run
+    text: |-
+      if seed_holder is not None:
+              run_args[seed_holder.run_seed] = seed_run
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_and_run
+    text: |-
+      if seed_holder is not None:
+              check_run_seed(net, seed_run)
+              print(f'[pass 2] run seed {seed_run} applied (read back from the binary).')
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _worker_entry
+    text: |-
+      SeedHolder = install_run_seed(device, NeuronGroup)
+          net.add(SeedHolder)
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _worker_entry
+    text: run_args[net[RUN_SEED_HOLDER].run_seed] = int(seed_run)
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: RNG-TOPO-01
+  name: generators of the topology draws
+  kind: scheme
+  statement: 'rng_n = numpy default_rng(seed_neuron), rng_s = default_rng(seed_synapse),
+    rng_a = default_rng(seed_astro). rng_n: neuron positions. rng_s: the wiring under
+    conn_rule ''flat'', then the bouton distances, then (Full mode, topology_mode
+    ''distance'') the synapse-to-astrocyte acceptances, in this order. rng_a: astrocyte
+    positions.'
+  stated_in: specs/SPEC.md Block 11 (states that these seeds stay raw)
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_topology
+    text: |-
+      rng_n = np.random.default_rng(seed_neuron)
+          rng_s = np.random.default_rng(seed_synapse)
+          rng_a = np.random.default_rng(seed_astro)
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: RNG-GATE-01
+  name: generator of the contact gate
+  kind: scheme
+  statement: Full mode, reached when stoa_gate_p < 1 and there is a viable link.
+    rng_g = numpy default_rng(int(seed_stoa_gate)) if seed_stoa_gate is not None,
+    else default_rng([seed_astro, seed_synapse, 71]).
+  stated_in: specs/SPEC.md Block 8
+  reach: option:stoa_gate_p
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_topology
+    text: |-
+      if seed_stoa_gate is not None:
+                  rng_g = np.random.default_rng(int(seed_stoa_gate))
+              else:
+                  # Deterministic but distinct from every other stream in this build.
+                  rng_g = np.random.default_rng([int(seed_astro),
+                                                 int(seed_synapse), 71])
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: RNG-BINOM-01
+  name: Binomial sampler of asynchronous release (inversion of the CDF)
+  kind: algorithm
+  statement: 'k ~ Binomial(n, p) by inversion of the CDF with one uniform. n <= 0
+    or p <= 0: 0, no draw; p >= 1: n, no draw. Otherwise q = 1 - p, r = p/q, pmf
+    = q^n, cdf = pmf, U ~ Uniform[0,1); while U > cdf and k < n: k = k + 1, pmf =
+    pmf * ((n - k + 1)/k) * r, cdf = cdf + pmf; result k. Three implementations:
+    Python (_binom_py, q ** n, np.random.rand), Cython and C++ (n a C int, q^n by
+    a loop of n products, Brian2''s rand, result as double); the cpp_standalone device
+    runs the C++ one.'
+  stated_in: docs/project/ANN_model_dossier/03_synapse_model.md, section 1 (S3);
+    specs/SPEC.md Block 26 (the draw)
+  reach: both
+  mirrors:
+  - SWP-BINOM
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_and_run._binom_py
+    text: |-
+      def _binom_py(n, p, _vectorisation_idx):
+              n = int(n)
+              if n <= 0 or p <= 0.0:
+                  return 0
+              if p >= 1.0:
+                  return n
+              q = 1.0 - p
+              r = p / q
+              pmf = q ** n
+              cdf = pmf
+              U = np.random.rand()
+              k = 0
+              while U > cdf and k < n:
+                  k += 1
+                  pmf *= ((n - k + 1) / k) * r
+                  cdf += pmf
+              return k
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_and_run
+    text: |-
+      Binomial_fun = Function(
+              _binom_py,
+              arg_units=[1, 1], return_unit=1,
+              stateless=False, auto_vectorise=True,
+          )
+          Binomial_fun.implementations.add_implementation(
+              'cython',
+              '''
+      cdef double Binomial_fun(int n, double p, _vectorisation_idx):
+          cdef double q, r, pmf, cdf, U
+          cdef int k, i
+          if n <= 0 or p <= 0.0:
+              return 0.0
+          if p >= 1.0:
+              return <double>n
+          q = 1.0 - p
+          r = p / q
+          pmf = 1.0
+          for i in range(n):
+              pmf = pmf * q
+          cdf = pmf
+          U = rand(_vectorisation_idx)
+          k = 0
+          while U > cdf and k < n:
+              k = k + 1
+              pmf = pmf * (<double>(n - k + 1) / <double>k) * r
+              cdf = cdf + pmf
+          return <double>k
+      ''',
+              dependencies={'rand': DEFAULT_FUNCTIONS['rand']},
+          )
+          Binomial_fun.implementations.add_implementation(
+              'cpp',
+              '''
+      double Binomial_fun(int n, double p, int _vectorisation_idx) {
+          if (n <= 0 || p <= 0.0) return 0.0;
+          if (p >= 1.0) return (double)n;
+          double q = 1.0 - p;
+          double r = p / q;
+          double pmf = 1.0;
+          for (int i = 0; i < n; ++i) pmf *= q;       // q^n, n small
+          double cdf = pmf;
+          double U = rand(_vectorisation_idx);         // exactly ONE draw
+          int k = 0;
+          while (U > cdf && k < n) {
+              k += 1;
+              pmf *= ((double)(n - k + 1) / (double)k) * r;
+              cdf += pmf;
+          }
+          return (double)k;
+      }
+      ''',
+              dependencies={'rand': DEFAULT_FUNCTIONS['rand']},
+          )
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: RNG-BIAS-01
+  name: per-neuron bias pattern
+  kind: algorithm
+  statement: 'bias_unit = rand() - 0.5 for each neuron, rand() ~ Uniform[0,1): one
+    draw per neuron, dimensionless, made in the binary before the run and constant
+    during it.'
+  stated_in: docs/project/ANN_model_dossier/02_neuron_model.md, section 1; specs/SPEC.md
+    Block 11
+  reach: both
+  mirrors:
+  - SWP-BIAS
+  - NEU-BIAS
+  label: RNG_SCHEME
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_and_run
+    text: N.bias_unit = '(rand() - 0.5)'
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: TOP-SIZEN-01
+  name: number of neurons from the areal density
+  kind: rule
+  statement: 'area_mm2 = (c_max / 1000)^2, c_max in um. If density is given and >
+    0 (neurons/mm^2): Nn_out = max(1, round(density * area_mm2)); otherwise Nn_out
+    = Nn. Na_out starts as Na.'
+  stated_in: docs/project/ANN_model_dossier/01_network_architecture.md, section 2
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: resolve_population_from_density
+    text: |-
+      area_mm2 = (c_max / 1000.0) ** 2
+          Nn_out, Na_out = int(Nn), int(Na)
+          if density is not None and density > 0:
+              Nn_out = max(1, int(round(density * area_mm2)))
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: TOP-SIZEA-01
+  name: number of astrocytes from the areal density or the ratio
+  kind: rule
+  statement: 'If density > 0: Na_out = max(0, round(density_astro * area_mm2)) when
+    density_astro is given and > 0 (astrocytes/mm^2); otherwise Na_out = max(0, round(Nn_out
+    * (Na / Nn))) when Nn > 0; otherwise unchanged.'
+  stated_in: docs/project/ANN_model_dossier/01_network_architecture.md, section 2
+  reach: full
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: resolve_population_from_density
+    text: |-
+      if density_astro is not None and density_astro > 0:
+                  Na_out = max(0, int(round(density_astro * area_mm2)))
+                  astro_note = f"rho_astro={density_astro}/mm^2"
+              elif Nn > 0:
+                  Na_out = max(0, int(round(Nn_out * (Na / Nn))))   # preserve Na:Nn ratio
+                  astro_note = f"Na:Nn ratio {Na}/{Nn} preserved"
+              else:
+                  astro_note = "Na unchanged (incoming Nn==0)"
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: TOP-CALL-01
+  name: mode rule on the astrocyte number and arguments of the topology (doubtful)
+  kind: rule
+  statement: (args.Nn, args.Na) = resolve_population_from_density(args.Nn, args.Na,
+    args.c_max, density, density_astro); then build_topology with Na = args.Na if
+    args.mode == 'Full' else 0 and every other argument the option of the same name.
+  reach: both
+  mirrors:
+  - SWP-POP
+  - SWP-TOPO
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: main
+    text: |-
+      args.Nn, args.Na = resolve_population_from_density(
+              args.Nn, args.Na, args.c_max,
+              density=args.density, density_astro=args.density_astro)
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: main
+    text: |-
+      topo = build_topology(
+              Nn=args.Nn, Na=(args.Na if args.mode == 'Full' else 0),
+              c_max=args.c_max,
+              conn_prob=args.conn_prob,
+              syn_prob_csv=syn_prob_csv,
+              displ_bias=args.displ_bias,
+              gj_dist=args.gj_dist,
+              stoa_cutoff=args.stoa_cutoff,
+              stoa_sigma=args.stoa_sigma,
+              seed_neuron=args.seed_neuron,
+              seed_synapse=args.seed_synapse,
+              seed_astro=args.seed_astro,
+              mode=args.mode,
+              topology_mode=args.topology_mode,
+              gj_max_dist=args.gj_max_dist,
+              conn_rule=args.conn_rule,
+              p0_conn=args.p0_conn,
+              d0_conn=args.d0_conn,
+              beta_conn=args.beta_conn,
+              conn_periodic=args.conn_periodic,
+              stoa_gate_p=args.stoa_gate_p,
+              seed_stoa_gate=args.seed_stoa_gate,
+          )
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: TOP-PSRC-01
+  name: which bouton-distance table is used (doubtful)
+  kind: rule
+  statement: 'The table of bouton distances is the first existing file among --syn_pdist_csv,
+    <lib_dir>/synapse_pdist.csv (lib_dir: --lib_dir, or the folder of the script)
+    and <folder of the script>/synapse_pdist.csv; none: FileNotFoundError. It is
+    read with pandas.read_csv.'
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: _syn_pdist_candidates
+    text: |-
+      def _syn_pdist_candidates(args) -> list:
+          """Ordered candidate paths for synapse_pdist.csv:
+            1. explicit --syn_pdist_csv path
+            2. <lib_dir>/synapse_pdist.csv
+            3. <script_dir>/synapse_pdist.csv
+          """
+          candidates = []
+          if getattr(args, 'syn_pdist_csv', None) is not None:
+              candidates.append(args.syn_pdist_csv)
+          lib_dir    = args.lib_dir or os.path.dirname(os.path.abspath(__file__))
+          script_dir = os.path.dirname(os.path.abspath(__file__))
+          candidates.append(os.path.join(lib_dir,    'synapse_pdist.csv'))
+          candidates.append(os.path.join(script_dir, 'synapse_pdist.csv'))
+          return candidates
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: _find_syn_pdist_csv
+    text: |-
+      def _find_syn_pdist_csv(args):
+          """Return the first existing synapse_pdist.csv candidate path, else None.
+          Pure path resolution — does NOT load the file (used for run provenance so
+          job_args.json can record the file actually used instead of a bare null)."""
+          for path in _syn_pdist_candidates(args):
+              if path and os.path.isfile(path):
+                  return path
+          return None
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: _resolve_syn_pdist_csv
+    text: |-
+      import pandas as pd
+
+          path = _find_syn_pdist_csv(args)
+          if path is None:
+              raise FileNotFoundError(
+                  'synapse_pdist.csv not found. Searched: '
+                  + '; '.join(c for c in _syn_pdist_candidates(args) if c)
+                  + '. Provide it via --syn_pdist_csv PATH or place it next to '
+                    'ASD_fun_BD_cpp.py.'
+              )
+          print(f'[pass 1] Loading synapse_pdist.csv from: {path}')
+          df = pd.read_csv(path)
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: TOP-NPOS-01
+  name: neuron positions
+  kind: algorithm
+  statement: N_pos[i] = (x, y), each ~ Uniform[0, c_max) um, independent; one (Nn,
+    2) array drawn from rng_n.
+  stated_in: docs/project/ANN_model_dossier/01_network_architecture.md, section 2
+  reach: both
+  mirrors:
+  - NET-XYLIB
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_topology
+    text: N_pos = rng_n.uniform(0.0, c_max, (Nn, 2))
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: TOP-FLAT-01
+  name: distance-independent neuron-to-neuron wiring
+  kind: algorithm
+  statement: 'conn_rule ''flat'': draw[i, j] ~ Uniform[0,1), one Nn x Nn matrix from
+    rng_s; draw[i, i] = 1; a synapse from i (pre) to j (post) exists iff draw[i,
+    j] < conn_prob; pairs listed row by row.'
+  stated_in: docs/project/ANN_model_dossier/01_network_architecture.md, section 3
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_topology
+    text: |-
+      if conn_rule == 'flat':
+              # Vectorised: draw a full Nn×Nn matrix, force the diagonal to fail.
+              draw = rng_s.random((Nn, Nn))
+              draw[np.arange(Nn), np.arange(Nn)] = 1.0
+              S_i_arr, S_j_arr = np.where(draw < conn_prob)
+              S_i = S_i_arr.astype(np.int32)
+              S_j = S_j_arr.astype(np.int32)
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: TOP-WEIB-01
+  name: 'distance-dependent wiring: call of the library kernel'
+  kind: coupling
+  statement: 'conn_rule ''weibull'': (S_i, S_j) = weibull_connections(N_pos, p0=p0_conn,
+    d0=d0_conn, beta=beta_conn, c_max=c_max, seed=seed_synapse, periodic=conn_periodic),
+    d0 in um; the kernel is in ASD_fun_BD_cpp.weibull_connections.'
+  stated_in: docs/project/ANN_model_dossier/01_network_architecture.md, section 3
+  reach: option:conn_rule
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_topology
+    text: |-
+      elif conn_rule == 'weibull':
+              # Distance-dependent stretched-exponential kernel
+              #   p(d) = p0_conn * exp(-(d/d0_conn)**beta_conn).
+              # The helper reseeds from seed_synapse internally, keeping the
+              # synapse-wiring randomness on the same seed as the flat rule. Note this
+              # leaves rng_s unconsumed (the flat path consumes it via .random), so
+              # the downstream bouton draws (which also use rng_s) start from a fresh
+              # state under weibull; both rules remain fully deterministic given seeds.
+              from ASD_fun_BD_cpp import weibull_connections
+              S_i, S_j = weibull_connections(
+                  N_pos, p0=p0_conn, d0=d0_conn, beta=beta_conn,
+                  c_max=c_max, seed=seed_synapse, periodic=conn_periodic,
+              )
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: TOP-PDIST-01
+  name: normalised distribution of bouton distances
+  kind: algorithm
+  statement: normalised = Syn_prob / sum(Syn_prob) over the rows of the table; a
+    sum <= 0 raises ValueError. A distance (um) is drawn from the Radius_val of the
+    rows with normalised > 0, with these probabilities, by rng_s.choice.
+  stated_in: docs/project/ANN_model_dossier/01_network_architecture.md, section 4
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_topology
+    text: |-
+      syn_prob   = np.asarray(syn_prob_csv['Syn_prob'].values,   dtype=np.float64)
+          radius_val = np.asarray(syn_prob_csv['Radius_val'].values, dtype=np.float64)
+
+          # Precompute normalised PDF and its non-zero support (used in every draw).
+          prob_sum = syn_prob.sum()
+          if prob_sum <= 0.0:
+              raise ValueError("synapse_pdist.csv: all Syn_prob values are zero.")
+          normalised = syn_prob / prob_sum
+          valid_mask = normalised > 0.0
+          valid_radii = radius_val[valid_mask]
+          valid_probs = normalised[valid_mask]
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_topology._sample_distance
+    text: |-
+      def _sample_distance():
+              return rng_s.choice(valid_radii, p=valid_probs)
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: TOP-BREJ-01
+  name: 'bouton distance: rejection within the pre-post segment'
+  kind: algorithm
+  statement: 'distance = _sample_distance() + displ_bias (um); drawn again while
+    distance > vec_length, at most MAX_TRIES = 50 draws in all; if still distance
+    > vec_length: distance = 0.5 * vec_length. vec_length is the distance between
+    the two somata.'
+  stated_in: docs/project/ANN_model_dossier/01_network_architecture.md, section 4
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_topology
+    text: MAX_TRIES = 50
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_topology
+    text: |-
+      distance = _sample_distance() + displ_bias
+              n_try = 1
+              while distance > vec_length and n_try < MAX_TRIES:
+                  distance = _sample_distance() + displ_bias
+                  n_try += 1
+              if distance > vec_length:
+                  distance = 0.5 * vec_length      # safe fallback
+                  n_fallback += 1
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: TOP-BPOS-01
+  name: bouton position on the line between the somata
+  kind: algorithm
+  statement: 'For each synapse k: vec = post_pos - pre_pos, unit_vec = vec / vec_length;
+    bouton (S_x_syn[k], S_y_syn[k]) = post_pos - unit_vec * distance, in um: at `distance`
+    from the postsynaptic soma towards the presynaptic one.'
+  stated_in: docs/project/ANN_model_dossier/01_network_architecture.md, section 4
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_topology
+    text: |-
+      S_x_syn = np.empty(n_syn, dtype=np.float64)
+          S_y_syn = np.empty(n_syn, dtype=np.float64)
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_topology
+    text: |-
+      for k in range(n_syn):
+              pre_pos  = N_pos[S_i[k]]
+              post_pos = N_pos[S_j[k]]
+
+              vec        = post_pos - pre_pos
+              vec_length = np.linalg.norm(vec)
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_topology
+    text: unit_vec = vec / vec_length
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_topology
+    text: |-
+      new_pos = post_pos - unit_vec * distance
+              S_x_syn[k] = new_pos[0]
+              S_y_syn[k] = new_pos[1]
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: TOP-BMID-01
+  name: bouton position for somata closer than the bias
+  kind: rule
+  statement: 'If vec_length <= displ_bias (um): bouton = 0.5 * (pre_pos + post_pos),
+    with no random draw. n_fallback counts these cases (and the fallbacks of TOP-BREJ)
+    for a message.'
+  stated_in: docs/project/ANN_model_dossier/01_network_architecture.md, section 4
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_topology
+    text: n_fallback = 0
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_topology
+    text: |-
+      if vec_length <= displ_bias:
+                  S_x_syn[k] = 0.5 * (pre_pos[0] + post_pos[0])
+                  S_y_syn[k] = 0.5 * (pre_pos[1] + post_pos[1])
+                  n_fallback += 1
+                  continue
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: TOP-NEUR-01
+  name: 'Neuronal mode: no astrocyte object in the topology'
+  kind: rule
+  statement: 'If mode == ''Neuronal'': A_pos, GJ_i, GJ_j, StoA_i, StoA_j, StoA_viable_i,
+    StoA_viable_j, SIC_i, SIC_j are empty and the function returns before any astrocyte
+    draw.'
+  stated_in: docs/project/ANN_model_dossier/01_network_architecture.md, section 1
+  reach: neuronal
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_topology
+    text: |-
+      if mode == 'Neuronal':
+              # Astrocyte groups are not needed — return empty arrays.
+              topo = dict(
+                  N_pos=N_pos,
+                  S_i=S_i, S_j=S_j, S_x_syn=S_x_syn, S_y_syn=S_y_syn,
+                  A_pos=np.empty((0, 2)),
+                  GJ_i=np.array([], dtype=np.int32),
+                  GJ_j=np.array([], dtype=np.int32),
+                  StoA_i=np.array([], dtype=np.int32),
+                  StoA_j=np.array([], dtype=np.int32),
+                  StoA_viable_i=np.array([], dtype=np.int32),
+                  StoA_viable_j=np.array([], dtype=np.int32),
+                  SIC_i=np.array([], dtype=np.int32),
+                  SIC_j=np.array([], dtype=np.int32),
+              )
+              _log_topology(topo, _wall.time() - t0, topology_mode=topology_mode)
+              return topo
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: TOP-APOS-01
+  name: astrocyte positions
+  kind: algorithm
+  statement: A_pos[a] = (x, y), each ~ Uniform[0, c_max) um, independent; one (Na,
+    2) array drawn from rng_a.
+  stated_in: docs/project/ANN_model_dossier/01_network_architecture.md, section 2
+  reach: full
+  mirrors:
+  - NET-XYLIB
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_topology
+    text: A_pos = rng_a.uniform(0.0, c_max, (Na, 2))
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: TOP-GJVOR-01
+  name: 'gap-junction pairs, joint Voronoi rule: call'
+  kind: coupling
+  statement: 'topology_mode ''wallach'': (GJ_i, GJ_j) = voronoi_astro_gj_pairs(N_pos,
+    A_pos, gj_max_dist=gj_max_dist), gj_max_dist in um; the rule is in ASD_fun_BD_cpp.voronoi_astro_gj_pairs.'
+  stated_in: docs/project/ANN_model_dossier/01_network_architecture.md, section 6
+  reach: full
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_topology
+    text: |-
+      if topology_mode == 'wallach':
+              # Joint Voronoi (≡ Delaunay) over neurons ∪ astrocytes; keep only
+              # astrocyte–astrocyte edges; soft cap at `gj_max_dist` µm.
+              # Wallach et al. 2014, Fig. 2; De Pittà & Berry 2019, ch. 7, eq. (7.9).
+              from ASD_fun_BD_cpp import voronoi_astro_gj_pairs
+              GJ_i, GJ_j = voronoi_astro_gj_pairs(N_pos, A_pos,
+                                                  gj_max_dist=gj_max_dist)
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: TOP-GJDST-01
+  name: gap-junction pairs, distance rule
+  kind: coupling
+  statement: 'Full mode, topology_mode ''distance'': astrocytes a < b are coupled,
+    in both directions, iff their distance is <= gj_dist (um), by KDTree.query_pairs.'
+  stated_in: docs/project/ANN_model_dossier/01_network_architecture.md, section 6
+    (named as the replaced rule)
+  reach: option:topology_mode
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_topology
+    text: |-
+      else:
+              # Legacy KDTree radius rule — every pair within `gj_dist` µm.
+              tree_a = KDTree(A_pos)
+              gj_pairs_set = tree_a.query_pairs(r=gj_dist)        # set of (i, j) with i < j
+              if gj_pairs_set:
+                  gj_arr = np.array(sorted(gj_pairs_set), dtype=np.int32)
+                  # Make bidirectional.
+                  GJ_i = np.concatenate([gj_arr[:, 0], gj_arr[:, 1]])
+                  GJ_j = np.concatenate([gj_arr[:, 1], gj_arr[:, 0]])
+              else:
+                  GJ_i = np.array([], dtype=np.int32)
+                  GJ_j = np.array([], dtype=np.int32)
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: TOP-SANEA-01
+  name: 'synapse-to-astrocyte link, nearest astrocyte: call'
+  kind: coupling
+  statement: 'bouton_pos = (S_x_syn, S_y_syn). topology_mode ''wallach'': (StoA_i,
+    StoA_j) = nearest_astro_for_synapse(bouton_pos, A_pos, stoa_cutoff=stoa_cutoff),
+    stoa_cutoff in um; the rule is in ASD_fun_BD_cpp.nearest_astro_for_synapse.'
+  stated_in: docs/project/ANN_model_dossier/01_network_architecture.md, section 5
+  reach: full
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_topology
+    text: |-
+      bouton_pos = np.column_stack([S_x_syn, S_y_syn])    # (n_syn, 2)
+
+          if topology_mode == 'wallach':
+              # Each bouton → nearest astrocyte within `stoa_cutoff`. By
+              # construction every synapse appears at most once in StoA_i.
+              from ASD_fun_BD_cpp import nearest_astro_for_synapse
+              StoA_i, StoA_j = nearest_astro_for_synapse(
+                  bouton_pos, A_pos, stoa_cutoff=stoa_cutoff
+              )
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: TOP-SAGAU-01
+  name: synapse-to-astrocyte link, Gaussian acceptance
+  kind: coupling
+  statement: 'Full mode, topology_mode ''distance'': for each astrocyte aj and each
+    bouton at distance d <= stoa_cutoff (um), the link is accepted iff U < exp(-d^2
+    / (2 * stoa_sigma^2)), U ~ Uniform[0,1) from rng_s. A synapse may have several
+    astrocytes.'
+  reach: option:topology_mode
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_topology
+    text: |-
+      else:
+              # Legacy per-astrocyte Gaussian acceptance — a synapse may end up
+              # linked to multiple astrocytes.
+              tree_s     = KDTree(bouton_pos)
+              candidates = tree_s.query_ball_point(A_pos, r=stoa_cutoff, workers=1)
+
+              StoA_i_list, StoA_j_list = [], []
+              for aj, syn_indices in enumerate(candidates):
+                  if not syn_indices:
+                      continue
+                  syn_idx = np.array(syn_indices, dtype=np.int32)
+                  d = np.linalg.norm(bouton_pos[syn_idx] - A_pos[aj], axis=1)
+                  p = np.exp(-(d ** 2) / (2.0 * stoa_sigma ** 2))
+                  accept = rng_s.random(len(syn_idx)) < p
+                  for si in syn_idx[accept]:
+                      StoA_i_list.append(si)
+                      StoA_j_list.append(aj)
+
+              StoA_i = np.array(StoA_i_list, dtype=np.int32)
+              StoA_j = np.array(StoA_j_list, dtype=np.int32)
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: TOP-GATE-01
+  name: astrocyte contact gate
+  kind: algorithm
+  statement: 'stoa_gate_p outside [0, 1] raises ValueError (in both modes). StoA_viable_i,
+    StoA_viable_j = the links before the gate. If stoa_gate_p < 1 and there is a
+    link: each link is kept iff U < stoa_gate_p, U ~ Uniform[0,1) from rng_g, independently;
+    stoa_gate_p = 1: no draw, all kept.'
+  stated_in: specs/SPEC.md Block 8; docs/project/ANN_model_dossier/01_network_architecture.md,
+    section 5
+  reach: full
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_topology
+    text: |-
+      if not (0.0 <= float(stoa_gate_p) <= 1.0):
+              raise ValueError(
+                  f"build_topology: stoa_gate_p={stoa_gate_p!r} outside [0, 1]."
+              )
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_topology
+    text: |-
+      StoA_viable_i = StoA_i.copy()
+          StoA_viable_j = StoA_j.copy()
+          if float(stoa_gate_p) < 1.0 and len(StoA_i) > 0:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_topology
+    text: |-
+      keep = rng_g.random(len(StoA_i)) < float(stoa_gate_p)
+              StoA_i = StoA_i[keep]
+              StoA_j = StoA_j[keep]
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: TOP-SIC-01
+  name: 'astrocyte-neuron pairs of the slow inward current: call'
+  kind: coupling
+  statement: '(SIC_i, SIC_j) = sic_pairs(N_pos, A_pos, max_dist=np.inf): SIC_i astrocyte,
+    SIC_j neuron; no cap on the distance, no draw, not thinned by the contact gate,
+    in both topology modes; the rule is in ASD_fun_BD_cpp.sic_pairs.'
+  stated_in: specs/SPEC.md Block 12; docs/project/ANN_model_dossier/01_network_architecture.md,
+    section 7
+  reach: full
+  label: SIC_SCHEME
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_topology
+    text: |-
+      from ASD_fun_BD_cpp import sic_pairs
+          SIC_i, SIC_j = sic_pairs(N_pos, A_pos, max_dist=np.inf)
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: TOP-VPOLY-01
+  name: finite Voronoi polygons clipped to the arena (doubtful)
+  kind: algorithm
+  statement: 'Infinite Voronoi regions are closed: each open ridge is extended along
+    its bisector, away from the mean of the points (center), by radius (both callers
+    pass 4 * c_max, um); the vertices of such a region are ordered by angle about
+    their mean. The polygon is clipped to the rectangle [xmin, xmax] x [ymin, ymax]
+    (Sutherland-Hodgman, edges left, right, bottom, top); None when nothing is left.'
+  reach: full
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: _voronoi_finite_polygons_2d
+    text: |-
+      def _voronoi_finite_polygons_2d(vor, radius=None):
+          """
+          Reconstruct infinite Voronoi regions in a 2D diagram into finite polygons,
+          by clipping rays to a large bounding circle of radius `radius`.
+
+          Adapted from a widely-used SciPy cookbook recipe
+          (https://gist.github.com/pv/8036995). Returns (regions, vertices) where
+          `regions` is a list of vertex-index lists (one polygon per input point),
+          and `vertices` is the corresponding (n_vertices, 2) coordinate array.
+          """
+          if vor.points.shape[1] != 2:
+              raise ValueError("voronoi_finite_polygons_2d requires 2D input")
+
+          new_regions = []
+          new_vertices = vor.vertices.tolist()
+          center = vor.points.mean(axis=0)
+
+          if radius is None:
+              radius = float(vor.points.ptp().max()) * 2.0
+
+          # Build ridge map: input point index → list of (other point, v1, v2)
+          all_ridges = {}
+          for (p1, p2), (v1, v2) in zip(vor.ridge_points, vor.ridge_vertices):
+              all_ridges.setdefault(p1, []).append((p2, v1, v2))
+              all_ridges.setdefault(p2, []).append((p1, v1, v2))
+
+          for p1, region_idx in enumerate(vor.point_region):
+              vertices = vor.regions[region_idx]
+              if all(v >= 0 for v in vertices):
+                  new_regions.append(vertices)
+                  continue
+
+              ridges = all_ridges.get(p1, [])
+              new_region = [v for v in vertices if v >= 0]
+
+              for p2, v1, v2 in ridges:
+                  if v2 < 0:
+                      v1, v2 = v2, v1
+                  if v1 >= 0:
+                      continue                   # already finite
+
+                  # Compute the missing endpoint by extending the bisector.
+                  t = vor.points[p2] - vor.points[p1]
+                  t /= np.linalg.norm(t)
+                  n = np.array([-t[1], t[0]])
+
+                  midpoint = vor.points[[p1, p2]].mean(axis=0)
+                  direction = np.sign(np.dot(midpoint - center, n)) * n
+                  far_point = vor.vertices[v2] + direction * radius
+
+                  new_region.append(len(new_vertices))
+                  new_vertices.append(far_point.tolist())
+
+              # Sort polygon vertices counter-clockwise around their centroid.
+              vs = np.asarray([new_vertices[v] for v in new_region])
+              c  = vs.mean(axis=0)
+              angles = np.arctan2(vs[:, 1] - c[1], vs[:, 0] - c[0])
+              new_region = [new_region[i] for i in np.argsort(angles)]
+
+              new_regions.append(new_region)
+
+          return new_regions, np.asarray(new_vertices)
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: _clip_polygon_to_rect
+    text: |-
+      def _clip_polygon_to_rect(poly, xmin, ymin, xmax, ymax):
+          """
+          Sutherland–Hodgman polygon clipping against an axis-aligned rectangle.
+          Returns the clipped polygon as an (n, 2) array, or None if the polygon
+          lies entirely outside the rectangle.
+          """
+          def clip(subject, edge):
+              if len(subject) == 0:
+                  return subject
+              output = []
+              s = subject[-1]
+              for e in subject:
+                  if _inside(e, edge, xmin, ymin, xmax, ymax):
+                      if not _inside(s, edge, xmin, ymin, xmax, ymax):
+                          output.append(_intersect(s, e, edge, xmin, ymin, xmax, ymax))
+                      output.append(e)
+                  elif _inside(s, edge, xmin, ymin, xmax, ymax):
+                      output.append(_intersect(s, e, edge, xmin, ymin, xmax, ymax))
+                  s = e
+              return output
+
+          subject = list(map(tuple, poly))
+          for edge in ('left', 'right', 'bottom', 'top'):
+              subject = clip(subject, edge)
+              if not subject:
+                  return None
+          return np.asarray(subject)
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: _inside
+    text: |-
+      def _inside(p, edge, xmin, ymin, xmax, ymax):
+          if edge == 'left':   return p[0] >= xmin
+          if edge == 'right':  return p[0] <= xmax
+          if edge == 'bottom': return p[1] >= ymin
+          if edge == 'top':    return p[1] <= ymax
+          raise ValueError(edge)
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: _intersect
+    text: |-
+      def _intersect(p1, p2, edge, xmin, ymin, xmax, ymax):
+          # Parametric intersection of the segment p1→p2 with the clip edge.
+          x1, y1 = p1
+          x2, y2 = p2
+          if   edge == 'left':   x, y = xmin, y1 + (y2 - y1) * (xmin - x1) / (x2 - x1)
+          elif edge == 'right':  x, y = xmax, y1 + (y2 - y1) * (xmax - x1) / (x2 - x1)
+          elif edge == 'bottom': x, y = x1 + (x2 - x1) * (ymin - y1) / (y2 - y1), ymin
+          elif edge == 'top':    x, y = x1 + (x2 - x1) * (ymax - y1) / (y2 - y1), ymax
+          return (x, y)
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: RUN-DEV-01
+  name: simulator back end
+  kind: scheme
+  statement: Brian2 device cpp_standalone, build_on_run=False, reinit(), activate(build_on_run=False);
+    start_scope().
+  stated_in: docs/project/ANN_model_dossier/00_README_index.md, section 5
+  reach: both
+  mirrors:
+  - SWP-DEVICE
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_and_run
+    text: |-
+      set_device('cpp_standalone', build_on_run=False)
+          device = get_device()
+          device.reinit()
+          device.activate(build_on_run=False)
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_and_run
+    text: start_scope()
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: RUN-DT-01
+  name: time step
+  kind: scheme
+  statement: defaultclock.dt = 0.05 ms.
+  stated_in: docs/project/ANN_model_dossier/00_README_index.md, section 5; specs/SPEC.md
+    Block 26 (states dt)
+  reach: both
+  mirrors:
+  - SWP-DT
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_and_run
+    text: defaultclock.dt = 0.05 * ms
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: RUN-TIME-01
+  name: duration, compilation and execution of the run
+  kind: scheme
+  statement: 'simtime = args.simtime * second; net.run(simtime), device.build(run=False),
+    then one device.run(run_args=run_args): one run from t = 0 to simtime.'
+  stated_in: docs/project/ANN_model_dossier/00_README_index.md, section 5
+  reach: both
+  mirrors:
+  - SWP-RUN
+  - SWP-DEVICE
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_and_run
+    text: simtime = args.simtime * second
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_and_run
+    text: |-
+      net.run(simtime)
+          device.build(run=False, directory=None)
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_and_run
+    text: device.run(run_args=run_args)
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: RUN-NEUNT-01
+  name: 'neuron and synapse groups: library call'
+  kind: coupling
+  statement: '(N, S) = Neuronal_Network(args.Nn, Syn_pdist=None, ics=False, Simulated_network=args.mode,
+    Decay_type=''Double_exp'', synapse_type=''facilitating'', conn_prob_=args.conn_prob,
+    connections=[S_i, S_j], Binomial_fun, syn_positions, sic=sic): S_i presynaptic,
+    S_j postsynaptic. sic_on = (''r_sic_tot'' in N.variables).'
+  stated_in: docs/project/ANN_model_dossier/01_network_architecture.md, section 1;
+    docs/project/ANN_model_dossier/02_neuron_model.md, docs/project/ANN_model_dossier/03_synapse_model.md
+    for the content of the groups
+  reach: both
+  mirrors:
+  - SWP-NEUR
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_and_run
+    text: |-
+      N, S = Neuronal_Network(
+              args.Nn,
+              Syn_pdist=None,
+              ics=False,
+              Simulated_network=args.mode,
+              Decay_type='Double_exp',
+              synapse_type='facilitating',
+              conn_prob_=args.conn_prob,
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_and_run
+    text: |-
+      connections=[topo['S_i'], topo['S_j']],
+              Binomial_fun=Binomial_fun,
+              syn_positions=syn_positions,
+              sic=sic,                         # None: on in Full mode (Block 12)
+          )
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_and_run
+    text: sic_on = 'r_sic_tot' in N.variables
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: RUN-POS-01
+  name: positions of cells and boutons handed to the groups
+  kind: rule
+  statement: syn_positions = columns (S_x_syn, S_y_syn), in um; N.x, N.y = N_pos
+    * um; in Full mode Astro.x_astro, Astro.y_astro = A_pos * um.
+  stated_in: specs/SPEC.md Block 11 (states the override)
+  reach: both
+  mirrors:
+  - SWP-POS
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_and_run
+    text: syn_positions = np.column_stack([topo['S_x_syn'], topo['S_y_syn']])
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_and_run
+    text: |-
+      N.x = topo['N_pos'][:, 0] * um
+          N.y = topo['N_pos'][:, 1] * um
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_and_run
+    text: |-
+      Astro.x_astro = topo['A_pos'][:, 0] * um
+              Astro.y_astro = topo['A_pos'][:, 1] * um
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: RUN-ASTRO-01
+  name: 'astrocyte group and gap junctions: library call'
+  kind: coupling
+  statement: (Astro, GJ) = Astrocyte_Group(args.Na, 'Full', ics='steady', connections=[GJ_i,
+    GJ_j], oscillations, exo_flux), the last two from astro_kw.
+  stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md,
+    section 2; specs/SPEC.md Block 29
+  reach: full
+  mirrors:
+  - SWP-ASTMOD
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_and_run
+    text: |-
+      Astro, GJ = Astrocyte_Group(
+                  args.Na, 'Full',
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_and_run
+    text: |-
+      ics='steady',
+                  connections=[topo['GJ_i'], topo['GJ_j']],
+                  **astro_kw,                      # calcium set, exogenous flux: Block 29
+              )
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: RUN-GLIO-01
+  name: 'gliotransmitter release group: library call'
+  kind: coupling
+  statement: 'GT = Gliotransmission(args.Na, Astro, ics=''jitter'', seed_astro (RNG-ICS)):
+    one release unit per astrocyte.'
+  stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md,
+    sections 3 and 5
+  reach: full
+  mirrors:
+  - SWP-GLIO
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_and_run
+    text: |-
+      GT = Gliotransmission(args.Na, Astro,
+                                    ics='jitter',
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: RUN-STOA-01
+  name: 'coupling synapse to astrocyte: library call'
+  kind: coupling
+  statement: (StoA, Connections_list) = Synapse_to_astro(S, Astro, connections=[StoA_i,
+    StoA_j]), the links after the contact gate.
+  stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md,
+    section 2; specs/SPEC.md Block 10
+  reach: full
+  mirrors:
+  - SWP-STOA
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_and_run
+    text: |-
+      StoA, Connections_list = Synapse_to_astro(
+                  S, Astro,
+                  connections=[topo['StoA_i'], topo['StoA_j']],
+              )
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: RUN-ATOS-01
+  name: 'coupling astrocyte to synapse: library call'
+  kind: coupling
+  statement: 'AtoS = Astro_to_Syn(GT, S, connections=Connections_list): the links
+    of Synapse_to_astro in the other direction.'
+  stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md,
+    section 1; docs/project/ANN_model_dossier/03_synapse_model.md, section 4
+  reach: full
+  mirrors:
+  - SWP-ATOS
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_and_run
+    text: AtoS = Astro_to_Syn(GT, S, connections=Connections_list)
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: RUN-SIC-01
+  name: 'coupling astrocyte to neuron, slow inward current: library call'
+  kind: coupling
+  statement: 'If sic_on: SIC = Astro_to_Neuron_SIC(GT, N, connections=[SIC_i, SIC_j])
+    and n_sic_pairs = len(SIC_i); otherwise no object and n_sic_pairs = 0.'
+  stated_in: specs/SPEC.md Block 12; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md,
+    section 4
+  reach: full
+  mirrors:
+  - SWP-SIC
+  label: SIC_SCHEME
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_and_run
+    text: |-
+      if sic_on:
+                  SIC = Astro_to_Neuron_SIC(GT, N, connections=[topo['SIC_i'], topo['SIC_j']])
+                  n_sic_pairs = int(len(topo['SIC_i']))   # from the pair list, not len(SIC) (standalone)
+              else:
+                  SIC, n_sic_pairs = None, 0
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: RUN-NET-01
+  name: objects of the network
+  kind: scheme
+  statement: 'Full: the network holds N, S, Astro, GJ, GT, StoA, AtoS, SIC (if it
+    exists), SpikesN, SpikesA. Neuronal: N, S, SpikesN; SpikesA = None, n_sic_pairs
+    = 0. No schedule is set here.'
+  stated_in: docs/project/ANN_model_dossier/01_network_architecture.md, section 1;
+    docs/project/ANN_model_dossier/00_README_index.md, section 5
+  reach: both
+  mirrors:
+  - SWP-NET
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_and_run
+    text: |-
+      net = Network()
+
+          if args.mode == 'Full':
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_and_run
+    text: |-
+      net.add([N, S, Astro, GJ, GT, StoA, AtoS] + ([SIC] if SIC is not None else [])
+                      + [SpikesN, SpikesA])
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_and_run
+    text: |-
+      else:   # Neuronal
+              SpikesA = None
+              n_sic_pairs = 0
+              net.add([N, S, SpikesN])
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: RUN-ASTIC-01
+  name: initial state of the astrocytes for this run's parameters
+  kind: algorithm
+  statement: 'If astro_ic == ''driven'': linked[a] = True iff a is in StoA_j (after
+    the gate); a_par = {n: params[index of n]} for n in ASTRO_IC_PARAMS; (Gamma_A,
+    I, C, h)(0) = astro_driven_ics(a_par, linked, phases, **astro_kw), I and C times
+    umole, set through run_args on Astrocyte.'
+  stated_in: specs/SPEC.md Block 13; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md,
+    section 5
+  reach: full
+  mirrors:
+  - SWP-ASTIC
+  - SWP-LINKED
+  label: ASTRO_IC_SCHEME
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_and_run
+    text: |-
+      if astro_ic == 'driven':         # SPEC Block 13: the driven initial state
+                  linked = np.zeros(args.Na, dtype=bool)
+                  linked[np.unique(np.asarray(topo['StoA_j'], dtype=np.int64))] = True
+                  a_par = {n: float(params[PARAM_NAMES.index(n)]) for n in ASTRO_IC_PARAMS}
+                  ics, _ = astro_driven_ics(a_par, linked,
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_and_run
+    text: |-
+      **astro_kw)
+                  run_args.update({
+                      net['Astrocyte'].Gamma_A: ics['Gamma_A'],
+                      net['Astrocyte'].I:       ics['I'] * umole,
+                      net['Astrocyte'].C:       ics['C'] * umole,
+                      net['Astrocyte'].h:       ics['h'],
+                  })
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: STA-MFRN-01
+  name: mean firing rate of the neurons
+  kind: algorithm
+  statement: Mean firing rate in Hz = len(spk_N_t) / (T * max(Nn, 1)), T = simtime
+    in s.
+  stated_in: docs/project/ANN_model_dossier/06_virtual_MEA_readout.md, section 2
+    (R1, for the sweep)
+  reach: both
+  mirrors:
+  - STA-RATE
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: plot_neuronal_raster
+    text: |-
+      n_spk   = len(spk_N_t)
+          mean_fr = n_spk / (simtime_s * max(Nn, 1))
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: write_summary
+    text: |-
+      f'    Neuronal spikes   : {len(spk_N_t):,}',
+              f'    Mean neuron FR    : {len(spk_N_t) / (args.simtime * max(Nn, 1)):.4f} Hz',
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: STA-MFRA-01
+  name: mean event rate of the astrocytes
+  kind: algorithm
+  statement: Mean astrocyte event rate in Hz = len(spk_A_t) / (T * max(Na, 1)), T
+    = simtime in s.
+  reach: both
+  mirrors:
+  - STA-ASTRO
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: plot_astrocyte_raster
+    text: |-
+      n_ev   = len(spk_A_t)
+          mean_r = n_ev / (simtime_s * max(Na, 1))
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: write_summary
+    text: |-
+      f'    Astro events      : {len(spk_A_t):,}',
+              f'    Mean astro rate   : '
+              f'{len(spk_A_t) / (args.simtime * max(Na, 1)):.6f} Hz',
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: STA-TRACE-01
+  name: population rate in time bins (doubtful)
+  kind: algorithm
+  statement: bins = np.arange(0, simtime_s + bin_s, bin_s); rate = counts / (bin_s
+    * max(n_units, 1)) in Hz, at the bin centres t_c (s).
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: _add_rate_trace
+    text: |-
+      bins   = np.arange(0.0, simtime_s + bin_s, bin_s)
+          counts, _ = np.histogram(spk_t, bins=bins)
+          rate   = counts / (bin_s * max(n_units, 1))
+          t_c    = 0.5 * (bins[:-1] + bins[1:])
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: STA-PEFF-01
+  name: realised connection probability
+  kind: algorithm
+  statement: Realised connection probability = n_syn / max(Nn * (Nn - 1), 1), n_syn
+    = len(S_i).
+  reach: both
+  mirrors:
+  - STA-TOPO
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: _log_topology
+    text: n_syn  = len(topo['S_i'])
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: _log_topology
+    text: |-
+      print(f'         {Nn} neurons     {n_syn} synapses '
+                f'(p_actual = {n_syn / max(Nn*(Nn-1), 1):.4f})')
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: write_summary
+    text: n_syn  = len(topo['S_i'])
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: write_summary
+    text: |-
+      f'    Synapses          : {n_syn}  '
+              f'(p_eff = {n_syn / max(args.Nn*(args.Nn-1), 1):.4f}, '
+              + (f'target = {args.conn_prob:.4f})' if args.conn_rule == 'flat'
+                 else 'rule = weibull)'),
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: STA-LINKS-01
+  name: kept links, and SIC pairs per neuron (doubtful)
+  kind: algorithm
+  statement: n_gj = len(GJ_i) (each direction counted), n_stoa = len(StoA_i), n_viable
+    = len(StoA_viable_i) (len(StoA_i) if absent), n_sic = len(SIC_i); SIC pairs per
+    neuron = n_sic / max(Nn, 1). The text summary also prints the receptor-rule label.
+  stated_in: specs/SPEC.md Blocks 8, 12 (counts)
+  reach: full
+  mirrors:
+  - STA-TOPO
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: _log_topology
+    text: |-
+      n_gj   = len(topo['GJ_i'])
+          n_stoa = len(topo['StoA_i'])
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: _log_topology
+    text: |-
+      n_viable = len(topo.get('StoA_viable_i', topo['StoA_i']))
+              gate_tag = (f' (gated: {n_stoa}/{n_viable} viable kept)'
+                          if n_viable != n_stoa else '')
+              print(f'         {Na} astrocytes  {n_gj} GJ links  '
+                    f'{n_stoa} StoA links{mode_tag}{gate_tag}')
+              if 'SIC_i' in topo:
+                  n_sic = len(topo['SIC_i'])
+                  print(f'         {n_sic} SIC pairs '
+                        f'({n_sic / max(Nn, 1):.2f} astrocytes per neuron, Block 12)')
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: write_summary
+    text: |-
+      n_gj   = len(topo['GJ_i'])
+          n_stoa = len(topo['StoA_i'])
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: write_summary
+    text: |-
+      f'    Gap junctions     : {n_gj}',
+              f'    SIC pairs         : {len(topo.get("SIC_i", []))}  (Block 12)',
+              f'    Async receptors   : {results["async_receptor_scheme"]}  (Block 26)',
+              f'    StoA links        : {n_stoa}'
+              + (f'  (gate p={args.stoa_gate_p:.3f}: '
+                 f'{n_stoa}/{len(topo.get("StoA_viable_i", topo["StoA_i"]))} viable kept)'
+                 if float(args.stoa_gate_p) < 1.0 else ''),
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: STA-GJU-01
+  name: number of distinct gap-junction pairs (doubtful)
+  kind: algorithm
+  statement: Number of distinct unordered pairs {i, j} in the lists (I, J).
+  reach: full
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: _count_undirected_pairs
+    text: |-
+      def _count_undirected_pairs(I, J):
+          seen = set()
+          for i, j in zip(I, J):
+              seen.add((int(min(i, j)), int(max(i, j))))
+          return len(seen)
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: REC-SPK-01
+  name: 'events recorded: neuronal spikes and astrocyte events'
+  kind: rule
+  statement: 'SpikeMonitor on N (''Spike_monitor_N'') and, in Full mode, on Astro
+    (''Spike_monitor_A''): spk_N_t, spk_A_t = event times in s as float32, spk_N_i,
+    spk_A_i = indices as int32; empty astrocyte arrays without SpikesA.'
+  stated_in: docs/project/ANN_model_dossier/06_virtual_MEA_readout.md, section 1
+  reach: both
+  mirrors:
+  - STA-SPIKES
+  - SWP-NET
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_and_run
+    text: SpikesN = SpikeMonitor(N, name='Spike_monitor_N')
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_and_run
+    text: SpikesA = SpikeMonitor(Astro, name='Spike_monitor_A')
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_and_run
+    text: |-
+      spk_N_t = np.asarray(net['Spike_monitor_N'].t / second, dtype=np.float32)
+          spk_N_i = np.asarray(net['Spike_monitor_N'].i,          dtype=np.int32)
+
+          if SpikesA is not None:
+              spk_A_t = np.asarray(net['Spike_monitor_A'].t / second, dtype=np.float32)
+              spk_A_i = np.asarray(net['Spike_monitor_A'].i,          dtype=np.int32)
+          else:
+              spk_A_t = np.array([], dtype=np.float32)
+              spk_A_i = np.array([], dtype=np.int32)
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: REC-RUN-01
+  name: fields returned by a run
+  kind: rule
+  statement: 'Returned: spk_N_t, spk_N_i, spk_A_t, spk_A_i, t_compile_s, t_run_s
+    (s), seed_build, seed_ic_astro, seed_run_applied (-1 if seed_run is None, otherwise
+    seed_run), n_sic_pairs, sic_scheme = SIC_SCHEME, sic_on, astro_ic (ASTRO_IC_SCHEME
+    if astro_ic == ''driven'', otherwise ''quiescent''), async_receptor_scheme, and
+    record when asked for.'
+  stated_in: specs/SPEC.md Blocks 11, 12, 13, 27
+  reach: both
+  label: SIC_SCHEME, ASTRO_IC_SCHEME, ASYNC_RECEPTOR_SCHEME
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_and_run
+    text: |-
+      return dict(
+              spk_N_t=spk_N_t, spk_N_i=spk_N_i,
+              spk_A_t=spk_A_t, spk_A_i=spk_A_i,
+              t_compile_s=t_compile, t_run_s=t_run,
+              seed_build=net_seeds['seed_build'],
+              seed_ic_astro=net_seeds['seed_ic_astro'],
+              seed_run_applied=(-1 if seed_run is None else seed_run),
+              n_sic_pairs=int(n_sic_pairs), sic_scheme=SIC_SCHEME,   # Block 12
+              sic_on=bool(sic_on),
+              astro_ic=(ASTRO_IC_SCHEME if astro_ic == 'driven' else 'quiescent'),   # Block 13
+              **async_receptor_record_keys(ASYNC_RECEPTOR_SCHEME),   # Block 27, both modes
+              **({'record': _harvest_record(net, sic_on)} if record is not None else {}),
+          )
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: REC-KAST-01
+  name: 'record key: astrocyte model'
+  kind: rule
+  statement: 'Full: {astro_set, astro_exo_flux} as strings; otherwise no key.'
+  stated_in: specs/SPEC.md Block 29
+  reach: full
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: astro_model_record_keys
+    text: |-
+      def astro_model_record_keys(mode, astro_set, astro_exo_flux):
+          """The astrocyte-model keys of a run's records (SPEC Block 29):
+          {'astro_set': 'FM'|'AM', 'astro_exo_flux': 'off'|'on'} in Full mode, {}
+          (absent) under Neuronal. A Full-mode record without them comes from a run
+          before Block 29: AM, with the flux."""
+          if mode == 'Full':
+              return {'astro_set': str(astro_set), 'astro_exo_flux': str(astro_exo_flux)}
+          return {}
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: REC-KASY-01
+  name: 'record key: receptor rule of asynchronous release'
+  kind: rule
+  statement: '{async_receptor_scheme: str(scheme)} in both modes; a scheme that is
+    None or empty raises ValueError.'
+  stated_in: specs/SPEC.md Block 27
+  reach: both
+  label: ASYNC_RECEPTOR_SCHEME
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: async_receptor_record_keys
+    text: |-
+      def async_receptor_record_keys(scheme):
+          """Receptor-rule key of a run's records (SPEC Block 27), as a dict:
+          {'async_receptor_scheme': str(scheme)}, in both modes; ValueError when scheme
+          is None or an empty string. A record without the key comes from the earlier
+          behaviour (only a presynaptic spike incremented the receptor variables) if
+          the driver that wrote it writes the key, or if it was written before
+          2026-12-22, when no library had the rule; a record of a keyless driver from
+          that date on says nothing about the rule (SPEC Block 27, reading rule)."""
+          if scheme is None or str(scheme) == '':
+              raise ValueError('async_receptor_record_keys: the scheme of the library is empty '
+                               '(%r)' % (scheme,))
+          return {'async_receptor_scheme': str(scheme)}
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: REC-KSIC-01
+  name: 'record key: slow inward current'
+  kind: rule
+  statement: 'Full: {sic_scheme: str, n_sic_pairs: int}; otherwise no key.'
+  stated_in: specs/SPEC.md Block 12
+  reach: full
+  label: SIC_SCHEME
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: sic_record_keys
+    text: |-
+      def sic_record_keys(mode, n_sic_pairs, sic_scheme):
+          """Slow-inward-current keys of a run's records (SPEC Block 12), as a dict.
+          Full mode: {'sic_scheme': the scheme of the library the run imported,
+          'n_sic_pairs': the number of SIC pairs}. Neuronal mode: {} (no SIC exists;
+          the keys are ABSENT, as in stoa_gate_record_keys). A Full-mode record
+          without 'sic_scheme' comes from a run before Block 12."""
+          if mode == 'Full':
+              return {'sic_scheme': str(sic_scheme), 'n_sic_pairs': int(n_sic_pairs)}
+          return {}
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: REC-KIC-01
+  name: 'record key: initial state of the astrocytes'
+  kind: rule
+  statement: 'Full: {astro_ic: str(astro_ic_scheme)}; otherwise no key.'
+  stated_in: specs/SPEC.md Block 13
+  reach: full
+  label: ASTRO_IC_SCHEME
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: astro_ic_record_keys
+    text: |-
+      def astro_ic_record_keys(mode, astro_ic_scheme):
+          """The astrocyte-initial-state key of a run's records (SPEC Block 13):
+          {'astro_ic': scheme} in Full mode, {} (absent) under Neuronal. A Full-mode
+          record without it started from the quiescent state."""
+          if mode == 'Full':
+              return {'astro_ic': str(astro_ic_scheme)}
+          return {}
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: REC-NPZ-01
+  name: content of the npz of a run (doubtful)
+  kind: rule
+  statement: 'Content of the npz of a run. Both drivers: params (38 values, natural
+    units), spk_N_t, spk_N_i, spk_A_t, spk_A_i, seed_run, seed_build, seed_ic_astro,
+    rng_scheme = RNG_SCHEME, and the keys of astro_model_record_keys, sic_record_keys,
+    astro_ic_record_keys, async_receptor_record_keys. HPC_single_run.py (iter_0000000.npz;
+    seed_run = -1 without a reseed) also: seed_device. HPC_main_sweep.py (iter_<iter_idx>.npz)
+    also: theta, conn_rule, conn_periodic, the keys of conn_record_keys and stoa_gate_record_keys,
+    topo_idx, noise_mode, seed_verified = True, topo_seed_base, seed_ic_neuron, seed_ic_synapse.'
+  stated_in: specs/SPEC.md Blocks 11, 12, 13, 27, 29; docs/project/ANN_model_dossier/06_virtual_MEA_readout.md,
+    section 1
+  reach: both
+  label: RNG_SCHEME, SIC_SCHEME, ASTRO_IC_SCHEME, ASYNC_RECEPTOR_SCHEME
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: <module>
+    text: RNG_SCHEME = 'v2-2026-11-04'
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: main
+    text: |-
+      npz_path = os.path.join(args.out_dir, 'iter_0000000.npz')
+          np.savez_compressed(
+              npz_path,
+              params=params,
+              spk_N_t=results['spk_N_t'],
+              spk_N_i=results['spk_N_i'],
+              spk_A_t=results['spk_A_t'],
+              spk_A_i=results['spk_A_i'],
+              # SPEC Block 11: the seed the binary applied (read back; -1 = no reseed)
+              seed_run=np.int64(results['seed_run_applied']),
+              seed_build=np.int64(results['seed_build']),
+              seed_ic_astro=np.int64(results['seed_ic_astro']),
+              seed_device=np.int64(args.seed_device),
+              rng_scheme=np.array(RNG_SCHEME),
+              # SPEC Block 29: the astrocyte model (absent under Neuronal)
+              **{_k: np.array(_v) for _k, _v in
+                 astro_model_record_keys(args.mode, args.astro_set, args.astro_exo_flux).items()},
+              # SPEC Block 12: SIC provenance (absent under Neuronal)
+              **{_k: np.array(_v) for _k, _v in
+                 sic_record_keys(args.mode, results['n_sic_pairs'],
+                                 results['sic_scheme']).items()},
+              # SPEC Block 13: the astrocytes' initial state (absent under Neuronal)
+              **{_k: np.array(_v) for _k, _v in
+                 astro_ic_record_keys(args.mode, results['astro_ic']).items()},
+              # SPEC Block 27: the receptor rule of the library (in both modes)
+              **{_k: np.array(_v) for _k, _v in
+                 async_receptor_record_keys(results['async_receptor_scheme']).items()},
+          )
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _worker_entry
+    text: |-
+      seed_run_saved = int(seed_run)
+
+              npz_name = f'iter_{iter_idx:05d}.npz'
+              npz_path = os.path.join(topo_dir, npz_name)
+              np.savez_compressed(
+                  npz_path,
+                  params=params,                       # NATURAL units (human/biophysical)
+                  theta=theta,                         # inference coords (SBI training label)
+                  conn_rule=np.array(conn_rule),       # topology provenance (NOT in theta)
+                  conn_periodic=np.bool_(conn_periodic),
+                  # Only the causally live connectivity keys under this rule. Absent
+                  # is deliberate and declared; NaN would propagate silently.
+                  **{_k: np.float64(_v) for _k, _v in
+                     conn_record_keys(conn_rule, conn_prob,
+                                      p0_conn, d0_conn, beta_conn).items()},
+                  # Astrocyte contact gate (topology-level; ABSENT under Neuronal).
+                  **{_k: np.float64(_v) for _k, _v in
+                     stoa_gate_record_keys(cli['mode'], stoa_gate_p).items()},
+                  topo_idx=np.int32(topo_idx),
+                  seed_run=np.int64(seed_run_saved),   # applied in the binary, read back
+                  noise_mode=np.array(noise_mode),     # 'fresh' (Block 11)
+                  # SPEC Block 11: the seeds of this run's two levels of randomness
+                  seed_verified=np.bool_(True),
+                  topo_seed_base=np.int64(topo_seed_base),
+                  seed_build=np.int64(net_seeds['seed_build']),
+                  seed_ic_neuron=np.int64(net_seeds['seed_ic_neuron']),
+                  seed_ic_synapse=np.int64(net_seeds['seed_ic_synapse']),
+                  seed_ic_astro=np.int64(net_seeds['seed_ic_astro']),
+                  rng_scheme=np.array(RNG_SCHEME),
+                  # SPEC Block 29: the astrocyte model (ABSENT under Neuronal)
+                  **{_k: np.array(_v) for _k, _v in
+                     astro_model_record_keys(cli['mode'], astro_set, astro_exo_flux).items()},
+                  # SPEC Block 12: SIC provenance; Block 13: the astrocytes' initial
+                  # state (both ABSENT under Neuronal)
+                  **{_k: np.array(_v) for _k, _v in
+                     sic_record_keys(cli['mode'], n_sic_pairs, SIC_SCHEME).items()},
+                  **{_k: np.array(_v) for _k, _v in
+                     astro_ic_record_keys(cli['mode'], ASTRO_IC_SCHEME).items()},
+                  # SPEC Block 27: the receptor rule of the library (in both modes)
+                  **{_k: np.array(_v) for _k, _v in
+                     async_receptor_record_keys(ASYNC_RECEPTOR_SCHEME).items()},
+                  spk_N_t=spk_N_t, spk_N_i=spk_N_i,
+                  spk_A_t=spk_A_t, spk_A_i=spk_A_i,
+              )
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: REC-TOPO-01
+  name: content of topology.npz
+  kind: rule
+  statement: 'topology.npz holds the dict topo: N_pos, A_pos (um), S_i, S_j, S_x_syn,
+    S_y_syn (um), GJ_i, GJ_j, StoA_i, StoA_j (after the gate), StoA_viable_i, StoA_viable_j
+    (before it), SIC_i, SIC_j.'
+  stated_in: docs/project/ANN_model_dossier/01_network_architecture.md, section 10;
+    specs/SPEC.md Blocks 8, 12
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: build_topology
+    text: |-
+      topo = dict(
+              N_pos=N_pos,
+              S_i=S_i, S_j=S_j, S_x_syn=S_x_syn, S_y_syn=S_y_syn,
+              A_pos=A_pos,
+              GJ_i=GJ_i, GJ_j=GJ_j,
+              StoA_i=StoA_i, StoA_j=StoA_j,
+              StoA_viable_i=StoA_viable_i, StoA_viable_j=StoA_viable_j,
+              SIC_i=SIC_i, SIC_j=SIC_j,
+          )
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: save_topology
+    text: |-
+      def save_topology(topo: dict, out_dir: str) -> str:
+          """Save topology arrays so the run can be reproduced or inspected."""
+          path = os.path.join(out_dir, 'topology.npz')
+          np.savez_compressed(path, **topo)
+          print(f'[pass 1] Topology saved → {path}')
+          return path
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: REG-REPAIR-01
+  name: Repair of a short registry imported from HPC_single_run
+  kind: rule
+  statement: 'PARAM_NAMES, PARAM_UNITS, NOMINAL_PARAMS = copies of those of HPC_single_run.
+    A name that is absent is appended with its unit and nominal: I_inj (pA, 4.0;
+    then also NOMINAL_PARAMS[12] = 2.0, [13] = -51.0, [30] = 1.15), Cm (pF, 17.25),
+    O_N (1/(uM*s), 0.003), g_sic (nS, 40.6). Assertion: the three have length 38.'
+  stated_in: specs/SPEC.md Blocks 8, 12 (stale-registry repair)
+  reach: both
+  mirrors:
+  - REG-AXES
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: <module>
+    text: |-
+      PARAM_NAMES    = list(PARAM_NAMES)
+      PARAM_UNITS    = list(PARAM_UNITS)
+      NOMINAL_PARAMS = np.asarray(NOMINAL_PARAMS, dtype=np.float64).copy()
+      if 'I_inj' not in PARAM_NAMES:                       # stale 34-D registry -> repair
+          PARAM_NAMES.append('I_inj')
+          PARAM_UNITS.append('pA')
+          NOMINAL_PARAMS[12] = 2.0       # DeltaT  frozen (Bucket-A quartet)
+          NOMINAL_PARAMS[13] = -51.0     # VT      frozen (GROUNDED Gunhanlar AP thr -50.9)
+          NOMINAL_PARAMS[30] = 1.15      # gL      frozen (GROUNDED Halliwell R_in=0.87 GOhm)
+          NOMINAL_PARAMS = np.append(NOMINAL_PARAMS, 4.0)  # idx 34 I_inj nominal (~mid of [1,7.5])
+      if 'Cm' not in PARAM_NAMES:                          # stale 35-D registry -> repair
+          PARAM_NAMES.append('Cm')
+          PARAM_UNITS.append('pF')
+          NOMINAL_PARAMS = np.append(NOMINAL_PARAMS, 17.25) # idx 35 Cm nominal (tau_m=15 ms at gl=1.15)
+      if 'O_N' not in PARAM_NAMES:                         # stale 36-D registry -> repair
+          PARAM_NAMES.append('O_N')
+          PARAM_UNITS.append('1/(uM*s)')
+          NOMINAL_PARAMS = np.append(NOMINAL_PARAMS, 0.003)  # idx 36 O_N nominal (0.3 until 2026-12-22; SPEC Block 29)
+      if 'g_sic' not in PARAM_NAMES:                       # stale 37-D registry -> repair (SPEC Block 12)
+          PARAM_NAMES.append('g_sic')
+          PARAM_UNITS.append('nS')
+          NOMINAL_PARAMS = np.append(NOMINAL_PARAMS, 40.6)  # idx 37 g_sic nominal (calibrated, Kovacs & Pal 2017)
+      assert len(PARAM_NAMES) == len(PARAM_UNITS) == NOMINAL_PARAMS.shape[0] == 38, \
+          "registry must be 38-D (names/units/nominal); check HPC_single_run.py"
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: PRI-LOGAX-01
+  name: Rule that decides which axes are log-sampled
+  kind: rule
+  statement: Axis k is in LOG_PARAMS iff PARAM_BOUNDS[k, 0] > 0 and PARAM_BOUNDS[k,
+    1] > 0 and log10(PARAM_BOUNDS[k, 1] / PARAM_BOUNDS[k, 0]) >= 1.0 (bounds in natural
+    units). An assertion requires PARAM_BOUNDS[k, 0] > 0 on these axes.
+  stated_in: docs/project/ANN_model_dossier/05_parameters_and_campaign_settings.md
+    section 2; specs/SPEC.md Block 18 (rule restated)
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: <module>
+    text: |-
+      LOG_PARAMS = {
+          int(k) for k in range(N_DIMS)
+          if PARAM_BOUNDS[k, 0] > 0.0 and PARAM_BOUNDS[k, 1] > 0.0
+          and np.log10(PARAM_BOUNDS[k, 1] / PARAM_BOUNDS[k, 0]) >= 1.0
+      }
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: <module>
+    text: |-
+      for _k in LOG_PARAMS:
+          assert PARAM_BOUNDS[_k, 0] > 0.0, (
+              f"LOG_PARAMS axis {_k} ({PARAM_NAMES[_k]}) has non-positive lower bound "
+              f"{PARAM_BOUNDS[_k, 0]}; cannot log-transform.")
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: PRI-THBOX-01
+  name: Prior box in theta coordinates
+  kind: rule
+  statement: PARAM_BOUNDS_THETA[k] = (ln PARAM_BOUNDS[k, 0], ln PARAM_BOUNDS[k, 1])
+    for k in LOG_PARAMS, PARAM_BOUNDS[k] otherwise. LOG_BASE = 'natural' is a label;
+    np.log is called whatever it says.
+  stated_in: docs/project/ANN_model_dossier/05_parameters_and_campaign_settings.md
+    section 2 ("Inference coordinate")
+  reach: both
+  label: LOG_BASE
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: <module>
+    text: LOG_BASE = 'natural'
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _compute_param_bounds_theta
+    text: |-
+      def _compute_param_bounds_theta() -> np.ndarray:
+          """PARAM_BOUNDS mapped into the theta (inference) coordinate: natural-log
+          bounds on log-axes, natural-unit bounds on linear axes. Computed once at
+          import (cheap, deterministic, re-derived identically in spawned workers)."""
+          b = PARAM_BOUNDS.astype(np.float64).copy()
+          for k in LOG_PARAMS:
+              b[k, 0] = np.log(PARAM_BOUNDS[k, 0])
+              b[k, 1] = np.log(PARAM_BOUNDS[k, 1])
+          return b
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: <module>
+    text: PARAM_BOUNDS_THETA = _compute_param_bounds_theta()
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: PRI-TONAT-01
+  name: Transform theta to natural units
+  kind: rule
+  statement: 'nat[k] = exp(theta[k]) for k in LOG_PARAMS, nat[k] = theta[k] otherwise
+    (natural units); applied to every row of theta_matrix. Assertion at import: the
+    two edges of PARAM_BOUNDS_THETA map to those of PARAM_BOUNDS (np.allclose).'
+  stated_in: docs/project/ANN_model_dossier/05_parameters_and_campaign_settings.md
+    section 2 ("Inference coordinate")
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: theta_to_natural
+    text: |-
+      def theta_to_natural(theta: np.ndarray) -> np.ndarray:
+          """Invert the theta parametrisation to NATURAL units for the simulator:
+          value = exp(theta) on log-axes, identity on linear axes. run_args is built
+          from the returned vector, so the simulator never sees log coordinates."""
+          nat = np.asarray(theta, dtype=np.float64).copy()
+          for k in LOG_PARAMS:
+              nat[k] = np.exp(nat[k])
+          return nat
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: <module>
+    text: |-
+      assert np.allclose(theta_to_natural(PARAM_BOUNDS_THETA[:, 0]), PARAM_BOUNDS[:, 0]) \
+         and np.allclose(theta_to_natural(PARAM_BOUNDS_THETA[:, 1]), PARAM_BOUNDS[:, 1]), \
+          "theta<->natural inversion is inconsistent with PARAM_BOUNDS"
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: main
+    text: |-
+      param_matrix = np.array(
+                  [theta_to_natural(th) for th in theta_matrix]
+              )
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: PRI-TOTHET-01
+  name: Transform natural units to theta
+  kind: rule
+  statement: th[k] = ln(nat[k]) for k in LOG_PARAMS, th[k] = nat[k] otherwise.
+  stated_in: docs/project/ANN_model_dossier/05_parameters_and_campaign_settings.md
+    section 2
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: natural_to_theta
+    text: |-
+      def natural_to_theta(nat: np.ndarray) -> np.ndarray:
+          """Inverse of theta_to_natural: theta = ln(value) on log-axes, identity on
+          linear axes. Used to freeze inactive sweep-group axes at NOMINAL_PARAMS in a
+          coordinate consistent with the stored theta SBI label."""
+          th = np.asarray(nat, dtype=np.float64).copy()
+          for k in LOG_PARAMS:
+              th[k] = np.log(th[k])
+          return th
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: PRI-DRAW-01
+  name: Draw of the parameter vectors
+  kind: algorithm
+  statement: theta[k] ~ Uniform[PARAM_BOUNDS_THETA[k, 0], PARAM_BOUNDS_THETA[k, 1]),
+    independent over k = 0..37 and over the sims_per_topo rows of a topology, from
+    master_rng; all axes are drawn, those outside the sweep group included.
+  stated_in: docs/project/ANN_model_dossier/05_parameters_and_campaign_settings.md
+    section 2
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: sample_theta
+    text: |-
+      def sample_theta(rng: np.random.Generator) -> np.ndarray:
+          """Draw a single 30-D vector in theta (inference) coordinates: uniform in
+          NATURAL LOG on log-axes (ln(lo)..ln(hi)), uniform linear on the rest. A
+          uniform draw here is exactly the intended log-uniform prior on the natural
+          parameter. STORE THIS VECTOR as the SBI training label; feed
+          theta_to_natural(theta) to the simulator."""
+          return rng.uniform(PARAM_BOUNDS_THETA[:, 0], PARAM_BOUNDS_THETA[:, 1])
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: main
+    text: |-
+      theta_matrix = np.array(
+                  [sample_theta(master_rng) for _ in range(sims_per_topo)]
+              )
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: PRI-FREEZE-01
+  name: Freezing of the axes outside the sweep group
+  kind: rule
+  statement: 'active_idx = resolve_sweep_group(args.sweep_group); inactive_idx =
+    the other axes. For k in inactive_idx and every row: param_matrix[:, k] = NOMINAL_PARAMS[k],
+    theta_matrix[:, k] = natural_to_theta(NOMINAL_PARAMS)[k].'
+  stated_in: specs/SPEC.md Block 4 (campaign freeze list, a patch), Block 8; docs/project/ANN_model_dossier/05_parameters_and_campaign_settings.md
+    section 2
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: main
+    text: |-
+      active_idx    = resolve_sweep_group(args.sweep_group)
+          inactive_idx  = sorted(set(range(N_DIMS)) - set(active_idx))
+          nominal_theta = natural_to_theta(np.asarray(NOMINAL_PARAMS, dtype=np.float64))
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: main
+    text: |-
+      if inactive_idx:
+                  param_matrix[:, inactive_idx] = NOMINAL_PARAMS[inactive_idx]
+                  theta_matrix[:, inactive_idx] = nominal_theta[inactive_idx]
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: PRI-KERDRW-01
+  name: Draw of the distance-kernel parameters
+  kind: algorithm
+  statement: 'conn_rule ''weibull'': (p0_k, d0_k, beta_k) ~ independent Uniform[b[j,
+    0], b[j, 1]), b = kernel_bounds, d0 in um, one draw per topology from master_rng.
+    Otherwise the three are NaN and nothing is drawn.'
+  stated_in: docs/project/ANN_model_dossier/01_network_architecture.md section 3
+    (named as not used by the campaigns)
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: sample_kernel_vector
+    text: |-
+      b = KERNEL_BOUNDS if bounds is None else bounds
+          return rng.uniform(b[:, 0], b[:, 1])
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: main
+    text: |-
+      if args.conn_rule == 'weibull':
+                  p0_k, d0_k, beta_k = (
+                      float(v) for v in sample_kernel_vector(master_rng, kernel_bounds)
+                  )
+              else:
+                  p0_k = d0_k = beta_k = float('nan')
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: PRI-KERBOX-01
+  name: Overrides of the kernel box
+  kind: rule
+  statement: 'b = copy of KERNEL_BOUNDS; each of args.p0_lo, p0_hi, d0_lo, d0_hi,
+    beta_lo, beta_hi that is not None replaces its edge; a low edge above its high
+    edge raises ValueError. main: kernel_bounds = _apply_kernel_overrides(args).'
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _apply_kernel_overrides
+    text: |-
+      b = KERNEL_BOUNDS.copy()
+          for row, (lo_attr, hi_attr) in enumerate(
+                  [('p0_lo', 'p0_hi'), ('d0_lo', 'd0_hi'), ('beta_lo', 'beta_hi')]):
+              lo = getattr(args, lo_attr, None)
+              hi = getattr(args, hi_attr, None)
+              if lo is not None:
+                  b[row, 0] = lo
+              if hi is not None:
+                  b[row, 1] = hi
+              if b[row, 0] > b[row, 1]:
+                  raise ValueError(
+                      f"kernel prior row {row} ({KERNEL_NAMES[row]}): "
+                      f"lo={b[row, 0]} > hi={b[row, 1]}"
+                  )
+          return b
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: main
+    text: kernel_bounds = _apply_kernel_overrides(args)
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: PRI-CONNP-01
+  name: Draw of the connection probability
+  kind: algorithm
+  statement: 'conn_rule ''flat'': conn_prob ~ Uniform[args.conn_prob_lo, args.conn_prob_hi),
+    one draw per topology from master_rng. Otherwise conn_prob = CONN_PROB_LIBRARY_DEFAULT,
+    no draw.'
+  stated_in: specs/SPEC.md Block 8; docs/project/ANN_model_dossier/01_network_architecture.md
+    section 3
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: main
+    text: |-
+      if args.conn_rule == 'flat':
+                  conn_prob   = float(master_rng.uniform(args.conn_prob_lo,
+                                                         args.conn_prob_hi))
+              else:
+                  conn_prob   = CONN_PROB_LIBRARY_DEFAULT
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: PRI-GATEP-01
+  name: Draw of the astrocyte contact gate
+  kind: algorithm
+  statement: 'Full mode and stoa_gate_lo < stoa_gate_hi: stoa_gate_p_k ~ Uniform[stoa_gate_lo,
+    stoa_gate_hi), one draw per topology from master_rng; Full mode otherwise: stoa_gate_p_k
+    = stoa_gate_lo, no draw; Neuronal mode: 1.0, no draw.'
+  stated_in: specs/SPEC.md Block 8; docs/project/ANN_model_dossier/01_network_architecture.md
+    section 5
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: main
+    text: |-
+      if args.mode == 'Full' and float(args.stoa_gate_lo) < float(args.stoa_gate_hi):
+                  stoa_gate_p_k = float(master_rng.uniform(args.stoa_gate_lo,
+                                                           args.stoa_gate_hi))
+              elif args.mode == 'Full':
+                  stoa_gate_p_k = float(args.stoa_gate_lo)    # fixed (lo == hi)
+              else:
+                  stoa_gate_p_k = 1.0
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: RNG-MASTER-01
+  name: Master seed and master generator
+  kind: scheme
+  statement: 'seed_master = args.seed_master if given; otherwise, if the part of
+    PBS_JOBID before the first ''.'' is all digits (head): (head * 1000003) mod (2**31
+    - 1); otherwise 4 bytes of os.urandom (little endian) mod (2**31 - 1). master_rng
+    = numpy default_rng(seed_master).'
+  stated_in: specs/SPEC.md Block 11; docs/project/ANN_model_dossier/00_README_index.md
+    section 6, docs/project/ANN_model_dossier/01_network_architecture.md section
+    9 (parent side, in part)
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _resolve_seed_master
+    text: |-
+      def _resolve_seed_master(args) -> int:
+          if args.seed_master is not None:
+              return int(args.seed_master)
+          job_id = os.environ.get('PBS_JOBID', '')
+          head = job_id.split('.')[0]
+          if head.isdigit():
+              return (int(head) * 1_000_003) % (2**31 - 1)
+          # No PBS_JOBID — use OS entropy.  Print it so the run is replayable.
+          return int.from_bytes(os.urandom(4), 'little') % (2**31 - 1)
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: main
+    text: seed_master = _resolve_seed_master(args)
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: main
+    text: master_rng = np.random.default_rng(seed_master)
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: RNG-TROOT-01
+  name: Seed root of a topology
+  kind: scheme
+  statement: 'topo_seed_base = master_rng.integers(0, 2**31 - 1): uniform on {0,
+    ..., 2**31 - 2}, one draw per topology, after the draws of the connectivity and
+    of the contact gate.'
+  stated_in: specs/SPEC.md Block 11; docs/project/ANN_model_dossier/00_README_index.md
+    section 6, docs/project/ANN_model_dossier/01_network_architecture.md section
+    9
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: main
+    text: topo_seed_base  = int(master_rng.integers(0, 2**31 - 1))
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: RNG-TOPOFF-01
+  name: Seeds of the topology builder
+  kind: scheme
+  statement: seed_neuron_k, seed_synapse_k, seed_astro_k, seed_gate_k = (topo_seed_base
+    + offset) mod (2**31 - 1), offset = args.seed_neuron, args.seed_synapse, args.seed_astro,
+    args.seed_stoa_gate.
+  stated_in: specs/SPEC.md Blocks 8, 11
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: main
+    text: |-
+      seed_neuron_k   = (topo_seed_base + args.seed_neuron)  % (2**31 - 1)
+              seed_synapse_k  = (topo_seed_base + args.seed_synapse) % (2**31 - 1)
+              seed_astro_k    = (topo_seed_base + args.seed_astro)   % (2**31 - 1)
+              seed_gate_k     = (topo_seed_base + args.seed_stoa_gate) % (2**31 - 1)
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: RNG-NET-01
+  name: Network-level seeds of the worker
+  kind: scheme
+  statement: net_seeds = derive_network_seeds(cli['seed_device'], topo_seed_base),
+    the network key being the topology's seed root; a pack without topo_seed_base
+    raises KeyError. Brian2 device seed = net_seeds['seed_build'].
+  stated_in: specs/SPEC.md Block 11; docs/project/ANN_model_dossier/00_README_index.md
+    section 6, docs/project/ANN_model_dossier/01_network_architecture.md section
+    9
+  reach: both
+  mirrors:
+  - RNG-BUILD
+  label: RNG_SCHEME
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _worker_entry
+    text: |-
+      if 'topo_seed_base' not in pack:
+              raise KeyError("pack has no 'topo_seed_base': the network-level seeds "
+                             "cannot be derived (SPEC Block 11)")
+          topo_seed_base = int(pack['topo_seed_base'])
+          net_seeds      = derive_network_seeds(cli['seed_device'], topo_seed_base)
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _worker_entry
+    text: devices.device.seed(net_seeds['seed_build'])
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: RNG-RUN-01
+  name: Draw and validation of the run seeds
+  kind: scheme
+  statement: 'seed_runs = master_rng.integers(0, 2**31 - 1, size=sims_per_topo):
+    uniform on {0, ..., 2**31 - 2}, one per parameter vector. The worker passes each
+    through validate_run_seed and raises ValueError unless there are as many seeds
+    as vectors.'
+  stated_in: specs/SPEC.md Block 11; docs/project/ANN_model_dossier/00_README_index.md
+    section 6, docs/project/ANN_model_dossier/01_network_architecture.md section
+    9
+  reach: both
+  label: RNG_SCHEME
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _worker_entry
+    text: |-
+      seed_runs      = [validate_run_seed(s) for s in seed_runs]
+          if len(seed_runs) != len(params_list):
+              raise ValueError('pack has %d seed_runs for %d parameter vectors'
+                               % (len(seed_runs), len(params_list)))
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: main
+    text: seed_runs = master_rng.integers(0, 2**31 - 1, size=sims_per_topo)
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SWP-NWORK-01
+  name: Number of workers and simulations per topology
+  kind: rule
+  statement: n_workers = args.n_workers if > 0; otherwise the first positive integer
+    among PBS_NCPUS, PBS_NP, OMP_NUM_THREADS; otherwise os.cpu_count() or 1. sims_per_topo
+    = n_workers * args.n_params_per_worker.
+  stated_in: docs/project/ANN_model_dossier/01_network_architecture.md section 9
+    (runs per topology)
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _resolve_n_workers
+    text: |-
+      def _resolve_n_workers(args) -> int:
+          if args.n_workers is not None and args.n_workers > 0:
+              return int(args.n_workers)
+          for var in ('PBS_NCPUS', 'PBS_NP', 'OMP_NUM_THREADS'):
+              if var in os.environ:
+                  try:
+                      v = int(os.environ[var])
+                      if v > 0:
+                          return v
+                  except ValueError:
+                      pass
+          return int(os.cpu_count() or 1)
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: main
+    text: n_workers   = _resolve_n_workers(args)
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: main
+    text: sims_per_topo = n_workers * args.n_params_per_worker
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SWP-POP-01
+  name: Population sizes from the density
+  kind: rule
+  statement: (args.Nn, args.Na) = resolve_population_from_density(args.Nn, args.Na,
+    args.c_max, density=args.density, density_astro=args.density_astro), c_max in
+    um, densities in 1/mm^2.
+  stated_in: docs/project/ANN_model_dossier/01_network_architecture.md section 2
+  reach: both
+  mirrors:
+  - TOP-CALL
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: main
+    text: |-
+      args.Nn, args.Na = resolve_population_from_density(
+              args.Nn, args.Na, args.c_max,
+              density=args.density, density_astro=args.density_astro)
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SWP-TOPO-01
+  name: Build of one topology
+  kind: rule
+  statement: syn_prob_csv = _resolve_syn_pdist_csv(args). topo = build_topology with
+    Na = args.Na if args.mode == 'Full' else 0, this topology's conn_prob, p0_k,
+    d0_k, beta_k, stoa_gate_p_k and seeds seed_neuron_k, seed_synapse_k, seed_astro_k,
+    seed_gate_k; the other arguments are the options of the same name.
+  stated_in: specs/SPEC.md Block 8; docs/project/ANN_model_dossier/01_network_architecture.md
+  reach: both
+  mirrors:
+  - TOP-CALL
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: main
+    text: syn_prob_csv = _resolve_syn_pdist_csv(args)
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: main
+    text: |-
+      topo = build_topology(
+                      Nn=args.Nn,
+                      Na=(args.Na if args.mode == 'Full' else 0),
+                      c_max=args.c_max,
+                      conn_prob=conn_prob,
+                      syn_prob_csv=syn_prob_csv,
+                      displ_bias=args.displ_bias,
+                      gj_dist=args.gj_dist,
+                      stoa_cutoff=args.stoa_cutoff,
+                      stoa_sigma=args.stoa_sigma,
+                      seed_neuron=seed_neuron_k,
+                      seed_synapse=seed_synapse_k,
+                      seed_astro=seed_astro_k,
+                      mode=args.mode,
+                      topology_mode=args.topology_mode,
+                      gj_max_dist=args.gj_max_dist,
+                      conn_rule=args.conn_rule,
+                      p0_conn=p0_k,
+                      d0_conn=d0_k,
+                      beta_conn=beta_k,
+                      conn_periodic=args.conn_periodic,
+                      stoa_gate_p=stoa_gate_p_k,
+                      seed_stoa_gate=seed_gate_k,
+                  )
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SWP-CHUNK-01
+  name: Assignment of runs to workers
+  kind: rule
+  statement: Worker w gets the rows chunk_idxs = {w, w + n_workers, w + 2 * n_workers,
+    ...} < sims_per_topo of param_matrix, theta_matrix and seed_runs; iter_indices
+    = chunk_idxs; a worker without rows gets no task.
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: main
+    text: |-
+      for w in range(n_workers):
+                  chunk_idxs = list(range(w, sims_per_topo, n_workers))
+                  if not chunk_idxs:
+                      continue
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: main
+    text: |-
+      'params_list':  [param_matrix[i] for i in chunk_idxs],
+                      'theta_list':   [theta_matrix[i] for i in chunk_idxs],
+                      'iter_indices': chunk_idxs,
+                      'seed_runs':    [int(seed_runs[i]) for i in chunk_idxs],
+                      'topo_seed_base': int(topo_seed_base),
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SWP-DEVICE-01
+  name: Brian2 standalone device, one build per worker and topology
+  kind: scheme
+  statement: 'Brian2 device cpp_standalone, build_on_run=False, directory=worker_scratch,
+    reinit(), activate(build_on_run=False); start_scope(). After all objects are
+    added: net.run(simtime), device.build(run=False), once per worker and topology.'
+  stated_in: docs/project/ANN_model_dossier/00_README_index.md section 5
+  reach: both
+  mirrors:
+  - RUN-DEV
+  - RUN-TIME
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _worker_entry
+    text: |-
+      set_device('cpp_standalone', build_on_run=False, directory=worker_scratch)
+          device = get_device()
+          device.reinit()
+          device.activate(build_on_run=False)
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _worker_entry
+    text: start_scope()
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _worker_entry
+    text: |-
+      net.run(simtime)
+          device.build(run=False, directory=None)
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SWP-DT-01
+  name: Time step
+  kind: scheme
+  statement: defaultclock.dt = 0.05 ms.
+  stated_in: docs/project/ANN_model_dossier/00_README_index.md section 5
+  reach: both
+  mirrors:
+  - RUN-DT
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _worker_entry
+    text: defaultclock.dt = 0.05 * ms
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SWP-BINOM-01
+  name: Binomial sampler of the asynchronous release (three implementations)
+  kind: algorithm
+  statement: 'k ~ Binomial(n, p) by inversion of the CDF with one uniform. n <= 0
+    or p <= 0: 0, no draw; p >= 1: n, no draw. Otherwise q = 1 - p, r = p/q, pmf
+    = q^n, cdf = pmf, U ~ Uniform[0,1); while U > cdf and k < n: k = k + 1, pmf =
+    pmf * ((n - k + 1)/k) * r, cdf = cdf + pmf; result k. Three implementations:
+    Python (_binom_py, q ** n, np.random.rand), Cython and C++ (n a C int, q^n by
+    a loop of n products, Brian2''s rand, result as double); the cpp_standalone device
+    runs the C++ one.'
+  stated_in: specs/SPEC.md Blocks 8, 27 and section 8; docs/project/ANN_model_dossier/03_synapse_model.md
+    section 1
+  reach: both
+  mirrors:
+  - RNG-BINOM
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _worker_entry._binom_py
+    text: |-
+      def _binom_py(n, p, _vectorisation_idx):
+              n = int(n)
+              if n <= 0 or p <= 0.0:
+                  return 0
+              if p >= 1.0:
+                  return n
+              q = 1.0 - p
+              r = p / q
+              pmf = q ** n
+              cdf = pmf
+              U = np.random.rand()
+              k = 0
+              while U > cdf and k < n:
+                  k += 1
+                  pmf *= ((n - k + 1) / k) * r
+                  cdf += pmf
+              return k
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _worker_entry
+    text: |-
+      Binomial_fun = Function(
+              _binom_py, arg_units=[1, 1], return_unit=1,
+              stateless=False, auto_vectorise=True,
+          )
+          Binomial_fun.implementations.add_implementation(
+              'cython',
+              '''
+      cdef double Binomial_fun(int n, double p, _vectorisation_idx):
+          cdef double q, r, pmf, cdf, U
+          cdef int k, i
+          if n <= 0 or p <= 0.0:
+              return 0.0
+          if p >= 1.0:
+              return <double>n
+          q = 1.0 - p
+          r = p / q
+          pmf = 1.0
+          for i in range(n):
+              pmf = pmf * q
+          cdf = pmf
+          U = rand(_vectorisation_idx)
+          k = 0
+          while U > cdf and k < n:
+              k = k + 1
+              pmf = pmf * (<double>(n - k + 1) / <double>k) * r
+              cdf = cdf + pmf
+          return <double>k
+      ''',
+              dependencies={'rand': DEFAULT_FUNCTIONS['rand']},
+          )
+          Binomial_fun.implementations.add_implementation(
+              'cpp',
+              '''
+      double Binomial_fun(int n, double p, int _vectorisation_idx) {
+          if (n <= 0 || p <= 0.0) return 0.0;
+          if (p >= 1.0) return (double)n;
+          double q = 1.0 - p;
+          double r = p / q;
+          double pmf = 1.0;
+          for (int i = 0; i < n; ++i) pmf *= q;       // q^n, n small
+          double cdf = pmf;
+          double U = rand(_vectorisation_idx);         // exactly ONE draw
+          int k = 0;
+          while (U > cdf && k < n) {
+              k += 1;
+              pmf *= ((double)(n - k + 1) / (double)k) * r;
+              cdf += pmf;
+          }
+          return (double)k;
+      }
+      ''',
+              dependencies={'rand': DEFAULT_FUNCTIONS['rand']},
+          )
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SWP-NEUR-01
+  name: Call that builds neurons and synapses
+  kind: coupling
+  statement: (N, S) = Neuronal_Network(cli['Nn'], Syn_pdist=None, ics=False, Simulated_network=cli['mode'],
+    Decay_type='Double_exp', synapse_type='facilitating', conn_prob_=conn_prob, seed_neu=net_seeds['seed_ic_neuron'],
+    seed_syn=net_seeds['seed_ic_synapse'], connections=[S_i, S_j], Binomial_fun,
+    syn_positions).
+  stated_in: specs/SPEC.md Blocks 8, 11, 26
+  reach: both
+  mirrors:
+  - RUN-NEUNT
+  - RNG-ICS
+  label: ASYNC_RECEPTOR_SCHEME
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _worker_entry
+    text: |-
+      N, S = Neuronal_Network(
+              cli['Nn'],
+              Syn_pdist=None,
+              ics=False,
+              Simulated_network=cli['mode'],
+              Decay_type='Double_exp',
+              synapse_type='facilitating',
+              conn_prob_=conn_prob,                       # flat: this topology's draw;
+                                                          # weibull: library default,
+                                                          # never read (dead branch)
+              seed_neu=net_seeds['seed_ic_neuron'],     # Block 11 (positions are
+              seed_syn=net_seeds['seed_ic_synapse'],    # overridden below)
+              connections=[topo['S_i'], topo['S_j']],
+              Binomial_fun=Binomial_fun,
+              syn_positions=syn_positions,
+          )
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SWP-BIAS-01
+  name: Per-neuron bias pattern
+  kind: algorithm
+  statement: 'bias_unit = rand() - 0.5 for each neuron, rand() ~ Uniform[0,1): one
+    draw per neuron, dimensionless, made in the binary before the run and constant
+    during it.'
+  stated_in: specs/SPEC.md Block 11; docs/project/ANN_model_dossier/02_neuron_model.md
+    section 2
+  reach: both
+  mirrors:
+  - RNG-BIAS
+  - NEU-BIAS
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _worker_entry
+    text: N.bias_unit = '(rand() - 0.5)'
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SWP-POS-01
+  name: Positions taken from the topology
+  kind: rule
+  statement: syn_positions = columns (S_x_syn, S_y_syn), in um; N.x, N.y = N_pos
+    * um; in Full mode Astro.x_astro, Astro.y_astro = A_pos * um.
+  stated_in: specs/SPEC.md Block 11
+  reach: both
+  mirrors:
+  - RUN-POS
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _worker_entry
+    text: syn_positions = np.column_stack([topo['S_x_syn'], topo['S_y_syn']])
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _worker_entry
+    text: |-
+      N.x = topo['N_pos'][:, 0] * um
+          N.y = topo['N_pos'][:, 1] * um
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _worker_entry
+    text: |-
+      Astro.x_astro = topo['A_pos'][:, 0] * um
+              Astro.y_astro = topo['A_pos'][:, 1] * um
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SWP-ASTMOD-01
+  name: Choice of the astrocyte model and build of the astrocytes
+  kind: coupling
+  statement: astro_kw = astro_model_kwargs(astro_set, astro_exo_flux), the two read
+    from cli with defaults ASTRO_SET_DEFAULT, ASTRO_EXO_FLUX_DEFAULT. (Astro, GJ)
+    = Astrocyte_Group(cli['Na'], 'Full', seed_astro=net_seeds['seed_ic_astro'], ics='steady',
+    connections=[GJ_i, GJ_j], **astro_kw).
+  stated_in: specs/SPEC.md Block 29
+  reach: full
+  mirrors:
+  - REG-ASTRO
+  - RUN-ASTRO
+  - RNG-ICS
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _worker_entry
+    text: |-
+      astro_set      = cli.get('astro_set', ASTRO_SET_DEFAULT)
+          astro_exo_flux = cli.get('astro_exo_flux', ASTRO_EXO_FLUX_DEFAULT)
+          astro_kw       = astro_model_kwargs(astro_set, astro_exo_flux)
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _worker_entry
+    text: |-
+      Astro, GJ = Astrocyte_Group(
+                  cli['Na'], 'Full',
+                  seed_astro=net_seeds['seed_ic_astro'],   # IC jitter, Block 11
+                  ics='steady',
+                  connections=[topo['GJ_i'], topo['GJ_j']],
+                  **astro_kw,                              # calcium set, exogenous flux: Block 29
+              )
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SWP-GLIO-01
+  name: Build of the gliotransmitter release units
+  kind: coupling
+  statement: GT = Gliotransmission(cli['Na'], Astro, ics='jitter', seed_astro=net_seeds['seed_ic_astro']).
+  stated_in: specs/SPEC.md Block 11
+  reach: full
+  mirrors:
+  - RUN-GLIO
+  - RNG-ICS
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _worker_entry
+    text: |-
+      GT = Gliotransmission(cli['Na'], Astro,
+                                    ics='jitter', seed_astro=net_seeds['seed_ic_astro'])
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SWP-STOA-01
+  name: 'Coupling synapse to astrocyte: link table'
+  kind: coupling
+  statement: (StoA, Connections_list) = Synapse_to_astro(S, Astro, connections=[StoA_i,
+    StoA_j]), the links after the contact gate.
+  stated_in: specs/SPEC.md Blocks 8, 10
+  reach: full
+  mirrors:
+  - RUN-STOA
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _worker_entry
+    text: |-
+      StoA, Connections_list = Synapse_to_astro(
+                  S, Astro,
+                  connections=[topo['StoA_i'], topo['StoA_j']],
+              )
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SWP-ATOS-01
+  name: 'Coupling astrocyte to synapse: link table'
+  kind: coupling
+  statement: 'AtoS = Astro_to_Syn(GT, S, connections=Connections_list): the links
+    of Synapse_to_astro in the other direction.'
+  stated_in: specs/SPEC.md Block 8
+  reach: full
+  mirrors:
+  - RUN-ATOS
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _worker_entry
+    text: AtoS = Astro_to_Syn(GT, S, connections=Connections_list)
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SWP-SIC-01
+  name: 'Coupling astrocyte to neuron: slow-inward-current pairs'
+  kind: coupling
+  statement: SIC = Astro_to_Neuron_SIC(GT, N, connections=[SIC_i, SIC_j]); n_sic_pairs
+    = len(SIC_i).
+  stated_in: specs/SPEC.md Block 12
+  reach: full
+  mirrors:
+  - RUN-SIC
+  label: SIC_SCHEME
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _worker_entry
+    text: |-
+      SIC = Astro_to_Neuron_SIC(GT, N, connections=[topo['SIC_i'], topo['SIC_j']])
+              n_sic_pairs = int(len(topo['SIC_i']))
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SWP-LINKED-01
+  name: Linked astrocytes and their phases
+  kind: rule
+  statement: astro_linked[a] = True iff a is in StoA_j (after the gate); astro_phases
+    = astro_ic_phases(cli['Na'], net_seeds['seed_ic_astro']).
+  stated_in: specs/SPEC.md Block 13
+  reach: full
+  mirrors:
+  - RUN-ASTIC
+  - RNG-ICS
+  label: ASTRO_IC_SCHEME
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _worker_entry
+    text: |-
+      astro_linked = np.zeros(int(cli['Na']), dtype=bool)
+              astro_linked[np.unique(np.asarray(topo['StoA_j'], dtype=np.int64))] = True
+              astro_phases = astro_ic_phases(int(cli['Na']), net_seeds['seed_ic_astro'])
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SWP-NET-01
+  name: Objects of the network
+  kind: scheme
+  statement: 'Full: the network holds N, S, Astro, GJ, GT, StoA, AtoS, SIC, and the
+    spike monitors SpikesN of N and SpikesA of Astro. Neuronal: N, S, SpikesN; SpikesA
+    = None, n_sic_pairs = 0. No schedule is set here.'
+  reach: both
+  mirrors:
+  - RUN-NET
+  - REC-SPK
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _worker_entry
+    text: |-
+      SpikesN = SpikeMonitor(N, name='Spike_monitor_N')
+          net = Network()
+
+          if cli['mode'] == 'Full':
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _worker_entry
+    text: |-
+      SpikesA = SpikeMonitor(Astro, name='Spike_monitor_A')
+              net.add([N, S, Astro, GJ, GT, StoA, AtoS, SIC, SpikesN, SpikesA])
+          else:
+              SpikesA = None
+              n_sic_pairs = 0
+              net.add([N, S, SpikesN])
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SWP-ARGNEU-01
+  name: Mapping parameter vector to neuron and synapse variables
+  kind: table
+  statement: 'params (natural units) and theta as float64. On group Synapse: U_0_ar
+    = params[5]; Umax = params[6] / ms; U_0_sr = params[7]; Omega_f_sr = params[8]
+    / second; Omega_f_ar = params[9] / second; Omega_d = params[10] / second; alpha_syn
+    = params[11]; EC50_ampa = params[2] * mmole; EC50_nmda = params[3] * mmole; x0
+    = params[17]; O_G = params[18] / umole / second; Omega_G = params[19] / second.
+    On group Neuron: sigma = params[0] * mV; gbarA = params[1] * nS; tauA = params[4]
+    * ms; DeltaT = params[12] * mV; VT = params[13] * mV; delta_gA = params[16] *
+    nS; gl = params[30] * nS; VA = params[31] * mV; DeltaA = params[32] * mV; VR
+    = params[33] * mV; g_ampa = params[14] * nS; g_nmda = params[15] * nS; I_inj
+    = params[34] * pA; Cm = params[35] * pF.'
+  stated_in: docs/project/ANN_model_dossier/05_parameters_and_campaign_settings.md
+    section 2
+  reach: both
+  mirrors:
+  - REG-MSYN
+  - REG-MNEU
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _worker_entry
+    text: |-
+      params = np.asarray(params, dtype=np.float64)   # NATURAL units (run_args)
+              theta  = np.asarray(theta,  dtype=np.float64)   # inference label (stored)
+
+              run_args = {
+                  # ---- Synapse group (present in both Neuronal and Full) ----
+                  net['Synapse'].U_0_ar:     params[5],
+                  net['Synapse'].Umax:       params[6] / ms,
+                  net['Synapse'].U_0_sr:     params[7],
+                  net['Synapse'].Omega_f_sr: params[8] / second,
+                  net['Synapse'].Omega_f_ar: params[9] / second,
+                  net['Synapse'].Omega_d:    params[10] / second,
+                  net['Synapse'].alpha_syn:  params[11],
+                  net['Synapse'].EC50_ampa:  params[2] * mmole,   # was Xi_ampa: params/mmole
+                  net['Synapse'].EC50_nmda:  params[3] * mmole,   # was Xi_nmda: params/mmole
+                  net['Synapse'].x0:         params[17],
+                  net['Synapse'].O_G:        params[18] / umole / second,
+                  net['Synapse'].Omega_G:    params[19] / second,
+                  # ---- Neuron group: CAdEx intrinsic axes (present in both modes) ----
+                  net['Neuron'].sigma:       params[0]  * mV,
+                  net['Neuron'].gbarA:       params[1]  * nS,
+                  net['Neuron'].tauA:        params[4]  * ms,
+                  net['Neuron'].DeltaT:      params[12] * mV,
+                  net['Neuron'].VT:          params[13] * mV,
+                  net['Neuron'].delta_gA:    params[16] * nS,
+                  net['Neuron'].gl:          params[30] * nS,
+                  net['Neuron'].VA:          params[31] * mV,
+                  net['Neuron'].DeltaA:      params[32] * mV,
+                  net['Neuron'].VR:          params[33] * mV,
+                  net['Neuron'].g_ampa:      params[14] * nS,
+                  net['Neuron'].g_nmda:      params[15] * nS,
+                  net['Neuron'].I_inj:       params[34] * pA,   # swept per-neuron bias SCALE
+                  net['Neuron'].Cm:          params[35] * pF,   # SWEPT membrane capacitance (tau_m axis)
+              }
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SWP-ARGAST-01
+  name: Mapping parameter vector to astrocyte, release and SIC variables
+  kind: table
+  statement: 'If cli[''mode''] == ''Full'': on Astrocyte: O_beta = params[20] * umole
+    / second; O_3K = params[21] * umole / second; Omega_5P = params[22] / second;
+    F = params[24] * umole / second; I_Theta = params[25] * umole; omega_I = params[26]
+    * umole; O_N = params[36] / umole / second. On Gliot_release: C_Theta = params[27]
+    * umole; U_A = params[28]; G_T = params[29] * mmole. On Neuron: g_sic = params[37]
+    * nS.'
+  stated_in: docs/project/ANN_model_dossier/05_parameters_and_campaign_settings.md
+    section 2; specs/SPEC.md Block 12
+  reach: full
+  mirrors:
+  - REG-MAST
+  - REG-MSIC
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _worker_entry
+    text: |-
+      if cli['mode'] == 'Full':
+                  run_args.update({
+                      net['Astrocyte'].O_beta:      params[20] * umole / second,
+                      net['Astrocyte'].O_3K:        params[21] * umole / second,
+                      net['Astrocyte'].Omega_5P:    params[22] / second,
+                      net['Astrocyte'].F:           params[24] * umole / second,
+                      net['Astrocyte'].I_Theta:     params[25] * umole,
+                      net['Astrocyte'].omega_I:     params[26] * umole,
+                      net['Gliot_release'].C_Theta: params[27] * umole,
+                      net['Gliot_release'].U_A:     params[28],
+                      net['Gliot_release'].G_T:     params[29] * mmole,
+                      net['Astrocyte'].O_N:         params[36] / umole / second,
+                      net['Neuron'].g_sic:          params[37] * nS,   # SIC, SPEC Block 12
+                  })
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SWP-ARGEXO-01
+  name: Set-point of the exogenous IP3 flux
+  kind: rule
+  statement: 'Full mode only. If astro_kw[''exo_flux''] (--astro_exo_flux on): Astrocyte.I_bias
+    = params[23] * umole.'
+  stated_in: specs/SPEC.md Block 29
+  reach: option:astro_exo_flux
+  mirrors:
+  - REG-MIB
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _worker_entry
+    text: |-
+      if astro_kw['exo_flux']:     # SPEC Block 29: axis 23, read only with the flux on
+                      run_args[net['Astrocyte'].I_bias] = params[23] * umole
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SWP-ASTIC-01
+  name: Initial state of the astrocytes per run
+  kind: algorithm
+  statement: '_a_par = {n: params[index of n]} for n in ASTRO_IC_PARAMS; (Gamma_A,
+    I, C, h)(0) = astro_driven_ics(_a_par, astro_linked, astro_phases, **astro_kw),
+    I and C times umole, set through run_args on Astrocyte, for each run.'
+  stated_in: specs/SPEC.md Block 13
+  reach: full
+  mirrors:
+  - RUN-ASTIC
+  label: ASTRO_IC_SCHEME
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _worker_entry
+    text: |-
+      if cli['mode'] == 'Full':
+                      # SPEC Block 13: every astrocyte starts from the driven state
+                      # for this run's parameters (no synchronous onset release); a
+                      # failure here discards the run like any other.
+                      _a_par = {n: float(params[PARAM_NAMES.index(n)]) for n in ASTRO_IC_PARAMS}
+                      _ics, _ = astro_driven_ics(_a_par, astro_linked, astro_phases, **astro_kw)
+                      run_args.update({
+                          net['Astrocyte'].Gamma_A: _ics['Gamma_A'],
+                          net['Astrocyte'].I:       _ics['I'] * umole,
+                          net['Astrocyte'].C:       _ics['C'] * umole,
+                          net['Astrocyte'].h:       _ics['h'],
+                      })
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: SWP-RUN-01
+  name: Simulated duration and execution of a run
+  kind: scheme
+  statement: simtime = cli['simtime'] * second; device.run(run_args=run_args) runs
+    the binary once per parameter vector.
+  stated_in: docs/project/ANN_model_dossier/00_README_index.md section 5
+  reach: both
+  mirrors:
+  - RUN-TIME
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _worker_entry
+    text: simtime = cli['simtime'] * second
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _worker_entry
+    text: device.run(run_args=run_args)
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: STA-SPIKES-01
+  name: Spike trains taken from a run
+  kind: rule
+  statement: spk_N_t, spk_A_t = event times of Spike_monitor_N, Spike_monitor_A in
+    s as float32; spk_N_i, spk_A_i = indices as int32; empty astrocyte arrays when
+    SpikesA is None (Neuronal mode).
+  stated_in: docs/project/ANN_model_dossier/06_virtual_MEA_readout.md section 1
+  reach: both
+  mirrors:
+  - REC-SPK
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _worker_entry
+    text: |-
+      spk_N_t = np.asarray(net['Spike_monitor_N'].t / second, dtype=np.float32)
+                  spk_N_i = np.asarray(net['Spike_monitor_N'].i,          dtype=np.int32)
+                  if SpikesA is not None:
+                      spk_A_t = np.asarray(net['Spike_monitor_A'].t / second, dtype=np.float32)
+                      spk_A_i = np.asarray(net['Spike_monitor_A'].i,          dtype=np.int32)
+                  else:
+                      spk_A_t = np.array([], dtype=np.float32)
+                      spk_A_i = np.array([], dtype=np.int32)
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: STA-NSPK-01
+  name: Numbers of spikes and events
+  kind: algorithm
+  statement: n_neuronal_spikes = len(spk_N_t); n_astrocyte_events = len(spk_A_t).
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _worker_entry
+    text: |-
+      'n_neuronal_spikes':  int(len(spk_N_t)),
+                  'n_astrocyte_events': int(len(spk_A_t)),
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: STA-RATE-01
+  name: Mean firing rate
+  kind: algorithm
+  statement: mean_FR_Hz = len(spk_N_t) / (cli['simtime'] * max(Nn, 1)), simtime in
+    s, Nn = cli['Nn'], silent neurons included.
+  stated_in: docs/project/ANN_model_dossier/06_virtual_MEA_readout.md section 2 (R1)
+  reach: both
+  mirrors:
+  - STA-MFRN
+  - STA-NRATE
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _worker_entry
+    text: Nn = int(cli['Nn'])
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _worker_entry
+    text: '''mean_FR_Hz'':         float(len(spk_N_t) / (cli[''simtime''] * max(Nn,
+      1))),'
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: STA-NRATE-01
+  name: Rate of each neuron
+  kind: algorithm
+  statement: _counts[i] = number of spikes of neuron i, i = 0..Nn-1, zeros included;
+    _rates = _counts / _T_sim in Hz, _T_sim = simtime in s; _mu_rate = mean of _rates.
+  reach: both
+  mirrors:
+  - STA-RATE
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _worker_entry
+    text: |-
+      _T_sim   = float(cli['simtime'])
+              _counts  = np.bincount(spk_N_i, minlength=Nn).astype(np.float64)   # per-neuron, incl. zeros
+              _rates   = _counts / _T_sim                                        # Hz per neuron
+              _mu_rate = float(_rates.mean())
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: STA-RATECV-01
+  name: Dispersion of the rates across neurons
+  kind: algorithm
+  statement: _across_cell_rate_cv = std(_rates) / _mu_rate, population std (ddof
+    0); 0.0 if _mu_rate is not > 0.
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _worker_entry
+    text: _across_cell_rate_cv = float(_rates.std() / _mu_rate) if _mu_rate > 0 else
+      0.0
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: STA-ACTIVE-01
+  name: Fraction of active neurons
+  kind: algorithm
+  statement: _frac_active = fraction of the neurons with _rates > 0.1 Hz.
+  stated_in: docs/project/ANN_model_dossier/06_virtual_MEA_readout.md section 2 (R1);
+    specs/SPEC.md Block 14
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _worker_entry
+    text: _frac_active         = float((_rates > 0.1).mean())
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: STA-ISICV-01
+  name: Mean variability of the inter-spike intervals
+  kind: algorithm
+  statement: 'For each neuron with at least 3 spikes: _d = differences of its sorted
+    spike times; std(_d) / mean(_d) (ddof 0) is kept if mean(_d) > 0; _mean_isi_cv
+    = mean of the values kept, 0.0 if there is none.'
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _worker_entry
+    text: |-
+      _isi_cvs = []
+              _order   = np.argsort(spk_N_i, kind='stable')
+              _si, _st = spk_N_i[_order], spk_N_t[_order]
+              for _j in range(Nn):
+                  _tj = _st[_si == _j]
+                  if _tj.size >= 3:
+                      _d = np.diff(np.sort(_tj))
+                      if _d.mean() > 0:
+                          _isi_cvs.append(_d.std() / _d.mean())
+              _mean_isi_cv = float(np.mean(_isi_cvs)) if _isi_cvs else 0.0
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: STA-ASTRO-01
+  name: Mean astrocyte event rate
+  kind: algorithm
+  statement: Na = cli['Na'] in Full mode, otherwise 0. mean_astro_rate_Hz = len(spk_A_t)
+    / (cli['simtime'] * max(Na, 1)), simtime in s, in Full mode with Na > 0; None
+    otherwise.
+  reach: both
+  mirrors:
+  - STA-MFRA
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _worker_entry
+    text: Na = int(cli['Na']) if cli['mode'] == 'Full' else 0
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _worker_entry
+    text: |-
+      'mean_astro_rate_Hz': (
+                      float(len(spk_A_t) / (cli['simtime'] * max(Na, 1)))
+                      if cli['mode'] == 'Full' and Na > 0 else None
+                  ),
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: STA-TOPO-01
+  name: Counts and realised connection density of the topology
+  kind: algorithm
+  statement: n_synapses = len(S_i); n_gj_links = len(GJ_i); n_stoa_links = len(StoA_i);
+    n_stoa_viable = len(StoA_viable_i) (len(StoA_i) if absent); n_sic_pairs = len(SIC_i),
+    Full mode only; p_eff_actual = n_synapses / max(Nn * (Nn - 1), 1). Na_eff = args.Na
+    in Full mode, otherwise 0.
+  reach: both
+  mirrors:
+  - STA-PEFF
+  - STA-LINKS
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: main
+    text: Na_eff = int(args.Na) if args.mode == 'Full' else 0
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: main
+    text: |-
+      'n_synapses':        int(len(topo['S_i'])),
+                  'n_gj_links':        int(len(topo['GJ_i'])),
+                  'n_stoa_links':      int(len(topo['StoA_i'])),
+                  'n_stoa_viable':     int(len(topo.get('StoA_viable_i',
+                                                        topo['StoA_i']))),
+                  # SPEC Block 12: SIC pairs (ABSENT under Neuronal)
+                  **({'n_sic_pairs': int(len(topo['SIC_i']))}
+                     if args.mode == 'Full' else {}),
+                  'p_eff_actual':      float(len(topo['S_i']) / max(args.Nn * (args.Nn - 1), 1)),
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: KEEP-NONFIN-01
+  name: Discard of runs with non-finite spike times
+  kind: rule
+  statement: 'If any value of spk_N_t or of spk_A_t is NaN or infinite: FloatingPointError
+    (the run is then discarded, KEEP-DISC).'
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _worker_entry
+    text: |-
+      if len(spk_N_t) and not np.isfinite(spk_N_t).all():
+                      bad = int((~np.isfinite(spk_N_t)).sum())
+                      raise FloatingPointError(
+                          f'spk_N_t has {bad} non-finite entries (overflow/underflow)'
+                      )
+                  if len(spk_A_t) and not np.isfinite(spk_A_t).all():
+                      bad = int((~np.isfinite(spk_A_t)).sum())
+                      raise FloatingPointError(
+                          f'spk_A_t has {bad} non-finite entries (overflow/underflow)'
+                      )
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: KEEP-SEED-01
+  name: Refusal of a run whose seed was not applied, and stop of the sweep
+  kind: rule
+  statement: After each run check_run_seed(net, seed_run). On SeedNotAppliedError
+    the worker returns, without the rest of its chunk, with a record seed_failure;
+    main counts these (n_seed_fail) and, after the report and the manifest of the
+    topology, stops the sweep with sys.exit(3).
+  stated_in: specs/SPEC.md Block 11
+  reach: both
+  mirrors:
+  - RNG-APPLY
+  label: RNG_SCHEME
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _worker_entry
+    text: check_run_seed(net, seed_run)
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _worker_entry
+    text: |-
+      if isinstance(e, SeedNotAppliedError):
+                      summaries.append({
+                          'ok':           False,
+                          'seed_failure': True,
+                          'worker_id':    worker_id,
+                          'topo_idx':     topo_idx,
+                          'iter_indices': [int(iter_idx)],
+                          'error':        'SeedNotAppliedError: ' + str(e)[:300],
+                      })
+                      return [{'t_compile_s': float(t_compile),
+                               'worker_id': worker_id,
+                               'topo_idx':  topo_idx,
+                               'n_runs_completed': sum(
+                                   1 for s in summaries if s.get('ok')),
+                               'n_runs_discarded': sum(
+                                   1 for s in summaries if s.get('discarded')),
+                               'aborted_early': True}] + summaries
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: main
+    text: |-
+      if r.get('seed_failure'):
+                              n_seed_fail += 1
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: main
+    text: |-
+      if n_seed_fail:
+                  print(f'[main] FATAL: {n_seed_fail} worker(s) of topo_{topo_idx:05d} '
+                        f'read back a run seed different from the requested one '
+                        f'(SeedNotAppliedError, details in {topo_dir}/_failures.jsonl). '
+                        f'Stopping the sweep.', flush=True)
+                  sys.exit(3)
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: KEEP-DISC-01
+  name: Discard of a failed run
+  kind: rule
+  statement: 'Any exception in the try block of a run (astrocyte initial state, run,
+    seed check, harvest, finiteness): no npz and no json; n_consecutive_failures
+    + 1; one record appended to _failures.jsonl; the loop goes on with the next vector.'
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _worker_entry
+    text: |-
+      except Exception as e:
+                  # ───── Discard: do NOT write iter_*.npz or iter_*.json ─────────
+                  n_consecutive_failures += 1
+                  fail_record = {
+                      'topo_idx':    int(topo_idx),
+                      'iter_idx':    int(iter_idx),
+                      'worker_id':   int(worker_id),
+                      'conn_rule':   conn_rule,
+                      'conn_periodic': bool(conn_periodic),
+                      **conn_record_keys(conn_rule, conn_prob,
+                                         p0_conn, d0_conn, beta_conn),
+                      **stoa_gate_record_keys(cli['mode'], stoa_gate_p),
+                      **astro_model_record_keys(cli['mode'], astro_set, astro_exo_flux),
+                      'params':      params.tolist(),
+                      'theta':       theta.tolist(),
+                      'param_names': PARAM_NAMES,
+                      'seed_run':    int(seed_run),
+                      'error_type':  type(e).__name__,
+                      'error_msg':   str(e)[:500],
+                      'traceback':   traceback.format_exc(),
+                      'timestamp':   time.strftime('%Y-%m-%dT%H:%M:%S'),
+                  }
+                  try:
+                      _append_failure_jsonl(topo_dir, fail_record)
+                  except Exception:
+                      pass    # never let the failure-log itself become a failure
+
+                  summaries.append({
+                      'ok':         False,
+                      'discarded':  True,
+                      'worker_id':  worker_id,
+                      'topo_idx':   topo_idx,
+                      'iter_idx':   iter_idx,
+                      'error_type': type(e).__name__,
+                      'error_msg':  str(e)[:200],
+                  })
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _worker_entry
+    text: continue
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: KEEP-ABORT-01
+  name: Abandonment of a chunk after consecutive failures
+  kind: rule
+  statement: MAX_CONSECUTIVE_FAILURES = 5. n_consecutive_failures = 0 at the start
+    and after each run kept; when it is >= MAX_CONSECUTIVE_FAILURES the worker returns
+    and its remaining vectors are not run.
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _worker_entry
+    text: n_consecutive_failures = 0
+    count: 2
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _worker_entry
+    text: MAX_CONSECUTIVE_FAILURES = 5
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _worker_entry
+    text: |-
+      if n_consecutive_failures >= MAX_CONSECUTIVE_FAILURES:
+                      summaries.append({
+                          'ok':       False,
+                          'worker_id': worker_id,
+                          'topo_idx':  topo_idx,
+                          'note':     (f'aborting worker chunk after '
+                                       f'{n_consecutive_failures} consecutive failures '
+                                       f'— binary likely corrupt'),
+                      })
+                      return [{'t_compile_s': float(t_compile),
+                               'worker_id': worker_id,
+                               'topo_idx':  topo_idx,
+                               'n_runs_completed': sum(
+                                   1 for s in summaries if s.get('ok')),
+                               'n_runs_discarded': sum(
+                                   1 for s in summaries if s.get('discarded')),
+                               'aborted_early': True}] + summaries
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: KEEP-CRASH-01
+  name: Loss of a chunk when the worker itself fails
+  kind: rule
+  statement: 'Any exception that leaves _worker_entry ends the chunk: a record {ok:
+    False, worker_id, topo_idx, iter_indices, error, traceback} is returned instead.'
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _worker_entry_wrapped
+    text: |-
+      try:
+              return _worker_entry(pack)
+          except Exception as e:
+              return [{
+                  'ok':         False,
+                  'worker_id':  pack.get('worker_id', -1),
+                  'topo_idx':   pack.get('topo_idx',  -1),
+                  'iter_indices': pack.get('iter_indices', []),
+                  'error':      str(e),
+                  'traceback':  traceback.format_exc(),
+              }]
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: KEEP-TOPO-01
+  name: Skipping of a topology that fails to build
+  kind: rule
+  statement: 'Any exception of build_topology: message and traceback, then the next
+    topo_idx.'
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: main
+    text: |-
+      except Exception as e:
+                  print(f'[main] topo_{topo_idx:05d}: FAILED to build topology '
+                        f'(conn_rule={args.conn_rule}): {e}', flush=True)
+                  traceback.print_exc()
+                  continue
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: KEEP-MIXAST-01
+  name: Refusal of a campaign folder with another astrocyte model
+  kind: rule
+  statement: 'Full mode only, and only if the name of out_dir starts with ''sweep_''
+    and contains ''_task'': for each sweep_*_task*/job_args.json of the parent folder,
+    other = (astro_set, astro_exo_flux), (''AM'', ''on'') where a key is absent,
+    None if its mode is not Full; other not None and different from this task''s
+    pair: SystemExit. Files that cannot be read are skipped. Returns the number read.'
+  stated_in: specs/SPEC.md Block 29
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _job_astro_model
+    text: |-
+      def _job_astro_model(job_args):
+          """The astrocyte model of a task from its job_args.json (a dict): None for a
+          task without astrocytes (mode other than Full), else (calcium set, flux).
+          A Full-mode task without the two keys ran before they existed: ('AM', 'on')."""
+          if job_args.get('mode') != 'Full':
+              return None
+          return (job_args.get('astro_set', 'AM'), job_args.get('astro_exo_flux', 'on'))
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: refuse_mixed_astro_models
+    text: |-
+      def refuse_mixed_astro_models(out_dir, mode, astro_set, astro_exo_flux):
+          """Stop (SystemExit) when this Full-mode task would write into a campaign
+          folder that holds Full-mode tasks of another astrocyte model.
+
+          Looked at: this task's own job_args.json, if a former run left one, and
+          those of its sibling tasks <campaign>/sweep_*_task*/ (the launchers'
+          naming). Only for an out_dir that has that naming itself; a task under
+          Neuronal has no astrocytes and is not checked. Returns the number of
+          job_args.json files read."""
+          root = Path(out_dir).resolve()
+          if mode != 'Full' or not (root.name.startswith('sweep_') and '_task' in root.name):
+              return 0
+          mine, n = (astro_set, astro_exo_flux), 0
+          for ja in sorted(root.parent.glob('sweep_*_task*/job_args.json')):
+              try:
+                  other = _job_astro_model(json.loads(ja.read_text()))
+              except Exception:
+                  continue
+              n += 1
+              if other is not None and other != mine:
+                  raise SystemExit(
+                      f'ERROR: {root.parent} holds runs of another astrocyte model: {ja.parent.name} has calcium set '
+                      f'{other[0]}, exogenous IP3 flux {other[1]}; this task has {mine[0]}, {mine[1]}. Runs of two '
+                      f'models are not pooled (SPEC Block 29): give the new campaign its own CAMPAIGN_TAG.')
+          return n
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: main
+    text: refuse_mixed_astro_models(args.out_dir, args.mode, args.astro_set, args.astro_exo_flux)
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: KEEP-OLDMAN-01
+  name: Refusal to rebuild the manifest of an older Full task
+  kind: rule
+  statement: 'job_args.json with mode ''Full'' and without astro_set: SystemExit,
+    the manifest is left as it is.'
+  stated_in: specs/SPEC.md Block 29
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: rebuild_manifest
+    text: |-
+      if _jd.get('mode') == 'Full' and 'astro_set' not in _jd:
+                  raise SystemExit(
+                      f'ERROR: {root} is a Full-mode task of before 2026-12-22 (no astro_set in its job_args.json): '
+                      f'this code would stamp its manifest with today\'s astrocyte model and O_N box. Its manifest.json '
+                      f'is left as it is; rebuild it only with the pipeline copy that ran it (SPEC Block 29).')
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: REC-CONN-01
+  name: Connectivity keys written with a run
+  kind: rule
+  statement: 'conn_rule ''flat'': {conn_prob}; ''weibull'': {p0_conn, d0_conn, beta_conn},
+    as floats; any other rule raises ValueError. CONN_AXES_BY_RULE names the same
+    axes per rule.'
+  stated_in: specs/SPEC.md Block 8 (tests only, smoke_test_param_recording)
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: <module>
+    text: |-
+      CONN_AXES_BY_RULE = {
+          'flat':    ('conn_prob',),
+          'weibull': ('p0_conn', 'd0_conn', 'beta_conn'),
+      }
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: conn_record_keys
+    text: |-
+      if conn_rule == 'flat':
+              return {'conn_prob': float(conn_prob)}
+          if conn_rule == 'weibull':
+              return {'p0_conn':   float(p0_conn),
+                      'd0_conn':   float(d0_conn),
+                      'beta_conn': float(beta_conn)}
+          raise ValueError(f"unknown conn_rule {conn_rule!r}; expected 'flat' or 'weibull'")
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: REC-GATE-01
+  name: Contact-gate key written with a run
+  kind: rule
+  statement: 'mode ''Full'': {stoa_gate_p} as a float; otherwise no key.'
+  stated_in: specs/SPEC.md Block 8
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: stoa_gate_record_keys
+    text: |-
+      if mode == 'Full':
+              return {'stoa_gate_p': float(stoa_gate_p)}
+          return {}
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: REC-AXES-01
+  name: Declaration of swept, consumed, fixed and inert axes
+  kind: rule
+  statement: swept = the active registry axes (low, high = PARAM_BOUNDS in natural
+    units, log = k in LOG_PARAMS), and at the topology level conn_prob with (conn_prob_lo,
+    conn_prob_hi) under conn_rule 'flat', or p0_conn, d0_conn, beta_conn with the
+    edges of _apply_kernel_overrides(args) otherwise, and stoa_gate_p in Full mode
+    when stoa_gate_lo < stoa_gate_hi. fixed = the inactive axes at NOMINAL_PARAMS,
+    stoa_gate_p when not swept (1.0 outside Full mode), conn_periodic, and conn_prob
+    = CONN_PROB_LIBRARY_DEFAULT under 'weibull'. inert = the swept astrocyte axes
+    when mode is not Full, the axes of EXO_FLUX_PARAMS in Full mode with astro_exo_flux
+    'off', the axes of the other connectivity rule, stoa_gate_p outside Full mode,
+    conn_periodic under 'flat'. consumed = the active axes that are not among the
+    inert astrocyte axes, the connectivity axes of the rule in use, stoa_gate_p in
+    Full mode, conn_periodic under 'weibull'. ValueError for an unknown conn_rule
+    and unless 0 <= stoa_gate_lo <= stoa_gate_hi <= 1.
+  stated_in: specs/SPEC.md Blocks 4, 8, 29, 32
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: build_axis_declaration
+    text: |-
+      active_names = [PARAM_NAMES[i] for i in sorted(active_idx)]
+          inactive_idx = sorted(set(range(N_DIMS)) - set(active_idx))
+
+          swept, consumed, fixed, inert = {}, [], {}, {}
+
+          # ---- run_args axes (the 36-D registry) ---------------------------------
+          for name in active_names:
+              k = PARAM_NAMES.index(name)
+              swept[name] = {
+                  'level': 'run_args',
+                  'low':   float(PARAM_BOUNDS[k][0]),
+                  'high':  float(PARAM_BOUNDS[k][1]),
+                  'log':   bool(k in LOG_PARAMS),
+              }
+          for k in inactive_idx:
+              fixed[PARAM_NAMES[k]] = float(NOMINAL_PARAMS[k])
+
+          # Astrocyte axes are inert whenever mode != 'Full': no Astrocyte_Group,
+          # Gliotransmission or Synapse_to_astro object is instantiated, so nothing
+          # reads them. Listed only when they were actually swept -- with
+          # --sweep_group neuron_synapse they are frozen instead, and appear in
+          # fixed_axes above.
+          astro_inert = ([n for n in active_names if n in _ASTRO_FREE]
+                         if args.mode != 'Full' else [])
+          for name in astro_inert:
+              inert[name] = ('swept but never read: mode=%s instantiates no '
+                             'astrocyte, gliotransmission or synapse-to-astrocyte '
+                             'group, so no astrocyte parameter reaches the network '
+                             'state' % args.mode)
+          consumed.extend(n for n in active_names if n not in astro_inert)
+
+          # The set-point of the exogenous IP3 flux (SPEC Block 29) is in no sweep
+          # group: fixed above, and with the flux off also read by nothing.
+          # getattr defaults keep callers with hand-made args (smoke tests) valid.
+          astro_set      = getattr(args, 'astro_set', ASTRO_SET_DEFAULT)
+          astro_exo_flux = getattr(args, 'astro_exo_flux', ASTRO_EXO_FLUX_DEFAULT)
+          if args.mode == 'Full' and astro_exo_flux == 'off':
+              for name in EXO_FLUX_PARAMS:
+                  inert[name] = ('fixed and never read: the exogenous IP3 flux is off '
+                                 '(--astro_exo_flux off), so no equation contains it')
+
+          # ---- topology-level connectivity axes ----------------------------------
+          if args.conn_rule not in CONN_AXES_BY_RULE:
+              raise ValueError(f"unknown conn_rule {args.conn_rule!r}")
+          live = CONN_AXES_BY_RULE[args.conn_rule]
+          dead = tuple(n for rule, names in CONN_AXES_BY_RULE.items()
+                       for n in names if rule != args.conn_rule)
+
+          if args.conn_rule == 'flat':
+              swept['conn_prob'] = {'level': 'topology',
+                                    'low':   float(args.conn_prob_lo),
+                                    'high':  float(args.conn_prob_hi),
+                                    'log':   False}
+          else:
+              # SPEC Block 32: the box main() draws from, --*_lo/_hi options included
+              kernel_box = _apply_kernel_overrides(args)
+              for j, name in enumerate(('p0_conn', 'd0_conn', 'beta_conn')):
+                  swept[name] = {'level': 'topology',
+                                 'low':   float(kernel_box[j][0]),
+                                 'high':  float(kernel_box[j][1]),
+                                 'log':   False}
+          consumed.extend(live)
+
+          for name in dead:
+              if name == 'conn_prob':
+                  inert[name] = (
+                      'NOT DRAWN under conn_rule=weibull. The kernel supplies the '
+                      'edge list, so build_topology takes its weibull branch and '
+                      'Neuronal_Network takes its explicit-edge-list branch, '
+                      'leaving S.connect(p=conn_prob) dead. Held at the '
+                      'get_Synparam library default and never read.')
+                  fixed[name] = float(CONN_PROB_LIBRARY_DEFAULT)
+              else:
+                  inert[name] = ('NOT DRAWN under conn_rule=flat: the '
+                                 'stretched-exponential kernel is not used.')
+
+          # ---- astrocyte contact gate (topology-level; see build_topology) -------
+          # Swept iff mode=Full AND lo < hi; fixed iff mode=Full AND lo == hi;
+          # inert (NOT DRAWN) under mode=Neuronal, where no astrocyte group exists.
+          # getattr defaults keep older callers (fake-args smoke tests) valid.
+          _g_lo = float(getattr(args, 'stoa_gate_lo', 1.0))
+          _g_hi = float(getattr(args, 'stoa_gate_hi', 1.0))
+          if not (0.0 <= _g_lo <= _g_hi <= 1.0):
+              raise ValueError(
+                  f"stoa gate prior [{_g_lo}, {_g_hi}] must satisfy 0 <= lo <= hi <= 1")
+          if args.mode == 'Full':
+              if _g_lo < _g_hi:
+                  swept['stoa_gate_p'] = {'level': 'topology',
+                                          'low':   _g_lo,
+                                          'high':  _g_hi,
+                                          'log':   False}
+              else:
+                  fixed['stoa_gate_p'] = _g_lo
+              consumed.append('stoa_gate_p')
+          else:
+              inert['stoa_gate_p'] = (
+                  'NOT DRAWN under mode=%s: no astrocyte, gliotransmission or '
+                  'synapse-to-astrocyte group is instantiated, so the contact gate '
+                  'is never read. Held at 1.0 (gate off).' % args.mode)
+              fixed['stoa_gate_p'] = 1.0
+
+          # conn_periodic is a campaign-level switch, read only by the weibull
+          # kernel's minimum-image distance computation.
+          fixed['conn_periodic'] = bool(args.conn_periodic)
+          if args.conn_rule == 'weibull':
+              consumed.append('conn_periodic')
+          else:
+              inert['conn_periodic'] = ('not read under conn_rule=flat: the flat '
+                                        'Bernoulli rule is distance-independent')
+
+          # Independent sample size along topology-level axes is the number of
+          # topologies, NOT the number of rows: theta_topo is drawn once per
+          # topology and every row within that topology shares it exactly.
+          return {
+              'schema_version':          1,
+              'generated_by':            'HPC_main_sweep.build_axis_declaration',
+              'mode':                    args.mode,
+              # SPEC Block 29: absent under Neuronal; a Full-mode declaration without
+              # them comes from a campaign before 2026-12-22 (AM, with the flux)
+              **astro_model_record_keys(args.mode, astro_set, astro_exo_flux),
+              'sweep_group':             args.sweep_group,
+              'conn_rule':               args.conn_rule,
+              'n_swept':                 len(swept),
+              'n_consumed':              len(consumed),
+              'n_topology_level_swept':  sum(1 for v in swept.values()
+                                             if v['level'] == 'topology'),
+              'n_topologies_requested':  int(args.n_topologies),
+              'swept_axes':              swept,
+              'consumed_axes':           sorted(consumed),
+              'fixed_axes':              fixed,
+              'inert_axes':              inert,
+          }
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+    evidence: 'The unit enters the register in the form corrected by specs/SPEC.md
+      Block 32 (D-053): the edges recorded for p0_conn, d0_conn and beta_conn are
+      those of _apply_kernel_overrides(args), the box main draws from; before, and
+      in the inventory of 2026-12-23, they were those of KERNEL_BOUNDS whatever the
+      options.'
+- code: REC-SIDE-01
+  name: Content of the run sidecar (json) (doubtful)
+  kind: rule
+  statement: 'Content of iter_<iter_idx>.json: topo_idx, iter_idx, worker_id, conn_rule,
+    conn_periodic, the keys of conn_record_keys and stoa_gate_record_keys, params,
+    theta, param_names, seed_run, noise_mode, seed_verified, topo_seed_base, the
+    four network seeds, rng_scheme, the keys of astro_model_record_keys, sic_record_keys,
+    astro_ic_record_keys and async_receptor_record_keys, the statistics STA-NSPK,
+    STA-RATE, STA-RATECV, STA-ACTIVE, STA-ISICV, STA-ASTRO, t_compile_s, t_run_s
+    (s) and npz_relpath.'
+  stated_in: specs/SPEC.md Block 11
+  reach: both
+  label: RNG_SCHEME, SIC_SCHEME, ASTRO_IC_SCHEME, ASYNC_RECEPTOR_SCHEME
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _worker_entry
+    text: |-
+      sidecar = {
+                  'topo_idx':           int(topo_idx),
+                  'iter_idx':           int(iter_idx),
+                  'worker_id':          int(worker_id),
+                  'conn_rule':          conn_rule,
+                  'conn_periodic':      bool(conn_periodic),
+                  **conn_record_keys(conn_rule, conn_prob,
+                                     p0_conn, d0_conn, beta_conn),
+                  **stoa_gate_record_keys(cli['mode'], stoa_gate_p),
+                  'params':             params.tolist(),
+                  'theta':              theta.tolist(),
+                  'param_names':        PARAM_NAMES,
+                  'seed_run':           seed_run_saved,
+                  'noise_mode':         noise_mode,
+                  # SPEC Block 11
+                  'seed_verified':      True,
+                  'topo_seed_base':     int(topo_seed_base),
+                  'seed_build':         int(net_seeds['seed_build']),
+                  'seed_ic_neuron':     int(net_seeds['seed_ic_neuron']),
+                  'seed_ic_synapse':    int(net_seeds['seed_ic_synapse']),
+                  'seed_ic_astro':      int(net_seeds['seed_ic_astro']),
+                  'rng_scheme':         RNG_SCHEME,
+                  # SPEC Block 29: the astrocyte model
+                  **astro_model_record_keys(cli['mode'], astro_set, astro_exo_flux),
+                  # SPEC Blocks 12 and 13
+                  **sic_record_keys(cli['mode'], n_sic_pairs, SIC_SCHEME),
+                  **astro_ic_record_keys(cli['mode'], ASTRO_IC_SCHEME),
+                  **async_receptor_record_keys(ASYNC_RECEPTOR_SCHEME),
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _worker_entry
+    text: |-
+      'across_cell_rate_cv': _across_cell_rate_cv,   # discriminating feature for I_inj
+                  'frac_active':         _frac_active,
+                  'mean_isi_cv':         _mean_isi_cv,
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _worker_entry
+    text: |-
+      't_compile_s':        float(t_compile),
+                  't_run_s':            float(t_run),
+                  'npz_relpath':        os.path.relpath(npz_path, start=cli['out_dir']),
+              }
+              json_path = os.path.join(topo_dir, f'iter_{iter_idx:05d}.json')
+              _atomic_write_json(json_path, sidecar)
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
+- code: REC-MANIF-01
+  name: Content of the manifest (doubtful)
+  kind: rule
+  statement: manifest_version 7; n_dims, param_names, param_units, param_bounds,
+    param_bounds_theta, log_transform = LOG_BASE, log_params, log_param_indices of
+    the code that rebuilds; sweep_group, active_indices and axis_declaration from
+    job_args.json ('all', all indices and None if absent); the topologies with their
+    runs and failure records, and their numbers. Written to manifest.json.
+  stated_in: specs/SPEC.md Block 29 (version 7)
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: rebuild_manifest
+    text: |-
+      sweep_group      = 'all'
+          active_indices   = list(range(N_DIMS))
+          axis_declaration = None
+          _ja = root / 'job_args.json'
+          if _ja.exists():
+              try:
+                  _jd = json.loads(_ja.read_text())
+              except Exception:
+                  _jd = {}
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: rebuild_manifest
+    text: |-
+      try:
+                  sweep_group    = _jd.get('_sweep_group', sweep_group)
+                  active_indices   = _jd.get('_active_indices', active_indices)
+                  axis_declaration = _jd.get('_axis_declaration', axis_declaration)
+              except Exception:
+                  pass
+
+          manifest = {
+              'manifest_version':                 7,        # v1=14-D HH; v2=30-D HH; v3=34-D CAdEx;
+                                                            # v4=+axis_declaration, rule-dependent conn keys
+                                                            # v5=37-D (+O_N), +stoa contact gate axis
+                                                            # v6=38-D (+g_sic), the SIC and driven astro ICs
+                                                            # v7=the astrocyte model recorded (Block 29); FM,
+                                                            #    no exogenous flux and I_bias in no group
+              'n_dims':                           int(N_DIMS),
+              'updated_at':                       time.strftime('%Y-%m-%dT%H:%M:%S'),
+              'job_id':                           os.environ.get('PBS_JOBID', ''),
+              'host':                             os.environ.get('HOSTNAME', ''),
+              'n_topologies_completed_or_partial': len(topo_dirs),
+              'n_total_runs':                     n_total_runs,
+              'n_total_failures_discarded':       n_total_failures,
+              'param_names':                      PARAM_NAMES,
+              'param_units':                      PARAM_UNITS,
+              'param_bounds':                     PARAM_BOUNDS.tolist(),
+              'sweep_group':                      sweep_group,
+              'active_indices':                   sorted(int(i) for i in active_indices),
+              'active_param_names':               [PARAM_NAMES[i] for i in sorted(active_indices)],
+              # Authoritative swept/consumed/fixed/inert statement for this run. Read
+              # THIS rather than inferring the label axis set from column variance:
+              # a causally inert axis varies perfectly well and a variance scan
+              # cannot distinguish it from an informative one.
+              'axis_declaration':                 axis_declaration,
+              # ── theta (inference) coordinate: SBI prior box + provenance ──────────
+              # Build the prior over THESE bounds (BoxUniform(low=col0, high=col1)),
+              # train on the per-iter 'theta' arrays, and map posterior samples back
+              # with value = exp(theta) on log_param_indices. 'params' stays natural.
+              'param_bounds_theta':               PARAM_BOUNDS_THETA.tolist(),
+              'log_transform':                    LOG_BASE,   # 'natural' -> ln / exp
+              'log_params':                       sorted(PARAM_NAMES[k] for k in LOG_PARAMS),
+              'log_param_indices':                sorted(int(k) for k in LOG_PARAMS),
+              'theta_storage_keys':               {'npz': 'theta', 'json': 'theta'},
+              'topologies':                       topologies,
+          }
+          _atomic_write_json(root / 'manifest.json', manifest)
+          return manifest
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: D-052
+    block: 31
+    change: first registration
