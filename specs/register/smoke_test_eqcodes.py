@@ -9,7 +9,9 @@ Checks, from the strongest oracle to the weakest
     test_problem_kinds    each seeded defect gives exactly the kinds of
                           problem that the definitions imply
     test_convergence      skipped: not a discretisation
-    test_invariants       whitespace, annotate, freeze
+    test_invariants       whitespace that changes nothing, annotate, freeze
+    test_line_structure   indentation, joined and split lines are reported
+    test_areas_retired    areas.yaml, watched files, retired units
     test_annotate_layout  where the `# codes:` lines go, and their width
     test_diff             two commits of the temporary repository
     test_contract         public API, output lines, exit codes, render
@@ -88,6 +90,7 @@ def copy_of_it(n):
 """
 MODEL_PATH = "model/net.py"
 TABLE_PATH = "model/table.csv"
+AREAS_PATH = "specs/register/areas.yaml"
 TABLE = b"a,b\n1,2\n"
 
 VM = "dV/dt = (EL - V)/tau : volt"
@@ -125,6 +128,10 @@ def base_units():
              kind="algorithm", identical=True),
         unit("DAT-TAB-03", [table], kind="data", reach="option:table"),
     ]
+
+
+RETIRED = dict(date="2026-12-24", commit="def5678", decision="D-060",
+               reason="no longer needed")
 
 
 def write(root, path, data):
@@ -176,6 +183,10 @@ def repository(units=None, files=None, ready=True):
         shutil.rmtree(root)
 
 
+def sha16(text):
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
+
+
 def kinds(root):
     return {kind for kind, _subject, _message in eqcodes.check(root)}
 
@@ -210,14 +221,33 @@ def test_known_answer():
              unit("AA-ALSO-01", [text_place("f", "b = p", "m.py")]),
              unit("AA-CAP-01", [text_place("g", "A", "m.py")])]
     with repository(units, {"m.py": source}, ready=False) as root:
-        inner = "def f(): <<AA-SUM>> <<AA-ALSO>>"
-        outer = "def g(): <<AA-CAP>> = <<AA-ZED>>"
-
-        def sha(text):
-            return hashlib.sha256(text.encode("ascii")).hexdigest()[:16]
+        inner = "def f():\n    <<AA-SUM>>\n    <<AA-ALSO>>"
+        outer = "def g():\n    <<AA-CAP>> = <<AA-ZED>>"
         assert eqcodes.residues(root) == {
-            "files": {"m.py": sha(inner + " " + outer)},
-            "symbols": {"m.py": {"f": sha(inner), "g": sha(outer)}}}
+            "files": {"m.py": sha16(inner + "\n" + outer)},
+            "symbols": {"m.py": {"f": sha16(inner), "g": sha16(outer)}},
+            "places": {"AA-SUM-01": [sha16("4\na = p + q")],
+                       "AA-ZED-01": [sha16("4\np + q")],
+                       "AA-DUP-01": [sha16("4\nb = p")],
+                       "AA-ALSO-01": [sha16("4\nb = p")],
+                       "AA-CAP-01": [sha16("4\nA")]},
+            "watched": {}}
+
+    # Structural text and place fingerprint by hand: tabs, line ends, runs of
+    # spaces, empty lines; two occurrences in source order.
+    source = "  x  =  1 \t\r\n\n\t y\t= 2\rz\n    x = 1\n  y =   2\n"
+    units = [unit("AA-TWO-01", [text_place("<module>", "x = 1 y = 2", "n.txt",
+                                           count=2)])]
+    with repository(units, {"n.txt": source, "w.txt": source},
+                    ready=False) as root:
+        write(root, AREAS_PATH, "areas: {AA: all}\nwatch: [w.txt]\n")
+        found = eqcodes.residues(root)
+        assert found["places"] == {"AA-TWO-01": [
+            sha16("2\nx = 1\n         y = 2"), sha16("4\nx = 1\n  y = 2")]}
+        assert found["files"] == {"n.txt": sha16(
+            "  <<AA-TWO>>\nz\n    <<AA-TWO>>")}
+        assert found["watched"] == {"w.txt": sha16(
+            "  x = 1\n         y = 2\nz\n    x = 1\n  y = 2")}
 
 
 def test_reference():
@@ -233,9 +263,7 @@ def test_reference():
 
 def test_problem_kinds():
     """One defect at a time in a clean repository, with the exact set of
-    kinds. A changed or repeated unit also changes the residue and the codes
-    of its statement, by their definitions, so RESIDUE and COMMENT come with
-    MISSING and AMBIGUOUS."""
+    kinds that follows from the definitions, and no other kind."""
     def source(old, new, count=1):
         return lambda root: edit(root, MODEL_PATH, old, new, count)
 
@@ -248,7 +276,8 @@ def test_problem_kinds():
 
     def differ(root):
         # Source and register changed together: each text is found, but the
-        # two copies are no longer equal.
+        # two copies are no longer equal. The code is unchanged, so its
+        # frozen place fingerprint is the old one: LAYOUT.
         head, tail = read(root, MODEL_PATH).split("def copy_of_it")
         write(root, MODEL_PATH, head + "def copy_of_it"
               + tail.replace("total += u*x", "total += u*z"))
@@ -280,7 +309,8 @@ def test_problem_kinds():
         ("a line added outside every unit",
          source("    y = n + 1\n", "    y = n + 1\n    y = y + 1\n"),
          {"RESIDUE"}),
-        ("an identical pair made to differ", differ, {"IDENTICAL"}),
+        ("an identical pair made to differ", differ,
+         {"IDENTICAL", "LAYOUT"}),
         ("a data file changed",
          lambda root: write(root, TABLE_PATH, TABLE + b"3,4\n"), {"DATA"}),
         ("a data file removed",
@@ -299,6 +329,25 @@ def test_problem_kinds():
         ("a last revision that is not the code's",
          register(lambda u: u[4]["history"].pop()), {"SCHEMA"}),
         ("a malformed code", register(malformed), {"SCHEMA"}),
+        ("two lines of a unit joined",
+         source("range(n):\n        total += u*x\n    return total",
+                "range(n): total += u*x\n    return total"), {"LAYOUT"}),
+        ("a reach that does not exist",
+         register(lambda u: u[4].update(reach="nowhere")), {"SCHEMA"}),
+        ("a retired unit without `retired`",
+         register(lambda u: u.append(unit("DAT-OLD-01", [], status="retired"))),
+         {"SCHEMA"}),
+        ("a retirement without its reason",
+         register(lambda u: u.append(unit(
+             "DAT-OLD-01", [], status="retired",
+             retired={k: v for k, v in RETIRED.items() if k != "reason"}))),
+         {"SCHEMA"}),
+        ("a commit that is a number",
+         register(lambda u: u[4]["history"][0].update(commit=1234567)),
+         {"SCHEMA"}),
+        ("residues.yaml unreadable",
+         lambda root: write(root, "specs/register/residues.yaml", "files: ["),
+         {"RESIDUE", "LAYOUT"}),
         ("an unknown stem in mirrors",
          register(lambda u: u[2].update(mirrors=["NEU-NONE"])), {"SCHEMA"}),
         ("a register file that is not YAML",
@@ -326,13 +375,13 @@ def test_problem_kinds():
         assert kinds(root) == {"RESIDUE"}
 
     # Two overlapping texts; the contained one changes no residue, so after
-    # annotate nothing but the overlap is left.
+    # annotate the overlap is left, and the new unit is not frozen yet.
     units = base_units() + [unit("NEU-LEAK-01",
                                  [text_place("network", "(EL - V)/tau")])]
     with repository() as root:
         write_units(root, units)
         assert run(root, "annotate")[0] == 0
-        assert kinds(root) == {"OVERLAP"}
+        assert kinds(root) == {"OVERLAP", "LAYOUT"}
         assert run(root, "freeze")[0] == 1
 
     # All problems are reported, not only the first.
@@ -347,17 +396,18 @@ def test_convergence():
 
 
 def test_invariants():
-    # Whitespace: deeper indentation, wider runs, trailing spaces, CRLF. The
-    # single space inside the `# codes:` lines is fixed by the contract.
+    # Whitespace that changes nothing: wider runs inside a line, trailing
+    # spaces, empty lines (not between a `# codes:` line and its statement),
+    # CRLF. The single space inside the `# codes:` lines is fixed.
     with repository() as root:
-        text = read(root, MODEL_PATH)
         rows = []
-        for row in text.splitlines():
+        for row in read(root, MODEL_PATH).splitlines():
             body = row.lstrip(" ")
-            indent = " " * (2 * (len(row) - len(body)))
-            if not body.startswith("# codes:"):
-                body = body.replace(" ", "  ") + "  "
-            rows.append(indent + body)
+            indent = row[:len(row) - len(body)]
+            if body.startswith("# codes:"):
+                rows.append(row)
+            else:
+                rows += [indent + body.replace(" ", "   ") + "  ", "", " \t"]
         write(root, MODEL_PATH, "\r\n".join(rows) + "\r\n\r\n")
         assert eqcodes.check(root) == [], eqcodes.check(root)
 
@@ -374,7 +424,7 @@ def test_invariants():
         assert read(root, MODEL_PATH) == once
         kept = [r for r in once.splitlines(True) if "# codes:" not in r]
         assert "".join(kept) == MODEL
-        assert kinds(root) == {"RESIDUE"}
+        assert kinds(root) == {"RESIDUE", "LAYOUT"}  # nothing frozen yet
         assert run(root, "freeze")[0] == 0
         assert eqcodes.check(root) == []
         stored = yaml.safe_load(read(root, "specs/register/residues.yaml"))
@@ -383,12 +433,127 @@ def test_invariants():
     # A unit retired: its line is stale, annotate removes it.
     with repository() as root:
         units = base_units()
-        units[3]["status"] = "retired"
+        units[3].update(status="retired", retired=RETIRED)
         write_units(root, units)
         assert "COMMENT" in kinds(root)
         assert run(root, "annotate")[0] == 0 and run(root, "freeze")[0] == 0
         assert eqcodes.check(root) == []
         assert "SYN-REL" not in read(root, MODEL_PATH)
+
+
+def test_line_structure():
+    """Changes that leave the words in place and alter the program."""
+    source = """\
+def outside(d):
+    c = {}
+    for k in d:
+        v = d[k]
+        c[k] = v
+    return c
+
+
+def inside(n):
+    s = 0
+    for k in range(n):
+        s += k
+        s += 1
+    return s
+
+
+def model():
+    return '''
+    Cm : farad  # capacitance
+    gl : siemens
+    El : volt   # rest
+    VT : volt
+    '''
+"""
+    units = [unit("AA-LOOP-01", [text_place(
+                 "inside", "for k in range(n): s += k s += 1", "m.py")]),
+             unit("AA-PAR-01", [text_place(
+                 "model", "El : volt # rest VT : volt", "m.py")])]
+    table = [
+        ("outside: a statement leaves its loop",
+         "        c[k] = v\n", "    c[k] = v\n", {"RESIDUE"}),
+        ("inside: a statement leaves its loop",
+         "        s += 1\n", "    s += 1\n", {"LAYOUT"}),
+        ("outside: a declaration joins a comment",
+         "# capacitance\n    gl", "# capacitance gl", {"RESIDUE"}),
+        ("inside: a declaration joins a comment",
+         "# rest\n    VT", "# rest VT", {"LAYOUT"}),
+        ("outside: a line split at a space", "farad  #", "farad\n    #",
+         {"RESIDUE"}),
+        ("inside: a line split at a space", "volt   #", "volt\n    #",
+         {"LAYOUT"}),
+        # The indentation of the first line of a unit lies outside its text,
+        # and counts in its place fingerprint: both.
+        ("the first line of a unit re-indented", "    El :", "  El :",
+         {"LAYOUT", "RESIDUE"}),
+    ]
+    for name, old, new, expected in table:
+        with repository(units, {"m.py": source}) as root:
+            edit(root, "m.py", old, new)
+            assert kinds(root) == expected, (name, eqcodes.check(root))
+            # freeze accepts it, once looked at.
+            assert run(root, "freeze")[0] == 0 and eqcodes.check(root) == []
+
+    # Two changes in one file: neither hides the other.
+    with repository(units, {"m.py": source}) as root:
+        edit(root, "m.py", "        s += 1\n", "    s += 1\n")
+        edit(root, "m.py", "        c[k] = v\n", "    c[k] = v\n")
+        assert kinds(root) == {"LAYOUT", "RESIDUE"}
+
+
+def test_areas_retired():
+    areas = {"areas": {"NEU": "the neuron", "SYN": "the synapse",
+                       "DAT": "tables"},
+             "adopted": {"commit": "abc1234", "date": "2026-12-23"},
+             "watch": ["run.py", "job.sh"]}
+    files = {MODEL_PATH: MODEL, TABLE_PATH: TABLE,
+             AREAS_PATH: yaml.safe_dump(areas),
+             "run.py": "for a in b:\n    c()\n    d()\n", "job.sh": "ls\n"}
+    units = base_units() + [
+        unit("OLD-RULE-02", [], status="retired", retired=RETIRED),
+        unit("DAT-KEPT-01", [dict(file=TABLE_PATH, whole_file=True,
+                                  sha256=hashlib.sha256(TABLE).hexdigest())],
+             reach="none")]
+
+    def described(**change):
+        return lambda root: write(root, AREAS_PATH,
+                                  yaml.safe_dump(dict(areas, **change)))
+
+    # OLD has no code in force and needs no description.
+    table = [
+        ("a watched file, a statement leaves its loop",
+         lambda root: edit(root, "run.py", "    d()", "d()"), {"RESIDUE"}),
+        ("a watched file, spaces only",
+         lambda root: edit(root, "run.py", "in b:\n", "in  b: \n\n"), set()),
+        ("a watched file removed",
+         lambda root: (root / "job.sh").unlink(), {"RESIDUE"}),
+        ("a file no longer watched", described(watch=["run.py"]), {"RESIDUE"}),
+        ("a watched file that holds a unit",
+         described(watch=["run.py", "job.sh", MODEL_PATH]),
+         {"SCHEMA", "RESIDUE"}),
+        ("an area without description",
+         described(areas={"NEU": "n", "DAT": "d"}), {"SCHEMA"}),
+        ("an unknown key", described(area={}), {"SCHEMA"}),
+        ("an adoption without date", described(adopted={"commit": "abc"}),
+         {"SCHEMA"}),
+    ]
+    for name, defect, expected in table:
+        with repository(units, files) as root:
+            defect(root)
+            assert kinds(root) == expected, (name, eqcodes.check(root))
+
+    with repository(units, files) as root:
+        assert run(root, "render")[0] == 0
+        text = read(root, "specs/REGISTER.md")
+        for row in ("| NEU | the neuron |",
+                    "Adopted at commit: abc1234, 2026-12-23.",
+                    "| OLD-RULE-02 | unit OLD-RULE-02 | 2026-12-24 | def5678 "
+                    "| D-060 | no longer needed |",
+                    "| `job.sh` | watched, whole file | `%s` |" % sha16("ls")):
+            assert row in text, (row, text)
 
 
 def test_annotate_layout():
@@ -458,7 +623,7 @@ def test_diff():
         units = base_units()
         units[0] = unit("NEU-VM-02",
                         [text_place("network", VM.replace("-", "+"))])
-        units[1]["status"] = "retired"
+        units[1].update(status="retired", retired=RETIRED)
         units[2]["places"][0]["text"] = GATE.replace("tau_g", "tau_h")
         units.append(unit("NEU-NEW-01", [text_place("network", "return eqs")]))
         write_units(root, units)
@@ -489,16 +654,35 @@ def test_diff():
                         [text_place("network", VM.replace("-", "+"))])
         write_units(root, units)
         assert run(root, "annotate")[0] == 0
+        assert run(root, "freeze")[0] == 0
         assert eqcodes.check(root) == []
-        code, lines = run(root, "diff", first, commit(root))
+        third = commit(root)
+        code, lines = run(root, "diff", first, third)
         assert (code, lines) == (1, ["REVISED: NEU-VM-01 -> NEU-VM-02"]), lines
+
+        # The layout of a unit, and a watched file.
+        write(root, AREAS_PATH, "areas: {NEU: n, SYN: s, DAT: d}\n"
+                                "watch: [other.txt]\n")
+        write(root, "other.txt", "a\n b\n")
+        fourth = commit(root)
+        write(root, "other.txt", "a\nb\n")
+        edit(root, MODEL_PATH, "range(n):\n        total += u*x\n    return "
+             "total", "range(n): total += u*x\n    return total")
+        code, lines = run(root, "diff", fourth, commit(root))
+        assert (code, lines) == (1, [
+            "LAYOUT: SYN-REL-01 unchanged, but %s:copy_of_it: %s -> %s" % (
+                MODEL_PATH,
+                sha16("4\nfor k in range(n):\n        total += u*x"),
+                sha16("4\nfor k in range(n): total += u*x")),
+            "RESIDUE: other.txt: %s -> %s" % (sha16("a\n b"), sha16("a\nb"))
+        ]), lines
         with contextlib.redirect_stderr(io.StringIO()):
             assert run(root, "diff", first, "no-such-commit") == (2, [])
 
 
 def test_contract():
     kinds_known = ("SCHEMA", "MISSING", "AMBIGUOUS", "IDENTICAL", "DATA",
-                   "RESIDUE", "COMMENT", "OVERLAP", "REGISTER OK")
+                   "RESIDUE", "COMMENT", "OVERLAP", "LAYOUT", "REGISTER OK")
     with repository() as root:
         code, lines = run(root, "list")
         assert (code, lines) == (0, eqcodes.codes_in_force(root))
@@ -515,7 +699,7 @@ def test_contract():
         assert (root / "specs/REGISTER.md").read_bytes() == page
         text = page.decode("utf-8")
         assert ("| NEU-VM-01 | unit NEU-VM-01 | equation | both | "
-                "`model/net.py:network` | `%s` |" % eqcodes.fingerprint(VM)
+                "`model/net.py:network` | `%s` |" % sha16("4\n" + VM)
                 ) in text, text
         assert text.count("| DAT-TAB-0") == 4  # in force, three revisions
 

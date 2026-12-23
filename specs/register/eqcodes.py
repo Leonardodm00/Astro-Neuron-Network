@@ -6,7 +6,10 @@ code <AREA>-<OBJECT>-<NN>. The register (specs/register/units/*.yaml) ties each
 code to the exact text of its unit in the source; this tool checks that tie.
 
 The full contract (definitions, file format, residue, code comments, command
-line, problem kinds, test oracles) is the entry "Block 31" of specs/SPEC.md.
+line, problem kinds, test oracles) is the entry "Block 31" of specs/SPEC.md,
+with its Amendment 2. A registered text is found by its normalised text, in
+which line breaks and indentation do not count; what is compared is the
+structural text, in which they do.
 
 Commands:  check | freeze | annotate [--dry-run] | list [--json] | digest |
            render | diff <commit_a> <commit_b>      (all take --root <repo root>)
@@ -38,23 +41,27 @@ import yaml
 
 UNITS_DIR = "specs/register/units"
 RESIDUES_FILE = "specs/register/residues.yaml"
+AREAS_FILE = "specs/register/areas.yaml"
 RENDERED_FILE = "specs/REGISTER.md"
 
 CODE_RE = re.compile(r"[A-Z]{2,4}-[A-Z0-9]{2,6}-[0-9]{2}")
 STEM_RE = re.compile(r"[A-Z]{2,4}-[A-Z0-9]{2,6}")
-REACH_RE = re.compile(r"both|full|neuronal|option:\S.*")
+REACH_RE = re.compile(r"both|full|neuronal|none|option:\S.*")
 KINDS = ("equation", "rule", "algorithm", "coupling", "scheme", "table", "data")
 STATUSES = ("in force", "retired")
 UNIT_KEYS = {"code", "name", "kind", "statement", "stated_in", "reach",
-             "mirrors", "label", "status", "places", "identical", "history"}
+             "mirrors", "label", "status", "places", "identical", "history",
+             "retired"}
 REVISION_REQUIRED = ("rev", "date", "commit", "decision", "block", "change")
 REVISION_KEYS = set(REVISION_REQUIRED) | {"evidence", "results"}
+RETIRED_KEYS = ("date", "commit", "decision", "reason")
 TEXT_PLACE_KEYS = {"file", "symbol", "text", "count", "whole_file"}
 FILE_PLACE_KEYS = {"file", "whole_file", "sha256"}
 
 MODULE = "<module>"
 COMMENT_PREFIX = "# codes:"
 COMMENT_COLUMNS = 79
+TAB_COLUMNS = 8
 
 # The whitespace of the contract, and nothing else (not form feed, not the
 # Unicode spaces that the class \s would take).
@@ -75,6 +82,26 @@ def fingerprint(text: str) -> str:
     return hashlib.sha256(normalise(text).encode("utf-8")).hexdigest()[:16]
 
 
+def _structural(text):
+    """S(text): line ends read as LF, tabs expanded, trailing whitespace and
+    empty lines removed, every run of spaces after the first other character
+    of a line made one space; leading spaces kept."""
+    lines = []
+    for line in re.split(r"\r\n|\r|\n", text):
+        line = line.expandtabs(TAB_COLUMNS).rstrip(" ")
+        if line:
+            body = line.lstrip(" ")
+            lines.append(line[:len(line) - len(body)]
+                         + re.sub(" +", " ", body))
+    return "\n".join(lines)
+
+
+def _structural_fingerprint(text):
+    """First 16 hexadecimal digits of the SHA-256 of S(text). Not
+    `fingerprint`, which would normalise the line structure away."""
+    return hashlib.sha256(_structural(text).encode("utf-8")).hexdigest()[:16]
+
+
 def digest(codes: list) -> str:
     """First 12 hexadecimal digits of the SHA-256 of the sorted codes joined
     by line feeds, with a final line feed."""
@@ -90,6 +117,7 @@ class _Normalised:
     """N(text) with the position in `text` of each of its characters."""
 
     def __init__(self, text):
+        self._source = text
         words = list(NOT_SPACE_RE.finditer(text))
         self.text = " ".join(m.group() for m in words)
         self._origin = [m.start() for m in words]
@@ -114,6 +142,29 @@ class _Normalised:
             position = self.text.find(target, last + 1)
         return found
 
+    def replaced(self, targets):
+        """The source text with every occurrence of each (text, stem) of
+        `targets`, in the order given, replaced by <<STEM>>. What is already
+        replaced is not searched again: a placeholder is not source text."""
+        free, hits = [(0, len(self.text))], []
+        for target, stem in targets:
+            left = []
+            for start, end in free:
+                position = self.text.find(target, start, end)
+                while position >= 0:
+                    left.append((start, position))
+                    start = position + len(target)
+                    hits.append((position, start, stem))
+                    position = self.text.find(target, start, end)
+                left.append((start, end))
+            free = left
+        out, done = [], 0
+        for start, end, stem in sorted(hits):
+            out += [self._source[done:self._to_source(start)],
+                    "<<%s>>" % stem]
+            done = self._to_source(end - 1) + 1
+        return "".join(out) + self._source[done:]
+
 
 # ------------------------------------------------------------ source files ---
 
@@ -127,6 +178,14 @@ class _Scope:
 
     def __init__(self, start, end, statements):
         self.start, self.end, self.statements = start, end, statements
+
+
+def _decode(data, is_python):
+    """(text, encoding) of a source file."""
+    encoding = "utf-8"
+    if is_python:
+        encoding = tokenize.detect_encoding(io.BytesIO(data).readline)[0]
+    return data.decode(encoding), encoding
 
 
 def _parse(text):
@@ -150,11 +209,8 @@ class _Source:
         self.comments = {}
         self.raw_numbers = []     # line of the raw file of each line of text
         try:
-            self.encoding = "utf-8"
-            if is_python:
-                self.encoding = tokenize.detect_encoding(
-                    io.BytesIO(data).readline)[0]
-            self.lines = LINE_RE.findall(data.decode(self.encoding))
+            text, self.encoding = _decode(data, is_python)
+            self.lines = LINE_RE.findall(text)
             if is_python:
                 self._read_python(strip)
         except (SyntaxError, ValueError, tokenize.TokenError,
@@ -245,6 +301,20 @@ class _Source:
         base = self.scope(symbol).start
         return [(base + a, base + b)
                 for a, b in self.normalised(symbol).occurrences(target)]
+
+    def place_fingerprints(self, symbol, target):
+        """The place fingerprint of each occurrence of `target` within the
+        scope: of the indentation of the line on which it starts and S(its
+        source text)."""
+        out = []
+        for start, end in self.occurrences(symbol, target):
+            line = self.lines[bisect.bisect_right(self._offsets, start) - 1]
+            line = line.expandtabs(TAB_COLUMNS)
+            indent = len(line) - len(line.lstrip(" "))
+            out.append(hashlib.sha256(("%d\n%s" % (
+                indent, _structural(self.text[start:end]))).encode("utf-8")
+                ).hexdigest()[:16])
+        return out
 
     def comment_line(self, symbol, offset):
         """Index of the line above which the code of a text starting at
@@ -377,8 +447,9 @@ def _repeated_key(node):
     return None
 
 
-def _parse_units(data, path):
-    """The list `units` of one register file; ValueError when it has none."""
+def _load_yaml(data, path):
+    """Content of a YAML file; ValueError when it cannot be read or gives a
+    key twice."""
     try:
         # yaml.safe_load in its two steps, to see the repeated keys between.
         loader = yaml.SafeLoader(data.decode("utf-8"))
@@ -393,6 +464,12 @@ def _parse_units(data, path):
                          % (path, normalise(str(exc)))) from None
     if repeated:
         raise ValueError("%s: key given twice: %s" % (path, repeated))
+    return content
+
+
+def _parse_units(data, path):
+    """The list `units` of one register file; ValueError when it has none."""
+    content = _load_yaml(data, path)
     if (not isinstance(content, dict) or set(content) != {"units"}
             or not isinstance(content["units"], list)):
         raise ValueError("%s: the only top-level key must be `units`, a list"
@@ -452,14 +529,19 @@ class _Place:
         return self.sha256[:16] if self.whole else fingerprint(self.text)
 
 
+def _is_plain_path(path):
+    """Whether `path` is a normal relative path that stays under the root."""
+    return (isinstance(path, str) and bool(path) and not path.startswith("/")
+            and ".." not in path.split("/") and str(PurePosixPath(path)) == path)
+
+
 def _place_errors(entry):
     """What is wrong with the format of one place."""
     if not isinstance(entry, dict):
         return ["a place must be a mapping"]
     errors = []
     file = entry.get("file")
-    if (not isinstance(file, str) or not file or file.startswith("/")
-            or ".." in file.split("/") or str(PurePosixPath(file)) != file):
+    if not _is_plain_path(file):
         errors.append("`file` must be a plain path from the repository root, "
                       "got %s" % ascii(file))
     whole = entry.get("whole_file", False)
@@ -522,6 +604,24 @@ def _history_errors(unit, code):
     return errors
 
 
+def _retired_errors(unit):
+    """What is wrong with `retired`, which a retired unit alone must have."""
+    entry = unit.get("retired")
+    if unit.get("status") != "retired":
+        return [] if "retired" not in unit else [
+            "`retired` is given but `status` is not retired"]
+    if not isinstance(entry, dict):
+        return ["a retired unit needs `retired`: %s" % ", ".join(RETIRED_KEYS)]
+    errors = ["`retired` has no `%s`" % key for key in RETIRED_KEYS
+              if entry.get(key) in (None, "")]
+    if entry.get("commit") and not isinstance(entry["commit"], str):
+        errors.append("`retired`: `commit` must be a string, in quotes")
+    unknown = sorted(str(k) for k in set(entry) - set(RETIRED_KEYS))
+    if unknown:
+        errors.append("`retired`: unknown key: %s" % ", ".join(unknown))
+    return errors
+
+
 def _examine(units):
     """(problems, places): the SCHEMA problems of the units, and the
     well-formed places of those in force, in register order."""
@@ -543,8 +643,8 @@ def _examine(units):
             errors.append("`kind` must be one of %s" % ", ".join(KINDS))
         reach = unit.get("reach")
         if not isinstance(reach, str) or not REACH_RE.fullmatch(reach):
-            errors.append("`reach` must be both, full, neuronal or "
-                          "option:<name>, got %s" % ascii(reach))
+            errors.append("`reach` must be both, full, neuronal, none "
+                          "or option:<name>, got %s" % ascii(reach))
         status = unit.get("status", "in force")
         if status not in STATUSES:
             errors.append("`status` must be one of %s" % ", ".join(STATUSES))
@@ -561,6 +661,7 @@ def _examine(units):
         if unknown:
             errors.append("unknown key: %s" % ", ".join(unknown))
         errors.extend(_history_errors(unit, code))
+        errors.extend(_retired_errors(unit))
 
         stem = _stem(code)
         twice = status != "retired" and stem in in_force
@@ -584,6 +685,72 @@ def _examine(units):
                 places.append(_Place(code, entry))
         problems.extend(("SCHEMA", code, message) for message in errors)
     return problems, places
+
+
+class _Areas:
+    """specs/register/areas.yaml. Without the file, or with one that cannot be
+    read, `areas` and `adopted` are None and nothing is watched."""
+
+    def __init__(self, tree, units, places):
+        self.areas, self.adopted, self.watch, self.problems = None, None, [], []
+        data = tree.read(AREAS_FILE)
+        if data is None:
+            return
+        try:
+            content = _load_yaml(data, AREAS_FILE)
+        except ValueError as exc:
+            self._wrong(str(exc)[len(AREAS_FILE) + 2:])
+            return
+        if not isinstance(content, dict):
+            self._wrong("it must hold the keys `areas`, `adopted` and `watch`")
+            return
+        unknown = sorted(str(k) for k in
+                         set(content) - {"areas", "adopted", "watch"})
+        if unknown:
+            self._wrong("unknown key: %s" % ", ".join(unknown))
+        self._read_areas(content.get("areas"), units)
+        self._read_adopted(content.get("adopted"))
+        self._read_watch(content.get("watch"), places)
+
+    def _wrong(self, message):
+        self.problems.append(("SCHEMA", AREAS_FILE, message))
+
+    def _read_areas(self, areas, units):
+        if not isinstance(areas, dict) or not all(
+                isinstance(k, str) and isinstance(v, str) and v.strip()
+                for k, v in areas.items()):
+            self._wrong("`areas` must give a description for each area")
+            return
+        self.areas = areas
+        used = {c.split("-")[0] for c in _codes(units) if CODE_RE.fullmatch(c)}
+        for area in sorted(used - set(areas)):
+            self._wrong("the area %s has codes in force and no description"
+                        % area)
+
+    def _read_adopted(self, adopted):
+        if adopted is None:
+            return
+        if (not isinstance(adopted, dict)
+                or set(adopted) != {"commit", "date"} or not adopted["date"]
+                or not isinstance(adopted["commit"], str)
+                or not adopted["commit"]):
+            self._wrong("`adopted` must have `commit`, in quotes, and `date`")
+            return
+        self.adopted = adopted
+
+    def _read_watch(self, watch, places):
+        if watch is None:
+            return
+        if (not isinstance(watch, list)
+                or not all(_is_plain_path(path) for path in watch)
+                or len(set(watch)) != len(watch)):
+            self._wrong("`watch` must be a list of different plain paths from "
+                        "the repository root")
+            return
+        self.watch = watch
+        registered = {p.file for p in places if not p.whole}
+        for path in sorted(registered & set(watch)):
+            self._wrong("the watched file %s holds a registered text" % path)
 
 
 # ----------------------------------------------------- sources of a register ---
@@ -619,32 +786,28 @@ class _Sources:
         return source
 
 
-def _residue_text(normalised, targets):
-    """`normalised` with every occurrence of each (text, stem) of `targets`,
-    in the order given, replaced by <<STEM>>. What is already replaced is not
-    searched again: a placeholder is not source text."""
-    pieces = [normalised]              # source text at even indices
-    for text, stem in targets:
-        replaced = []
-        for index, piece in enumerate(pieces):
-            if index % 2:
-                replaced.append(piece)
-                continue
-            parts = piece.split(text)
-            replaced.append(parts[0])
-            for part in parts[1:]:
-                replaced.extend(("<<%s>>" % stem, part))
-        pieces = replaced
-    return "".join(pieces)
+def _watched_residue(tree, path):
+    """(residue, None) of a watched file, or (None, why there is none)."""
+    data = tree.read(path)
+    if data is None:
+        return None, "does not exist"
+    try:
+        return _structural_fingerprint(_decode(data, _is_python(path))[0]), None
+    except (SyntaxError, ValueError) as exc:
+        return None, "cannot be read (%s: %s)" % (type(exc).__name__, exc)
 
 
-def _residues(places, sources):
-    """The residues of every file and symbol with a text place that exists."""
+def _residues(places, sources, tree, watch):
+    """The content of residues.yaml: the residues of every file and symbol
+    with a text place that exists and of every watched file that exists, and
+    the place fingerprints of every unit with a text place."""
     by_file = {}
+    out = {"files": {}, "symbols": {}, "places": {}, "watched": {}}
     for place in places:
         if not place.whole:
             by_file.setdefault(place.file, []).append(place)
-    out = {"files": {}, "symbols": {}}
+            out["places"].setdefault(place.code, []).extend(
+                _place_fingerprints(place, sources))
     for path in sorted(by_file):
         source = sources.get(path)
         if not isinstance(source, _Source):
@@ -656,36 +819,54 @@ def _residues(places, sources):
         for symbol in [MODULE] + symbols:
             if symbol not in found and isinstance(
                     sources.symbol(path, symbol), _Source):
-                found[symbol] = fingerprint(_residue_text(
-                    source.normalised(symbol).text, targets))
+                found[symbol] = _structural_fingerprint(
+                    source.normalised(symbol).replaced(targets))
         out["files"][path] = found[MODULE]
         out["symbols"][path] = {s: found[s] for s in symbols if s in found}
+    for path in sorted(watch):
+        value, _reason = _watched_residue(tree, path)
+        if value is not None:
+            out["watched"][path] = value
     return out
 
 
+def _place_fingerprints(place, sources):
+    """The place fingerprints of the occurrences found of a text place."""
+    source = sources.symbol(place.file, place.symbol)
+    if not isinstance(source, _Source):
+        return []
+    return source.place_fingerprints(place.symbol, place.text)
+
+
 def residues(root: Path) -> dict:
-    """{'files': {path: fingerprint}, 'symbols': {path: {symbol: fingerprint}}}
-    computed from the present source and register (SPEC Block 31, Residue)."""
+    """{'files': {path: fingerprint}, 'symbols': {path: {symbol: fingerprint}},
+    'places': {code: [place fingerprints]}, 'watched': {path: fingerprint}}
+    computed from the present source and register (SPEC Block 31, Residue and
+    Amendment 2)."""
     tree = _WorkTree(root)
-    return _residues(_examine(_load_units(tree))[1], _Sources(tree))
+    units = _load_units(tree)
+    places = _examine(units)[1]
+    return _residues(places, _Sources(tree), tree,
+                     _Areas(tree, units, places).watch)
 
 
 def _frozen_residues(tree):
     """(content of residues.yaml, error); empty without a readable file."""
-    empty = {"files": {}, "symbols": {}}
+    empty = {"files": {}, "symbols": {}, "places": {}, "watched": {}}
     data = tree.read(RESIDUES_FILE)
     if data is None:
         return empty, None
     try:
-        content = yaml.safe_load(data.decode("utf-8"))
-        files, symbols = content["files"], content["symbols"]
-        if not (isinstance(files, dict) and isinstance(symbols, dict)
-                and all(isinstance(v, dict) for v in symbols.values())):
-            raise ValueError("`files` and `symbols` must be mappings")
-    except (yaml.YAMLError, ValueError, KeyError, TypeError) as exc:
-        return empty, normalise("not readable: %s: %s"
-                                % (type(exc).__name__, exc))
-    return {"files": files, "symbols": symbols}, None
+        content = _load_yaml(data, RESIDUES_FILE)
+    except ValueError as exc:
+        return empty, str(exc)[len(RESIDUES_FILE) + 2:]
+    if (not isinstance(content, dict) or set(content) != set(empty)
+            or not all(isinstance(part, dict) for part in content.values())
+            or not all(isinstance(v, dict) for v in content["symbols"].values())
+            or not all(isinstance(v, list) for v in content["places"].values())):
+        return empty, ("not readable: it must hold the mappings %s"
+                       % ", ".join(empty))
+    return content, None
 
 
 # ------------------------------------------------------------------ checks ---
@@ -751,11 +932,45 @@ def _check_identical(units):
     return problems
 
 
-def _check_residues(places, sources, frozen):
+def _check_layout(places, sources, frozen):
+    """LAYOUT: a text found the right number of times whose line breaks or
+    indentation are not the frozen ones. The frozen list of a code is read by
+    the counts of its places, so that a MISSING text shifts nothing."""
+    problems, offsets = [], Counter()
+    for place in places:
+        if place.whole:
+            continue
+        first = offsets[place.code]
+        offsets[place.code] += place.count
+        old = frozen["places"].get(place.code, [])[first:first + place.count]
+        new = _place_fingerprints(place, sources)
+        if len(new) != place.count:
+            continue
+        for number, value in enumerate(new):
+            if number >= len(old):
+                message = "is not in residues.yaml (now %s)" % value
+            elif old[number] != value:
+                message = "is %s, frozen %s" % (value, old[number])
+            else:
+                continue
+            which = ("" if place.count == 1
+                     else " of occurrence %d" % (number + 1))
+            problems.append(("LAYOUT", place.code,
+                             "%s: the place fingerprint%s %s"
+                             % (place.where, which, message)))
+    for code, values in frozen["places"].items():
+        if len(values) > offsets[code]:
+            problems.append(("RESIDUE", str(code), "residues.yaml holds %d "
+                             "place fingerprints, the register has %d places"
+                             % (len(values), offsets[code])))
+    return problems
+
+
+def _check_residues(places, sources, tree, watch, frozen):
     """A residue of today that differs from the frozen one or is not frozen,
     and a frozen one for which the register has no place any more."""
     problems = []
-    now = _residues(places, sources)
+    now = _residues(places, sources, tree, watch)
 
     def compare(path, what, new, old):
         if old is None:
@@ -772,6 +987,13 @@ def _check_residues(places, sources, frozen):
         for symbol, inner in now["symbols"][path].items():
             compare(path, "the symbol %s" % symbol, inner,
                     frozen["symbols"].get(path, {}).get(symbol))
+    for path in sorted(watch):
+        if path in now["watched"]:
+            compare(path, "the watched file", now["watched"][path],
+                    frozen["watched"].get(path))
+        else:
+            problems.append(("RESIDUE", path, "the watched file %s"
+                             % _watched_residue(tree, path)[1]))
     registered = {(p.file, p.symbol) for p in places if not p.whole}
     files = {path for path, _symbol in registered}
     stale = [(p, "the file") for p in frozen["files"] if p not in files]
@@ -780,6 +1002,9 @@ def _check_residues(places, sources, frozen):
     for path, what in sorted((str(p), w) for p, w in stale):
         problems.append(("RESIDUE", path, "residues.yaml holds a residue of %s, "
                          "which has no registered text" % what))
+    for path in sorted(str(p) for p in set(frozen["watched"]) - set(watch)):
+        problems.append(("RESIDUE", path, "residues.yaml holds a residue of a "
+                         "watched file, which is not watched"))
     return problems
 
 
@@ -875,21 +1100,26 @@ class _State:
         self.units, self.problems = _tolerant_units(tree)
         schema, self.places = _examine(self.units)
         self.sources = _Sources(tree)
+        areas = _Areas(tree, self.units, self.places)
+        self.watch = areas.watch
         frozen, error = _frozen_residues(tree)
         self.comments = _comment_state(self.units, self.places, self.sources,
                                        frozen)
-        self.problems += schema
+        self.problems += schema + areas.problems
         self.problems += _check_places(self.places, self.sources, tree)
         self.problems += _check_identical(self.units)
         if error:
             self.problems.append(("RESIDUE", RESIDUES_FILE, error))
-        self.problems += _check_residues(self.places, self.sources, frozen)
+        self.problems += _check_layout(self.places, self.sources, frozen)
+        self.problems += _check_residues(self.places, self.sources, tree,
+                                         self.watch, frozen)
         self.problems += _check_comments(self.comments)
 
 
 def check(root: Path) -> list:
     """Every problem found, as (kind, subject, message) with kind one of
-    SCHEMA, MISSING, AMBIGUOUS, IDENTICAL, DATA, RESIDUE, COMMENT, OVERLAP.
+    SCHEMA, MISSING, AMBIGUOUS, IDENTICAL, DATA, LAYOUT, RESIDUE, COMMENT,
+    OVERLAP.
     An empty list means the register and the source agree."""
     return _State(_WorkTree(root)).problems
 
@@ -913,17 +1143,22 @@ def _command_check(root, _args):
 
 
 def _command_freeze(root, _args):
-    state = _State(_WorkTree(root))
-    blocking = [p for p in state.problems if p[0] != "RESIDUE"]
+    tree = _WorkTree(root)
+    state = _State(tree)
+    # What freeze itself writes cannot stand in its way; a watched file that
+    # cannot be read has nothing to write.
+    blocking = [p for p in state.problems if p[0] not in ("RESIDUE", "LAYOUT")]
     if blocking:
         _print_problems(blocking)
         return 1
-    content = _residues(state.places, state.sources)
+    content = _residues(state.places, state.sources, tree, state.watch)
     text = yaml.safe_dump(content, sort_keys=True, allow_unicode=True)
     (root / RESIDUES_FILE).write_bytes(text.encode("utf-8"))
-    print("wrote %s: %d files, %d symbols" % (
+    print("wrote %s: %d files, %d symbols, %d places, %d watched files" % (
         RESIDUES_FILE, len(content["files"]),
-        sum(len(s) for s in content["symbols"].values())))
+        sum(len(s) for s in content["symbols"].values()),
+        sum(len(p) for p in content["places"].values()),
+        len(content["watched"])))
     return 0
 
 
@@ -994,7 +1229,7 @@ def _table(titles, rows):
     return "\n".join(lines) + "\n"
 
 
-def _render(units, places, frozen):
+def _render(units, places, areas, frozen):
     """The text of specs/REGISTER.md."""
     units = sorted(units, key=lambda u: str(u.get("code")))
     in_force = _in_force(units)
@@ -1007,13 +1242,30 @@ def _render(units, places, frozen):
         return [r for r in rows if isinstance(r, dict)] \
             if isinstance(rows, list) else []
 
-    areas = Counter(str(u.get("code")).split("-")[0] for u in in_force)
+    counts = Counter(str(u.get("code")).split("-")[0] for u in in_force)
+    if areas.areas is not None:
+        parts = [HEADER, "Areas:\n",
+                 _table(("Area", "What it covers"), sorted(areas.areas.items()))]
+    else:
+        parts = [HEADER, "Areas:\n",
+                 _table(("Area", "Codes in force"), sorted(counts.items()))]
     firsts = [(_cell(row.get("date")), _cell(row.get("commit")))
               for unit in units for row in history(unit)[:1]]
-    parts = [HEADER, "Areas:\n",
-             _table(("Area", "Codes in force"), sorted(areas.items()))]
-    if firsts:
+    if areas.adopted is not None:
+        parts.append("Adopted at commit: %s, %s.\n" % (
+            _cell(areas.adopted["commit"]), _cell(areas.adopted["date"])))
+    elif firsts:
         parts.append("Earliest first revision: %s, commit %s.\n" % min(firsts))
+
+    def shown(code, here):
+        """The frozen fingerprints of each place, one line per place."""
+        values, lines = iter(frozen["places"].get(code, [])), []
+        for place in here:
+            own = [place.sha256[:16]] if place.whole else [
+                next(values, None) for _ in range(place.count)]
+            lines.append(" ".join("`%s`" % v if v else "not frozen"
+                                  for v in own))
+        return "<br>".join(lines)
 
     rows = []
     for unit in in_force:
@@ -1021,7 +1273,7 @@ def _render(units, places, frozen):
         rows.append((unit.get("code"), unit.get("name"), unit.get("kind"),
                      unit.get("reach"),
                      "<br>".join("`%s`" % p.where for p in here),
-                     "<br>".join("`%s`" % p.fingerprint for p in here)))
+                     shown(unit.get("code"), here)))
     parts += ["## 1. Codes in force\n",
               _table(("Code", "Name", "Kind", "Reach", "Places",
                       "Fingerprint"), rows)]
@@ -1041,14 +1293,13 @@ def _render(units, places, frozen):
     rows = []
     for unit in units:
         if unit.get("status") == "retired":
-            last = (history(unit) or [{}])[-1]
-            rows.append((unit.get("code"), unit.get("name"), last.get("date"),
-                         last.get("commit"), last.get("decision"),
-                         last.get("change")))
+            entry = unit.get("retired")
+            entry = entry if isinstance(entry, dict) else {}
+            rows.append([unit.get("code"), unit.get("name")]
+                        + [entry.get(key) for key in RETIRED_KEYS])
     parts += ["## 3. Retired codes\n",
-              _table(("Code (last revision)", "Name",
-                      "Date of the last revision", "Commit", "Decision",
-                      "Last revision"), rows)]
+              _table(("Code (last revision)", "Name", "Retired on", "Commit",
+                      "Decision", "What replaced it, or why it went"), rows)]
 
     rows = []
     for path in sorted(frozen["files"]):
@@ -1056,6 +1307,8 @@ def _render(units, places, frozen):
                      "`%s`" % frozen["files"][path]))
         for symbol, value in sorted(frozen["symbols"].get(path, {}).items()):
             rows.append(("`%s`" % path, "`%s`" % symbol, "`%s`" % value))
+    for path, value in sorted(frozen["watched"].items()):
+        rows.append(("`%s`" % path, "watched, whole file", "`%s`" % value))
     parts += ["## 4. Residues\n",
               "As frozen in `specs/register/residues.yaml`.\n",
               _table(("File", "Symbol", "Residue"), rows)]
@@ -1065,7 +1318,9 @@ def _render(units, places, frozen):
 def _command_render(root, _args):
     tree = _WorkTree(root)
     units = _load_units(tree)
-    text = _render(units, _examine(units)[1], _frozen_residues(tree)[0])
+    places = _examine(units)[1]
+    text = _render(units, places, _Areas(tree, units, places),
+                   _frozen_residues(tree)[0])
     (root / RENDERED_FILE).write_bytes(text.encode("utf-8"))
     print("wrote %s" % RENDERED_FILE)
     return 0
@@ -1075,21 +1330,28 @@ def _command_render(root, _args):
 
 def _diff(old, new):
     """Lines saying how two trees differ (SPEC Block 31, `diff`)."""
-    lines, codes, texts, found = [], [], [], []
+    lines, codes, texts, layouts, found = [], [], [], [], []
     for tree in (old, new):
         units, problems = _tolerant_units(tree)
         schema, places = _examine(units)
+        areas = _Areas(tree, units, places)
         lines += ["SCHEMA: %s: %s: %s" % ((tree.commit[:12],) + p[1:])
-                  for p in problems + schema]
-        by_stem, by_code = {}, {}
+                  for p in problems + schema + areas.problems]
+        sources = _Sources(tree)
+        by_stem, by_code, by_layout = {}, {}, {}
         for code in _codes(units):
             by_stem.setdefault(_stem(code), []).append(code)
         for place in places:
             by_code.setdefault(place.code, {}).setdefault(
                 place.where, []).append((place.fingerprint, place.count))
+            if not place.whole:
+                values = _place_fingerprints(place, sources)
+                by_layout.setdefault((place.code, place.where), []).append(
+                    values if len(values) == place.count else None)
         codes.append(by_stem)
         texts.append(by_code)
-        found.append(_residues(places, _Sources(tree)))
+        layouts.append(by_layout)
+        found.append(_residues(places, sources, tree, areas.watch))
 
     for stem in sorted(set(codes[0]) | set(codes[1])):
         a, b = codes[0].get(stem), codes[1].get(stem)
@@ -1110,10 +1372,21 @@ def _diff(old, new):
             if sorted(a or []) != sorted(b or []):
                 lines.append("TEXT: %s unchanged, but %s: %s -> %s"
                              % (code, where, show(a), show(b)))
+                continue
+            # A text not found as often as registered has no layout to
+            # compare; the residue shows that change.
+            a, b = (side.get((code, where), []) for side in layouts)
+            if None not in a + b and sorted(a) != sorted(b):
+                a, b = (" ".join(v for one in side for v in one)
+                        for side in (a, b))
+                lines.append("LAYOUT: %s unchanged, but %s: %s -> %s"
+                             % (code, where, a, b))
 
     flat = [{**{(p, ""): v for p, v in side["files"].items()},
              **{(p, s): v for p, inner in side["symbols"].items()
-                for s, v in inner.items()}} for side in found]
+                for s, v in inner.items()},
+             **{(p, ""): v for p, v in side["watched"].items()}}
+            for side in found]
     for path, symbol in sorted(set(flat[0]) | set(flat[1])):
         a, b = (side.get((path, symbol), "none") for side in flat)
         if a != b:
