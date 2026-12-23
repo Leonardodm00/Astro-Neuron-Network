@@ -4567,6 +4567,31 @@ campaign's `job_args.json` `lib_dir`).
   A note for the blocks that write units: a short text can also occur in a
   comment of the same scope (the trial met `(unless refractory)` twice);
   take a longer text or state the `count`.
+- Amendment 3 (2026-12-23, D-054 [orchestrator], on the implementer's
+  second report). Where it differs from the text above, this amendment holds.
+  1. In a residue (of a file, of a symbol), only the occurrences that a place
+     registers within its own scope are replaced by `<<STEM>>`. A copy of a
+     registered text that no place declares (in another function, or beyond
+     the place's scope) stays as raw text in the residue, so a change of its
+     words or layout is RESIDUE. This replaces "every occurrence of every
+     registered text" in the entry and in amendment 2 (items 1 and 6).
+     Reproduced by the implementer: two functions with the same loop, one
+     registered; a statement moved out of the loop of the other was not
+     reported.
+  2. Confirmed as the implementer chose them: `freeze` refuses only when
+     `check` would report something other than RESIDUE or LAYOUT; place
+     fingerprints are taken after the `# codes:` lines are removed; LAYOUT is
+     also reported when source and register text change together under an
+     unchanged code, until `freeze`; re-indenting the first line of a unit
+     gives LAYOUT and RESIDUE; SCHEMA also for `retired` on a unit in force,
+     a watched file that holds a registered text, an unknown key in
+     `areas.yaml`, an `areas.yaml` without `areas`; after a code is revised
+     `check` is unclean until `freeze`; in `diff`, LAYOUT only for an
+     unchanged code whose text is the same and found the registered number
+     of times at both commits; `# codes:` lines of a watched file count in
+     its residue; `render` shows the stored place fingerprints or "not
+     frozen", and the first 16 digits of the SHA-256 of a `whole_file`
+     place; the public `fingerprint()` works on N(t).
 - Identification codes: none yet; the tool's own algorithms (normalisation,
   fingerprint, residue) are registered with the second inventory.
 - Change scope: none (new files only).
