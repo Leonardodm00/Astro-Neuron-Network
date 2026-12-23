@@ -4017,10 +4017,12 @@ campaign's `job_args.json` `lib_dir`).
 
 ### Block 30: campaign lcdup15 n03, the neurons-only rerun (amends Blocks 4 and 18; D-046, D-047)
 
-- Modules (in `hpc/Phenomenological_finalv1/LindaColloDUP/`):
-  `apply_n03_x0_patch.py` and `smoke_test_n03.py` (new), and edits to
-  `launch_LCDUP.sh`, `submit_LCDUP.sh`, `smoke_test_freeze.py`,
-  `smoke_test_n02_ranges.py` and `APPLY_LCDUP.txt`. No code file outside
+- Modules: `hpc/Phenomenological_finalv1/LindaColloDUP/apply_n03_x0_patch.py`,
+  `hpc/Phenomenological_finalv1/LindaColloDUP/smoke_test_n03.py` (both new);
+  in the same folder, edits to `launch_LCDUP.sh`, `submit_LCDUP.sh`,
+  `smoke_test_freeze.py`, `smoke_test_n02_ranges.py` and `APPLY_LCDUP.txt`
+  [line rewritten 2026-12-23 in the form the roadmap tool reads: the block's
+  own modules first, full paths, then a semicolon]. No code file outside
   that folder changes: the root pipeline is the one of `main` (rule A,
   Blocks 26 and 27). [corrected 2026-12-23, amendment 1, D-048: this said
   "No file outside that folder changes"; the block's commits also change
