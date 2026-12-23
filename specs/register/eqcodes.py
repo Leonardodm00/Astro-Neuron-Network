@@ -7,7 +7,7 @@ code to the exact text of its unit in the source; this tool checks that tie.
 
 The full contract (definitions, file format, residue, code comments, command
 line, problem kinds, test oracles) is the entry "Block 31" of specs/SPEC.md,
-with its Amendments 2 and 3. A registered text is found by its normalised text, in
+with its Amendments 2 to 5 (4 and 5 restate what is compared). A registered text is found by its normalised text, in
 which line breaks and indentation do not count; what is compared is the
 structural text, in which they do.
 
@@ -84,16 +84,10 @@ def fingerprint(text: str) -> str:
 
 def _structural(text):
     """S(text): line ends read as LF, tabs expanded, trailing whitespace and
-    empty lines removed, every run of spaces after the first other character
-    of a line made one space; leading spaces kept."""
-    lines = []
-    for line in re.split(r"\r\n|\r|\n", text):
-        line = line.expandtabs(TAB_COLUMNS).rstrip(" ")
-        if line:
-            body = line.lstrip(" ")
-            lines.append(line[:len(line) - len(body)]
-                         + re.sub(" +", " ", body))
-    return "\n".join(lines)
+    empty lines removed; nothing else altered."""
+    lines = (line.expandtabs(TAB_COLUMNS).rstrip(" ")
+             for line in re.split(r"\r\n|\r|\n", text))
+    return "\n".join(line for line in lines if line)
 
 
 def _structural_fingerprint(text):
@@ -178,7 +172,8 @@ def _is_python(path):
 class _Source:
     """One source file. With strip=True, `text` is the file without its
     `# codes:` comment lines, which are kept apart in `comments`: {index of the
-    line of `text` they stand above: [raw lines]}."""
+    line of `text` they stand above: [raw lines]}, and by the statement they
+    belong to in `anchored`: empty lines between the two do not count."""
 
     def __init__(self, data, is_python, strip=True):
         self.is_python = is_python
@@ -198,11 +193,24 @@ class _Source:
         self._offsets = [0]
         for line in self.lines:
             self._offsets.append(self._offsets[-1] + len(line))
+        # What is compared is cut from the text with its tabs expanded line by
+        # line: a tab is as wide as its column in the file makes it.
+        wide = [line.expandtabs(TAB_COLUMNS) for line in self.lines]
+        self._wide_text = "".join(wide)
+        self._wide_offsets = [0]
+        for line in wide:
+            self._wide_offsets.append(self._wide_offsets[-1] + len(line))
         self._scopes = {}
         self._normalised = {}
+        self.anchored = {}
+        for index in sorted(self.comments):
+            self.anchored.setdefault(self._anchor(index), []).extend(
+                self.comments[index])
 
     def _read_python(self, strip):
-        lines = self.lines
+        # One line end for the parser and the tokenizer, which do not agree on
+        # a lone carriage return.
+        lines = [re.sub(r"[\r\n]+$", "\n", line) for line in self.lines]
         # Parsed first: ast gives the clearer message on a broken file.
         tree = _parse("".join(lines))
         own, logical, first = set(), {}, None
@@ -225,14 +233,24 @@ class _Source:
             new_index = {old: new for new, old in enumerate(kept)}
             for row in sorted(own):
                 above = bisect.bisect_right(kept, row)
-                self.comments.setdefault(above, []).append(lines[row])
-            self.lines = [lines[i] for i in kept]
+                self.comments.setdefault(above, []).append(self.lines[row])
+            self.lines = [self.lines[i] for i in kept]
             self.raw_numbers = [i + 1 for i in kept]
             logical = {new_index[i]: new_index[f] for i, f in logical.items()
                        if i in new_index}
-            tree = _parse("".join(self.lines))
+            tree = _parse("".join(lines[i] for i in kept))
         self._tree = tree
         self._logical = logical
+        self._decorated = {
+            node.lineno - 1: min(d.lineno for d in node.decorator_list) - 1
+            for node in ast.walk(tree) if getattr(node, "decorator_list", None)}
+
+    def _anchor(self, index):
+        """Index of the first line from `index` on that is not empty."""
+        while index < len(self.lines) and not NOT_SPACE_RE.search(
+                self.lines[index]):
+            index += 1
+        return index
 
     def scope(self, symbol):
         """The _Scope of `symbol`; KeyError when it does not exist."""
@@ -278,17 +296,26 @@ class _Source:
         return [(base + a, base + b)
                 for a, b in self.normalised(symbol).occurrences(target)]
 
-    def with_placeholders(self, symbol, spans):
-        """The scope text of `symbol` with each (start, end, stem) of `spans`
-        that lies inside it replaced by <<STEM>>. `spans` are character spans
-        in `text`, sorted and disjoint."""
+    def _wide(self, offset):
+        """Position in the expanded text of the character `offset` of text."""
+        line = bisect.bisect_right(self._offsets, offset) - 1
+        if line == len(self.lines):
+            return self._wide_offsets[line]
+        before = self.lines[line][:offset - self._offsets[line]]
+        return self._wide_offsets[line] + len(before.expandtabs(TAB_COLUMNS))
+
+    def with_placeholders(self, symbol, segments):
+        """The scope text of `symbol` with each (start, end, name) of
+        `segments` that lies inside it replaced by <<name>>. `segments` are
+        character spans in `text`, sorted and disjoint."""
         scope = self.scope(symbol)
-        out, done = [], scope.start
-        for start, end, stem in spans:
+        out, done = [], self._wide(scope.start)
+        for start, end, name in segments:
             if scope.start <= start and end <= scope.end:
-                out += [self.text[done:start], "<<%s>>" % stem]
-                done = end
-        return "".join(out) + self.text[done:scope.end]
+                out += [self._wide_text[done:self._wide(start)],
+                        "<<%s>>" % name]
+                done = self._wide(end)
+        return "".join(out) + self._wide_text[done:self._wide(scope.end)]
 
     def place_fingerprints(self, symbol, target):
         """The place fingerprint of each occurrence of `target` within the
@@ -300,7 +327,8 @@ class _Source:
             line = line.expandtabs(TAB_COLUMNS)
             indent = len(line) - len(line.lstrip(" "))
             out.append(hashlib.sha256(("%d\n%s" % (
-                indent, _structural(self.text[start:end]))).encode("utf-8")
+                indent, _structural(
+                    self._wide_text[self._wide(start):self._wide(end)]))).encode("utf-8")
                 ).hexdigest()[:16])
         return out
 
@@ -308,11 +336,13 @@ class _Source:
         """Index of the line above which the code of a text starting at
         `offset` is written, or None when no top-level statement of the scope
         holds it. A statement that does not begin its own logical line (`def
-        f(x): return x`, `a = 1; b = 2`) takes the beginning of that line."""
+        f(x): return x`, `a = 1; b = 2`) takes the beginning of that line, and
+        a decorated definition its first decorator."""
         line = bisect.bisect_right(self._offsets, offset) - 1
         for first, last in self.scope(symbol).statements:
             if first <= line <= last:
-                return self._logical.get(first, first)
+                first = self._logical.get(first, first)
+                return self._decorated.get(first, first)
         return None
 
     def eol(self, index):
@@ -323,11 +353,33 @@ class _Source:
                 return match.group()
         return "\n"
 
-    def with_comments(self, comments):
-        """Bytes of the file with the given `# codes:` lines."""
+    def comments_differ(self, expected):
+        """Indices of the lines above which the `# codes:` lines are not the
+        `expected` {index: [lines]}. Line ends and the way in which the
+        indentation is typed do not count: the structural text is blind to
+        them on the statement itself."""
+        def seen(rows):
+            out = []
+            for row in rows:
+                row = row.rstrip("\r\n")
+                body = row.lstrip(" \t")
+                out.append(row[:len(row) - len(body)].expandtabs(TAB_COLUMNS)
+                           + body)
+            return out
+        return [index for index in sorted(set(expected) | set(self.anchored))
+                if seen(expected.get(index, [])) != seen(
+                    self.anchored.get(index, []))]
+
+    def with_comments(self, expected):
+        """Bytes of the file with the `expected` `# codes:` lines; those that
+        are right already stay as they are."""
+        wrong = set(self.comments_differ(expected))
         out = []
-        for index, line in enumerate(self.lines):
-            out.extend(comments.get(index, ()))
+        for index, line in enumerate(self.lines + [""]):
+            if self._anchor(index) not in wrong:
+                out.extend(self.comments.get(index, ()))
+            if index in wrong:
+                out.extend(expected.get(index, ()))
             out.append(line)
         return "".join(out).encode(self.encoding)
 
@@ -370,7 +422,8 @@ class _WorkTree:
         return full.read_bytes() if full.is_file() else None
 
     def unit_files(self):
-        """Paths of the register files, sorted; None without the folder."""
+        """Paths of the entries of the register folder named *.yaml, sorted;
+        None without the folder."""
         folder = self.root / UNITS_DIR
         if not folder.is_dir():
             return None
@@ -408,9 +461,10 @@ class _CommitTree:
                          "%s:./%s" % (self.commit, path))
 
     def unit_files(self):
-        folder = PurePosixPath(UNITS_DIR)
-        return sorted(p for p in self.paths
-                      if p.endswith(".yaml") and PurePosixPath(p).parent == folder)
+        names = {p[len(UNITS_DIR) + 1:].split("/")[0] for p in self.paths
+                 if p.startswith(UNITS_DIR + "/")}
+        return sorted("%s/%s" % (UNITS_DIR, name) for name in names
+                      if name.endswith(".yaml"))
 
 
 # ----------------------------------------------------------- register files ---
@@ -456,7 +510,10 @@ def _load_yaml(data, path):
 
 
 def _parse_units(data, path):
-    """The list `units` of one register file; ValueError when it has none."""
+    """The list `units` of one register file, whose bytes are `data` (None
+    when it is not a file); ValueError when it has none."""
+    if data is None:
+        raise ValueError("%s: not a regular file" % path)
     content = _load_yaml(data, path)
     if (not isinstance(content, dict) or set(content) != {"units"}
             or not isinstance(content["units"], list)):
@@ -469,7 +526,10 @@ def _parse_units(data, path):
 
 def _load_units(tree):
     units = []
-    for path in tree.unit_files() or []:
+    paths = tree.unit_files()
+    if paths is None:
+        raise ValueError("%s: the folder does not exist" % UNITS_DIR)
+    for path in paths:
         units.extend(_parse_units(tree.read(path), path))
     return units
 
@@ -477,7 +537,7 @@ def _load_units(tree):
 def load_register(root: Path) -> list:
     """All units of specs/register/units/*.yaml under `root`, as dicts, in
     file-name order then file order. Raises ValueError on a file that is not
-    valid YAML or has no top-level list `units`."""
+    valid YAML or has no top-level list `units`, and without that folder."""
     return _load_units(_WorkTree(root))
 
 
@@ -496,10 +556,12 @@ def codes_in_force(root: Path) -> list:
 
 
 class _Place:
-    """One well-formed place of a unit in force."""
+    """One well-formed place of a unit in force, the `number`-th of the unit
+    (from 1, in register order)."""
 
-    def __init__(self, code, entry):
+    def __init__(self, code, number, entry):
         self.code = code
+        self.number = number
         self.stem = _stem(code)
         self.file = entry["file"]
         self.whole = entry.get("whole_file") is True
@@ -666,11 +728,11 @@ def _examine(units):
         if not isinstance(entries, list) or (not entries and status != "retired"):
             errors.append("`places` must be a list of one or more places")
             entries = []
-        for entry in entries:
+        for place_number, entry in enumerate(entries, 1):
             wrong = _place_errors(entry)
             errors.extend(wrong)
             if not wrong and status != "retired":
-                places.append(_Place(code, entry))
+                places.append(_Place(code, place_number, entry))
         problems.extend(("SCHEMA", code, message) for message in errors)
     return problems, places
 
@@ -785,20 +847,23 @@ def _watched_residue(tree, path):
         return None, "cannot be read (%s: %s)" % (type(exc).__name__, exc)
 
 
-def _registered_spans(places, source):
-    """[(start, end, stem)], sorted and disjoint: the occurrences that the
-    places of one file register, each within its own scope. Of two that
-    overlap the longer text stays, then the first stem."""
-    spans = []
-    for place in sorted(places, key=lambda p: (-len(p.text), p.stem, p.text)):
+def _segments(places, source):
+    """[(start, end, name)], sorted and disjoint: the occurrences that the
+    places of one file register, each within its own scope, named STEM#p.k
+    (place p of the unit, occurrence k of the place). Where two overlap, which
+    is a problem of its own (OVERLAP), the longer text stays, then the first
+    stem."""
+    segments = []
+    for place in sorted(places, key=lambda p: (-len(p.text), p.stem, p.number)):
         try:
             found = source.occurrences(place.symbol, place.text)
         except KeyError:
             continue
-        for start, end in found:
-            if all(end <= a or b <= start for a, b, _stem in spans):
-                spans.append((start, end, place.stem))
-    return sorted(spans)
+        for number, (start, end) in enumerate(found, 1):
+            if all(end <= a or b <= start for a, b, _name in segments):
+                segments.append((start, end, "%s#%d.%d" % (
+                    place.stem, place.number, number)))
+    return sorted(segments)
 
 
 def _residues(places, sources, tree, watch):
@@ -816,14 +881,14 @@ def _residues(places, sources, tree, watch):
         source = sources.get(path)
         if not isinstance(source, _Source):
             continue
-        spans = _registered_spans(by_file[path], source)
+        segments = _segments(by_file[path], source)
         symbols = sorted({p.symbol for p in by_file[path]})
         found = {}
         for symbol in [MODULE] + symbols:
             if symbol not in found and isinstance(
                     sources.symbol(path, symbol), _Source):
                 found[symbol] = _structural_fingerprint(
-                    source.with_placeholders(symbol, spans))
+                    source.with_placeholders(symbol, segments))
         out["files"][path] = found[MODULE]
         out["symbols"][path] = {s: found[s] for s in symbols if s in found}
     for path in sorted(watch):
@@ -844,8 +909,8 @@ def _place_fingerprints(place, sources):
 def residues(root: Path) -> dict:
     """{'files': {path: fingerprint}, 'symbols': {path: {symbol: fingerprint}},
     'places': {code: [place fingerprints]}, 'watched': {path: fingerprint}}
-    computed from the present source and register (SPEC Block 31, Residue and
-    Amendments 2 and 3)."""
+    computed from the present source and register (SPEC Block 31, Amendments 4
+    and 5)."""
     tree = _WorkTree(root)
     units = _load_units(tree)
     places = _examine(units)[1]
@@ -918,6 +983,27 @@ def _check_places(places, sources, tree):
                         "OVERLAP", places[pair[0]].code,
                         "%s: its text overlaps a text of %s"
                         % (places[pair[0]].where, places[pair[1]].code)))
+    return problems
+
+
+def _check_placeholders(units, places, tree):
+    """SCHEMA: a file with a registered text in which a placeholder of a code
+    in force is typed out. In a residue it could not be told from a segment."""
+    stems = sorted({_stem(code) for code in _codes(units)})
+    pattern = re.compile(r"<<(?:%s)#[0-9]+\.[0-9]+>>"
+                         % "|".join(re.escape(stem) for stem in stems))
+    problems = []
+    for path in sorted({p.file for p in places if not p.whole}):
+        data = tree.read(path)
+        try:
+            text = _decode(data or b"", _is_python(path))[0]
+        except (SyntaxError, ValueError):
+            continue                     # reported as MISSING
+        found = sorted(set(pattern.findall(text)))
+        if found:
+            problems.append(("SCHEMA", path, "the file contains %s, which is "
+                             "the form of a placeholder of a residue"
+                             % ", ".join(found)))
     return problems
 
 
@@ -1064,11 +1150,9 @@ def _comment_state(units, places, sources, frozen):
 def _check_comments(state):
     problems = []
     for path, source, expected in state:
-        for index in sorted(set(expected) | set(source.comments)):
+        for index in source.comments_differ(expected):
             want = expected.get(index, [])
-            have = source.comments.get(index, [])
-            if want == have:
-                continue
+            have = source.anchored.get(index, [])
             if index < len(source.raw_numbers):
                 where = "above line %d" % source.raw_numbers[index]
             else:
@@ -1076,7 +1160,7 @@ def _check_comments(state):
             shown = [ascii(" / ".join(r.strip() for r in rows)) if rows
                      else "no line" for rows in (want, have)]
             if want and have and shown[0] == shown[1]:
-                shown[1] += " with another indentation or line end"
+                shown[1] += " with other spaces around it"
             problems.append(("COMMENT", path, "%s: expected %s, found %s"
                              % (where, shown[0], shown[1])))
     return problems
@@ -1109,6 +1193,7 @@ class _State:
         self.comments = _comment_state(self.units, self.places, self.sources,
                                        frozen)
         self.problems += schema + areas.problems
+        self.problems += _check_placeholders(self.units, self.places, tree)
         self.problems += _check_places(self.places, self.sources, tree)
         self.problems += _check_identical(self.units)
         if error:
@@ -1175,7 +1260,7 @@ def _command_annotate(root, args):
         return 1
     changed = [(path, source.with_comments(expected))
                for path, source, expected in state.comments
-               if expected != source.comments]
+               if source.comments_differ(expected)]
     for path, data in changed:
         if not args.dry_run:
             (root / path).write_bytes(data)
@@ -1183,8 +1268,22 @@ def _command_annotate(root, args):
     return 1 if args.dry_run and changed else 0
 
 
+def _sound_codes(root):
+    """The codes in force of a register without a SCHEMA problem; ValueError
+    otherwise: no list or digest is given of a register read in part."""
+    tree = _WorkTree(root)
+    units, problems = _tolerant_units(tree)
+    schema, places = _examine(units)
+    problems = (problems + schema + _Areas(tree, units, places).problems
+                + _check_placeholders(units, places, tree))
+    if problems:
+        raise ValueError("the register has %d SCHEMA problems, the first: %s: "
+                         "%s" % ((len(problems),) + problems[0][1:]))
+    return _codes(units)
+
+
 def _command_list(root, args):
-    codes = codes_in_force(root)
+    codes = _sound_codes(root)
     if args.json:
         print(json.dumps(codes, indent=1))
     else:
@@ -1194,7 +1293,7 @@ def _command_list(root, args):
 
 
 def _command_digest(root, _args):
-    print(digest(codes_in_force(root)))
+    print(digest(_sound_codes(root)))
     return 0
 
 
@@ -1333,27 +1432,34 @@ def _command_render(root, _args):
 
 def _diff(old, new):
     """Lines saying how two trees differ (SPEC Block 31, `diff`)."""
-    lines, codes, texts, layouts, found = [], [], [], [], []
+    lines, codes, texts, layouts, found, whole = [], [], [], [], [], []
     for tree in (old, new):
         units, problems = _tolerant_units(tree)
         schema, places = _examine(units)
         areas = _Areas(tree, units, places)
-        lines += ["SCHEMA: %s: %s: %s" % ((tree.commit[:12],) + p[1:])
-                  for p in problems + schema + areas.problems]
         sources = _Sources(tree)
-        by_stem, by_code, by_layout = {}, {}, {}
+        lines += ["%s: %s: %s: %s" % ((p[0], tree.commit[:12]) + p[1:])
+                  for p in problems + schema + areas.problems
+                  + _check_placeholders(units, places, tree)
+                  + _check_places(places, sources, tree)]
+        by_stem, by_code, by_layout, by_file = {}, {}, {}, {}
         for code in _codes(units):
             by_stem.setdefault(_stem(code), []).append(code)
         for place in places:
             by_code.setdefault(place.code, {}).setdefault(
                 place.where, []).append((place.fingerprint, place.count))
-            if not place.whole:
+            if place.whole:
+                data = tree.read(place.file)
+                by_file[place.code, place.file] = (
+                    "none" if data is None else hashlib.sha256(data).hexdigest())
+            else:
                 values = _place_fingerprints(place, sources)
                 by_layout.setdefault((place.code, place.where), []).append(
                     values if len(values) == place.count else None)
         codes.append(by_stem)
         texts.append(by_code)
         layouts.append(by_layout)
+        whole.append(by_file)
         found.append(_residues(places, sources, tree, areas.watch))
 
     for stem in sorted(set(codes[0]) | set(codes[1])):
@@ -1384,6 +1490,12 @@ def _diff(old, new):
                         for side in (a, b))
                 lines.append("LAYOUT: %s unchanged, but %s: %s -> %s"
                              % (code, where, a, b))
+
+    for code, path in sorted(set(whole[0]) & set(whole[1])):
+        a, b = (side[code, path] for side in whole)
+        if a != b:
+            lines.append("DATA: %s unchanged, but the bytes of %s: %s -> %s"
+                         % (code, path, a, b))
 
     flat = [{**{(p, ""): v for p, v in side["files"].items()},
              **{(p, s): v for p, inner in side["symbols"].items()
@@ -1444,9 +1556,13 @@ def main(argv=None) -> int:
     args = _parser().parse_args(argv)
     try:
         return args.function(args.root, args)
-    except (ValueError, OSError, _GitError) as exc:
-        print("eqcodes.py %s: %s" % (args.command, exc), file=sys.stderr)
-        return 2
+    except (ValueError, _GitError) as exc:
+        message = str(exc)
+    except Exception as exc:  # no traceback: one line and exit code 2
+        message = "%s: %s" % (type(exc).__name__, exc)
+    print("eqcodes.py %s: %s" % (args.command, normalise(message)),
+          file=sys.stderr)
+    return 2
 
 
 if __name__ == "__main__":

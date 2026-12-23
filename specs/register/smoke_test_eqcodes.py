@@ -12,6 +12,12 @@ Checks, from the strongest oracle to the weakest
     test_invariants       whitespace that changes nothing, annotate, freeze
     test_line_structure   indentation, joined and split lines are reported
     test_areas_retired    areas.yaml, watched files, retired units
+    test_mutation         the property of amendments 4 and 5 on random
+                          edits of a synthetic module
+    test_mutation_real    the same on a real file, named by the environment
+                          variables EQCODES_MUTATION_ROOT (a repository with
+                          a register) and EQCODES_MUTATION_FILE (path of the
+                          file from that root); the root is only read
     test_annotate_layout  where the `# codes:` lines go, and their width
     test_diff             two commits of the temporary repository
     test_contract         public API, output lines, exit codes, render
@@ -38,20 +44,27 @@ Keep this file pure ASCII, LF.
 """
 from __future__ import annotations
 
+import ast
 import contextlib
 import copy
 import hashlib
 import importlib.metadata
 import io
 import json
+import os
 import platform
+import random
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
 import time
+import tokenize
 import traceback
 import unittest
+import unittest.mock
+import warnings
 from pathlib import Path
 
 import yaml
@@ -61,6 +74,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import eqcodes  # noqa: E402
 
 REPORT_PACKAGES = ("PyYAML",)
+SEED = 12345
+SYNTHETIC_EDITS = 1000
+REAL_EDITS = 1000
+NOTES = {}      # what a check has to say when it passes, by its name
 
 # Two functions; a model string with three units on two lines (NEU-VM and
 # NEU-HOLD share the first); the unit SYN-REL a second time in `copy_of_it`.
@@ -221,8 +238,8 @@ def test_known_answer():
              unit("AA-ALSO-01", [text_place("f", "b = p", "m.py")]),
              unit("AA-CAP-01", [text_place("g", "A", "m.py")])]
     with repository(units, {"m.py": source}, ready=False) as root:
-        inner = "def f():\n    <<AA-SUM>>\n    <<AA-ALSO>>"
-        outer = "def g():\n    <<AA-CAP>> = p + q"
+        inner = "def f():\n    <<AA-SUM#1.1>>\n    <<AA-ALSO#1.1>>"
+        outer = "def g():\n    <<AA-CAP#1.1>> = p + q"
         assert eqcodes.residues(root) == {
             "files": {"m.py": sha16(inner + "\n" + outer)},
             "symbols": {"m.py": {"f": sha16(inner), "g": sha16(outer)}},
@@ -233,8 +250,8 @@ def test_known_answer():
                        "AA-CAP-01": [sha16("4\nA")]},
             "watched": {}}
 
-    # Structural text and place fingerprint by hand: tabs, line ends, runs of
-    # spaces, empty lines; two occurrences in source order.
+    # Structural text and place fingerprint by hand: tabs, line ends, trailing
+    # spaces, empty lines (runs of spaces are kept); two occurrences in source order.
     source = "  x  =  1 \t\r\n\n\t y\t= 2\rz\n    x = 1\n  y =   2\n"
     units = [unit("AA-TWO-01", [text_place("<module>", "x = 1 y = 2", "n.txt",
                                            count=2)])]
@@ -243,11 +260,12 @@ def test_known_answer():
         write(root, AREAS_PATH, "areas: {AA: all}\nwatch: [w.txt]\n")
         found = eqcodes.residues(root)
         assert found["places"] == {"AA-TWO-01": [
-            sha16("2\nx = 1\n         y = 2"), sha16("4\nx = 1\n  y = 2")]}
+            sha16("2\nx  =  1\n         y      = 2"),
+            sha16("4\nx = 1\n  y =   2")]}
         assert found["files"] == {"n.txt": sha16(
-            "  <<AA-TWO>>\nz\n    <<AA-TWO>>")}
+            "  <<AA-TWO#1.1>>\nz\n    <<AA-TWO#1.2>>")}
         assert found["watched"] == {"w.txt": sha16(
-            "  x = 1\n         y = 2\nz\n    x = 1\n  y = 2")}
+            "  x  =  1\n         y      = 2\nz\n    x = 1\n  y =   2")}
 
 
 def test_reference():
@@ -332,6 +350,22 @@ def test_problem_kinds():
         ("two lines of a unit joined",
          source("range(n):\n        total += u*x\n    return total",
                 "range(n): total += u*x\n    return total"), {"LAYOUT"}),
+        ("spaces changed inside a string of a unit",
+         source("-g/tau_g     :", "-g/tau_g    :"), {"LAYOUT"}),
+        ("spaces changed inside a string outside every unit",
+         source("siemens\n    '''", "siemens\n     '''"), {"RESIDUE"}),
+        ("a placeholder of a code in force typed in the source",
+         source("    y = n + 1\n", "    y = n + 1  # <<NEU-VM#7.12>>\n"),
+         {"SCHEMA", "RESIDUE"}),
+        ("a unit exchanged with its placeholder",
+         source("(unless refractory)", "<<NEU-HOLD#1.1>>"),
+         {"SCHEMA", "MISSING", "COMMENT"}),
+        ("the like of a placeholder, of no code in force",
+         source("    y = n + 1\n", "    y = n + 1  # <<NEU-XX#1.1>>\n"),
+         {"RESIDUE"}),
+        ("a folder named like a register file",
+         lambda root: (root / "specs/register/units/d.yaml").mkdir(),
+         {"SCHEMA"}),
         ("a reach that does not exist",
          register(lambda u: u[4].update(reach="nowhere")), {"SCHEMA"}),
         ("a retired unit without `retired`",
@@ -396,20 +430,20 @@ def test_convergence():
 
 
 def test_invariants():
-    # Whitespace that changes nothing: wider runs inside a line, trailing
-    # spaces, empty lines (not between a `# codes:` line and its statement),
-    # CRLF. The single space inside the `# codes:` lines is fixed.
+    # Whitespace that changes nothing: trailing spaces, empty lines (also
+    # between a `# codes:` line and its statement), CRLF; and
+    # annotate leaves all of it alone.
     with repository() as root:
         rows = []
         for row in read(root, MODEL_PATH).splitlines():
-            body = row.lstrip(" ")
-            indent = row[:len(row) - len(body)]
-            if body.startswith("# codes:"):
-                rows.append(row)
-            else:
-                rows += [indent + body.replace(" ", "   ") + "  ", "", " \t"]
+            rows += [row if "# codes:" in row else row + "  \t", "", " \t"]
         write(root, MODEL_PATH, "\r\n".join(rows) + "\r\n\r\n")
         assert eqcodes.check(root) == [], eqcodes.check(root)
+        assert run(root, "annotate") == (0, [])
+    # A run of spaces inside a line is not such whitespace (a string literal).
+    with repository() as root:
+        edit(root, MODEL_PATH, "     : siemens", "      : siemens")
+        assert kinds(root) == {"LAYOUT"}
 
     with repository(ready=False) as root:
         before = eqcodes.residues(root)
@@ -562,7 +596,7 @@ def test_areas_retired():
         ("a watched file, a statement leaves its loop",
          lambda root: edit(root, "run.py", "    d()", "d()"), {"RESIDUE"}),
         ("a watched file, spaces only",
-         lambda root: edit(root, "run.py", "in b:\n", "in  b: \n\n"), set()),
+         lambda root: edit(root, "run.py", "in b:\n", "in b: \n\n"), set()),
         ("a watched file removed",
          lambda root: (root / "job.sh").unlink(), {"RESIDUE"}),
         ("a file no longer watched", described(watch=["run.py"]), {"RESIDUE"}),
@@ -591,6 +625,336 @@ def test_areas_retired():
             assert row in text, (row, text)
 
 
+# The property of amendment 4, item 5, with amendment 5. S(T) and the segments are computed here
+# without the tool.
+
+TWISTED = """\
+import functools
+
+
+def step(x, y, n):
+    # two places of one unit, and a statement of no unit
+    x = x + y
+    y = 2*x
+    z = 'a  b' + "c # d"
+    for k in range(n):
+        x += k
+        y += x
+    return x, y, z
+
+
+def model(kind):
+    eqs = '''
+    dV/dt  = (EL - V)/tau  : volt (unless refractory)   # leak only
+    dg/dt  = -g/tau_g      : siemens
+    x_S -= r_Sr            # G\u00f3rski
+    noise = sigma*randn()  : volt
+    '''
+    if kind:
+        eqs += '''
+        x_S -= r_Sr
+        '''
+    return eqs
+
+
+def twin(x, y, n):
+    for k in range(n):
+        x += k
+        y += x
+    return x + \\
+        y
+
+
+@functools.lru_cache
+def one(x): return x*2
+"""
+
+
+def twisted_units():
+    def place(symbol, text, **more):
+        return text_place(symbol, text, "m.py", **more)
+    return [
+        unit("AA-MAP-01", [place("step", "x = x + y"),
+                           place("step", "y = 2*x")]),
+        unit("AA-LOOP-01", [place("step",
+                                  "for k in range(n): x += k y += x")]),
+        unit("AA-VM-01", [place("model", "dV/dt = (EL - V)/tau : volt")]),
+        unit("AA-HOLD-01", [place("model", "(unless refractory)")]),
+        unit("AA-GATE-01", [place("model",
+                                  "dg/dt = -g/tau_g : siemens")]),
+        unit("AA-REL-01", [place("model", "x_S -= r_Sr", count=2)]),
+        unit("AA-ONE-01", [place("one", "return x*2")]),
+    ]
+
+
+def own_structural(text):
+    lines = []
+    for line in text.replace("\r\n", "\n").replace("\r", "\n").split("\n"):
+        out = ""
+        for char in line:
+            out += " " * (8 - len(out) % 8) if char == "\t" else char
+        while out.endswith(" "):
+            out = out[:-1]
+        if out:
+            lines.append(out)
+    return "\n".join(lines)
+
+
+def own_view(text):
+    """(S(T), `# codes:` lines with the number of the non-empty line of T that
+    follows each); None when the text is not Python any more."""
+    lines = text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            ast.parse("\n".join(lines))
+        tokens = list(tokenize.generate_tokens(
+            io.StringIO("\n".join(lines)).readline))
+    except (SyntaxError, ValueError, tokenize.TokenError):
+        return None
+    codes = {t.start[0] - 1 for t in tokens if t.type == tokenize.COMMENT
+             and t.string.startswith("# codes:")
+             and not lines[t.start[0] - 1][:t.start[1]].strip()}
+    kept, notes = [], []
+    for index, line in enumerate(lines):
+        if index in codes:
+            body = line.lstrip(" \t")
+            notes.append((len(kept), line[:len(line) - len(body)]
+                          .expandtabs(8) + body))
+        elif line.strip(" \t"):
+            kept.append(line)
+    return own_structural("\n".join(kept)), notes
+
+
+def own_segments(text, units, path):
+    """{stem: [(start, end)]} of the registered texts in their symbols, found
+    with a regular expression; a text with a `# codes:` line inside is left
+    out."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        tree = ast.parse(text)
+    starts = [0]
+    for line in text.split("\n"):
+        starts.append(starts[-1] + len(line) + 1)
+    found = {}
+    for entry in units:
+        if entry.get("status") == "retired":
+            continue
+        for place in entry["places"]:
+            if place["file"] != path or "text" not in place:
+                continue
+            node = tree
+            names = ([] if place["symbol"] == "<module>"
+                     else place["symbol"].split("."))
+            for name in names:
+                node = next(d for d in ast.walk(node)
+                            if getattr(d, "name", None) == name
+                            and d is not node)
+            first, last = ((starts[node.lineno - 1], starts[node.end_lineno])
+                           if names else (0, len(text)))
+            pattern = r"[ \t\r\n]+".join(re.escape(word) for word in
+                                         place["text"].split())
+            for match in re.compile(pattern).finditer(text, first, last):
+                found.setdefault(entry["code"][:-3], []).append(match.span())
+    return found
+
+
+def random_edit(rng, text, segments):
+    """(name, edited text) of one random edit. Half of the edits of single
+    characters fall inside a segment."""
+    alphabet = "abkxyV019 \t\n\r#'\"\\()=+-*/:.\u00e9"
+    lines = text.splitlines(True)
+    spans = [span for own in segments.values() for span in own]
+
+    def position():
+        if rng.random() < 0.5:
+            start, end = rng.choice(spans)
+            return rng.randrange(start, end)
+        return rng.randrange(len(text))
+
+    def exchange(one, two):
+        (a, b), (c, d) = sorted((one, two))
+        return text[:a] + text[c:d] + text[b:c] + text[a:b] + text[d:]
+
+    def with_line(change):
+        index = rng.randrange(len(lines))
+        return "".join(lines[:index] + change(lines[index])
+                       + lines[index + 1:])
+
+    def reindent(line):
+        body = line.lstrip(" ")
+        width = len(line) - len(body)
+        return [rng.choice(["\t" * (width // 8) + " " * (width % 8),
+                            " " * max(0, width + rng.choice(
+                                [-8, -4, -2, -1, 1, 2, 4, 8]))]) + body]
+
+    def several():
+        return [stem for stem, own in segments.items() if len(own) > 1]
+
+    def blank(line):
+        return [rng.choice(["\n", "  \n", "\t\n"]), line]
+
+    def pad(line):
+        bare = line.rstrip("\n")
+        return [bare + rng.choice([" ", "\t", "   "]) + line[len(bare):]]
+
+    name = rng.choice(["replace", "insert", "delete", "space", "drop line",
+                       "repeat line", "re-indent", "swap lines", "join",
+                       "split", "swap own segments", "swap segments",
+                       "empty line", "trailing space", "line end"])
+    if name in ("replace", "insert", "delete"):
+        at = position()
+        new = "" if name == "delete" else rng.choice(alphabet)
+        return name, text[:at] + new + text[at + (name != "insert"):]
+    if name == "space":       # a run of spaces inside a line, retyped
+        runs = [m for m in re.finditer(r"(?<=[^ \n]) +(?=[^ \n])", text)]
+        run = rng.choice(runs)
+        new = rng.choice([run.group() + " ", run.group()[1:] + "\t",
+                          run.group()[1:] or "  "])
+        return name, text[:run.start()] + new + text[run.end():]
+    if name in ("swap lines", "join"):
+        index = rng.randrange(len(lines) - 1)
+        pair = lines[index:index + 2]
+        new = (pair[::-1] if name == "swap lines" else
+               [pair[0].rstrip("\n") + rng.choice(["", " "])
+                + pair[1].lstrip(" ")])
+        return name, "".join(lines[:index] + new + lines[index + 2:])
+    if name == "split":
+        at = position()
+        return name, text[:at] + rng.choice(["\n", "\n    "]) + text[at:]
+    if name == "swap own segments" and several():
+        return name, exchange(*rng.sample(segments[rng.choice(several())], 2))
+    if name in ("swap own segments", "swap segments"):
+        one, two = rng.sample(sorted(segments), 2)
+        return "swap segments", exchange(rng.choice(segments[one]),
+                                         rng.choice(segments[two]))
+    return name, with_line({
+        "drop line": lambda line: [],
+        "repeat line": lambda line: [line, line],
+        "re-indent": reindent, "empty line": blank, "trailing space": pad,
+        "line end": lambda line: [line.replace("\n", rng.choice(
+            ["\r\n", "\r"]))]}[name])
+
+
+def mutate(root, path, units, edits, name):
+    """Applies `edits` random edits to the file, each alone, and asserts the
+    property in both directions."""
+    clean = read(root, path)
+    assert "\r" not in clean and clean.endswith("\n")
+    before = own_view(clean)
+    segments = own_segments(clean, units, path)
+    rng = random.Random(SEED)
+    counts = dict.fromkeys(
+        ["edits", "reported", "no report, S unchanged",
+         "COMMENT, a codes line touched", "reported, no longer Python",
+         "of these S unchanged"], 0)
+    lines_only = re.compile(r"(?m)^[ \t]*# codes:.*\n?")
+    flat = own_structural(lines_only.sub("", clean))
+    tried, escapes, false = {}, [], []
+    # First the targeted edits, of each sort at most a tenth of the edits,
+    # drawn at random: the spaces inside a segment typed as a tab, the
+    # exchanges of two segments of one unit, and the placeholders (typed at
+    # some place, in the place of a segment, and there with the segment moved
+    # to some other place). Then random edits of every sort.
+    tabs = [("space to tab", clean[:at] + "\t" + clean[at + 1:])
+             for own in segments.values() for a, b in own
+             for at in range(a, b) if clean[at] == " "
+             and "\n" not in (clean[at - 1], clean[at + 1])
+             and clean[at - 1] != " "]
+    swaps = []
+    for own in segments.values():
+        for one in range(len(own)):
+            for two in range(one):
+                (a, b), (c, d) = sorted((own[one], own[two]))
+                swaps.append(("swap own segments", clean[:a] + clean[c:d]
+                              + clean[b:c] + clean[a:b] + clean[d:]))
+    typed = []
+    for stem in sorted(segments):
+        for number, (a, b) in enumerate(segments[stem], 1):
+            for token in ("<<%s#1.%d>>" % (stem, number),
+                          "<<%s#%d.1>>" % (stem, number)):
+                at = rng.randrange(len(clean))
+                gone = clean[:a] + token + clean[b:]
+                to = rng.randrange(len(gone))
+                typed += [("placeholder", clean[:at] + token + clean[at:]),
+                          ("placeholder", gone),
+                          ("placeholder", gone[:to] + clean[a:b] + gone[to:])]
+    literal = re.compile(r"<<(?:%s)#\d+\.\d+>>" % "|".join(segments))
+    fixed = [case for cases in (tabs, swaps, typed)
+             for case in rng.sample(cases, min(len(cases), edits // 10))]
+    while counts["edits"] < edits:
+        kind, text = fixed.pop() if fixed else random_edit(rng, clean, segments)
+        if text == clean:
+            continue
+        counts["edits"] += 1
+        tried[kind] = tried.get(kind, 0) + 1
+        write(root, path, text)
+        problems = eqcodes.check(root)
+        after = own_view(text)
+        where = next((i for i, (a, b) in enumerate(zip(clean, text))
+                      if a != b), min(len(clean), len(text)))
+        case = (kind, clean[max(0, where - 25):where + 15],
+                text[max(0, where - 25):where + 15], problems[:2])
+        if literal.search(text) and "SCHEMA" not in {p[0] for p in problems}:
+            escapes.append(case)
+        if after is None:
+            counts["reported, no longer Python"] += bool(problems)
+            unified = text.replace("\r\n", "\n").replace("\r", "\n")
+            counts["of these S unchanged"] += (
+                own_structural(lines_only.sub("", unified)) == flat)
+            if not problems:
+                escapes.append(case)
+            elif {p[0] for p in problems}.isdisjoint({"MISSING"}):
+                false.append(case)
+        elif after[0] != before[0]:
+            counts["reported"] += bool(problems)
+            if not problems:
+                escapes.append(case)
+        elif after[1] != before[1]:
+            counts["COMMENT, a codes line touched"] += 1
+            # A placeholder typed into such a line is in the file: SCHEMA too.
+            expected = {"COMMENT"} | ({"SCHEMA"} if literal.search(text)
+                                      else set())
+            if {p[0] for p in problems} != expected:
+                false.append(case)
+        else:
+            counts["no report, S unchanged"] += not problems
+            if problems:
+                false.append(case)
+    write(root, path, clean)
+    NOTES[name] = ", ".join("%s %d" % item for item in counts.items()) + (
+        ", escapes %d, reported without cause %d" % (len(escapes), len(false)))
+    assert not escapes and not false, "%s; %s\n%s" % (
+        NOTES[name], tried, "\n".join(
+            "%s: %r" % (sort, case) for sort, cases in
+            (("ESCAPE", escapes), ("WITHOUT CAUSE", false))
+            for case in cases[:6]))
+
+
+def test_mutation():
+    units = twisted_units()
+    with repository(units, {"m.py": TWISTED}) as root:
+        mutate(root, "m.py", units, SYNTHETIC_EDITS, "test_mutation")
+
+
+def test_mutation_real():
+    origin = os.environ.get("EQCODES_MUTATION_ROOT")
+    path = os.environ.get("EQCODES_MUTATION_FILE")
+    if not origin or not path:
+        raise unittest.SkipTest("EQCODES_MUTATION_ROOT and "
+                                "EQCODES_MUTATION_FILE are not set")
+    origin = Path(origin)
+    units = eqcodes.load_register(origin)
+    files = {p["file"] for u in units for p in u.get("places", [])}
+    if (origin / AREAS_PATH).is_file():
+        files.add(AREAS_PATH)
+        files.update(yaml.safe_load(read(origin, AREAS_PATH)).get("watch")
+                     or [])
+    with repository(units, {f: (origin / f).read_bytes()
+                            for f in sorted(files)}) as root:
+        mutate(root, path, units, REAL_EDITS, "test_mutation_real")
+
+
 def test_annotate_layout():
     many = "    s = '''\n" + "".join("    q%d = %d\n" % (k, k)
                                      for k in range(8)) + "    '''\n"
@@ -600,11 +964,15 @@ def test_annotate_layout():
               + many +
               "    a = 1; b = 2\n"
               "    return s\n\n\n"
-              "def g(x): return x*2\n")
+              "def g(x): return x*2\n\n\n"
+              "@functools.lru_cache\n"
+              "@functools.wraps(g)\n"
+              "def h(x): return x*3\n")
     units = [unit("MOD-Q%d-01" % k, [text_place("f", "q%d = %d" % (k, k),
                                                 "m.py")]) for k in range(8)]
     units += [unit("MOD-DEC-01", [text_place("<module>", "def f(x):", "m.py")]),
               unit("MOD-SEMI-01", [text_place("f", "b = 2", "m.py")]),
+              unit("MOD-WRAP-01", [text_place("h", "return x*3", "m.py")]),
               unit("MOD-ONE-01", [text_place("g", "return x*2", "m.py")])]
     with repository(units, {"m.py": source}) as root:
         rows = read(root, "m.py").splitlines()
@@ -618,7 +986,10 @@ def test_annotate_layout():
         assert max(len(r) for r in rows) <= 79
         assert rows[rows.index("    a = 1; b = 2") - 1] == (
             "    # codes: MOD-SEMI-01")
-        assert rows[-2:] == ["# codes: MOD-ONE-01", "def g(x): return x*2"]
+        assert rows[-8:] == [
+            "# codes: MOD-ONE-01", "def g(x): return x*2", "", "",
+            "# codes: MOD-WRAP-01", "@functools.lru_cache",
+            "@functools.wraps(g)", "def h(x): return x*3"], rows
         compile("\n".join(rows), "m.py", "exec")
 
     # A line written inside a text that spans two statements does not hide it.
@@ -714,6 +1085,28 @@ def test_diff():
         with contextlib.redirect_stderr(io.StringIO()):
             assert run(root, "diff", first, "no-such-commit") == (2, [])
 
+        # The bytes of a table changed, the register not: said of the second
+        # commit, and as a difference.
+        git(root, "checkout", "-q", "-f", third)
+        write(root, TABLE_PATH, TABLE + b"3,4\n")
+        fifth = commit(root)
+        code, lines = run(root, "diff", third, fifth)
+        old, new = (hashlib.sha256(t).hexdigest()
+                    for t in (TABLE, TABLE + b"3,4\n"))
+        assert (code, lines) == (1, [
+            "DATA: %s: DAT-TAB-03: %s has SHA-256 %s, registered %s"
+            % (fifth[:12], TABLE_PATH, new, old),
+            "DATA: DAT-TAB-03 unchanged, but the bytes of %s: %s -> %s"
+            % (TABLE_PATH, old, new)]), lines
+        # A source that parses at neither commit.
+        git(root, "checkout", "-q", "-f", third)
+        write(root, MODEL_PATH, read(root, MODEL_PATH) + "def (\n")
+        broken = commit(root)
+        write(root, "note.txt", "x")
+        code, lines = run(root, "diff", broken, commit(root))
+        assert code == 1 and len(lines) == 10, lines
+        assert all(r.startswith("MISSING: ") for r in lines), lines
+
 
 def test_contract():
     kinds_known = ("SCHEMA", "MISSING", "AMBIGUOUS", "IDENTICAL", "DATA",
@@ -737,6 +1130,37 @@ def test_contract():
                 "`model/net.py:network` | `%s` |" % sha16("4\n" + VM)
                 ) in text, text
         assert text.count("| DAT-TAB-0") == 4  # in force, three revisions
+
+        # No list or digest of a register that is absent or not sound; no
+        # traceback from anything.
+        def refused(*args):
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                assert run(root, *args) == (2, []), args
+            assert len(err.getvalue().splitlines()) == 1, err.getvalue()
+
+        units_dir = root / "specs/register/units"
+        (units_dir / "d.yaml").mkdir()
+        assert run(root, "check")[0] == 1
+        refused("list")
+        refused("digest")
+        (units_dir / "d.yaml").rmdir()
+        whole = read(root, MODEL_PATH)
+        write(root, MODEL_PATH, whole + "# <<NEU-VM#1.1>>\n")
+        refused("list")
+        refused("digest")
+        write(root, MODEL_PATH, whole)
+        units_dir.rename(root / "elsewhere")
+        for command in ("list", "digest", "render"):
+            refused(command)
+        assert run(root, "check")[0] == 1
+        (root / "elsewhere").rename(units_dir)
+        (root / "specs/REGISTER.md").unlink()
+        (root / "specs/REGISTER.md").mkdir()
+        refused("render")
+        with unittest.mock.patch.object(eqcodes, "_State",
+                                        side_effect=RuntimeError("a\nb")):
+            refused("check")
 
         good = {line.split(":")[0] for line in run(root, "check")[1]}
         assert good == {"REGISTER OK"}
@@ -862,7 +1286,7 @@ def main():
         start = time.perf_counter()
         try:
             func()
-            status, detail = "PASS", ""
+            status, detail = "PASS", NOTES.get(name, "")
         except unittest.SkipTest as exc:
             status, detail = "SKIP", str(exc)
         except NotImplementedError as exc:
