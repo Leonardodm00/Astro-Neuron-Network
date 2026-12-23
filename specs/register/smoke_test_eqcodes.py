@@ -211,9 +211,9 @@ def test_known_answer():
     assert (eqcodes.digest(["SYN-B-01", "NEU-A-02"])
             == hashlib.sha256(b"NEU-A-02\nSYN-B-01\n").hexdigest()[:12])
 
-    # Residue by hand: longest text first, ties by stem, every occurrence in
-    # the file (that of `g` is not registered there); a text that is part of
-    # a placeholder does not touch it.
+    # Residue by hand: longest text first, ties by stem; the copy of `p + q`
+    # in `g`, which no place registers there, stays as it is; a text that is
+    # part of a placeholder does not touch it.
     source = "def f():\n    a = p + q\n    b = p\n\n\ndef g():\n    A = p + q\n"
     units = [unit("AA-SUM-01", [text_place("f", "a = p + q", "m.py")]),
              unit("AA-ZED-01", [text_place("f", "p + q", "m.py")]),
@@ -222,7 +222,7 @@ def test_known_answer():
              unit("AA-CAP-01", [text_place("g", "A", "m.py")])]
     with repository(units, {"m.py": source}, ready=False) as root:
         inner = "def f():\n    <<AA-SUM>>\n    <<AA-ALSO>>"
-        outer = "def g():\n    <<AA-CAP>> = <<AA-ZED>>"
+        outer = "def g():\n    <<AA-CAP>> = p + q"
         assert eqcodes.residues(root) == {
             "files": {"m.py": sha16(inner + "\n" + outer)},
             "symbols": {"m.py": {"f": sha16(inner), "g": sha16(outer)}},
@@ -496,6 +496,41 @@ def model():
             assert kinds(root) == expected, (name, eqcodes.check(root))
             # freeze accepts it, once looked at.
             assert run(root, "freeze")[0] == 0 and eqcodes.check(root) == []
+
+    # A copy that no place registers is ordinary text: in another function,
+    # and beyond the scope of the place (`outer` around `outer.inner`).
+    loop = "%sfor k in range(n):\n%s    s += k\n%s    s += 1\n"
+    twins = ("def f(n):\n    s = 0\n" + loop % (("    ",) * 3)
+             + "    return s\n\n\n"
+             "def outer(n):\n    def inner(n, s):\n"
+             + loop % (("        ",) * 3)
+             + "        return s\n    s = 0\n" + loop % (("    ",) * 3)
+             + "    return inner(n, s)\n\n\n"
+             "def g(n):\n    s = 0\n" + loop % (("    ",) * 3)
+             + "    return s\n")
+    text = "for k in range(n): s += k s += 1"
+    copies = [unit("AA-LOOP-01", [text_place("f", text, "m.py")]),
+              unit("AA-IN-01", [text_place("outer.inner", text, "m.py")])]
+    end = "        s += 1\n    return "
+    table = [
+        ("registered, a statement leaves the loop", "def f", "s\n\n\ndef o",
+         "    s += 1\n    return ", {"LAYOUT"}),
+        ("another function, a statement leaves the loop", "def g", "s\n",
+         "    s += 1\n    return ", {"RESIDUE"}),
+        ("another function, a word changed", "def g", "s\n",
+         "        s += 2\n    return ", {"RESIDUE"}),
+        ("beyond the scope, a statement leaves the loop", "def outer",
+         "inner(", "    s += 1\n    return ", {"RESIDUE"}),
+        ("beyond the scope, a word changed", "def outer", "inner(",
+         "        s += 2\n    return ", {"RESIDUE"}),
+    ]
+    for name, where, after, new, expected in table:
+        with repository(copies, {"m.py": twins}) as root:
+            whole = read(root, "m.py")
+            at = whole.index(end + after, whole.index(where))
+            write(root, "m.py", whole[:at] + new + whole[at + len(end):])
+            found = eqcodes.check(root)
+            assert {p[0] for p in found} == expected, (name, found)
 
     # Two changes in one file: neither hides the other.
     with repository(units, {"m.py": source}) as root:

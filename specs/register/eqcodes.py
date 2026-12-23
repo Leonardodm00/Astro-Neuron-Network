@@ -7,7 +7,7 @@ code to the exact text of its unit in the source; this tool checks that tie.
 
 The full contract (definitions, file format, residue, code comments, command
 line, problem kinds, test oracles) is the entry "Block 31" of specs/SPEC.md,
-with its Amendment 2. A registered text is found by its normalised text, in
+with its Amendments 2 and 3. A registered text is found by its normalised text, in
 which line breaks and indentation do not count; what is compared is the
 structural text, in which they do.
 
@@ -117,7 +117,6 @@ class _Normalised:
     """N(text) with the position in `text` of each of its characters."""
 
     def __init__(self, text):
-        self._source = text
         words = list(NOT_SPACE_RE.finditer(text))
         self.text = " ".join(m.group() for m in words)
         self._origin = [m.start() for m in words]
@@ -141,29 +140,6 @@ class _Normalised:
             found.append((self._to_source(position), self._to_source(last) + 1))
             position = self.text.find(target, last + 1)
         return found
-
-    def replaced(self, targets):
-        """The source text with every occurrence of each (text, stem) of
-        `targets`, in the order given, replaced by <<STEM>>. What is already
-        replaced is not searched again: a placeholder is not source text."""
-        free, hits = [(0, len(self.text))], []
-        for target, stem in targets:
-            left = []
-            for start, end in free:
-                position = self.text.find(target, start, end)
-                while position >= 0:
-                    left.append((start, position))
-                    start = position + len(target)
-                    hits.append((position, start, stem))
-                    position = self.text.find(target, start, end)
-                left.append((start, end))
-            free = left
-        out, done = [], 0
-        for start, end, stem in sorted(hits):
-            out += [self._source[done:self._to_source(start)],
-                    "<<%s>>" % stem]
-            done = self._to_source(end - 1) + 1
-        return "".join(out) + self._source[done:]
 
 
 # ------------------------------------------------------------ source files ---
@@ -301,6 +277,18 @@ class _Source:
         base = self.scope(symbol).start
         return [(base + a, base + b)
                 for a, b in self.normalised(symbol).occurrences(target)]
+
+    def with_placeholders(self, symbol, spans):
+        """The scope text of `symbol` with each (start, end, stem) of `spans`
+        that lies inside it replaced by <<STEM>>. `spans` are character spans
+        in `text`, sorted and disjoint."""
+        scope = self.scope(symbol)
+        out, done = [], scope.start
+        for start, end, stem in spans:
+            if scope.start <= start and end <= scope.end:
+                out += [self.text[done:start], "<<%s>>" % stem]
+                done = end
+        return "".join(out) + self.text[done:scope.end]
 
     def place_fingerprints(self, symbol, target):
         """The place fingerprint of each occurrence of `target` within the
@@ -797,6 +785,22 @@ def _watched_residue(tree, path):
         return None, "cannot be read (%s: %s)" % (type(exc).__name__, exc)
 
 
+def _registered_spans(places, source):
+    """[(start, end, stem)], sorted and disjoint: the occurrences that the
+    places of one file register, each within its own scope. Of two that
+    overlap the longer text stays, then the first stem."""
+    spans = []
+    for place in sorted(places, key=lambda p: (-len(p.text), p.stem, p.text)):
+        try:
+            found = source.occurrences(place.symbol, place.text)
+        except KeyError:
+            continue
+        for start, end in found:
+            if all(end <= a or b <= start for a, b, _stem in spans):
+                spans.append((start, end, place.stem))
+    return sorted(spans)
+
+
 def _residues(places, sources, tree, watch):
     """The content of residues.yaml: the residues of every file and symbol
     with a text place that exists and of every watched file that exists, and
@@ -812,15 +816,14 @@ def _residues(places, sources, tree, watch):
         source = sources.get(path)
         if not isinstance(source, _Source):
             continue
-        targets = sorted({(p.text, p.stem) for p in by_file[path]},
-                         key=lambda t: (-len(t[0]), t[1], t[0]))
+        spans = _registered_spans(by_file[path], source)
         symbols = sorted({p.symbol for p in by_file[path]})
         found = {}
         for symbol in [MODULE] + symbols:
             if symbol not in found and isinstance(
                     sources.symbol(path, symbol), _Source):
                 found[symbol] = _structural_fingerprint(
-                    source.normalised(symbol).replaced(targets))
+                    source.with_placeholders(symbol, spans))
         out["files"][path] = found[MODULE]
         out["symbols"][path] = {s: found[s] for s in symbols if s in found}
     for path in sorted(watch):
@@ -842,7 +845,7 @@ def residues(root: Path) -> dict:
     """{'files': {path: fingerprint}, 'symbols': {path: {symbol: fingerprint}},
     'places': {code: [place fingerprints]}, 'watched': {path: fingerprint}}
     computed from the present source and register (SPEC Block 31, Residue and
-    Amendment 2)."""
+    Amendments 2 and 3)."""
     tree = _WorkTree(root)
     units = _load_units(tree)
     places = _examine(units)[1]
