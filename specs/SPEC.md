@@ -4392,7 +4392,8 @@ campaign's `job_args.json` `lib_dir`).
     `date`, `commit`, `decision`, `block`, `change`, and optional `evidence`
     and `results`. The revisions are `01`, `02`, ... without a gap, and the
     last equals the code's `<NN>`.
-- Residue. For each file with at least one text place: take N(whole file
+- Residue [superseded: amendment 4 restates what is compared]. For each
+  file with at least one text place: take N(whole file
   text) and replace every occurrence of every registered N(`text`) of that
   file by `<<STEM>>`, longest text first, ties by stem; the residue
   fingerprint of the file is the fingerprint of the result. The same is done
@@ -4592,6 +4593,69 @@ campaign's `job_args.json` `lib_dir`).
      its residue; `render` shows the stored place fingerprints or "not
      frozen", and the first 16 digits of the SHA-256 of a `whole_file`
      place; the public `fingerprint()` works on N(t).
+- Amendment 4 (2026-12-23, D-055 [orchestrator], on the final check of
+  commit a9a0163: findings F1 to F4 and questions S1 to S4 of
+  `specs/test_reports/2026-12-23_1610_incremental.md`). This amendment
+  restates, whole, WHAT IS COMPARED; it replaces the bullet "Residue" of the
+  entry, item 1 of amendment 2 and item 1 of amendment 3 where they differ,
+  and it gives the definitions the property they are meant to have, with a
+  test of that property.
+  1. Structural text S(t), strict: line ends CRLF and CR read as LF; tabs
+     expanded to 8 columns; the trailing whitespace of each line removed;
+     empty lines dropped; nothing else altered. Spaces inside a line are
+     kept (amendment 2 collapsed them; a change of spaces inside a string
+     literal was then invisible, S1).
+  2. Segments. In a file, after its `# codes:` comment lines are removed,
+     every occurrence that a text place registers within its own scope is a
+     segment, named `STEM#p.k`: p the number of the place within its unit
+     (register order, from 1), k the number of the occurrence within the
+     place (source order, from 1). Segments do not overlap (OVERLAP).
+  3. Place fingerprint of a segment: the fingerprint (16 hexadecimal digits
+     of the SHA-256) of `<i>` + LF + S(raw text of the segment), `<i>` the
+     number of leading spaces, tabs expanded, of the raw line on which the
+     segment starts.
+  4. Residue of a file: the raw text with every segment replaced by
+     `<<STEM#p.k>>`, then S, then the fingerprint. Residue of a symbol: the
+     same on the symbol's source lines, for the segments that lie entirely
+     inside them. The name of the segment is in the placeholder so that two
+     texts of one unit cannot be exchanged unseen (F1).
+  5. The property. For a file whose fingerprints are frozen, let E be any
+     edit of the file and let T be the file without its `# codes:` lines. If
+     S(T) after E differs from S(T) before E, `check` reports at least one
+     problem. If S(T) is unchanged, `check` reports none, unless E touched a
+     `# codes:` line (then COMMENT, when the lines are no longer the
+     expected ones). So the only edits that pass unreported are of trailing
+     whitespace and of empty lines.
+     Test oracle of the property (added to the smoke test, fixed seed): on
+     the synthetic module, with units in model strings, units of several
+     places in one function, a unit with `count` 2 and an unregistered copy,
+     at least 400 random edits, each applied alone to a fresh copy: a
+     character replaced, inserted or deleted anywhere (inside units, between
+     them, inside string literals and comments); a line deleted, duplicated,
+     re-indented; two adjacent lines exchanged or joined; one line split; two
+     segments of one unit exchanged; two segments of different units
+     exchanged. For each edit the test computes S(T) itself and asserts the
+     property in both directions; no escape is tolerated. The same test runs
+     on a copy of a real source file when the environment variable
+     `EQCODES_MUTATION_FILE` names one together with a register in
+     `EQCODES_MUTATION_ROOT` (skipped otherwise, with the reason).
+  6. `diff` (F2): for each of the two commits it also runs the placement of
+     every unit and prints, prefixed by the commit, every DATA, MISSING,
+     AMBIGUOUS and OVERLAP problem found there; a `whole_file` place is
+     compared by the SHA-256 of the file's bytes at each commit (a DATA line
+     when they differ under an unchanged code, whatever the register says);
+     exit 1 when any problem or any difference is printed.
+  7. `list` and `digest` (F3) exit 2, with a message on standard error and
+     nothing on standard output, when the `units` folder is missing, the
+     register cannot be read or `check` would report a SCHEMA problem.
+  8. An entry of `units/` whose name ends in `.yaml` and is not a regular
+     file is SCHEMA (F4). No command ends with a traceback: an unexpected
+     error exits 2 with one line.
+  9. `# codes:` lines go above the first line of the statement, its
+     decorators included: for a decorated definition above its first
+     decorator, whether or not the definition is on one line (S3).
+  10. The header of `render` is a fixed text held in the tool; no file
+      outside the repository is read (S2).
 - Identification codes: none yet; the tool's own algorithms (normalisation,
   fingerprint, residue) are registered with the second inventory.
 - Change scope: none (new files only).
@@ -4770,6 +4834,8 @@ campaign's `job_args.json` `lib_dir`).
   compiled replay at C_MAX 120 um and 2 s; synthetic window files.
 
 ## 8. Open questions
+
+- The six options of the distance-kernel box are not validated beyond low <= high: a NaN passes the test, is recorded, and the draw then raises OverflowError; a negative `p0` box is accepted (final check of 2026-12-23, F5; the functions called directly, not through `main`). Older than Block 32. Refuse non-finite values and `p0` outside [0, 1]? (raised 2026-12-23)
 
 - `astro_driven_state` (Block 13) does not return for some parameter draws
   (raised 2026-12-22, D-034; found while Block 27 was tested; present before
