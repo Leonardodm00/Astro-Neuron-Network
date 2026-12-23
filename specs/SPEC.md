@@ -4712,7 +4712,79 @@ campaign's `job_args.json` `lib_dir`).
      8 spaces gives REGISTER OK), and the targeted edits of the mutation
      test include an indentation tab retyped as spaces under a `# codes:`
      line.
-- Identification codes: none yet; the tool's own algorithms (normalisation,
+- Amendment 7 (2026-12-23, D-056 [orchestrator]; the implementer's issue on
+  amendment 6, item 6, shown on three definitions: the tool wrote the line
+  only when the body stood on the line of the `def`).
+  1. Item 6 holds as written, and the tool is made to do it: a text that
+     starts anywhere in the header of its own scope (from the line of the
+     `def` or `class` to the line before the first statement of the body,
+     continued signatures included) gets its `# codes:` line above that
+     definition and above its decorators. One smoke-test case: a body on the
+     next line, and a signature continued over two lines. No fingerprint,
+     residue or digest changes.
+  2. Confirmed as the implementer chose them: a symbolic link anywhere on
+     the path below the root counts; a link is not followed (a linked source
+     is SCHEMA and MISSING, a linked register file SCHEMA and its units are
+     not read); `residues.yaml` or `areas.yaml` that exists and is not a
+     regular file is SCHEMA; anchors and aliases are refused in `areas.yaml`
+     (SCHEMA) and in `residues.yaml` (unreadable: RESIDUE); `load_register`
+     raises for the forbidden entries of `units/`; a temporary file an
+     editor leaves in `units/` is SCHEMA.
+- Register content, first registration (2026-12-23, D-052, D-056
+  [orchestrator]; the plan approved by the author on 2026-12-23). Source: the
+  inventory drafts `specs/inventory/2026-12-23/` (taken at commit 88de37e;
+  line numbers there are those of that commit, and `HPC_main_sweep.py` has
+  changed since in `build_axis_declaration`, Block 32: a text is located by
+  its words, never by its line number).
+  1. Files: `specs/register/units/neuron_synapse.yaml` (inventory A),
+     `astrocyte_couplings.yaml` (B), `network_geometry.yaml` (C),
+     `drivers.yaml` (D1 and D2 together). One file has one writer.
+  2. Registered: every unit of the inventory whose "Reached" is "Neuronal
+     and Full", "Full only" or "Neuronal only" (`reach: both`, `full`,
+     `neuronal`). A unit "not called from the main path" is not registered
+     (amendment 2, item 3): its lines stay in the residues, so a change of
+     them is still reported, and the list of these units goes to the author
+     with the second step (D-051). A unit the inventory marks "doubtful" is
+     registered, with the word in its `name`.
+  3. Code: the inventory's stem with `-01`. One unit per stem. A stem whose
+     lines stand in several places, or in both driver files, is one unit with
+     several places (same text in one symbol: one place with `count`; equal
+     texts in several symbols or files: several places and `identical:
+     true`). A stem proposed twice for different things is reported, not
+     registered twice.
+  4. Text of a place: copied character for character from the file at the
+     contract commit: the statement or statements, or the line or lines of a
+     model string, that implement the unit and nothing more. Contiguous lines
+     of one unit are one text; lines apart are separate places. Several units
+     on one line take disjoint parts of the line (for example an equation and
+     its `(unless refractory)` flag). A text must be found exactly `count`
+     times in its symbol; where a short text also occurs with another meaning,
+     it is extended until it does not, or the units are merged, and the
+     report says so. No two texts overlap, within a file or between files.
+  5. `symbol`: the innermost function or class that holds the text, by its
+     dotted qualified name; `<module>` at module level.
+  6. `name`, `kind`: from the inventory (kind by its form and role: a
+     differential or algebraic equation `equation`; an event statement, a
+     threshold, a reset, a clamp `rule`; a draw, an estimator, a procedure
+     `algorithm`; a term by which one mechanism acts on another `coupling`;
+     the integration method, the time step, the order of operations, the
+     random-number scheme `scheme`; a table of data `table`).
+     `statement`: the inventory's "As implemented", in ASCII, every symbol by
+     its name in the code, units kept; read against the code, not completed
+     from the literature. `stated_in`: the inventory's "Stated in", when it
+     names a document. `label`: the inventory's "Existing label", when it
+     names a constant of the code. `mirrors`: the stems the inventory names
+     as written twice for the same mathematics.
+  7. `history`: one revision, `rev: "01"`, `date: "2026-12-23"`, `commit`:
+     the contract commit of this registration (short hash, as a string),
+     `decision: "D-052"`, `block: 31`, `change: "first registration"`.
+  8. The writers touch no source file. Each verifies its file on a temporary
+     copy of the repository: `annotate`, `freeze`, `check` giving REGISTER
+     OK, and the tool's mutation test on that copy for each source file it
+     registers (1,000 edits, 0 escapes, 0 reports without cause).
+     `annotate`, `freeze`, `areas.yaml` and `render` on the branch are the
+     orchestrator's, after the four files are merged and checked together.
+- Identification codes: the tool's own algorithms (normalisation,
   fingerprint, residue) are registered with the second inventory.
 - Change scope: none (new files only).
 - Data flow: consumed by the blocks that write the register's content, by
