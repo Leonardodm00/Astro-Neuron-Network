@@ -4784,6 +4784,20 @@ campaign's `job_args.json` `lib_dir`).
      registers (1,000 edits, 0 escapes, 0 reports without cause).
      `annotate`, `freeze`, `areas.yaml` and `render` on the branch are the
      orchestrator's, after the four files are merged and checked together.
+  9. Settled on the writers' reports (2026-12-23, [orchestrator]). The stem
+     RNG-TOPO was proposed by the two driver inventories for two things
+     (verified in the code): it stays with the three generators of the
+     topology draws (`build_topology` in `HPC_single_run.py`:
+     `np.random.default_rng` of `seed_neuron`, `seed_synapse`,
+     `seed_astro`); the seed root of a topology in the sweep
+     (`topo_seed_base` drawn from the master generator in `main` of
+     `HPC_main_sweep.py`) is RNG-TROOT. Both `reach: both`, kind `scheme`;
+     each names the other and RNG-TOPOFF in `mirrors` only if it is the same
+     mathematics written twice, which it is not: no `mirrors` between them.
+     Mirrors across register files, added once all four files exist:
+     NEU-BIAS with RNG-BIAS and SWP-BIAS (the per-neuron bias draw);
+     NET-XYLIB with TOP-NPOS and TOP-APOS (the positions the drivers
+     overwrite). `mirrors` are written on both sides.
 - Identification codes: the tool's own algorithms (normalisation,
   fingerprint, residue) are registered with the second inventory.
 - Change scope: none (new files only).
