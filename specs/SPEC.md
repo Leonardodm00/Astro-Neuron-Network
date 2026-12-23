@@ -4696,6 +4696,23 @@ campaign's `job_args.json` `lib_dir`).
   `digest`, `render`, `diff` as specified, and six seeded changes each
   reported (RESIDUE or LAYOUT). Skipped: Python 3.9 (not installed here; the
   two files parse with its grammar). No register content exists yet.
+  After amendments 4 and 5 (2026-12-23, commit 7784403, gate repeated):
+  `smoke_test_eqcodes.py` 12 pass, 2 skip (convergence; the mutation test on
+  a real file, which needs `EQCODES_MUTATION_ROOT` and
+  `EQCODES_MUTATION_FILE`), run by the implementer (also on Python 3.11 and
+  3.12) and again at the gate; the mutation test on the synthetic module,
+  seed 12345: 1,000 edits, 0 escapes, 0 reports without cause (seen at the
+  gate). By the implementer only, not repeated at the gate: three further
+  seeds of 5,000 edits on the synthetic module, and 1,000 and 3,000 edits on
+  a temporary copy of `ASD_fun_BD_cpp.py` with 45 units and 56 places, each
+  with 0 escapes and 0 reports without cause. The four tests the independent
+  tester left failing on a9a0163 (F1, F2a, F2b, F3) pass on this code; four
+  other tests of the same file state the definition as it was before
+  amendment 4 (the form of the placeholder, spaces inside a line) and are to
+  be rewritten by the second final check. Accepted at the gate: a
+  placeholder typed inside a `# codes:` line is SCHEMA and COMMENT; the
+  placeholder check also reads a file that does not parse, as long as it can
+  be decoded.
 
 ### Block 32: the recorded box of the distance-kernel axes (D-053)
 
