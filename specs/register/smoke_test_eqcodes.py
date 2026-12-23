@@ -8,6 +8,7 @@ Checks, from the strongest oracle to the weakest
                           REGISTER OK with the counts expected
     test_problem_kinds    each seeded defect gives exactly the kinds of
                           problem that the definitions imply
+    test_links            symbolic links are refused, by check and diff alike
     test_convergence      skipped: not a discretisation
     test_invariants       whitespace that changes nothing, annotate, freeze
     test_line_structure   indentation, joined and split lines are reported
@@ -363,6 +364,25 @@ def test_problem_kinds():
         ("the like of a placeholder, of no code in force",
          source("    y = n + 1\n", "    y = n + 1  # <<NEU-XX#1.1>>\n"),
          {"RESIDUE"}),
+        ("a register file with an anchor and an alias",
+         lambda root: edit(root, "specs/register/units/base.yaml",
+                           "block: 31\n    change: revision 1",
+                           "block: &b 31\n    change: revision 1"),
+         {"SCHEMA", "RESIDUE", "COMMENT"}),
+        ("an alias that contains itself",
+         lambda root: write(root, "specs/register/units/z.yaml",
+                            "units: &u [*u]\n"), {"SCHEMA"}),
+        ("a register file named *.yml",
+         lambda root: write(root, "specs/register/units/z.yml",
+                            "units: []\n"), {"SCHEMA"}),
+        ("another file in units/",
+         lambda root: write(root, "specs/register/units/note.txt", ""),
+         {"SCHEMA"}),
+        ("a subfolder of units/",
+         lambda root: write(root, "specs/register/units/sub/a.yaml",
+                            "units: []\n"), {"SCHEMA"}),
+        (".gitkeep in units/",
+         lambda root: write(root, "specs/register/units/.gitkeep", ""), set()),
         ("a folder named like a register file",
          lambda root: (root / "specs/register/units/d.yaml").mkdir(),
          {"SCHEMA"}),
@@ -423,6 +443,65 @@ def test_problem_kinds():
         edit(root, MODEL_PATH, "(EL - V)", "(EL + V)")
         write(root, TABLE_PATH, b"")
         assert kinds(root) == {"MISSING", "RESIDUE", "COMMENT", "DATA"}
+
+
+def as_link(root, path):
+    """Moves a file aside and leaves a symbolic link to it."""
+    (root / path).rename(root / "aside")
+    (root / path).symlink_to(root / "aside")
+
+
+def git(root, *args):
+    done = subprocess.run(
+        ["git", "-C", str(root), "-c", "user.name=smoke",
+         "-c", "user.email=smoke@example.invalid",
+         "-c", "commit.gpgsign=false", "-c", "core.autocrlf=false",
+         "-c", "core.symlinks=true"]
+        + list(args), stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    assert done.returncode == 0, done.stdout
+    return done.stdout.decode("ascii", "replace").strip()
+
+
+def commit(root):
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "--allow-empty", "-m", "state")
+    return git(root, "rev-parse", "HEAD")
+
+
+def test_links():
+    """A file under control that is a symbolic link: SCHEMA, for `check` and
+    for `diff` alike, and nothing is written."""
+    areas = "areas: {NEU: n, SYN: s, DAT: d}\nwatch: [w.txt]\n"
+    files = {MODEL_PATH: MODEL, TABLE_PATH: TABLE, AREAS_PATH: areas,
+             "w.txt": "w\n"}
+    register = "specs/register/units/base.yaml"
+    for path in (register, "specs/register/residues.yaml", AREAS_PATH,
+                 MODEL_PATH, TABLE_PATH, "w.txt"):
+        with repository(files=files) as root:
+            git(root, "init", "-q")
+            as_link(root, path)
+            message = ("SCHEMA", path, "is a symbolic link")
+            assert message in eqcodes.check(root), path
+            at = commit(root)
+            code, lines = run(root, "diff", at, at)
+            assert code == 1 and "SCHEMA: %s: %s: %s" % (
+                (at[:12],) + message[1:]) in lines, (path, lines)
+            # Both read the same: the same kinds, but for those that `diff`
+            # does not print.
+            said = {line.split(":")[0] for line in lines}
+            assert said == kinds(root) - {"RESIDUE", "LAYOUT", "COMMENT"}, (
+                path, said, kinds(root))
+            for command in ("freeze", "annotate"):
+                assert run(root, command)[0] == 1, (path, command)
+            with contextlib.redirect_stderr(io.StringIO()):
+                for command in ("list", "digest", "render"):
+                    assert run(root, command) == (2, []), (path, command)
+            assert not (root / "specs/REGISTER.md").exists()
+    # A folder on the way that is a link: the same.
+    with repository() as root:
+        as_link(root, "model")
+        assert ("SCHEMA", MODEL_PATH, "is a symbolic link"
+                ) in eqcodes.check(root)
 
 
 def test_convergence():
@@ -667,6 +746,10 @@ def twin(x, y, n):
 
 @functools.lru_cache
 def one(x): return x*2
+
+
+def indented():
+\treturn 'aa bb cc dd ee'
 """
 
 
@@ -684,7 +767,8 @@ def twisted_units():
                                   "dg/dt = -g/tau_g : siemens")]),
         unit("AA-REL-01", [place("model", "x_S -= r_Sr", count=2)]),
         unit("AA-ONE-01", [place("one", "return x*2")]),
-    ]
+    ] + [unit("LNG-OBJCT%d-01" % k, [place("indented", text)])
+         for k, text in enumerate(("aa", "bb", "cc", "dd", "ee"))]
 
 
 def own_structural(text):
@@ -855,7 +939,9 @@ def mutate(root, path, units, edits, name):
     # drawn at random: the spaces inside a segment typed as a tab, the
     # exchanges of two segments of one unit, and the placeholders (typed at
     # some place, in the place of a segment, and there with the segment moved
-    # to some other place). Then random edits of every sort.
+    # to some other place), and the indentation of a statement under a
+    # `# codes:` line retyped, tabs as spaces and spaces as tabs. Then random
+    # edits of every sort.
     tabs = [("space to tab", clean[:at] + "\t" + clean[at + 1:])
              for own in segments.values() for a, b in own
              for at in range(a, b) if clean[at] == " "
@@ -880,7 +966,16 @@ def mutate(root, path, units, edits, name):
                           ("placeholder", gone),
                           ("placeholder", gone[:to] + clean[a:b] + gone[to:])]
     literal = re.compile(r"<<(?:%s)#\d+\.\d+>>" % "|".join(segments))
-    fixed = [case for cases in (tabs, swaps, typed)
+    retyped = []
+    for match in re.finditer(r"(?m)^[ \t]*# codes:.*\n([ \t]+)(?!# codes:)\S",
+                             clean):
+        indent = match.group(1)
+        wide = indent.expandtabs(8)
+        for new in (wide, "\t" * (len(wide) // 8) + " " * (len(wide) % 8)):
+            retyped.append(("indentation retyped", clean[:match.start(1)] + new
+                            + clean[match.end(1):]))
+    retyped = [case for case in retyped if case[1] != clean]
+    fixed = [case for cases in (tabs, swaps, typed, retyped)
              for case in rng.sample(cases, min(len(cases), edits // 10))]
     while counts["edits"] < edits:
         kind, text = fixed.pop() if fixed else random_edit(rng, clean, segments)
@@ -992,6 +1087,45 @@ def test_annotate_layout():
             "@functools.wraps(g)", "def h(x): return x*3"], rows
         compile("\n".join(rows), "m.py", "exec")
 
+    # A text in the header of its own scope: above the definition and its
+    # decorators, wherever the body stands and the signature ends. In `g` it
+    # joins the code of a text registered in the enclosing scope.
+    source = ("def f(x=K*2): return x\n\n\n"
+              "@wraps\n@cached(1)\ndef g(x=K*3):\n    return x\n\n\n"
+              "class C(Base):\n\n"
+              "    def h(y,\n          x=K*4):  # why\n        return x\n")
+    units = [unit("MOD-FF-01", [text_place("f", "x=K*2", "m.py")]),
+             unit("MOD-GG-01", [text_place("g", "x=K*3", "m.py")]),
+             unit("MOD-MM-01", [text_place("<module>", "def g(", "m.py")]),
+             unit("MOD-CC-01", [text_place("C", "(Base)", "m.py")]),
+             unit("MOD-HH-01", [text_place("C.h", "x=K*4", "m.py")])]
+    with repository(units, {"m.py": source}) as root:
+        once = read(root, "m.py")
+        assert once == (
+            "# codes: MOD-FF-01\ndef f(x=K*2): return x\n\n\n"
+            "# codes: MOD-GG-01 MOD-MM-01\n"
+            "@wraps\n@cached(1)\ndef g(x=K*3):\n    return x\n\n\n"
+            "# codes: MOD-CC-01\nclass C(Base):\n\n"
+            "    # codes: MOD-HH-01\n"
+            "    def h(y,\n          x=K*4):  # why\n        return x\n"), once
+        assert run(root, "check")[0] == 0
+        assert run(root, "annotate") == (0, [])
+        assert read(root, "m.py") == once
+
+    # Under a tab the 79 columns count it as 8 (five codes of 13 characters),
+    # and the same indentation typed as spaces is the same.
+    source = "def f():\n\ts = 'aa bb cc dd ee'\n\treturn s\n"
+    units = [unit("LNG-OBJCT%d-01" % k, [text_place("f", text, "m.py")])
+             for k, text in enumerate(("aa", "bb", "cc", "dd", "ee"))]
+    with repository(units, {"m.py": source}) as root:
+        rows = read(root, "m.py").splitlines()
+        assert sum("# codes:" in row for row in rows) == 2, rows
+        assert max(len(row.expandtabs(8)) for row in rows) <= 79, rows
+        write(root, "m.py", read(root, "m.py").replace(
+            "\ts =", "        s =").replace("\treturn", "        return"))
+        assert eqcodes.check(root) == [], eqcodes.check(root)
+        assert run(root, "annotate", "--dry-run") == (0, [])
+
     # A line written inside a text that spans two statements does not hide it.
     source = "def f(a, b):\n    c = a\n    d = b; e = 1\n    return c\n"
     units = [unit("MOD-TWO-01", [text_place("f", "c = a\nd = b", "m.py")]),
@@ -1001,20 +1135,6 @@ def test_annotate_layout():
 
 
 def test_diff():
-    def git(root, *args):
-        done = subprocess.run(
-            ["git", "-C", str(root), "-c", "user.name=smoke",
-             "-c", "user.email=smoke@example.invalid",
-             "-c", "commit.gpgsign=false", "-c", "core.autocrlf=false"]
-            + list(args), stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-        assert done.returncode == 0, done.stdout
-        return done.stdout.decode("ascii", "replace").strip()
-
-    def commit(root):
-        git(root, "add", "-A")
-        git(root, "commit", "-q", "--allow-empty", "-m", "state")
-        return git(root, "rev-parse", "HEAD")
-
     with repository() as root:
         git(root, "init", "-q")
         first = commit(root)
@@ -1151,10 +1271,24 @@ def test_contract():
         refused("digest")
         write(root, MODEL_PATH, whole)
         units_dir.rename(root / "elsewhere")
+        page = (root / "specs/REGISTER.md").read_bytes()
         for command in ("list", "digest", "render"):
             refused(command)
         assert run(root, "check")[0] == 1
         (root / "elsewhere").rename(units_dir)
+        # A SCHEMA problem: `render` leaves the page as it was.
+        whole = read(root, "specs/register/units/base.yaml")
+        edit(root, "specs/register/units/base.yaml", "kind: rule", "kind: law")
+        write(root, "specs/REGISTER.md", "old")
+        refused("render")
+        assert read(root, "specs/REGISTER.md") == "old"
+        write(root, "specs/register/units/base.yaml", whole)
+        write(root, "specs/REGISTER.md", page)
+        # An alias that contains itself ends every command, at once.
+        write(root, "specs/register/units/z.yaml", "units: &u [*u]\n")
+        for command in ("list", "digest", "render"):
+            refused(command)
+        (root / "specs/register/units/z.yaml").unlink()
         (root / "specs/REGISTER.md").unlink()
         (root / "specs/REGISTER.md").mkdir()
         refused("render")

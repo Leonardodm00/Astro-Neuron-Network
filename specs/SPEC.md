@@ -4712,6 +4712,24 @@ campaign's `job_args.json` `lib_dir`).
      8 spaces gives REGISTER OK), and the targeted edits of the mutation
      test include an indentation tab retyped as spaces under a `# codes:`
      line.
+- Amendment 7 (2026-12-23, D-056 [orchestrator]; the implementer's issue on
+  amendment 6, item 6, shown on three definitions: the tool wrote the line
+  only when the body stood on the line of the `def`).
+  1. Item 6 holds as written, and the tool is made to do it: a text that
+     starts anywhere in the header of its own scope (from the line of the
+     `def` or `class` to the line before the first statement of the body,
+     continued signatures included) gets its `# codes:` line above that
+     definition and above its decorators. One smoke-test case: a body on the
+     next line, and a signature continued over two lines. No fingerprint,
+     residue or digest changes.
+  2. Confirmed as the implementer chose them: a symbolic link anywhere on
+     the path below the root counts; a link is not followed (a linked source
+     is SCHEMA and MISSING, a linked register file SCHEMA and its units are
+     not read); `residues.yaml` or `areas.yaml` that exists and is not a
+     regular file is SCHEMA; anchors and aliases are refused in `areas.yaml`
+     (SCHEMA) and in `residues.yaml` (unreadable: RESIDUE); `load_register`
+     raises for the forbidden entries of `units/`; a temporary file an
+     editor leaves in `units/` is SCHEMA.
 - Register content, first registration (2026-12-23, D-052, D-056
   [orchestrator]; the plan approved by the author on 2026-12-23). Source: the
   inventory drafts `specs/inventory/2026-12-23/` (taken at commit 88de37e;
@@ -4766,6 +4784,20 @@ campaign's `job_args.json` `lib_dir`).
      registers (1,000 edits, 0 escapes, 0 reports without cause).
      `annotate`, `freeze`, `areas.yaml` and `render` on the branch are the
      orchestrator's, after the four files are merged and checked together.
+  9. Settled on the writers' reports (2026-12-23, [orchestrator]). The stem
+     RNG-TOPO was proposed by the two driver inventories for two things
+     (verified in the code): it stays with the three generators of the
+     topology draws (`build_topology` in `HPC_single_run.py`:
+     `np.random.default_rng` of `seed_neuron`, `seed_synapse`,
+     `seed_astro`); the seed root of a topology in the sweep
+     (`topo_seed_base` drawn from the master generator in `main` of
+     `HPC_main_sweep.py`) is RNG-TROOT. Both `reach: both`, kind `scheme`;
+     each names the other and RNG-TOPOFF in `mirrors` only if it is the same
+     mathematics written twice, which it is not: no `mirrors` between them.
+     Mirrors across register files, added once all four files exist:
+     NEU-BIAS with RNG-BIAS and SWP-BIAS (the per-neuron bias draw);
+     NET-XYLIB with TOP-NPOS and TOP-APOS (the positions the drivers
+     overwrite). `mirrors` are written on both sides.
 - Identification codes: the tool's own algorithms (normalisation,
   fingerprint, residue) are registered with the second inventory.
 - Change scope: none (new files only).
