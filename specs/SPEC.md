@@ -2520,6 +2520,11 @@ first said Sigma on [2, 15] mV with a SIGMA_FLOOR check, D-007, superseded]
 
 ### Block 18: the ranges of campaign lcdup15 n02, the handoff's extended box (amends Block 4)
 
+[amended 2026-12-23, D-046, D-047] This entry stays the record of campaign
+n02. For campaign n03 the default tag, the default of RANGES (`n03`) and the
+row of x0 in the ranges check are Block 30; where this entry states a default
+that Block 30 replaces, Block 30 holds.
+
 [rewritten 2026-12-04, D-009] The first version of this block (Sigma floor
 2 mV, `apply_sigma_floor_patch.py`, `smoke_test_sigma_floor.py`, the
 launcher's SIGMA_FLOOR; D-007; branch `sci/linddup-replay` at c49de50) is
@@ -4105,7 +4110,12 @@ campaign's `job_args.json` `lib_dir`).
   every file not named above. In the launcher: for every QUEUES_SPEC that
   names each queue once on one line, and for an unset or empty QUEUES_SPEC,
   the banner, the qsub lines, the seeds and the provenance file are those of
-  156f07d; so are the default launch, the pilot and every other refusal.
+  156f07d (but for the line of the provenance file that holds the sha256 of
+  `launch_LCDUP.sh` itself, which changed; second final check, S1); so are
+  the default launch, the pilot and every other refusal. A list that
+  repeats a queue is refused where the queues are read, so before the
+  ranges check and before a later malformed item is reported (second
+  change audit).
 - The patch (`apply_n03_x0_patch.py`), on the folder's `HPC_main_sweep.py`
   after the freeze, box and n02 ranges patches (their order among
   themselves is Block 18's; this patch does not depend on them). In the
@@ -4304,6 +4314,15 @@ campaign's `job_args.json` `lib_dir`).
   pass, 2 skip; `apply_n03_x0_patch.py --self-test` PASS; byte checks
   clean. The stage's page in `specs/roadmap/` reads the specification
   from `main`, so it shows Block 30 as planned until the branch is merged.
+  Second round, on amendment 1 (156f07d to b291ac1, Opus):
+  `specs/change_audits/2026-12-23_0945_block30_amendment1.md`, ONLY THE
+  DECLARED CHANGE, no finding, nothing lost (77 launcher cases equal between
+  the two versions); `specs/test_reports/2026-12-23_0945_incremental.md`,
+  PASS WITH ISSUES with no BLOCKER, MAJOR or MINOR: one NOTE older than this
+  block (F1: TARGET is not validated; a TARGET that is not an integer makes
+  the launcher submit nothing, write a provenance file and exit 0; left, no
+  command of `APPLY_LCDUP.txt` sets TARGET) and two gaps of wording, closed
+  in this entry and in Block 18.
 
 ## 6. Pipeline entry points
 
