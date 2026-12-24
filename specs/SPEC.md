@@ -5001,6 +5001,44 @@ campaign's `job_args.json` `lib_dir`).
      Areas (the orchestrator's file): NET also covers the random cell
      positions of the library; AIC also covers the initial values of the
      release units.
+  13. Result and change scope of the corrections (2026-12-24) [SANDBOX:
+     python 3.13.18, PyYAML 6.0.3, numpy 2.5.5]. The four writers applied
+     item 12 to their files (each confirmed the findings against the code
+     before writing; their reports name every finding applied or not);
+     gated and merged by the orchestrator: 276 codes in force (56 neuron
+     and synapse, 77 astrocyte and couplings, 16 network, 127 drivers), 427
+     places, 441 place fingerprints in 71 symbols; by reach 138 both, 122
+     full, 3 neuronal, 13 by option; 275 codes at revision 01 and
+     PRI-KERBOX at 02; every stem once; every `mirrors` entry on both
+     sides; digest `6296f4a67976`. Added: SYN-MODE, AST-PDEF, GLT-PDEF,
+     REC-TMETA, REC-JARGS. Removed: TOP-VPOLY (plotting). The link the
+     project adopted the codes for is now written: SYN-KAMPA, SYN-KNMDA,
+     SYN-RAA, SYN-RAN and SYN-AHILL mirror each other (the Hill increment
+     of the receptors at a presynaptic spike and, by rule A, at an
+     asynchronous release); its writer evaluated the registered texts on
+     2,000 random inputs and found the two increments equal (0 in Python,
+     at most 1.1e-16 with the C++ function compiled alone).
+     `freeze` refused the corrected texts until the nine codes whose
+     registered places changed were named (`--reregister SYN-XINI-01
+     AST-GJLNK-01 AIC-LINK-01 AST-EXO-01 RNG-INST-01 RNG-APPLY-01
+     STA-LINKS-01 REC-KASY-01 REC-MANIF-01`); then REGISTER OK and an empty
+     `annotate --dry-run`. Run by the orchestrator after the merge: the
+     kernel smoke tests, the n02 and n03 campaign smoke tests, the rule A
+     patcher's report on a clone (REFERENCE 1, RULE A 2, exit 0), its smoke
+     test (77 passed) and `smoke_test_async_receptors.py --no-sim` (38
+     passed, 4 skipped). By the writers only: the mutation test on each
+     source file with the corrected register (1,000 edits each, 0 escapes,
+     0 reports without cause).
+     Change scope (for the change audit). Changes: the four files of
+     `specs/register/units/`, `specs/register/residues.yaml`,
+     `specs/REGISTER.md`; in the three source files, `# codes:` comment
+     lines only, rewritten by `annotate` for the units added, removed or
+     delimited anew (`ASD_fun_BD_cpp.py` 114 lines before and 115 after,
+     `HPC_single_run.py` 95 and 91, `HPC_main_sweep.py` 66 and 68). Must
+     not change: every other byte of the three source files; what any run
+     computes, draws, records or prints; every other file under `hpc/`.
+     As after the first registration, the SHA-256 of the three files
+     changes with the comment lines.
 - Amendment 8 (2026-12-24, D-062 [orchestrator]; review of the register as
   a whole, findings G1 to G6 of
   `specs/register_reviews/2026-12-24_network_and_whole.md`).
