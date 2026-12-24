@@ -5123,7 +5123,23 @@ campaign's `job_args.json` `lib_dir`).
   consequences: a sweep given a NaN or an infinite kernel edge, or a `p0`
   edge outside [0, 1], now stops at once with this error, also under
   `conn_rule = flat`, where the box is not used and such a sweep ran before.
-- Status: drafted.
+- Status: implemented and verified by the orchestrator (a single block,
+  written inline), 2026-12-24 [SANDBOX: python 3.13.18, numpy 2.5.5,
+  matplotlib 3.11.2]; code commit be1c76e, register revision 14b8256.
+  `smoke_test_kernel_box.py` 9 pass, 1 skip (convergence);
+  `smoke_test_kernel_record.py` 7 pass, 1 skip, after its value of `p0_hi`
+  was changed (it failed one check with 1.0, the default edge, and uses
+  0.95); `smoke_test_param_recording.py` 123 checks, and
+  `smoke_test_seed_allocation.py` 47 checks, pass unchanged; the n02 and n03
+  campaign smoke tests pass (6 pass 1 skip; 7 pass 2 skip). Register: before
+  the revision `check` reported MISSING for PRI-KERBOX-01, RESIDUE for the
+  function (its docstring) and the file, and COMMENT for the two
+  `# codes:` lines; after it REGISTER OK, 272 codes in force, digest
+  `4e3b6e1efa45` (was `3a8dd97c3277`); `diff 77415e0 HEAD` prints REVISED:
+  PRI-KERBOX-01 -> PRI-KERBOX-02 and the three residues. Not run: a sweep
+  through `main` with an invalid option (the function is called directly);
+  davinci. Independent final check and change audit: see the reports of
+  2026-12-24.
 
 ## 6. Pipeline entry points
 
