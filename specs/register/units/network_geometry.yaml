@@ -259,8 +259,6 @@ units:
     stated_in: docs/project/ANN_model_dossier/01_network_architecture.md, section
       6
     reach: full
-    mirrors:
-      - NET-SICCAP
     places:
       - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
         symbol: voronoi_astro_gj_pairs
@@ -276,7 +274,7 @@ units:
         block: 31
         change: first registration
         evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_network_and_whole.md,
-          N5, rules c, e of SPEC Block 31, item 12)
+          N5, rule e of SPEC Block 31, item 12)
   - code: NET-GJBID-01
     name: each gap junction in both directions
     kind: rule
@@ -409,8 +407,6 @@ units:
       which keeps every pair.
     stated_in: specs/SPEC.md, Block 12 (no cap)
     reach: full
-    mirrors:
-      - NET-GJCAP
     label: SIC_SCHEME
     places:
       - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
@@ -432,7 +428,7 @@ units:
         block: 31
         change: first registration
         evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_network_and_whole.md,
-          N1, rules c, e of SPEC Block 31, item 12)
+          N1, rule e of SPEC Block 31, item 12)
   - code: NET-SICTWO-01
     name: 'two cells only: one neuron and one astrocyte'
     kind: rule
