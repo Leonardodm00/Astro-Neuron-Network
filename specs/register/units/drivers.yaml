@@ -4933,3 +4933,23 @@ units:
     change: first registration
     evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_sweep.md,
       S10; specs/SPEC.md Block 31, item 12, rule e)
+- code: TOP-VPOLY-01
+  name: finite Voronoi polygons clipped to the arena (doubtful)
+  kind: algorithm
+  statement: 'Retired. It registered _voronoi_finite_polygons_2d of HPC_single_run.py, which closes
+    the infinite Voronoi regions and clips them to the arena for the figures only. Plotting is not
+    registered (SPEC Block 31, register content, item 12 h); its lines are in the residue.'
+  reach: full
+  status: retired
+  retired:
+    date: "2026-12-24"
+    commit: "38584b3"
+    decision: "D-062"
+    reason: serves figures only; plotting is not registered (review of 2026-12-24, single-run report, F6)
+  history:
+  - rev: "01"
+    date: "2026-12-23"
+    commit: "37fd747"
+    decision: "D-052"
+    block: 31
+    change: first registration

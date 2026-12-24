@@ -4930,12 +4930,14 @@ campaign's `job_args.json` `lib_dir`).
      `specs/register_reviews/2026-12-24_*.md`. All five: HOLDS WITH
      CORRECTIONS; 2 entries WRONG (AIC-DUNIT, TOP-CALL), the others
      imprecise or not compliant in a field. No source file changes in this
-     wave. Rules settled on their findings:
+     wave except the `# codes:` comment lines that `annotate` rewrites
+     (item 13). Rules settled on their findings:
      a. A correction of the register that changes no source file keeps the
         code at its revision: revision 01 is the first registration as
         corrected, and each corrected unit gets `evidence: corrected after
         the review of 2026-12-24 (<report>, <finding IDs>)` in its
-        revision 01. A new revision is for a change of the code.
+        revision 01, or the rule of this item when no finding names it.
+        A new revision is for a change of the code.
      b. `reach` names the modes in which the unit's result is used by the
         run. A unit that is also executed in another mode without effect
         keeps the mode where it has effect, and its statement says so. A
@@ -4982,8 +4984,10 @@ campaign's `job_args.json` `lib_dir`).
         states when it is read (Brian2's schedule: the slot and whether the
         state has been updated in that step).
      h. Plotting is not registered: TOP-VPOLY, which serves figures only,
-        leaves the register (its lines go to the residue); copies of a
-        registered computation inside figure code are not places.
+        leaves the register (its lines go to the residue) and is kept
+        there as `status: retired`, so that the code leaves a trace and
+        its stem is not used again; copies of a registered computation
+        inside figure code are not places.
      i. New units: SYN-MODE (the rule that selects the release model by the
         mode string); AST-PDEF and GLT-PDEF (the library defaults copied to
         each astrocyte and each release unit, as NEU-PDEF and SYN-PDEF do);
@@ -5038,7 +5042,19 @@ campaign's `job_args.json` `lib_dir`).
      not change: every other byte of the three source files; what any run
      computes, draws, records or prints; every other file under `hpc/`.
      As after the first registration, the SHA-256 of the three files
-     changes with the comment lines.
+     changes with the comment lines, and their line numbers shift (by up
+     to +1, -4 and +2 lines).
+     Declared after the change audit
+     (`specs/change_audits/2026-12-24_1900_register_corrections.md`, ONLY
+     THE DECLARED CHANGE): mirror pairs added by the writers under rule c
+     and not named above: SYN-YS with SYN-YA and SYN-YSK with SYN-YAK (the
+     same released amount enters both pools; the first is the weakest),
+     SYN-RAA with SYN-RAN, SYN-INMDA with SYN-ISIC, STA-MFRN with STA-NRATE
+     and STA-RATE, PRI-THBOX with PRI-TOTHET, and the groups of the live
+     astrocyte equations with their initial-state copies; `reach` changed
+     by rule b without a review finding: SYN-YA, SYN-YAK, KEEP-MIXAST,
+     KEEP-OLDMAN and REC-GATE from both to full. TOP-VPOLY-01 is retired,
+     not deleted.
 - Amendment 8 (2026-12-24, D-062 [orchestrator]; review of the register as
   a whole, findings G1 to G6 of
   `specs/register_reviews/2026-12-24_network_and_whole.md`).

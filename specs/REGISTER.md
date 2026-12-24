@@ -4310,12 +4310,14 @@ generator of its own, default_rng(seed_synapse), the seed of rng_s too
 | TOP-SIC-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
 | TOP-SIZEA-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_single_run.md, F2, F20; specs/SPEC.md Block 31, item 12, rule b) |  |
 | TOP-SIZEN-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_single_run.md, F20) |  |
+| TOP-VPOLY-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
 | TOP-WEIB-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_network_and_whole.md, N8; specs/SPEC.md Block 31, item 12, rule g) |  |
 
 ## 4. Retired codes
 
 | Code (last revision) | Name | Retired on | Commit | Decision | What replaced it, or why it went |
 |---|---|---|---|---|---|
+| TOP-VPOLY-01 | finite Voronoi polygons clipped to the arena (doubtful) | 2026-12-24 | 38584b3 | D-062 | serves figures only; plotting is not registered (review of 2026-12-24, single-run report, F6) |
 
 ## 5. Residues
 
