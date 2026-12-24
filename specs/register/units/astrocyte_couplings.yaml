@@ -18,6 +18,7 @@ units:
     reach: full
     mirrors:
       - AIC-DGAMA
+      - AIC-QGAMA
     places:
       - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
         symbol: Astrocyte_Group
@@ -35,7 +36,7 @@ units:
         block: 31
         change: first registration
         evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
-          R9, R17, SPEC Block 31 item 12 g)
+          R9, SPEC Block 31 item 12 c, g)
   - code: AST-IP3-01
     name: IP3 balance
     kind: equation
@@ -87,7 +88,6 @@ units:
     reach: option:astro_exo_flux
     mirrors:
       - AIC-DEXO
-      - AST-GJFLX
     places:
       - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
         symbol: Astrocyte_Group
@@ -116,7 +116,7 @@ units:
         block: 31
         change: first registration
         evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
-          R11, SPEC Block 31 item 12 b, g)
+          R11, SPEC Block 31 item 12 b, c, g)
   - code: AST-CA-01
     name: Calcium balance
     kind: equation
@@ -158,8 +158,6 @@ units:
     mirrors:
       - AIC-DHGAT
       - AIC-QHGAT
-      - CPL-SICR
-      - SYN-NMDAR
     places:
       - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
         symbol: Astrocyte_Group
@@ -172,7 +170,7 @@ units:
         block: 31
         change: first registration
         evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
-          SPEC Block 31 item 12 c, g)
+          SPEC Block 31 item 12 g)
   - code: AST-MINF-01
     name: Steady activation of the IP3 receptor
     kind: equation
@@ -314,9 +312,6 @@ units:
     stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
       section 2, "Two thresholds"; specs/SPEC.md Block 13
     reach: full
-    mirrors:
-      - GLT-THR
-      - NEU-THR
     places:
       - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
         symbol: Astrocyte_Group
@@ -339,8 +334,6 @@ units:
     stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
       section 2, "Two thresholds"; specs/SPEC.md Block 13
     reach: full
-    mirrors:
-      - GLT-RFR
     places:
       - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
         symbol: Astrocyte_Group
@@ -353,7 +346,7 @@ units:
         block: 31
         change: first registration
         evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
-          R5)
+          R5, SPEC Block 31 item 12 c)
   - code: AST-GJFLX-01
     name: IP3 flux through one gap junction
     kind: coupling
@@ -364,9 +357,6 @@ units:
     stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
       section 2, eq. A5
     reach: full
-    mirrors:
-      - AST-EXO
-      - AIC-DEXO
     places:
       - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
         symbol: Astrocyte_Group
@@ -381,7 +371,7 @@ units:
         block: 31
         change: first registration
         evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
-          SPEC Block 31 item 12 g)
+          SPEC Block 31 item 12 c, g)
   - code: AST-GJSUM-01
     name: Sum of the gap-junction fluxes onto an astrocyte
     kind: coupling
@@ -392,11 +382,6 @@ units:
     stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
       section 2, eq. A5
     reach: full
-    mirrors:
-      - CPL-GASYN
-      - CPL-SICSM
-      - SYN-SUMA
-      - SYN-SUMN
     places:
       - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
         symbol: Astrocyte_Group
@@ -412,7 +397,7 @@ units:
         block: 31
         change: first registration
         evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
-          R6, SPEC Block 31 item 12 c)
+          R6)
   - code: AST-GJNUM-01
     name: Numerical setting of the gap-junction group (doubtful)
     kind: scheme
@@ -450,11 +435,6 @@ units:
     stated_in: docs/project/ANN_model_dossier/01_network_architecture.md section
       6
     reach: full
-    mirrors:
-      - CPL-SALNK
-      - CPL-ASLNK
-      - CPL-SICLK
-      - SYN-EDGE
     places:
       - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
         symbol: Astrocyte_Group
@@ -470,7 +450,7 @@ units:
         block: 31
         change: first registration
         evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
-          R10, SPEC Block 31 item 12 c)
+          R10)
   - code: AST-POS-01
     name: Random astrocyte positions
     kind: algorithm
@@ -482,8 +462,6 @@ units:
     stated_in: docs/project/ANN_model_dossier/01_network_architecture.md section
       2 (positions as drawn by the pipeline)
     reach: full
-    mirrors:
-      - NEU-POS
     places:
       - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
         symbol: Astrocyte_Group
@@ -499,7 +477,7 @@ units:
         block: 31
         change: first registration
         evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
-          R15, SPEC Block 31 item 12 c, g)
+          R15, SPEC Block 31 item 12 g)
   - code: AST-PDEF-01
     name: library values written to the per-astrocyte parameters
     kind: rule
@@ -562,9 +540,6 @@ units:
     stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
       section 3, eq. A8
     reach: full
-    mirrors:
-      - SYN-USR
-      - SYN-UAR
     places:
       - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
         symbol: Gliotransmission
@@ -577,7 +552,7 @@ units:
         block: 31
         change: first registration
         evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
-          R16, SPEC Block 31 item 12 c, e, g)
+          R16, SPEC Block 31 item 12 e, g)
   - code: GLT-CLINK-01
     name: Calcium read by the release unit
     kind: coupling
@@ -612,9 +587,6 @@ units:
     stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
       section 3; specs/SPEC.md Block 13
     reach: full
-    mirrors:
-      - AST-EVTH
-      - NEU-THR
     places:
       - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
         symbol: Gliotransmission
@@ -638,8 +610,6 @@ units:
     stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
       section 3; specs/SPEC.md Block 13
     reach: full
-    mirrors:
-      - AST-EVRF
     places:
       - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
         symbol: Gliotransmission
@@ -652,7 +622,7 @@ units:
         block: 31
         change: first registration
         evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
-          R5)
+          R5, SPEC Block 31 item 12 c)
   - code: GLT-REL-01
     name: Gliotransmitter released at an event
     kind: rule
@@ -897,11 +867,6 @@ units:
     stated_in: docs/project/ANN_model_dossier/01_network_architecture.md section
       5
     reach: full
-    mirrors:
-      - AST-GJLNK
-      - CPL-ASLNK
-      - CPL-SICLK
-      - SYN-EDGE
     places:
       - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
         symbol: Synapse_to_astro
@@ -917,8 +882,6 @@ units:
         decision: D-052
         block: 31
         change: first registration
-        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
-          SPEC Block 31 item 12 c)
   - code: CPL-GASYN-01
     name: Gliotransmitter seen by a synapse
     kind: coupling
@@ -928,11 +891,6 @@ units:
     stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
       section 3, eq. A10
     reach: full
-    mirrors:
-      - AST-GJSUM
-      - CPL-SICSM
-      - SYN-SUMA
-      - SYN-SUMN
     places:
       - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
         symbol: Astro_to_Syn
@@ -945,7 +903,7 @@ units:
         block: 31
         change: first registration
         evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
-          R6, SPEC Block 31 item 12 c)
+          R6)
   - code: CPL-ASLNK-01
     name: Astrocyte-to-synapse link table
     kind: coupling
@@ -954,11 +912,6 @@ units:
     stated_in: docs/project/ANN_model_dossier/01_network_architecture.md section
       5, item 3
     reach: full
-    mirrors:
-      - AST-GJLNK
-      - CPL-SALNK
-      - CPL-SICLK
-      - SYN-EDGE
     places:
       - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
         symbol: Astro_to_Syn
@@ -972,8 +925,6 @@ units:
         decision: D-052
         block: 31
         change: first registration
-        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
-          SPEC Block 31 item 12 c)
   - code: CPL-ASNUM-01
     name: Numerical setting of the astrocyte-to-synapse group (doubtful)
     kind: scheme
@@ -1009,10 +960,6 @@ units:
     stated_in: specs/SPEC.md Block 12; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
       section 4, eq. A11
     reach: full
-    mirrors:
-      - SYN-AHILL
-      - SYN-KAMPA
-      - SYN-KNMDA
     label: SIC_SCHEME
     places:
       - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
@@ -1027,7 +974,7 @@ units:
         block: 31
         change: first registration
         evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
-          R16, SPEC Block 31 item 12 c, e, g)
+          R16, SPEC Block 31 item 12 e, g)
   - code: CPL-SICR-01
     name: 'SIC: open receptors'
     kind: equation
@@ -1037,11 +984,6 @@ units:
     stated_in: specs/SPEC.md Block 12; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
       section 4, eq. A11
     reach: full
-    mirrors:
-      - AST-HGATE
-      - AIC-DHGAT
-      - AIC-QHGAT
-      - SYN-NMDAR
     label: SIC_SCHEME
     places:
       - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
@@ -1055,7 +997,7 @@ units:
         block: 31
         change: first registration
         evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
-          R16, R17, SPEC Block 31 item 12 e, g)
+          R16, SPEC Block 31 item 12 e, g)
   - code: CPL-SICSM-01
     name: 'SIC: sum over the partner astrocytes'
     kind: coupling
@@ -1065,11 +1007,6 @@ units:
     stated_in: specs/SPEC.md Block 12; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
       section 4, eq. A12
     reach: full
-    mirrors:
-      - AST-GJSUM
-      - CPL-GASYN
-      - SYN-SUMA
-      - SYN-SUMN
     label: SIC_SCHEME
     places:
       - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
@@ -1083,7 +1020,7 @@ units:
         block: 31
         change: first registration
         evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
-          R6, SPEC Block 31 item 12 c)
+          R6)
   - code: CPL-SICLK-01
     name: 'SIC: link table'
     kind: coupling
@@ -1092,11 +1029,6 @@ units:
     stated_in: specs/SPEC.md Block 12; docs/project/ANN_model_dossier/01_network_architecture.md
       section 7
     reach: full
-    mirrors:
-      - AST-GJLNK
-      - CPL-SALNK
-      - CPL-ASLNK
-      - SYN-EDGE
     label: SIC_SCHEME
     places:
       - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
@@ -1116,8 +1048,6 @@ units:
         decision: D-052
         block: 31
         change: first registration
-        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
-          SPEC Block 31 item 12 c)
   - code: CPL-SICI0-01
     name: 'SIC: initial state'
     kind: rule
@@ -1319,6 +1249,9 @@ units:
       the build-time start (AIC-STEAD), which both drivers overwrite before the run.
     stated_in: specs/SPEC.md Block 13 (named there as the former start)
     reach: full
+    mirrors:
+      - AST-GAMMA
+      - AIC-DGAMA
     places:
       - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
         symbol: _astrocyte_steady_state.rhs
@@ -1331,7 +1264,7 @@ units:
         block: 31
         change: first registration
         evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
-          R17, SPEC Block 31 item 12 b)
+          SPEC Block 31 item 12 b)
   - code: AIC-QIP3-01
     name: 'Quiescent state: IP3 balance'
     kind: equation
@@ -1399,8 +1332,6 @@ units:
     mirrors:
       - AST-HGATE
       - AIC-DHGAT
-      - CPL-SICR
-      - SYN-NMDAR
     places:
       - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
         symbol: _astrocyte_steady_state.rhs
@@ -1413,7 +1344,7 @@ units:
         block: 31
         change: first registration
         evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
-          SPEC Block 31 item 12 b, c)
+          SPEC Block 31 item 12 b)
   - code: AIC-QINT-01
     name: 'Quiescent state: integration and final value'
     kind: algorithm
@@ -1519,8 +1450,6 @@ units:
     stated_in: specs/SPEC.md Block 13; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
       section 5
     reach: full
-    mirrors:
-      - AIC-GLREF
     label: ASTRO_IC_SCHEME
     places:
       - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
@@ -1534,7 +1463,7 @@ units:
         block: 31
         change: first registration
         evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
-          R5, SPEC Block 31 item 12 c, g)
+          R5, SPEC Block 31 item 12 g)
   - code: AIC-DUNIT-01
     name: 'Driven state: constants in uM and s (doubtful)'
     kind: rule
@@ -1635,7 +1564,7 @@ units:
         block: 31
         change: first registration
         evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
-          R17, SPEC Block 31 item 12 c)
+          SPEC Block 31 item 12 c)
   - code: AIC-DMINF-01
     name: 'Driven state: m_inf'
     kind: equation
@@ -1735,7 +1664,6 @@ units:
     reach: full
     mirrors:
       - AST-EXO
-      - AST-GJFLX
     label: ASTRO_IC_SCHEME
     places:
       - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
@@ -1754,7 +1682,7 @@ units:
         block: 31
         change: first registration
         evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
-          SPEC Block 31 item 12 b)
+          SPEC Block 31 item 12 b, c)
   - code: AIC-DGAMA-01
     name: 'Driven state: receptors'
     kind: equation
@@ -1765,6 +1693,7 @@ units:
     reach: full
     mirrors:
       - AST-GAMMA
+      - AIC-QGAMA
     label: ASTRO_IC_SCHEME
     places:
       - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
@@ -1778,8 +1707,6 @@ units:
         decision: D-052
         block: 31
         change: first registration
-        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
-          SPEC Block 31 item 12 c)
   - code: AIC-DIP3-01
     name: 'Driven state: IP3 balance'
     kind: equation
@@ -1841,8 +1768,6 @@ units:
     mirrors:
       - AST-HGATE
       - AIC-QHGAT
-      - CPL-SICR
-      - SYN-NMDAR
     label: ASTRO_IC_SCHEME
     places:
       - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
@@ -1855,8 +1780,6 @@ units:
         decision: D-052
         block: 31
         change: first registration
-        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
-          SPEC Block 31 item 12 c)
   - code: AIC-DINT-01
     name: 'Driven state: integration'
     kind: algorithm
@@ -2106,8 +2029,6 @@ units:
     stated_in: specs/SPEC.md Block 13; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
       section 5
     reach: full
-    mirrors:
-      - AIC-ASREF
     label: ASTRO_IC_SCHEME
     places:
       - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
@@ -2121,7 +2042,7 @@ units:
         block: 31
         change: first registration
         evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
-          R5, SPEC Block 31 item 12 c)
+          R5)
   - code: AIC-GA0-01
     name: Initial gliotransmitter
     kind: rule
