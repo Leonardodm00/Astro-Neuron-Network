@@ -5210,8 +5210,13 @@ campaign's `job_args.json` `lib_dir`).
   zero `d0_conn` and a non-positive `beta_conn` are accepted as before.
 - Inputs: `args`, any object with the six optional attributes (float or
   None). Outputs: as under Public API.
-- Where it acts: `main` calls the function once, before the pool is created
-  and before any draw, whatever `conn_rule` is; `build_axis_declaration`
+- Where it acts: `main` calls the function once, right after the
+  rebuild-only branch: after the output folder is made and before anything
+  is written into it (`job_args.json`, the scratch folder), before the pool
+  is created and before any draw, whatever `conn_rule` is [amended
+  2026-12-24 on the final check, F1: the call stood after `job_args.json`
+  was written, so a refused relaunch into a folder that held a finished
+  task overwrote that task's record]; `build_axis_declaration`
   calls it under `conn_rule == 'weibull'` (Block 32). The `ValueError` is not
   caught: the sweep ends with a traceback and a non-zero exit status.
 - Library calls relied on: `numpy.isfinite`.
@@ -5271,6 +5276,23 @@ campaign's `job_args.json` `lib_dir`).
   [0, 1]"), and is refused either way; under the flat rule a newly refused
   sweep stops after `job_args.json` is written and before the manifest, as
   an inverted pair already did.
+- Amendment 1 (2026-12-24, D-060 [orchestrator]; final check
+  `specs/test_reports/2026-12-24_1500_incremental.md`, F1 and F3, PASS WITH
+  ISSUES, no BLOCKER and no MAJOR). Changes: in `main`, the statement
+  `kernel_bounds = _apply_kernel_overrides(args)`, its comment and its
+  `# codes:` line move from after the master generator to right after the
+  rebuild-only branch, and the comment says why; the six options get a help
+  text; the smoke test gains `test_refused_before_any_write` (through
+  `main`, flat rule, three invalid boxes: non-zero exit, the `ValueError`
+  on standard error, nothing written, an existing `job_args.json`
+  unchanged). Must not change: the box, the draws and every record of a
+  sweep with a valid box (the function is pure and reads only `args`); the
+  rebuild-only mode, which does not read the box; everything else in the
+  file. Declared consequence: a sweep with an invalid box, inverted pairs
+  included, now leaves the output folder as it found it, apart from
+  creating it. Left open, put to the author (final check F2): a negative
+  `d0_conn` runs to the end with no connection at all, and a `beta_conn` of
+  0 runs.
 - Status: implemented and verified by the orchestrator (a single block,
   written inline), 2026-12-24 [SANDBOX: python 3.13.18, numpy 2.5.5,
   matplotlib 3.11.2]; code commit be1c76e, register revision 14b8256.

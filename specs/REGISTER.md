@@ -1785,7 +1785,9 @@ beta_hi that is not None replaces its edge. For each row in order (p0_conn,
 d0_conn, beta_conn) ValueError is raised at the first of: an edge that is not
 finite (numpy.isfinite False; low edge tested before high); for row 0 (p0_conn)
 an edge outside [0, 1] (low before high); a low edge above its high edge.
-Otherwise b is returned. main: kernel_bounds = _apply_kernel_overrides(args).
+Otherwise b is returned. main: kernel_bounds = _apply_kernel_overrides(args),
+right after the rebuild-only branch and before anything is written into the
+output folder, under either connection rule.
 ```
 
 ### PRI-KERDRW-01
@@ -3810,7 +3812,7 @@ ASD_fun_BD_cpp.weibull_connections.
 | PRI-FREEZE-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
 | PRI-GATEP-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
 | PRI-KERBOX-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| PRI-KERBOX-02 | 2026-12-24 | be1c76e | D-060 | 33 | refuses an edge that is not finite and an edge of p0_conn outside [0, 1] | SPEC Block 33; smoke_test_kernel_box.py |  |
+| PRI-KERBOX-02 | 2026-12-24 | be1c76e | D-060 | 33 | refuses an edge that is not finite and an edge of p0_conn outside [0, 1]; the box is built in main before anything is written into the output folder | SPEC Block 33; smoke_test_kernel_box.py |  |
 | PRI-KERDRW-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
 | PRI-LOGAX-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
 | PRI-THBOX-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
@@ -3998,7 +4000,7 @@ As frozen in `specs/register/residues.yaml`.
 | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py` | `sic_pairs` | `12aa6c49e380df62` |
 | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py` | `voronoi_astro_gj_pairs` | `ad47dad66acd1730` |
 | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py` | `weibull_connections` | `7bdec4b402e7a178` |
-| `hpc/Phenomenological_finalv1/HPC_main_sweep.py` | whole file | `baf15df04abf1cf0` |
+| `hpc/Phenomenological_finalv1/HPC_main_sweep.py` | whole file | `c950ce7eb5b68848` |
 | `hpc/Phenomenological_finalv1/HPC_main_sweep.py` | `_apply_kernel_overrides` | `7ee6e1646aaacc20` |
 | `hpc/Phenomenological_finalv1/HPC_main_sweep.py` | `_compute_param_bounds_theta` | `f944b42eb1a20076` |
 | `hpc/Phenomenological_finalv1/HPC_main_sweep.py` | `_grp` | `74f29aa794a04abf` |
@@ -4010,7 +4012,7 @@ As frozen in `specs/register/residues.yaml`.
 | `hpc/Phenomenological_finalv1/HPC_main_sweep.py` | `_worker_entry_wrapped` | `30005dc5e5b296c0` |
 | `hpc/Phenomenological_finalv1/HPC_main_sweep.py` | `build_axis_declaration` | `9c580e5d5e7b649b` |
 | `hpc/Phenomenological_finalv1/HPC_main_sweep.py` | `conn_record_keys` | `b65ff2ce4c04f523` |
-| `hpc/Phenomenological_finalv1/HPC_main_sweep.py` | `main` | `aa03a2d94cd301b3` |
+| `hpc/Phenomenological_finalv1/HPC_main_sweep.py` | `main` | `7de139ff13bf287f` |
 | `hpc/Phenomenological_finalv1/HPC_main_sweep.py` | `natural_to_theta` | `832f81ff6d361ae4` |
 | `hpc/Phenomenological_finalv1/HPC_main_sweep.py` | `rebuild_manifest` | `ab7ee1fd60253c8f` |
 | `hpc/Phenomenological_finalv1/HPC_main_sweep.py` | `refuse_mixed_astro_models` | `8f41fb743d9c0298` |

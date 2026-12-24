@@ -25,6 +25,10 @@ Checks
     test_determinism       two calls give equal arrays
     test_edge_cases        0.0 and 1.0 for p0, None, numpy scalars, and the
                            refusal seen through build_axis_declaration
+    test_refused_before_any_write
+                           through main(), flat rule: a refused sweep writes
+                           nothing and leaves an existing job_args.json as
+                           it was (needs the module's imports; a few seconds)
 
 All comparisons are exact: the values are copied, not computed.
 
@@ -286,6 +290,29 @@ def test_edge_cases():
             == refusal(S._apply_kernel_overrides, bad))
     good = S.build_axis_declaration(declaration_args(p0_hi=0.9), group)
     assert good["swept_axes"]["p0_conn"]["high"] == 0.9
+
+
+def test_refused_before_any_write():
+    """Through main(), under the flat rule: an invalid box stops the sweep
+    before anything is written into the output folder (final check F1)."""
+    import tempfile
+    for option, value, words in (("--p0_hi", "1.5", "outside [0, 1]"),
+                                 ("--d0_lo", "nan", "not finite"),
+                                 ("--beta_lo", "5", "lo=5.0 > hi=2.0")):
+        with tempfile.TemporaryDirectory() as out_dir:
+            record = Path(out_dir) / "job_args.json"
+            record.write_text('{"kept": true}\n', encoding="utf-8")
+            proc = subprocess.run(
+                [sys.executable, str(HERE / MODULE_NAME), "--out_dir", out_dir,
+                 "--lib_dir", str(HERE), "--seed_master", "999",
+                 f"{option}={value}"],
+                cwd=HERE, capture_output=True, text=True, timeout=600)
+            assert proc.returncode != 0, (option, proc.stdout[-300:])
+            assert "ValueError" in proc.stderr and words in proc.stderr, (
+                option, proc.stderr[-400:])
+            assert sorted(p.name for p in Path(out_dir).iterdir()) == [
+                "job_args.json"], (option, sorted(Path(out_dir).iterdir()))
+            assert record.read_text(encoding="utf-8") == '{"kept": true}\n', option
 
 
 # ---------------------------------------------------------------- runner ---

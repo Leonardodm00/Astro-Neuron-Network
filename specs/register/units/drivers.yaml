@@ -2760,7 +2760,8 @@ units:
     d0_conn, beta_conn) ValueError is raised at the first of: an edge that is not finite
     (numpy.isfinite False; low edge tested before high); for row 0 (p0_conn) an edge outside
     [0, 1] (low before high); a low edge above its high edge. Otherwise b is returned.
-    main: kernel_bounds = _apply_kernel_overrides(args).'
+    main: kernel_bounds = _apply_kernel_overrides(args), right after the rebuild-only branch
+    and before anything is written into the output folder, under either connection rule.'
   reach: both
   places:
   - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
@@ -2809,7 +2810,7 @@ units:
     commit: "be1c76e"
     decision: "D-060"
     block: 33
-    change: refuses an edge that is not finite and an edge of p0_conn outside [0, 1]
+    change: refuses an edge that is not finite and an edge of p0_conn outside [0, 1]; the box is built in main before anything is written into the output folder
     evidence: SPEC Block 33; smoke_test_kernel_box.py
 - code: PRI-CONNP-01
   name: Draw of the connection probability

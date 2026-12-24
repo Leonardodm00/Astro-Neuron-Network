@@ -1658,13 +1658,23 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument('--conn_periodic', action='store_true',
                    help='[conn_rule=weibull] use minimum-image (flat-torus) '
                         'distances for the kernel instead of bounded Euclidean.')
-    # Optional per-axis overrides of the kernel prior (else KERNEL_BOUNDS):
-    p.add_argument('--p0_lo',   type=float, default=None)
-    p.add_argument('--p0_hi',   type=float, default=None)
-    p.add_argument('--d0_lo',   type=float, default=None)
-    p.add_argument('--d0_hi',   type=float, default=None)
-    p.add_argument('--beta_lo', type=float, default=None)
-    p.add_argument('--beta_hi', type=float, default=None)
+    # Optional per-axis overrides of the kernel prior (else KERNEL_BOUNDS).
+    # An invalid box stops the sweep before anything is written (SPEC Block 33).
+    _kernel_help = ('[conn_rule=weibull] %s edge of the box of %s (default: '
+                    'KERNEL_BOUNDS). Must be finite%s; a low edge above its '
+                    'high edge is refused.')
+    p.add_argument('--p0_lo',   type=float, default=None,
+                   help=_kernel_help % ('low', 'p0_conn', ' and in [0, 1]'))
+    p.add_argument('--p0_hi',   type=float, default=None,
+                   help=_kernel_help % ('high', 'p0_conn', ' and in [0, 1]'))
+    p.add_argument('--d0_lo',   type=float, default=None,
+                   help=_kernel_help % ('low', 'd0_conn [um]', ''))
+    p.add_argument('--d0_hi',   type=float, default=None,
+                   help=_kernel_help % ('high', 'd0_conn [um]', ''))
+    p.add_argument('--beta_lo', type=float, default=None,
+                   help=_kernel_help % ('low', 'beta_conn', ''))
+    p.add_argument('--beta_hi', type=float, default=None,
+                   help=_kernel_help % ('high', 'beta_conn', ''))
 
     # Topology hyperparameters (fixed across the outer loop) ------------------
     p.add_argument('--Nn',          type=int,   default=100,
@@ -1835,6 +1845,14 @@ def main():
               f'{m["n_total_runs"]} total runs)')
         return
 
+    # Kernel prior for the weibull rule (a COPY of KERNEL_BOUNDS with any CLI
+    # --*_lo/_hi overrides applied). Built here, before anything is written
+    # into the output folder, so that an invalid box (SPEC Block 33) stops the
+    # sweep at once under either rule; the box is used only under
+    # --conn_rule weibull.
+    # codes: PRI-KERBOX-02
+    kernel_bounds = _apply_kernel_overrides(args)
+
     # ── Resolve the sweep-group mask (which axes are FREE vs FROZEN) ─────────
     # codes: PRI-FREEZE-01
     active_idx    = resolve_sweep_group(args.sweep_group)
@@ -1908,10 +1926,6 @@ def main():
     # codes: RNG-MASTER-01
     master_rng = np.random.default_rng(seed_master)
 
-    # Kernel prior for the weibull rule (a COPY of KERNEL_BOUNDS with any CLI
-    # --*_lo/_hi overrides applied). Only consulted when --conn_rule weibull.
-    # codes: PRI-KERBOX-02
-    kernel_bounds = _apply_kernel_overrides(args)
     if args.conn_rule == 'weibull':
         print('[main] conn_rule=weibull | kernel prior (p0, d0[um], beta) = '
               f'{[tuple(row) for row in kernel_bounds.tolist()]}'
