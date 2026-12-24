@@ -4941,11 +4941,26 @@ campaign's `job_args.json` `lib_dir`).
         keeps the mode where it has effect, and its statement says so. A
         unit that is entered only with an option at a value other than its
         default has `option:<name>`, and its statement names the value.
-     c. `mirrors` lists every other unit in force that is the same
-        mathematics written again in the code (the same formula or rule up
-        to the names of its variables and parameters), in any of the four
-        files; the relation is written on both sides and is complete within
-        a group (if A mirrors B and B mirrors C, then A mirrors C).
+     c. `mirrors` lists every other unit in force that implements the SAME
+        quantity or step of the model again, so that a change of one for a
+        reason of the model must be made in the other too: the same
+        equation written once per mode or per code path; the copy of an
+        equation used to compute an initial condition; the copy in a driver
+        of a computation of the library. Two different mechanisms that
+        share a functional form are not mirrors (two first-order decays or
+        relaxations, two sums over links, two thresholds, two distance caps,
+        the Hill functions of different receptors, the positions of two
+        populations drawn by the same call). The relation is written on
+        both sides, in any of the four files, and is complete within a
+        group (if A mirrors B and B mirrors C, then A mirrors C).
+        [narrowed 2026-12-24 on the writers' reports: the first wording,
+        "the same formula or rule up to the names of its variables and
+        parameters", made every unit of a common form a mirror of every
+        other]
+     b'. Added to rule b on a writer's question: a unit that is executed
+        and whose result is overwritten before it is used, in every mode,
+        keeps the modes in which it is executed, and its statement names
+        the unit that overwrites it (NET-XYLIB, AST-POS, NEU-BIAS).
      d. `label` is one name: the constant of the code whose value changes
         when this unit's scheme changes. A name that only groups or holds
         something (LOG_BASE, RUN_SEED_HOLDER) is not a label; a unit with
