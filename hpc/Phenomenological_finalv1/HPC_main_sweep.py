@@ -586,7 +586,11 @@ def sample_kernel_vector(rng, bounds=None):
 def _apply_kernel_overrides(args):
     """Return a COPY of KERNEL_BOUNDS with any provided per-axis CLI overrides
     (--p0_lo/_hi, --d0_lo/_hi, --beta_lo/_hi) applied. The module constant is
-    left untouched so this stays pure and testable."""
+    left untouched so this stays pure and testable.
+
+    Raises ValueError (SPEC Block 33, D-060) for an edge that is not finite,
+    for an edge of p0_conn outside [0, 1], and for a low edge above its high
+    edge."""
     # codes: PRI-KERBOX-01
     b = KERNEL_BOUNDS.copy()
     for row, (lo_attr, hi_attr) in enumerate(
@@ -597,6 +601,19 @@ def _apply_kernel_overrides(args):
             b[row, 0] = lo
         if hi is not None:
             b[row, 1] = hi
+        for edge, value in (('lo', b[row, 0]), ('hi', b[row, 1])):
+            if not np.isfinite(value):
+                raise ValueError(
+                    f"kernel prior row {row} ({KERNEL_NAMES[row]}): "
+                    f"{edge}={value} is not finite"
+                )
+        if row == 0:
+            for edge, value in (('lo', b[row, 0]), ('hi', b[row, 1])):
+                if not 0.0 <= value <= 1.0:
+                    raise ValueError(
+                        f"kernel prior row {row} ({KERNEL_NAMES[row]}): "
+                        f"{edge}={value} is outside [0, 1]"
+                    )
         if b[row, 0] > b[row, 1]:
             raise ValueError(
                 f"kernel prior row {row} ({KERNEL_NAMES[row]}): "

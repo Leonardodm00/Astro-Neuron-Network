@@ -5107,8 +5107,8 @@ campaign's `job_args.json` `lib_dir`).
 - Change scope. Changes: (1) in `_apply_kernel_overrides`, the refusals 1
   and 2 of the statement and the sentence of the docstring that states them;
   (2) the new smoke test; (3) in `smoke_test_kernel_record.py`, the value of
-  `p0_hi` used as "outside the default box" (1.25, now refused) becomes 1.0,
-  with its comment; (4) the register: the unit PRI-KERBOX at revision 02
+  `p0_hi` used as "outside the default box" (1.25, now refused) becomes 0.95,
+  a second value inside the box, with its comment; (4) the register: the unit PRI-KERBOX at revision 02
   (`specs/register/units/drivers.yaml`), the `# codes:` line above the
   function's first statement, `specs/register/residues.yaml`,
   `specs/REGISTER.md`; (5) this entry, its coverage bullet, its row in
@@ -5137,7 +5137,7 @@ campaign's `job_args.json` `lib_dir`).
 | `python apply_box_patch.py --self-test` | Block 4 g box patcher | embedded fixture | seconds |
 | `python specs/register/smoke_test_eqcodes.py` | Block 31, the register tool | none (standard library and PyYAML; it builds a temporary repository) | seconds |
 | `python smoke_test_kernel_record.py` | Block 32, the recorded kernel box | `hpc/Phenomenological_finalv1/` (numpy) | seconds |
-| `python smoke_test_kernel_box.py` | Block 33, the refusal of an invalid kernel box | `hpc/Phenomenological_finalv1/` (numpy and matplotlib, no brian2; a few seconds) |
+| `python smoke_test_kernel_box.py` | Block 33, the refusal of an invalid kernel box | `hpc/Phenomenological_finalv1/` (numpy) | seconds |
 | `python smoke_test_freeze.py` | Block 4, the patches and the axis set | the LindaColloDUP folder after its four patches (freeze, box, n02 ranges, n03 x0); `--ranges n02` on a copy without the x0 patch (numpy, matplotlib) | seconds |
 | `SIZING_CONFIRMED=1 REFRACTORY_CLAMP=yes DRYRUN=1 bash launch_LCDUP.sh` | Block 4 dry run | the LindaColloDUP folder on davinci | seconds |
 | `python3 clamp_cadex_copies.py --self-test` and `python3 smoke_test_clamp_cadex_copies.py` | Block 5 | embedded fixtures; a repository clone for the mock tree | seconds |

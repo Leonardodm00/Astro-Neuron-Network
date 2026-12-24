@@ -68,8 +68,11 @@ OPTIONS = {"p0_lo": (0, 0), "p0_hi": (0, 1),
            "beta_lo": (2, 0), "beta_hi": (2, 1)}
 # Values of each option inside and outside the default box
 # (p0 [0.1, 1], d0 [60, 300] um, beta [1, 2]); none inverts a default pair.
+# The high edge of p0 has no value above the default box: an edge of p0
+# outside [0, 1] is refused (SPEC Block 33), so its "outside" value is a
+# second value inside the box, different from the default edge.
 VALUES = {"p0_lo": {"inside": 0.35, "outside": 0.02},
-          "p0_hi": {"inside": 0.7, "outside": 1.25},
+          "p0_hi": {"inside": 0.7, "outside": 0.95},
           "d0_lo": {"inside": 90.0, "outside": 15.0},
           "d0_hi": {"inside": 210.0, "outside": 850.0},
           "beta_lo": {"inside": 1.2, "outside": 0.45},
