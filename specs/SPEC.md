@@ -134,6 +134,9 @@ check of that day; Block 29 (the astrocytes' default model) on top of ed241dc,
 - the recorded box of the distance-kernel axes (Block 32):
   `build_axis_declaration` in `hpc/Phenomenological_finalv1/HPC_main_sweep.py`
   and `smoke_test_kernel_record.py`
+- the refusal of an invalid distance-kernel box (Block 33):
+  `_apply_kernel_overrides` in `hpc/Phenomenological_finalv1/HPC_main_sweep.py`
+  and `smoke_test_kernel_box.py`
 
 Everything else in the repository is not specified yet and is out of scope
 for the tester.
@@ -5040,6 +5043,88 @@ campaign's `job_args.json` `lib_dir`).
   `HPC_single_run.py`: it is re-pinned or retired when the astrocyte options
   are removed (D-051).
 
+### Block 33: an invalid distance-kernel box is refused (D-060)
+
+- Module: `hpc/Phenomenological_finalv1/HPC_main_sweep.py`
+  (`_apply_kernel_overrides`); smoke test
+  `hpc/Phenomenological_finalv1/smoke_test_kernel_box.py` (new).
+- Public API: unchanged. `_apply_kernel_overrides(args) -> numpy.ndarray`,
+  shape (3, 2), float64: row j = (low edge, high edge) of the box of axis j,
+  j = 0, 1, 2 for `p0_conn` (dimensionless, a probability), `d0_conn` (um),
+  `beta_conn` (dimensionless); a copy, the module constant `KERNEL_BOUNDS` is
+  not changed.
+- Statement. Let B be the copy of `KERNEL_BOUNDS` in which each of the six
+  options `p0_lo`, `p0_hi`, `d0_lo`, `d0_hi`, `beta_lo`, `beta_hi` that is
+  not None (an absent attribute counts as None) has replaced its edge. For
+  each row j in order, the function raises `ValueError`, before returning
+  and before the next row is read, at the first of these that holds:
+  1. an edge of row j is not finite (`numpy.isfinite` is False: NaN, +inf,
+     -inf), the low edge tested before the high one;
+  2. j = 0 and an edge of row 0 lies outside the closed interval [0, 1], the
+     low edge tested before the high one;
+  3. the low edge of row j is above its high edge (the refusal that existed
+     before this block, with its message unchanged).
+  The message of 1 and 2 names the row, the axis (`KERNEL_NAMES[j]`), the
+  edge (`lo` or `hi`) and the value. Otherwise B is returned. A box that
+  raised nothing before this block and satisfies 1 and 2 gives the same
+  array as before.
+- Not decided here (D-060 covers non-finite values and `p0`): a negative or
+  zero `d0_conn` and a non-positive `beta_conn` are accepted as before.
+- Inputs: `args`, any object with the six optional attributes (float or
+  None). Outputs: as under Public API.
+- Where it acts: `main` calls the function once, before the pool is created
+  and before any draw, whatever `conn_rule` is; `build_axis_declaration`
+  calls it under `conn_rule == 'weibull'` (Block 32). The `ValueError` is not
+  caught: the sweep ends with a traceback and a non-zero exit status.
+- Library calls relied on: `numpy.isfinite`.
+- Custom code: none.
+- Test oracles (`smoke_test_kernel_box.py`; numpy and matplotlib, no brian2,
+  the module imported as `smoke_test_kernel_record.py` imports it):
+  - known answer: no option gives an array equal to `KERNEL_BOUNDS`, and a
+    different object;
+  - reference: for a grid of valid boxes (each option alone and all six,
+    edges including 0.0 and 1.0 for `p0`), the array equals the one built
+    independently in the test from `KERNEL_BOUNDS` and the options;
+  - refusals: each of NaN, +inf and -inf on each of the six options raises
+    `ValueError` whose message names the axis and the edge; `p0_lo` and
+    `p0_hi` at -0.1, 1.0000001 and 1.5 raise, naming `p0_conn`; an inverted
+    pair raises the message of before, character for character;
+  - order: with two faults in different rows the lower row is named; with a
+    non-finite and an out-of-range edge in row 0 the non-finite one is
+    named;
+  - regression against the old code (the function of the base commit, read
+    with `git show`; skipped without git): for every valid box of the grid
+    the two functions return equal arrays, and for every inverted pair equal
+    messages; for a NaN the old one returns and the new one raises;
+  - invariants and contract: `KERNEL_BOUNDS` is unchanged after every call,
+    valid or refused; shape (3, 2), float64; determinism;
+  - through `build_axis_declaration` under the Weibull rule: a refused box
+    raises there too, a valid one is recorded (Block 32 unchanged).
+  Tolerances: none; values are copied and compared exactly.
+- Identification codes: PRI-KERBOX-01 -> PRI-KERBOX-02 (the rule that builds
+  the box now includes the refusals; its `# codes:` line is rewritten by
+  `annotate`). No other unit changes.
+- Change scope. Changes: (1) in `_apply_kernel_overrides`, the refusals 1
+  and 2 of the statement and the sentence of the docstring that states them;
+  (2) the new smoke test; (3) in `smoke_test_kernel_record.py`, the value of
+  `p0_hi` used as "outside the default box" (1.25, now refused) becomes 1.0,
+  with its comment; (4) the register: the unit PRI-KERBOX at revision 02
+  (`specs/register/units/drivers.yaml`), the `# codes:` line above the
+  function's first statement, `specs/register/residues.yaml`,
+  `specs/REGISTER.md`; (5) this entry, its coverage bullet, its row in
+  section 6, its roadmap stage, and the open question of section 8, closed.
+  Must not change: every other line of `HPC_main_sweep.py`; the array
+  returned for any box that was accepted before and satisfies 1 and 2, hence
+  every draw of a sweep that ran before with valid options or with none
+  (reproducing setting: no option, or options inside [0, 1] for `p0` and
+  finite: equal arrays old and new); the message of the inverted-pair
+  refusal; `KERNEL_BOUNDS`; `build_axis_declaration`; the other units of the
+  register and their fingerprints; every other smoke test. Declared
+  consequences: a sweep given a NaN or an infinite kernel edge, or a `p0`
+  edge outside [0, 1], now stops at once with this error, also under
+  `conn_rule = flat`, where the box is not used and such a sweep ran before.
+- Status: drafted.
+
 ## 6. Pipeline entry points
 
 | Command | Purpose | Minimal configuration for testing | Expected runtime |
@@ -5052,6 +5137,7 @@ campaign's `job_args.json` `lib_dir`).
 | `python apply_box_patch.py --self-test` | Block 4 g box patcher | embedded fixture | seconds |
 | `python specs/register/smoke_test_eqcodes.py` | Block 31, the register tool | none (standard library and PyYAML; it builds a temporary repository) | seconds |
 | `python smoke_test_kernel_record.py` | Block 32, the recorded kernel box | `hpc/Phenomenological_finalv1/` (numpy) | seconds |
+| `python smoke_test_kernel_box.py` | Block 33, the refusal of an invalid kernel box | `hpc/Phenomenological_finalv1/` (numpy and matplotlib, no brian2; a few seconds) |
 | `python smoke_test_freeze.py` | Block 4, the patches and the axis set | the LindaColloDUP folder after its four patches (freeze, box, n02 ranges, n03 x0); `--ranges n02` on a copy without the x0 patch (numpy, matplotlib) | seconds |
 | `SIZING_CONFIRMED=1 REFRACTORY_CLAMP=yes DRYRUN=1 bash launch_LCDUP.sh` | Block 4 dry run | the LindaColloDUP folder on davinci | seconds |
 | `python3 clamp_cadex_copies.py --self-test` and `python3 smoke_test_clamp_cadex_copies.py` | Block 5 | embedded fixtures; a repository clone for the mock tree | seconds |
@@ -5117,7 +5203,7 @@ campaign's `job_args.json` `lib_dir`).
 
 ## 8. Open questions
 
-- The six options of the distance-kernel box are not validated beyond low <= high: a NaN passes the test, is recorded, and the draw then raises OverflowError; a negative `p0` box is accepted (final check of 2026-12-23, F5; the functions called directly, not through `main`). Older than Block 32. Refuse non-finite values and `p0` outside [0, 1]? (raised 2026-12-23)
+- The six options of the distance-kernel box are not validated beyond low <= high: a NaN passes the test, is recorded, and the draw then raises OverflowError; a negative `p0` box is accepted (final check of 2026-12-23, F5; the functions called directly, not through `main`). Older than Block 32. Refuse non-finite values and `p0` outside [0, 1]? (raised 2026-12-23) [closed 2026-12-24: the author's answer, D-060; Block 33]
 
 - `astro_driven_state` (Block 13) does not return for some parameter draws
   (raised 2026-12-22, D-034; found while Block 27 was tested; present before

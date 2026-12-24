@@ -262,3 +262,12 @@ implementation:
     needs_theory: []
     needs_hpc: false
     jobs: []
+  - id: I22
+    title: "Refusal of an invalid distance-kernel box"
+    summary: "The six options of the kernel box refuse non-finite values and a p0 outside [0, 1], before any draw."
+    block: 33
+    parent: S2
+    depends_on: []
+    needs_theory: []
+    needs_hpc: false
+    jobs: []
