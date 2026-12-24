@@ -828,7 +828,10 @@ units:
   stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 3 (S8)
   reach: both
   mirrors:
+  - SYN-AHILL
   - SYN-KNMDA
+  - SYN-RAA
+  - SYN-RAN
   places:
   - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
     symbol: Neuronal_Network
@@ -851,7 +854,10 @@ units:
   stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 3 (S8)
   reach: both
   mirrors:
+  - SYN-AHILL
   - SYN-KAMPA
+  - SYN-RAA
+  - SYN-RAN
   places:
   - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
     symbol: Neuronal_Network
@@ -907,10 +913,15 @@ units:
   kind: algorithm
   statement: async_hill(nq, yr, n) = 0 if not (nq > 0.5); yr^n / (1 + yr^n) otherwise. nq, yr, n [1].
     Three implementations (Python, Cython, C++); the cpp_standalone device runs the C++ one. For nq >
-    0.5 it is the Hill factor that SYN-KAMPA and SYN-KNMDA write out; CPL-SICX has a factor of the same
-    form.
+    0.5 it is the Hill factor that SYN-KAMPA and SYN-KNMDA write out, so that SYN-RAA and SYN-RAN give
+    their increment at an asynchronous release; CPL-SICX has a factor of the same form.
   stated_in: specs/SPEC.md Block 26
   reach: both
+  mirrors:
+  - SYN-KAMPA
+  - SYN-KNMDA
+  - SYN-RAA
+  - SYN-RAN
   label: ASYNC_RECEPTOR_SCHEME
   places:
   - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
@@ -960,10 +971,14 @@ units:
   name: rule A on AMPA
   kind: coupling
   statement: 'every step: r_ampa <- r_ampa + async_hill(nar dt, Y_S/EC50_ampa, n_ampa) (1 - r_ampa), with
-    nar the draw of this step (SYN-NAR), Y_S and r_ampa after the state update of this step (SYN-RASLOT)'
+    nar the draw of this step (SYN-NAR), Y_S and r_ampa after the state update of this step (SYN-RASLOT).
+    This is the increment of SYN-KAMPA at an asynchronous release.'
   stated_in: specs/SPEC.md Block 26 (H2)
   reach: both
   mirrors:
+  - SYN-AHILL
+  - SYN-KAMPA
+  - SYN-KNMDA
   - SYN-RAN
   label: ASYNC_RECEPTOR_SCHEME
   places:
@@ -983,10 +998,14 @@ units:
   name: rule A on the NMDA reservoir
   kind: coupling
   statement: 'every step: x_r_nmda <- x_r_nmda + async_hill(nar dt, Y_S/EC50_nmda, n_nmda) (1 - x_r_nmda),
-    with nar the draw of this step (SYN-NAR), Y_S and x_r_nmda after the state update of this step (SYN-RASLOT)'
+    with nar the draw of this step (SYN-NAR), Y_S and x_r_nmda after the state update of this step (SYN-RASLOT).
+    This is the increment of SYN-KNMDA at an asynchronous release.'
   stated_in: specs/SPEC.md Block 26 (H3)
   reach: both
   mirrors:
+  - SYN-AHILL
+  - SYN-KAMPA
+  - SYN-KNMDA
   - SYN-RAA
   label: ASYNC_RECEPTOR_SCHEME
   places:
