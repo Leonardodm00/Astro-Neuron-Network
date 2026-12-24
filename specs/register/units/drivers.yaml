@@ -180,7 +180,11 @@ units:
   kind: rule
   statement: 'p = copy of NOMINAL_PARAMS; for k = 0..29, p[k] = the k-th option of
     cli_values when it is given (not None); p[k] = NOMINAL_PARAMS[k] for k = 30..37
-    (no option exists). --I_bias given while astro_exo_flux is not ''on'': SystemExit.'
+    (no option exists). The options have the names of the axes except k = 1 --g_AHP
+    (axis gbarA), 4 --Tau_Ca (tauA), 12 --g_na (DeltaT), 13 --g_kd (VT), 16 --alpha_Ca
+    (delta_gA), 24 --F_gj (F); each value is read in PARAM_UNITS[k], whatever unit
+    the help of the option names. --I_bias given while astro_exo_flux is not ''on'':
+    SystemExit.'
   stated_in: specs/SPEC.md Block 29 (the refusal of --I_bias)
   reach: both
   places:
@@ -218,13 +222,17 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_single_run.md,
+      F7)
 - code: REG-ASTRO-01
   name: the two astrocyte-model options turned into library arguments
   kind: rule
-  statement: 'Defaults ASTRO_SET_DEFAULT = ''FM'', ASTRO_EXO_FLUX_DEFAULT = ''off''.
-    astro_model_kwargs(astro_set, astro_exo_flux) = {oscillations: astro_set, exo_flux:
-    (astro_exo_flux == ''on'')}; astro_exo_flux other than ''off'' or ''on'' raises
-    ValueError. build_and_run: astro_kw = astro_model_kwargs(args.astro_set, args.astro_exo_flux).'
+  statement: 'ASTRO_SET_DEFAULT and ASTRO_EXO_FLUX_DEFAULT are the defaults of astro_set
+    and astro_exo_flux. astro_model_kwargs(astro_set, astro_exo_flux) = {oscillations:
+    astro_set, exo_flux: (astro_exo_flux == ''on'')}; astro_exo_flux other than ''off''
+    or ''on'' raises ValueError. build_and_run: astro_kw = astro_model_kwargs(args.astro_set,
+    args.astro_exo_flux). Full mode uses the result; it is computed in Neuronal mode
+    too, without effect. The worker of the sweep calls the same function (SWP-ASTMOD).'
   stated_in: specs/SPEC.md Block 29
   reach: full
   mirrors:
@@ -254,6 +262,8 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_single_run.md,
+      F18; specs/SPEC.md Block 31, item 12, rules b, e)
 - code: REG-MSYN-01
   name: registry vector to synapse parameters
   kind: table
@@ -413,10 +423,10 @@ units:
 - code: RNG-NETS-01
   name: network-level seeds from (seed_device, network key)
   kind: scheme
-  statement: 'SEED_MAX = 2**31 - 1. For (name, tag) in (seed_build, 1), (seed_ic_neuron,
-    2), (seed_ic_synapse, 3), (seed_ic_astro, 4): word = first uint32 word of numpy
-    SeedSequence([seed_device, network_key, tag]); seed = 1 + word mod (SEED_MAX
-    - 1). Negative seed_device or network_key raises ValueError.'
+  statement: 'For each (name, tag) of _NETWORK_SEED_TAGS (names seed_build, seed_ic_neuron,
+    seed_ic_synapse, seed_ic_astro): word = first uint32 word of numpy SeedSequence([seed_device,
+    network_key, tag]); seed = 1 + word mod (SEED_MAX - 1). Negative seed_device
+    or network_key raises ValueError.'
   stated_in: specs/SPEC.md Block 11; docs/project/ANN_model_dossier/00_README_index.md,
     section 6
   reach: both
@@ -460,6 +470,8 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item
+      12, rule e)
 - code: RNG-BUILD-01
   name: build seed of the network-level draws, with network key 0
   kind: scheme
@@ -487,12 +499,16 @@ units:
     block: 31
     change: first registration
 - code: RNG-ICS-01
-  name: seeds passed to the library for the initial state
+  name: seeds passed to the library
   kind: scheme
-  statement: Neuronal_Network gets seed_neu = net_seeds['seed_ic_neuron'] and seed_syn
-    = net_seeds['seed_ic_synapse']; net_seeds['seed_ic_astro'] goes to Astrocyte_Group
-    (seed_astro), Gliotransmission (seed_astro) and astro_ic_phases(args.Na, .);
-    the last three in Full mode only.
+  statement: 'Neuronal_Network gets seed_neu = net_seeds[''seed_ic_neuron''] and
+    seed_syn = net_seeds[''seed_ic_synapse'']; net_seeds[''seed_ic_astro''] goes
+    to Astrocyte_Group (seed_astro), Gliotransmission (seed_astro, which seeds its
+    generator with seed_astro + 1) and astro_ic_phases(args.Na, .); the last three
+    in Full mode only. seed_neu and seed_syn have no effect on the run: seed_neu
+    seeds only the library''s neuron positions, which RUN-POS overwrites, and seed_syn
+    is not read with an explicit pair list. The sweep passes the same seeds inside
+    its calls (SWP-NEUR, SWP-ASTMOD, SWP-GLIO, SWP-LINKED).'
   stated_in: specs/SPEC.md Blocks 11, 13
   reach: both
   mirrors:
@@ -523,11 +539,13 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_single_run.md,
+      F8)
 - code: RNG-VALID-01
   name: admissible range of the run seed
   kind: rule
-  statement: seed_run must be an integer with 0 <= seed_run < SEED_MAX (2**31 - 1),
-    otherwise ValueError. In build_and_run a seed_run of None stays None.
+  statement: seed_run must be an integer with 0 <= seed_run < SEED_MAX, otherwise
+    ValueError. In build_and_run a seed_run of None stays None.
   stated_in: specs/SPEC.md Block 11
   reach: both
   label: RNG_SCHEME
@@ -552,6 +570,8 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item
+      12, rule e)
 - code: RNG-RESEED-01
   name: reseeding of every generator inside the binary
   kind: scheme
@@ -594,11 +614,11 @@ units:
     integer (constant) and run_seed_applied : integer, both -1 at build. Order fixed
     in main(): initial values, then device.apply_run_args(), then the code of _RESEED_CPP,
     then the network run. RuntimeError when the device lacks a method needed or run_args
-    were already applied. build_and_run installs it only when seed_run is not None.'
+    were already applied. The holder is installed after the last initial value and
+    before net.run(), and added to the network: in build_and_run (HPC_single_run.py)
+    only when seed_run is not None, in HPC_main_sweep.py always.'
   stated_in: specs/SPEC.md Block 11
   reach: both
-  mirrors:
-  - RNG-APPLY
   label: RNG_SCHEME
   places:
   - file: hpc/Phenomenological_finalv1/HPC_single_run.py
@@ -639,6 +659,11 @@ units:
           if seed_run is not None:
               seed_holder = install_run_seed(device, NeuronGroup)
               net.add(seed_holder)
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: _worker_entry
+    text: |-
+      SeedHolder = install_run_seed(device, NeuronGroup)
+          net.add(SeedHolder)
   history:
   - rev: "01"
     date: "2026-12-23"
@@ -646,23 +671,24 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_single_run.md,
+      F4)
 - code: RNG-APPLY-01
   name: run seed given to the run through run_args, and checked after it
   kind: scheme
-  statement: 'The run seed travels in run_args: run_args[<holder>.run_seed] = seed_run,
-    for each run. HPC_single_run.py: only when the holder exists (--seed_run given);
-    after the run check_run_seed reads run_seed_applied from the file that the binary
-    wrote and raises SeedNotAppliedError when it differs from seed_run. HPC_main_sweep.py:
-    the holder is always installed (install_run_seed) and added to the network, after
-    the last initial value and before net.run().'
+  statement: 'The run seed travels in run_args: run_args[<holder of RNG-INST>.run_seed]
+    = seed_run, for each run. HPC_single_run.py: only when the holder exists (--seed_run
+    given); after the run check_run_seed reads run_seed_applied from the file that
+    the binary wrote and raises SeedNotAppliedError when it differs from seed_run.
+    HPC_main_sweep.py: for every run; the check is called in KEEP-SEED. RUN_SEED_HOLDER
+    is the name of the holder.'
   stated_in: specs/SPEC.md Block 11; docs/project/ANN_model_dossier/00_README_index.md,
     section 6; docs/project/ANN_model_dossier/01_network_architecture.md, section
     9
   reach: both
   mirrors:
-  - RNG-INST
   - KEEP-SEED
-  label: RNG_SCHEME, RUN_SEED_HOLDER
+  label: RNG_SCHEME
   places:
   - file: hpc/Phenomenological_finalv1/HPC_single_run.py
     symbol: check_run_seed
@@ -698,11 +724,6 @@ units:
               print(f'[pass 2] run seed {seed_run} applied (read back from the binary).')
   - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
     symbol: _worker_entry
-    text: |-
-      SeedHolder = install_run_seed(device, NeuronGroup)
-          net.add(SeedHolder)
-  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
-    symbol: _worker_entry
     text: run_args[net[RUN_SEED_HOLDER].run_seed] = int(seed_run)
   history:
   - rev: "01"
@@ -711,6 +732,9 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_single_run.md,
+      F4, F5; specs/register_reviews/2026-12-24_network_and_whole.md, G7; specs/SPEC.md
+      Block 31, item 12, rule d)
 - code: RNG-TOPO-01
   name: generators of the topology draws
   kind: scheme
@@ -718,7 +742,10 @@ units:
     rng_a = default_rng(seed_astro). rng_n: neuron positions. rng_s: the wiring under
     conn_rule ''flat'', then the bouton distances, then (Full mode, topology_mode
     ''distance'') the synapse-to-astrocyte acceptances, in this order. rng_a: astrocyte
-    positions.'
+    positions. Under conn_rule ''weibull'' the wiring uses a second generator with
+    the same seed_synapse (TOP-WEIB, NET-WBDRAW) and rng_s is still unused when the
+    boutons are drawn, so the bouton draws start again from the first number of the
+    wiring''s stream: the two are not independent.'
   stated_in: specs/SPEC.md Block 11 (states that these seeds stay raw)
   reach: both
   places:
@@ -735,12 +762,17 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_network_and_whole.md,
+      N8)
 - code: RNG-GATE-01
   name: generator of the contact gate
   kind: scheme
-  statement: Full mode, reached when stoa_gate_p < 1 and there is a viable link.
+  statement: Full mode, entered when stoa_gate_p < 1 and there is a viable link.
     rng_g = numpy default_rng(int(seed_stoa_gate)) if seed_stoa_gate is not None,
-    else default_rng([seed_astro, seed_synapse, 71]).
+    else default_rng([seed_astro, seed_synapse, 71]). In the single run stoa_gate_p
+    is the option --stoa_gate_p; in the sweep it is the value of PRI-GATEP, below
+    1 with --stoa_gate_lo below 1. Both drivers pass an integer seed_stoa_gate, so
+    the else branch is not entered from them.
   stated_in: specs/SPEC.md Block 8
   reach: option:stoa_gate_p
   places:
@@ -760,6 +792,8 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_single_run.md,
+      F17)
 - code: RNG-BINOM-01
   name: Binomial sampler of asynchronous release (inversion of the CDF)
   kind: algorithm
@@ -769,7 +803,10 @@ units:
     pmf * ((n - k + 1)/k) * r, cdf = cdf + pmf; result k. Three implementations:
     Python (_binom_py, q ** n, np.random.rand), Cython and C++ (n a C int, q^n by
     a loop of n products, Brian2''s rand, result as double); the cpp_standalone device
-    runs the C++ one.'
+    runs the C++ one. U comes from Brian2''s generator in the binary, which follows
+    the run seed when --seed_run is given (RNG-RESEED, RNG-APPLY) and otherwise continues
+    the stream of RNG-BUILD. n and p are the arguments that SYN-NAR gives, computed
+    in the slot before_start of each step from the state left by the step before.'
   stated_in: docs/project/ANN_model_dossier/03_synapse_model.md, section 1 (S3);
     specs/SPEC.md Block 26 (the draw)
   reach: both
@@ -860,19 +897,22 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item
+      12, rule g)
 - code: RNG-BIAS-01
   name: per-neuron bias pattern
   kind: algorithm
-  statement: 'bias_unit = rand() - 0.5 for each neuron, rand() ~ Uniform[0,1): one
-    draw per neuron, dimensionless, made in the binary before the run and constant
-    during it.'
+  statement: bias_unit = rand() - 0.5 for each neuron, dimensionless; rand() ~ Uniform[0,1)
+    from Brian2's generator in the binary, seeded with seed_build (RNG-BUILD). One
+    draw per neuron by this statement, made before the run and constant during it;
+    it overwrites the library's own draw (NEU-BIAS), made just before from the same
+    stream. The stream gives V(0), then the draw of NEU-BIAS, then this one.
   stated_in: docs/project/ANN_model_dossier/02_neuron_model.md, section 1; specs/SPEC.md
     Block 11
   reach: both
   mirrors:
   - SWP-BIAS
   - NEU-BIAS
-  label: RNG_SCHEME
   places:
   - file: hpc/Phenomenological_finalv1/HPC_single_run.py
     symbol: build_and_run
@@ -884,12 +924,14 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_single_run.md,
+      F9; specs/SPEC.md Block 31, item 12, rules d, g)
 - code: TOP-SIZEN-01
   name: number of neurons from the areal density
   kind: rule
   statement: 'area_mm2 = (c_max / 1000)^2, c_max in um. If density is given and >
-    0 (neurons/mm^2): Nn_out = max(1, round(density * area_mm2)); otherwise Nn_out
-    = Nn. Na_out starts as Na.'
+    0 (neurons/mm^2): Nn_out = max(1, round(density * area_mm2)), round to the nearest
+    integer with halves to even; otherwise Nn_out = Nn. Na_out starts as Na.'
   stated_in: docs/project/ANN_model_dossier/01_network_architecture.md, section 2
   reach: both
   places:
@@ -907,14 +949,18 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_single_run.md,
+      F20)
 - code: TOP-SIZEA-01
   name: number of astrocytes from the areal density or the ratio
   kind: rule
-  statement: 'If density > 0: Na_out = max(0, round(density_astro * area_mm2)) when
-    density_astro is given and > 0 (astrocytes/mm^2); otherwise Na_out = max(0, round(Nn_out
-    * (Na / Nn))) when Nn > 0; otherwise unchanged.'
+  statement: Entered only with --density given and > 0. Na_out = max(0, round(density_astro
+    * area_mm2)) when density_astro is given and > 0 (astrocytes/mm^2); otherwise
+    Na_out = max(0, round(Nn_out * (Na / Nn))) when Nn > 0; otherwise unchanged;
+    round to the nearest integer with halves to even. Full mode uses the result;
+    in Neuronal mode it is computed and not used.
   stated_in: docs/project/ANN_model_dossier/01_network_architecture.md, section 2
-  reach: full
+  reach: option:density
   places:
   - file: hpc/Phenomenological_finalv1/HPC_single_run.py
     symbol: resolve_population_from_density
@@ -934,12 +980,16 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_single_run.md,
+      F2, F20; specs/SPEC.md Block 31, item 12, rule b)
 - code: TOP-CALL-01
   name: mode rule on the astrocyte number and arguments of the topology (doubtful)
   kind: rule
-  statement: (args.Nn, args.Na) = resolve_population_from_density(args.Nn, args.Na,
+  statement: '(args.Nn, args.Na) = resolve_population_from_density(args.Nn, args.Na,
     args.c_max, density, density_astro); then build_topology with Na = args.Na if
-    args.mode == 'Full' else 0 and every other argument the option of the same name.
+    args.mode == ''Full'' else 0, syn_prob_csv = the table of TOP-PSRC, and every
+    other argument the option of the same name. The sweep writes the two calls apart:
+    SWP-TOPO (build_topology) and SWP-POP (populations).'
   reach: both
   mirrors:
   - SWP-POP
@@ -984,6 +1034,8 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_single_run.md,
+      F1)
 - code: TOP-PSRC-01
   name: which bouton-distance table is used (doubtful)
   kind: rule
@@ -1047,7 +1099,7 @@ units:
   name: neuron positions
   kind: algorithm
   statement: N_pos[i] = (x, y), each ~ Uniform[0, c_max) um, independent; one (Nn,
-    2) array drawn from rng_n.
+    2) array drawn from rng_n, seeded with seed_neuron (RNG-TOPO).
   stated_in: docs/project/ANN_model_dossier/01_network_architecture.md, section 2
   reach: both
   mirrors:
@@ -1063,12 +1115,14 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item
+      12, rule g)
 - code: TOP-FLAT-01
   name: distance-independent neuron-to-neuron wiring
   kind: algorithm
   statement: 'conn_rule ''flat'': draw[i, j] ~ Uniform[0,1), one Nn x Nn matrix from
-    rng_s; draw[i, i] = 1; a synapse from i (pre) to j (post) exists iff draw[i,
-    j] < conn_prob; pairs listed row by row.'
+    rng_s, seeded with seed_synapse (RNG-TOPO); draw[i, i] = 1; a synapse from i
+    (pre) to j (post) exists iff draw[i, j] < conn_prob; pairs listed row by row.'
   stated_in: docs/project/ANN_model_dossier/01_network_architecture.md, section 3
   reach: both
   places:
@@ -1089,12 +1143,16 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item
+      12, rule g)
 - code: TOP-WEIB-01
   name: 'distance-dependent wiring: call of the library kernel'
   kind: coupling
   statement: 'conn_rule ''weibull'': (S_i, S_j) = weibull_connections(N_pos, p0=p0_conn,
     d0=d0_conn, beta=beta_conn, c_max=c_max, seed=seed_synapse, periodic=conn_periodic),
-    d0 in um; the kernel is in ASD_fun_BD_cpp.weibull_connections.'
+    d0 in um; the kernel is in ASD_fun_BD_cpp.weibull_connections. Its uniform draws
+    (NET-WBDRAW) come from a generator of its own, default_rng(seed_synapse), the
+    seed of rng_s too (RNG-TOPO).'
   stated_in: docs/project/ANN_model_dossier/01_network_architecture.md, section 3
   reach: option:conn_rule
   places:
@@ -1121,12 +1179,15 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_network_and_whole.md,
+      N8; specs/SPEC.md Block 31, item 12, rule g)
 - code: TOP-PDIST-01
   name: normalised distribution of bouton distances
   kind: algorithm
   statement: normalised = Syn_prob / sum(Syn_prob) over the rows of the table; a
     sum <= 0 raises ValueError. A distance (um) is drawn from the Radius_val of the
-    rows with normalised > 0, with these probabilities, by rng_s.choice.
+    rows with normalised > 0, with these probabilities, by rng_s.choice; rng_s is
+    seeded with seed_synapse (RNG-TOPO).
   stated_in: docs/project/ANN_model_dossier/01_network_architecture.md, section 4
   reach: both
   places:
@@ -1156,13 +1217,15 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item
+      12, rule g)
 - code: TOP-BREJ-01
   name: 'bouton distance: rejection within the pre-post segment'
   kind: algorithm
-  statement: 'distance = _sample_distance() + displ_bias (um); drawn again while
-    distance > vec_length, at most MAX_TRIES = 50 draws in all; if still distance
-    > vec_length: distance = 0.5 * vec_length. vec_length is the distance between
-    the two somata.'
+  statement: 'distance = _sample_distance() + displ_bias (um), _sample_distance being
+    the draw of TOP-PDIST from rng_s; drawn again while distance > vec_length, at
+    most MAX_TRIES draws in all; if still distance > vec_length: distance = 0.5 *
+    vec_length. vec_length is the distance between the two somata.'
   stated_in: docs/project/ANN_model_dossier/01_network_architecture.md, section 4
   reach: both
   places:
@@ -1187,6 +1250,8 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item
+      12, rules e, g)
 - code: TOP-BPOS-01
   name: bouton position on the line between the somata
   kind: algorithm
@@ -1293,7 +1358,7 @@ units:
   name: astrocyte positions
   kind: algorithm
   statement: A_pos[a] = (x, y), each ~ Uniform[0, c_max) um, independent; one (Na,
-    2) array drawn from rng_a.
+    2) array drawn from rng_a, seeded with seed_astro (RNG-TOPO).
   stated_in: docs/project/ANN_model_dossier/01_network_architecture.md, section 2
   reach: full
   mirrors:
@@ -1309,6 +1374,8 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item
+      12, rule g)
 - code: TOP-GJVOR-01
   name: 'gap-junction pairs, joint Voronoi rule: call'
   kind: coupling
@@ -1398,8 +1465,8 @@ units:
   kind: coupling
   statement: 'Full mode, topology_mode ''distance'': for each astrocyte aj and each
     bouton at distance d <= stoa_cutoff (um), the link is accepted iff U < exp(-d^2
-    / (2 * stoa_sigma^2)), U ~ Uniform[0,1) from rng_s. A synapse may have several
-    astrocytes.'
+    / (2 * stoa_sigma^2)), U ~ Uniform[0,1) from rng_s, seeded with seed_synapse
+    (RNG-TOPO), after the wiring and bouton draws. A synapse may have several astrocytes.'
   reach: option:topology_mode
   places:
   - file: hpc/Phenomenological_finalv1/HPC_single_run.py
@@ -1432,13 +1499,16 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item
+      12, rule g)
 - code: TOP-GATE-01
   name: astrocyte contact gate
   kind: algorithm
-  statement: 'stoa_gate_p outside [0, 1] raises ValueError (in both modes). StoA_viable_i,
-    StoA_viable_j = the links before the gate. If stoa_gate_p < 1 and there is a
-    link: each link is kept iff U < stoa_gate_p, U ~ Uniform[0,1) from rng_g, independently;
-    stoa_gate_p = 1: no draw, all kept.'
+  statement: 'stoa_gate_p outside [0, 1] raises ValueError (checked in both modes;
+    the rest runs in Full mode only). StoA_viable_i, StoA_viable_j = the links before
+    the gate. If stoa_gate_p < 1 and there is a link: each link is kept iff U < stoa_gate_p,
+    U ~ Uniform[0,1), independent, from rng_g, seeded by RNG-GATE; stoa_gate_p =
+    1: no draw, all kept.'
   stated_in: specs/SPEC.md Block 8; docs/project/ANN_model_dossier/01_network_architecture.md,
     section 5
   reach: full
@@ -1469,6 +1539,8 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item
+      12, rules b, g)
 - code: TOP-SIC-01
   name: 'astrocyte-neuron pairs of the slow inward current: call'
   kind: coupling
@@ -1485,139 +1557,6 @@ units:
     text: |-
       from ASD_fun_BD_cpp import sic_pairs
           SIC_i, SIC_j = sic_pairs(N_pos, A_pos, max_dist=np.inf)
-  history:
-  - rev: "01"
-    date: "2026-12-23"
-    commit: "37fd747"
-    decision: D-052
-    block: 31
-    change: first registration
-- code: TOP-VPOLY-01
-  name: finite Voronoi polygons clipped to the arena (doubtful)
-  kind: algorithm
-  statement: 'Infinite Voronoi regions are closed: each open ridge is extended along
-    its bisector, away from the mean of the points (center), by radius (both callers
-    pass 4 * c_max, um); the vertices of such a region are ordered by angle about
-    their mean. The polygon is clipped to the rectangle [xmin, xmax] x [ymin, ymax]
-    (Sutherland-Hodgman, edges left, right, bottom, top); None when nothing is left.'
-  reach: full
-  places:
-  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
-    symbol: _voronoi_finite_polygons_2d
-    text: |-
-      def _voronoi_finite_polygons_2d(vor, radius=None):
-          """
-          Reconstruct infinite Voronoi regions in a 2D diagram into finite polygons,
-          by clipping rays to a large bounding circle of radius `radius`.
-
-          Adapted from a widely-used SciPy cookbook recipe
-          (https://gist.github.com/pv/8036995). Returns (regions, vertices) where
-          `regions` is a list of vertex-index lists (one polygon per input point),
-          and `vertices` is the corresponding (n_vertices, 2) coordinate array.
-          """
-          if vor.points.shape[1] != 2:
-              raise ValueError("voronoi_finite_polygons_2d requires 2D input")
-
-          new_regions = []
-          new_vertices = vor.vertices.tolist()
-          center = vor.points.mean(axis=0)
-
-          if radius is None:
-              radius = float(vor.points.ptp().max()) * 2.0
-
-          # Build ridge map: input point index → list of (other point, v1, v2)
-          all_ridges = {}
-          for (p1, p2), (v1, v2) in zip(vor.ridge_points, vor.ridge_vertices):
-              all_ridges.setdefault(p1, []).append((p2, v1, v2))
-              all_ridges.setdefault(p2, []).append((p1, v1, v2))
-
-          for p1, region_idx in enumerate(vor.point_region):
-              vertices = vor.regions[region_idx]
-              if all(v >= 0 for v in vertices):
-                  new_regions.append(vertices)
-                  continue
-
-              ridges = all_ridges.get(p1, [])
-              new_region = [v for v in vertices if v >= 0]
-
-              for p2, v1, v2 in ridges:
-                  if v2 < 0:
-                      v1, v2 = v2, v1
-                  if v1 >= 0:
-                      continue                   # already finite
-
-                  # Compute the missing endpoint by extending the bisector.
-                  t = vor.points[p2] - vor.points[p1]
-                  t /= np.linalg.norm(t)
-                  n = np.array([-t[1], t[0]])
-
-                  midpoint = vor.points[[p1, p2]].mean(axis=0)
-                  direction = np.sign(np.dot(midpoint - center, n)) * n
-                  far_point = vor.vertices[v2] + direction * radius
-
-                  new_region.append(len(new_vertices))
-                  new_vertices.append(far_point.tolist())
-
-              # Sort polygon vertices counter-clockwise around their centroid.
-              vs = np.asarray([new_vertices[v] for v in new_region])
-              c  = vs.mean(axis=0)
-              angles = np.arctan2(vs[:, 1] - c[1], vs[:, 0] - c[0])
-              new_region = [new_region[i] for i in np.argsort(angles)]
-
-              new_regions.append(new_region)
-
-          return new_regions, np.asarray(new_vertices)
-  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
-    symbol: _clip_polygon_to_rect
-    text: |-
-      def _clip_polygon_to_rect(poly, xmin, ymin, xmax, ymax):
-          """
-          Sutherland–Hodgman polygon clipping against an axis-aligned rectangle.
-          Returns the clipped polygon as an (n, 2) array, or None if the polygon
-          lies entirely outside the rectangle.
-          """
-          def clip(subject, edge):
-              if len(subject) == 0:
-                  return subject
-              output = []
-              s = subject[-1]
-              for e in subject:
-                  if _inside(e, edge, xmin, ymin, xmax, ymax):
-                      if not _inside(s, edge, xmin, ymin, xmax, ymax):
-                          output.append(_intersect(s, e, edge, xmin, ymin, xmax, ymax))
-                      output.append(e)
-                  elif _inside(s, edge, xmin, ymin, xmax, ymax):
-                      output.append(_intersect(s, e, edge, xmin, ymin, xmax, ymax))
-                  s = e
-              return output
-
-          subject = list(map(tuple, poly))
-          for edge in ('left', 'right', 'bottom', 'top'):
-              subject = clip(subject, edge)
-              if not subject:
-                  return None
-          return np.asarray(subject)
-  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
-    symbol: _inside
-    text: |-
-      def _inside(p, edge, xmin, ymin, xmax, ymax):
-          if edge == 'left':   return p[0] >= xmin
-          if edge == 'right':  return p[0] <= xmax
-          if edge == 'bottom': return p[1] >= ymin
-          if edge == 'top':    return p[1] <= ymax
-          raise ValueError(edge)
-  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
-    symbol: _intersect
-    text: |-
-      def _intersect(p1, p2, edge, xmin, ymin, xmax, ymax):
-          # Parametric intersection of the segment p1→p2 with the clip edge.
-          x1, y1 = p1
-          x2, y2 = p2
-          if   edge == 'left':   x, y = xmin, y1 + (y2 - y1) * (xmin - x1) / (x2 - x1)
-          elif edge == 'right':  x, y = xmax, y1 + (y2 - y1) * (xmax - x1) / (x2 - x1)
-          elif edge == 'bottom': x, y = x1 + (x2 - x1) * (ymin - y1) / (y2 - y1), ymin
-          elif edge == 'top':    x, y = x1 + (x2 - x1) * (ymax - y1) / (y2 - y1), ymax
-          return (x, y)
   history:
   - rev: "01"
     date: "2026-12-23"
@@ -1655,7 +1594,8 @@ units:
 - code: RUN-DT-01
   name: time step
   kind: scheme
-  statement: defaultclock.dt = 0.05 ms.
+  statement: 'defaultclock.dt = the time step written in this line, in ms: the step
+    of every object without a clock of its own.'
   stated_in: docs/project/ANN_model_dossier/00_README_index.md, section 5; specs/SPEC.md
     Block 26 (states dt)
   reach: both
@@ -1672,6 +1612,8 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item
+      12, rule e)
 - code: RUN-TIME-01
   name: duration, compilation and execution of the run
   kind: scheme
@@ -1703,11 +1645,14 @@ units:
     change: first registration
 - code: RUN-NEUNT-01
   name: 'neuron and synapse groups: library call'
-  kind: coupling
+  kind: algorithm
   statement: '(N, S) = Neuronal_Network(args.Nn, Syn_pdist=None, ics=False, Simulated_network=args.mode,
     Decay_type=''Double_exp'', synapse_type=''facilitating'', conn_prob_=args.conn_prob,
-    connections=[S_i, S_j], Binomial_fun, syn_positions, sic=sic): S_i presynaptic,
-    S_j postsynaptic. sic_on = (''r_sic_tot'' in N.variables).'
+    connections=[S_i, S_j], Binomial_fun, syn_positions, sic=sic, the seeds of RNG-ICS):
+    S_i presynaptic, S_j postsynaptic. sic is the argument of build_and_run: None
+    from main (on iff the mode is Full, SYN-SICON), False only for demonstrations
+    and tests. conn_prob_ is not used for the wiring, the pairs being given. sic_on
+    = (''r_sic_tot'' in N.variables).'
   stated_in: docs/project/ANN_model_dossier/01_network_architecture.md, section 1;
     docs/project/ANN_model_dossier/02_neuron_model.md, docs/project/ANN_model_dossier/03_synapse_model.md
     for the content of the groups
@@ -1744,6 +1689,8 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_single_run.md,
+      F10, F19; specs/SPEC.md Block 31, item 12, rule f)
 - code: RUN-POS-01
   name: positions of cells and boutons handed to the groups
   kind: rule
@@ -1776,9 +1723,10 @@ units:
     change: first registration
 - code: RUN-ASTRO-01
   name: 'astrocyte group and gap junctions: library call'
-  kind: coupling
+  kind: algorithm
   statement: (Astro, GJ) = Astrocyte_Group(args.Na, 'Full', ics='steady', connections=[GJ_i,
-    GJ_j], oscillations, exo_flux), the last two from astro_kw.
+    GJ_j], oscillations, exo_flux, the seed of RNG-ICS), oscillations and exo_flux
+    from astro_kw (REG-ASTRO).
   stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md,
     section 2; specs/SPEC.md Block 29
   reach: full
@@ -1804,9 +1752,11 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_single_run.md,
+      F19; specs/SPEC.md Block 31, item 12, rule f)
 - code: RUN-GLIO-01
   name: 'gliotransmitter release group: library call'
-  kind: coupling
+  kind: algorithm
   statement: 'GT = Gliotransmission(args.Na, Astro, ics=''jitter'', seed_astro (RNG-ICS)):
     one release unit per astrocyte.'
   stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md,
@@ -1827,9 +1777,11 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_single_run.md,
+      F19; specs/SPEC.md Block 31, item 12, rule f)
 - code: RUN-STOA-01
   name: 'coupling synapse to astrocyte: library call'
-  kind: coupling
+  kind: algorithm
   statement: (StoA, Connections_list) = Synapse_to_astro(S, Astro, connections=[StoA_i,
     StoA_j]), the links after the contact gate.
   stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md,
@@ -1852,9 +1804,11 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item
+      12, rule f)
 - code: RUN-ATOS-01
   name: 'coupling astrocyte to synapse: library call'
-  kind: coupling
+  kind: algorithm
   statement: 'AtoS = Astro_to_Syn(GT, S, connections=Connections_list): the links
     of Synapse_to_astro in the other direction.'
   stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md,
@@ -1873,9 +1827,11 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item
+      12, rule f)
 - code: RUN-SIC-01
   name: 'coupling astrocyte to neuron, slow inward current: library call'
-  kind: coupling
+  kind: algorithm
   statement: 'If sic_on: SIC = Astro_to_Neuron_SIC(GT, N, connections=[SIC_i, SIC_j])
     and n_sic_pairs = len(SIC_i); otherwise no object and n_sic_pairs = 0.'
   stated_in: specs/SPEC.md Block 12; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md,
@@ -1900,12 +1856,15 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item
+      12, rule f)
 - code: RUN-NET-01
   name: objects of the network
   kind: scheme
   statement: 'Full: the network holds N, S, Astro, GJ, GT, StoA, AtoS, SIC (if it
     exists), SpikesN, SpikesA. Neuronal: N, S, SpikesN; SpikesA = None, n_sic_pairs
-    = 0. No schedule is set here.'
+    = 0. In both modes, when seed_run is given, also the holder of RNG-INST. No schedule
+    is set here.'
   stated_in: docs/project/ANN_model_dossier/01_network_architecture.md, section 1;
     docs/project/ANN_model_dossier/00_README_index.md, section 5
   reach: both
@@ -1937,13 +1896,17 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_single_run.md,
+      F11)
 - code: RUN-ASTIC-01
   name: initial state of the astrocytes for this run's parameters
   kind: algorithm
-  statement: 'If astro_ic == ''driven'': linked[a] = True iff a is in StoA_j (after
-    the gate); a_par = {n: params[index of n]} for n in ASTRO_IC_PARAMS; (Gamma_A,
-    I, C, h)(0) = astro_driven_ics(a_par, linked, phases, **astro_kw), I and C times
-    umole, set through run_args on Astrocyte.'
+  statement: 'Full mode, if astro_ic == ''driven'' (the default of build_and_run):
+    linked[a] = True iff a is in StoA_j (after the gate); a_par = {n: params[index
+    of n]} for n in ASTRO_IC_PARAMS, plain numbers in PARAM_UNITS; (Gamma_A, I, C,
+    h)(0) = astro_driven_ics(a_par, linked, phases, **astro_kw), phases = astro_ic_phases(args.Na,
+    net_seeds[''seed_ic_astro'']) (RNG-ICS), I and C times umole, set through run_args
+    on Astrocyte. The sweep computes linked and phases once per topology, in SWP-LINKED.'
   stated_in: specs/SPEC.md Block 13; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md,
     section 5
   reach: full
@@ -1977,6 +1940,8 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_single_run.md,
+      F12)
 - code: STA-MFRN-01
   name: mean firing rate of the neurons
   kind: algorithm
@@ -1987,6 +1952,7 @@ units:
   reach: both
   mirrors:
   - STA-RATE
+  - STA-NRATE
   places:
   - file: hpc/Phenomenological_finalv1/HPC_single_run.py
     symbol: plot_neuronal_raster
@@ -2005,6 +1971,8 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item
+      12, rule c)
 - code: STA-MFRA-01
   name: mean event rate of the astrocytes
   kind: algorithm
@@ -2035,8 +2003,11 @@ units:
 - code: STA-TRACE-01
   name: population rate in time bins (doubtful)
   kind: algorithm
-  statement: bins = np.arange(0, simtime_s + bin_s, bin_s); rate = counts / (bin_s
-    * max(n_units, 1)) in Hz, at the bin centres t_c (s).
+  statement: bins = np.arange(0, simtime_s + bin_s, bin_s); counts = histogram of
+    the event times spk_t (s) over bins; rate = counts / (bin_s * max(n_units, 1))
+    in Hz, at the bin centres t_c (s). n_units is Nn for neurons and Na for astrocytes;
+    bin_s (s) is the argument each of the two callers writes. The last bin can extend
+    beyond simtime_s and is divided by the full bin_s.
   reach: both
   places:
   - file: hpc/Phenomenological_finalv1/HPC_single_run.py
@@ -2053,6 +2024,8 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_single_run.md,
+      F13; specs/SPEC.md Block 31, item 12, rule e)
 - code: STA-PEFF-01
   name: realised connection probability
   kind: algorithm
@@ -2092,9 +2065,11 @@ units:
   kind: algorithm
   statement: n_gj = len(GJ_i) (each direction counted), n_stoa = len(StoA_i), n_viable
     = len(StoA_viable_i) (len(StoA_i) if absent), n_sic = len(SIC_i); SIC pairs per
-    neuron = n_sic / max(Nn, 1). The text summary also prints the receptor-rule label.
+    neuron = n_sic / max(Nn, 1). run_summary.txt has the counts in both modes (0
+    in Neuronal mode); the message of _log_topology has them only when there are
+    astrocytes. The sweep writes the same counts in STA-TOPO.
   stated_in: specs/SPEC.md Blocks 8, 12 (counts)
-  reach: full
+  reach: both
   mirrors:
   - STA-TOPO
   places:
@@ -2125,8 +2100,10 @@ units:
     text: |-
       f'    Gap junctions     : {n_gj}',
               f'    SIC pairs         : {len(topo.get("SIC_i", []))}  (Block 12)',
-              f'    Async receptors   : {results["async_receptor_scheme"]}  (Block 26)',
-              f'    StoA links        : {n_stoa}'
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: write_summary
+    text: |-
+      f'    StoA links        : {n_stoa}'
               + (f'  (gate p={args.stoa_gate_p:.3f}: '
                  f'{n_stoa}/{len(topo.get("StoA_viable_i", topo["StoA_i"]))} viable kept)'
                  if float(args.stoa_gate_p) < 1.0 else ''),
@@ -2137,10 +2114,14 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_single_run.md,
+      F3; specs/SPEC.md Block 31, item 12, rule b)
 - code: STA-GJU-01
   name: number of distinct gap-junction pairs (doubtful)
   kind: algorithm
-  statement: Number of distinct unordered pairs {i, j} in the lists (I, J).
+  statement: Number of distinct unordered pairs {i, j} in the lists (I, J). It is
+    called in Neuronal mode too, where the count is not shown. The figure code of
+    HPC_single_run.py repeats the count inline, twice; these copies are not registered.
   reach: full
   places:
   - file: hpc/Phenomenological_finalv1/HPC_single_run.py
@@ -2158,12 +2139,17 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_single_run.md,
+      F14, F18; specs/SPEC.md Block 31, item 12, rules b, h)
 - code: REC-SPK-01
   name: 'events recorded: neuronal spikes and astrocyte events'
   kind: rule
   statement: 'SpikeMonitor on N (''Spike_monitor_N'') and, in Full mode, on Astro
-    (''Spike_monitor_A''): spk_N_t, spk_A_t = event times in s as float32, spk_N_i,
-    spk_A_i = indices as int32; empty astrocyte arrays without SpikesA.'
+    (''Spike_monitor_A''). After the run: spk_N_t, spk_A_t = event times in s as
+    float32, spk_N_i, spk_A_i = indices as int32; empty astrocyte arrays without
+    SpikesA. SpikeMonitor records in the slot thresholds, just after the threshold
+    test of the same step, with t the start of that step. In the sweep the monitors
+    are made in SWP-NET.'
   stated_in: docs/project/ANN_model_dossier/06_virtual_MEA_readout.md, section 1
   reach: both
   mirrors:
@@ -2195,17 +2181,18 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item
+      12, rule g)
 - code: REC-RUN-01
   name: fields returned by a run
   kind: rule
   statement: 'Returned: spk_N_t, spk_N_i, spk_A_t, spk_A_i, t_compile_s, t_run_s
     (s), seed_build, seed_ic_astro, seed_run_applied (-1 if seed_run is None, otherwise
     seed_run), n_sic_pairs, sic_scheme = SIC_SCHEME, sic_on, astro_ic (ASTRO_IC_SCHEME
-    if astro_ic == ''driven'', otherwise ''quiescent''), async_receptor_scheme, and
-    record when asked for.'
+    if astro_ic == ''driven'', otherwise ''quiescent''), async_receptor_scheme =
+    ASYNC_RECEPTOR_SCHEME (REC-KASY), and record when asked for.'
   stated_in: specs/SPEC.md Blocks 11, 12, 13, 27
   reach: both
-  label: SIC_SCHEME, ASTRO_IC_SCHEME, ASYNC_RECEPTOR_SCHEME
   places:
   - file: hpc/Phenomenological_finalv1/HPC_single_run.py
     symbol: build_and_run
@@ -2230,10 +2217,13 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_network_and_whole.md,
+      G7; specs/SPEC.md Block 31, item 12, rule d)
 - code: REC-KAST-01
   name: 'record key: astrocyte model'
   kind: rule
-  statement: 'Full: {astro_set, astro_exo_flux} as strings; otherwise no key.'
+  statement: 'Full: {astro_set, astro_exo_flux} as strings; otherwise {}: it is called
+    in Neuronal mode too, where it adds no key.'
   stated_in: specs/SPEC.md Block 29
   reach: full
   places:
@@ -2255,14 +2245,16 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_single_run.md,
+      F18; specs/SPEC.md Block 31, item 12, rule b)
 - code: REC-KASY-01
   name: 'record key: receptor rule of asynchronous release'
   kind: rule
-  statement: '{async_receptor_scheme: str(scheme)} in both modes; a scheme that is
-    None or empty raises ValueError.'
+  statement: '{async_receptor_scheme: str(scheme)} in both modes, scheme being ASYNC_RECEPTOR_SCHEME
+    of the library; a scheme that is None or empty raises ValueError. run_summary.txt
+    of the single run prints the same value.'
   stated_in: specs/SPEC.md Block 27
   reach: both
-  label: ASYNC_RECEPTOR_SCHEME
   places:
   - file: hpc/Phenomenological_finalv1/HPC_single_run.py
     symbol: async_receptor_record_keys
@@ -2279,6 +2271,10 @@ units:
               raise ValueError('async_receptor_record_keys: the scheme of the library is empty '
                                '(%r)' % (scheme,))
           return {'async_receptor_scheme': str(scheme)}
+  - file: hpc/Phenomenological_finalv1/HPC_single_run.py
+    symbol: write_summary
+    text: 'f''    Async receptors   : {results["async_receptor_scheme"]}  (Block
+      26)'','
   history:
   - rev: "01"
     date: "2026-12-23"
@@ -2286,13 +2282,16 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_single_run.md,
+      F3; specs/SPEC.md Block 31, item 12, rule d)
 - code: REC-KSIC-01
   name: 'record key: slow inward current'
   kind: rule
-  statement: 'Full: {sic_scheme: str, n_sic_pairs: int}; otherwise no key.'
+  statement: 'Full: {sic_scheme: str, n_sic_pairs: int}, sic_scheme being SIC_SCHEME
+    of the library; otherwise {}: it is called in Neuronal mode too, where it adds
+    no key.'
   stated_in: specs/SPEC.md Block 12
   reach: full
-  label: SIC_SCHEME
   places:
   - file: hpc/Phenomenological_finalv1/HPC_single_run.py
     symbol: sic_record_keys
@@ -2313,13 +2312,16 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_single_run.md,
+      F18; specs/SPEC.md Block 31, item 12, rules b, d)
 - code: REC-KIC-01
   name: 'record key: initial state of the astrocytes'
   kind: rule
-  statement: 'Full: {astro_ic: str(astro_ic_scheme)}; otherwise no key.'
+  statement: 'Full: {astro_ic: str(astro_ic_scheme)}, ASTRO_IC_SCHEME of the library
+    for the driven state; otherwise {}: it is called in Neuronal mode too, where
+    it adds no key.'
   stated_in: specs/SPEC.md Block 13
   reach: full
-  label: ASTRO_IC_SCHEME
   places:
   - file: hpc/Phenomenological_finalv1/HPC_single_run.py
     symbol: astro_ic_record_keys
@@ -2338,20 +2340,22 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_single_run.md,
+      F18; specs/SPEC.md Block 31, item 12, rules b, d)
 - code: REC-NPZ-01
   name: content of the npz of a run (doubtful)
   kind: rule
-  statement: 'Content of the npz of a run. Both drivers: params (38 values, natural
-    units), spk_N_t, spk_N_i, spk_A_t, spk_A_i, seed_run, seed_build, seed_ic_astro,
-    rng_scheme = RNG_SCHEME, and the keys of astro_model_record_keys, sic_record_keys,
-    astro_ic_record_keys, async_receptor_record_keys. HPC_single_run.py (iter_0000000.npz;
-    seed_run = -1 without a reseed) also: seed_device. HPC_main_sweep.py (iter_<iter_idx>.npz)
-    also: theta, conn_rule, conn_periodic, the keys of conn_record_keys and stoa_gate_record_keys,
-    topo_idx, noise_mode, seed_verified = True, topo_seed_base, seed_ic_neuron, seed_ic_synapse.'
+  statement: 'Content of the npz of a run. Both drivers: params (natural units),
+    spk_N_t, spk_N_i, spk_A_t, spk_A_i, seed_run, seed_build, seed_ic_astro, rng_scheme
+    = RNG_SCHEME, and the keys of astro_model_record_keys, sic_record_keys (SIC_SCHEME),
+    astro_ic_record_keys (ASTRO_IC_SCHEME), async_receptor_record_keys (ASYNC_RECEPTOR_SCHEME).
+    HPC_single_run.py (iter_0000000.npz; seed_run = -1 without a reseed) also: seed_device.
+    HPC_main_sweep.py (iter_<iter_idx>.npz) also: theta, conn_rule, conn_periodic,
+    the keys of conn_record_keys and stoa_gate_record_keys, topo_idx, noise_mode,
+    seed_verified = True, topo_seed_base, seed_ic_neuron, seed_ic_synapse.'
   stated_in: specs/SPEC.md Blocks 11, 12, 13, 27, 29; docs/project/ANN_model_dossier/06_virtual_MEA_readout.md,
     section 1
   reach: both
-  label: RNG_SCHEME, SIC_SCHEME, ASTRO_IC_SCHEME, ASYNC_RECEPTOR_SCHEME
   places:
   - file: hpc/Phenomenological_finalv1/HPC_single_run.py
     symbol: <module>
@@ -2441,6 +2445,8 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_network_and_whole.md,
+      G7; specs/SPEC.md Block 31, item 12, rule d)
 - code: REC-TOPO-01
   name: content of topology.npz
   kind: rule
@@ -2482,10 +2488,12 @@ units:
 - code: REG-REPAIR-01
   name: Repair of a short registry imported from HPC_single_run
   kind: rule
-  statement: 'PARAM_NAMES, PARAM_UNITS, NOMINAL_PARAMS = copies of those of HPC_single_run.
-    A name that is absent is appended with its unit and nominal: I_inj (pA, 4.0;
-    then also NOMINAL_PARAMS[12] = 2.0, [13] = -51.0, [30] = 1.15), Cm (pF, 17.25),
-    O_N (1/(uM*s), 0.003), g_sic (nS, 40.6). Assertion: the three have length 38.'
+  statement: 'PARAM_NAMES, PARAM_UNITS, NOMINAL_PARAMS = copies of those of HPC_single_run
+    (REG-AXES). If a name of I_inj, Cm, O_N, g_sic is absent, in this order, it is
+    appended with the unit and the nominal written here (pA, pF, 1/(uM*s), nS); with
+    I_inj the nominals of axes 12 (DeltaT), 13 (VT) and 30 (gL) are set too, to the
+    values written here. Assertion: the three have length 38. With the present HPC_single_run
+    no name is absent: only the copies and the assertion take effect.'
   stated_in: specs/SPEC.md Blocks 8, 12 (stale-registry repair)
   reach: both
   mirrors:
@@ -2525,6 +2533,8 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item
+      12, rule e)
 - code: PRI-LOGAX-01
   name: Rule that decides which axes are log-sampled
   kind: rule
@@ -2561,12 +2571,13 @@ units:
   name: Prior box in theta coordinates
   kind: rule
   statement: PARAM_BOUNDS_THETA[k] = (ln PARAM_BOUNDS[k, 0], ln PARAM_BOUNDS[k, 1])
-    for k in LOG_PARAMS, PARAM_BOUNDS[k] otherwise. LOG_BASE = 'natural' is a label;
-    np.log is called whatever it says.
+    for k in LOG_PARAMS, PARAM_BOUNDS[k] otherwise. LOG_BASE is the name of the logarithm
+    written to the manifest; np.log is called whatever it says.
   stated_in: docs/project/ANN_model_dossier/05_parameters_and_campaign_settings.md
     section 2 ("Inference coordinate")
   reach: both
-  label: LOG_BASE
+  mirrors:
+  - PRI-TOTHET
   places:
   - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
     symbol: <module>
@@ -2593,6 +2604,8 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_network_and_whole.md,
+      G7; specs/SPEC.md Block 31, item 12, rules c, d, e)
 - code: PRI-TONAT-01
   name: Transform theta to natural units
   kind: rule
@@ -2640,6 +2653,8 @@ units:
   stated_in: docs/project/ANN_model_dossier/05_parameters_and_campaign_settings.md
     section 2
   reach: both
+  mirrors:
+  - PRI-THBOX
   places:
   - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
     symbol: natural_to_theta
@@ -2659,12 +2674,16 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item
+      12, rule c)
 - code: PRI-DRAW-01
   name: Draw of the parameter vectors
   kind: algorithm
   statement: theta[k] ~ Uniform[PARAM_BOUNDS_THETA[k, 0], PARAM_BOUNDS_THETA[k, 1]),
-    independent over k = 0..37 and over the sims_per_topo rows of a topology, from
-    master_rng; all axes are drawn, those outside the sweep group included.
+    independent over k = 0..N_DIMS-1 and over the sims_per_topo rows of a topology,
+    drawn row by row from master_rng (seeded by RNG-MASTER), after topo_seed_base
+    (RNG-TROOT) and the build of the topology and before seed_runs (RNG-RUN); all
+    axes are drawn, those outside the sweep group included.
   stated_in: docs/project/ANN_model_dossier/05_parameters_and_campaign_settings.md
     section 2
   reach: both
@@ -2692,6 +2711,8 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_sweep.md,
+      S6; specs/SPEC.md Block 31, item 12, rule g)
 - code: PRI-FREEZE-01
   name: Freezing of the axes outside the sweep group
   kind: rule
@@ -2725,8 +2746,9 @@ units:
   name: Draw of the distance-kernel parameters
   kind: algorithm
   statement: 'conn_rule ''weibull'': (p0_k, d0_k, beta_k) ~ independent Uniform[b[j,
-    0], b[j, 1]), b = kernel_bounds, d0 in um, one draw per topology from master_rng.
-    Otherwise the three are NaN and nothing is drawn.'
+    0], b[j, 1]), b = kernel_bounds, d0 in um, one draw per topology from master_rng
+    (seeded by RNG-MASTER), the first of the topology. Otherwise the three are NaN
+    and nothing is drawn.'
   stated_in: docs/project/ANN_model_dossier/01_network_architecture.md section 3
     (named as not used by the campaigns)
   reach: both
@@ -2752,6 +2774,8 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item
+      12, rule g)
 - code: PRI-KERBOX-02
   name: Overrides of the kernel box
   kind: rule
@@ -2816,10 +2840,9 @@ units:
   name: Draw of the connection probability
   kind: algorithm
   statement: 'conn_rule ''flat'': conn_prob ~ Uniform[args.conn_prob_lo, args.conn_prob_hi),
-    one draw per topology from master_rng. Otherwise conn_prob = CONN_PROB_LIBRARY_DEFAULT,
-    no draw.'
-  stated_in: specs/SPEC.md Block 8; docs/project/ANN_model_dossier/01_network_architecture.md
-    section 3
+    one draw per topology from master_rng (seeded by RNG-MASTER), the first of the
+    topology. Otherwise conn_prob = CONN_PROB_LIBRARY_DEFAULT, no draw.'
+  stated_in: docs/project/ANN_model_dossier/01_network_architecture.md section 3
   reach: both
   places:
   - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
@@ -2837,12 +2860,15 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_sweep.md,
+      S12; specs/SPEC.md Block 31, item 12, rule g)
 - code: PRI-GATEP-01
   name: Draw of the astrocyte contact gate
   kind: algorithm
   statement: 'Full mode and stoa_gate_lo < stoa_gate_hi: stoa_gate_p_k ~ Uniform[stoa_gate_lo,
-    stoa_gate_hi), one draw per topology from master_rng; Full mode otherwise: stoa_gate_p_k
-    = stoa_gate_lo, no draw; Neuronal mode: 1.0, no draw.'
+    stoa_gate_hi), one draw per topology from master_rng (seeded by RNG-MASTER),
+    after that of the connectivity; Full mode otherwise: stoa_gate_p_k = stoa_gate_lo,
+    no draw; Neuronal mode: 1.0, no draw.'
   stated_in: specs/SPEC.md Block 8; docs/project/ANN_model_dossier/01_network_architecture.md
     section 5
   reach: both
@@ -2864,6 +2890,8 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item
+      12, rule g)
 - code: RNG-MASTER-01
   name: Master seed and master generator
   kind: scheme
@@ -2871,9 +2899,6 @@ units:
     PBS_JOBID before the first ''.'' is all digits (head): (head * 1000003) mod (2**31
     - 1); otherwise 4 bytes of os.urandom (little endian) mod (2**31 - 1). master_rng
     = numpy default_rng(seed_master).'
-  stated_in: specs/SPEC.md Block 11; docs/project/ANN_model_dossier/00_README_index.md
-    section 6, docs/project/ANN_model_dossier/01_network_architecture.md section
-    9 (parent side, in part)
   reach: both
   places:
   - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
@@ -2901,12 +2926,14 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_sweep.md,
+      S11)
 - code: RNG-TROOT-01
   name: Seed root of a topology
   kind: scheme
   statement: 'topo_seed_base = master_rng.integers(0, 2**31 - 1): uniform on {0,
-    ..., 2**31 - 2}, one draw per topology, after the draws of the connectivity and
-    of the contact gate.'
+    ..., 2**31 - 2}, one draw per topology from master_rng (seeded by RNG-MASTER),
+    after the draws of the connectivity and of the contact gate.'
   stated_in: specs/SPEC.md Block 11; docs/project/ANN_model_dossier/00_README_index.md
     section 6, docs/project/ANN_model_dossier/01_network_architecture.md section
     9
@@ -2922,6 +2949,8 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item
+      12, rule g)
 - code: RNG-TOPOFF-01
   name: Seeds of the topology builder
   kind: scheme
@@ -2981,9 +3010,13 @@ units:
   name: Draw and validation of the run seeds
   kind: scheme
   statement: 'seed_runs = master_rng.integers(0, 2**31 - 1, size=sims_per_topo):
-    uniform on {0, ..., 2**31 - 2}, one per parameter vector. The worker passes each
-    through validate_run_seed and raises ValueError unless there are as many seeds
-    as vectors.'
+    uniform on {0, ..., 2**31 - 2}, one per parameter vector, from master_rng (seeded
+    by RNG-MASTER), drawn after the parameter vectors of the topology (PRI-DRAW).
+    Order of the draws per topology: connectivity (PRI-CONNP or PRI-KERDRW), gate
+    (PRI-GATEP), topo_seed_base (RNG-TROOT), theta row by row (PRI-DRAW), seed_runs;
+    a topology that fails to build (KEEP-TOPO) consumes neither theta nor seed_runs.
+    The worker passes each through validate_run_seed and raises ValueError unless
+    there are as many seeds as vectors.'
   stated_in: specs/SPEC.md Block 11; docs/project/ANN_model_dossier/00_README_index.md
     section 6, docs/project/ANN_model_dossier/01_network_architecture.md section
     9
@@ -3007,6 +3040,8 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_sweep.md,
+      S6; specs/SPEC.md Block 31, item 12, rule g)
 - code: SWP-NWORK-01
   name: Number of workers and simulations per topology
   kind: rule
@@ -3153,7 +3188,10 @@ units:
   kind: scheme
   statement: 'Brian2 device cpp_standalone, build_on_run=False, directory=worker_scratch,
     reinit(), activate(build_on_run=False); start_scope(). After all objects are
-    added: net.run(simtime), device.build(run=False), once per worker and topology.'
+    added: net.run(simtime), device.build(run=False, directory=None): the project
+    is written and compiled in a new temporary folder (tempfile.mkdtemp in Brian2
+    2.10.1), not in worker_scratch, which only set_device receives; once per worker
+    and topology. In the single run the last two calls are in RUN-TIME.'
   stated_in: docs/project/ANN_model_dossier/00_README_index.md section 5
   reach: both
   mirrors:
@@ -3182,10 +3220,13 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_sweep.md,
+      S1)
 - code: SWP-DT-01
   name: Time step
   kind: scheme
-  statement: defaultclock.dt = 0.05 ms.
+  statement: 'defaultclock.dt = the time step written in this line, in ms: the step
+    of every object without a clock of its own.'
   stated_in: docs/project/ANN_model_dossier/00_README_index.md section 5
   reach: both
   mirrors:
@@ -3201,6 +3242,8 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item
+      12, rule e)
 - code: SWP-BINOM-01
   name: Binomial sampler of the asynchronous release (three implementations)
   kind: algorithm
@@ -3210,7 +3253,10 @@ units:
     pmf * ((n - k + 1)/k) * r, cdf = cdf + pmf; result k. Three implementations:
     Python (_binom_py, q ** n, np.random.rand), Cython and C++ (n a C int, q^n by
     a loop of n products, Brian2''s rand, result as double); the cpp_standalone device
-    runs the C++ one.'
+    runs the C++ one. U comes from Brian2''s generator in the binary, which follows
+    the run seed (RNG-RESEED, RNG-APPLY). n and p are the arguments that SYN-NAR
+    gives, computed in the slot before_start of each step from the state left by
+    the step before.'
   stated_in: specs/SPEC.md Blocks 8, 27 and section 8; docs/project/ANN_model_dossier/03_synapse_model.md
     section 1
   reach: both
@@ -3300,19 +3346,22 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item
+      12, rule g)
 - code: SWP-NEUR-01
   name: Call that builds neurons and synapses
-  kind: coupling
-  statement: (N, S) = Neuronal_Network(cli['Nn'], Syn_pdist=None, ics=False, Simulated_network=cli['mode'],
-    Decay_type='Double_exp', synapse_type='facilitating', conn_prob_=conn_prob, seed_neu=net_seeds['seed_ic_neuron'],
-    seed_syn=net_seeds['seed_ic_synapse'], connections=[S_i, S_j], Binomial_fun,
-    syn_positions).
+  kind: algorithm
+  statement: '(N, S) = Neuronal_Network(cli[''Nn''], Syn_pdist=None, ics=False, Simulated_network=cli[''mode''],
+    Decay_type=''Double_exp'', synapse_type=''facilitating'', conn_prob_=conn_prob,
+    seed_neu=net_seeds[''seed_ic_neuron''], seed_syn=net_seeds[''seed_ic_synapse''],
+    connections=[S_i, S_j], Binomial_fun, syn_positions). sic is not passed: the
+    library''s default applies (on in Full mode, SYN-SICON). conn_prob_ is not used
+    for the wiring, the pairs being given.'
   stated_in: specs/SPEC.md Blocks 8, 11, 26
   reach: both
   mirrors:
   - RUN-NEUNT
   - RNG-ICS
-  label: ASYNC_RECEPTOR_SCHEME
   places:
   - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
     symbol: _worker_entry
@@ -3340,12 +3389,17 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_single_run.md,
+      F19; specs/register_reviews/2026-12-24_drivers_sweep.md, S4, S5; specs/SPEC.md
+      Block 31, item 12, rules d, f)
 - code: SWP-BIAS-01
   name: Per-neuron bias pattern
   kind: algorithm
-  statement: 'bias_unit = rand() - 0.5 for each neuron, rand() ~ Uniform[0,1): one
-    draw per neuron, dimensionless, made in the binary before the run and constant
-    during it.'
+  statement: bias_unit = rand() - 0.5 for each neuron, dimensionless; rand() ~ Uniform[0,1)
+    from Brian2's generator in the binary, seeded with seed_build (RNG-NET). One
+    draw per neuron by this statement, made before the run and constant during it;
+    it overwrites the library's own draw (NEU-BIAS), made just before from the same
+    stream. The stream gives V(0), then the draw of NEU-BIAS, then this one.
   stated_in: specs/SPEC.md Block 11; docs/project/ANN_model_dossier/02_neuron_model.md
     section 2
   reach: both
@@ -3363,6 +3417,9 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_single_run.md,
+      F9; specs/register_reviews/2026-12-24_drivers_sweep.md, S3; specs/SPEC.md Block
+      31, item 12, rule g)
 - code: SWP-POS-01
   name: Positions taken from the topology
   kind: rule
@@ -3395,11 +3452,12 @@ units:
     change: first registration
 - code: SWP-ASTMOD-01
   name: Choice of the astrocyte model and build of the astrocytes
-  kind: coupling
-  statement: astro_kw = astro_model_kwargs(astro_set, astro_exo_flux), the two read
-    from cli with defaults ASTRO_SET_DEFAULT, ASTRO_EXO_FLUX_DEFAULT. (Astro, GJ)
-    = Astrocyte_Group(cli['Na'], 'Full', seed_astro=net_seeds['seed_ic_astro'], ics='steady',
-    connections=[GJ_i, GJ_j], **astro_kw).
+  kind: algorithm
+  statement: 'astro_kw = astro_model_kwargs(astro_set, astro_exo_flux) (REG-ASTRO),
+    the two read from cli with defaults ASTRO_SET_DEFAULT, ASTRO_EXO_FLUX_DEFAULT;
+    this first part runs in Neuronal mode too, where only its ValueError can have
+    an effect. Full mode: (Astro, GJ) = Astrocyte_Group(cli[''Na''], ''Full'', seed_astro=net_seeds[''seed_ic_astro''],
+    ics=''steady'', connections=[GJ_i, GJ_j], **astro_kw).'
   stated_in: specs/SPEC.md Block 29
   reach: full
   mirrors:
@@ -3430,9 +3488,12 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_single_run.md,
+      F19; specs/register_reviews/2026-12-24_drivers_sweep.md, S14; specs/SPEC.md
+      Block 31, item 12, rules b, f)
 - code: SWP-GLIO-01
   name: Build of the gliotransmitter release units
-  kind: coupling
+  kind: algorithm
   statement: GT = Gliotransmission(cli['Na'], Astro, ics='jitter', seed_astro=net_seeds['seed_ic_astro']).
   stated_in: specs/SPEC.md Block 11
   reach: full
@@ -3452,9 +3513,11 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_single_run.md,
+      F19; specs/SPEC.md Block 31, item 12, rule f)
 - code: SWP-STOA-01
   name: 'Coupling synapse to astrocyte: link table'
-  kind: coupling
+  kind: algorithm
   statement: (StoA, Connections_list) = Synapse_to_astro(S, Astro, connections=[StoA_i,
     StoA_j]), the links after the contact gate.
   stated_in: specs/SPEC.md Blocks 8, 10
@@ -3476,9 +3539,11 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item
+      12, rule f)
 - code: SWP-ATOS-01
   name: 'Coupling astrocyte to synapse: link table'
-  kind: coupling
+  kind: algorithm
   statement: 'AtoS = Astro_to_Syn(GT, S, connections=Connections_list): the links
     of Synapse_to_astro in the other direction.'
   stated_in: specs/SPEC.md Block 8
@@ -3496,9 +3561,11 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item
+      12, rule f)
 - code: SWP-SIC-01
   name: 'Coupling astrocyte to neuron: slow-inward-current pairs'
-  kind: coupling
+  kind: algorithm
   statement: SIC = Astro_to_Neuron_SIC(GT, N, connections=[SIC_i, SIC_j]); n_sic_pairs
     = len(SIC_i).
   stated_in: specs/SPEC.md Block 12
@@ -3519,6 +3586,8 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item
+      12, rule f)
 - code: SWP-LINKED-01
   name: Linked astrocytes and their phases
   kind: rule
@@ -3549,7 +3618,9 @@ units:
   kind: scheme
   statement: 'Full: the network holds N, S, Astro, GJ, GT, StoA, AtoS, SIC, and the
     spike monitors SpikesN of N and SpikesA of Astro. Neuronal: N, S, SpikesN; SpikesA
-    = None, n_sic_pairs = 0. No schedule is set here.'
+    = None, n_sic_pairs = 0. In both modes the run-seed holder is added afterwards
+    (RNG-INST). No schedule is set here. The spikes that the monitors hold are read
+    in STA-SPIKES.'
   reach: both
   mirrors:
   - RUN-NET
@@ -3578,6 +3649,9 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_single_run.md,
+      F11; specs/register_reviews/2026-12-24_drivers_sweep.md, S2; specs/SPEC.md
+      Block 31, item 12, rule g)
 - code: SWP-ARGNEU-01
   name: Mapping parameter vector to neuron and synapse variables
   kind: table
@@ -3763,9 +3837,11 @@ units:
 - code: STA-SPIKES-01
   name: Spike trains taken from a run
   kind: rule
-  statement: spk_N_t, spk_A_t = event times of Spike_monitor_N, Spike_monitor_A in
-    s as float32; spk_N_i, spk_A_i = indices as int32; empty astrocyte arrays when
-    SpikesA is None (Neuronal mode).
+  statement: 'After each run: spk_N_t, spk_A_t = event times of Spike_monitor_N,
+    Spike_monitor_A in s as float32; spk_N_i, spk_A_i = indices as int32; empty astrocyte
+    arrays when SpikesA is None (Neuronal mode). SpikeMonitor records in the slot
+    thresholds, just after the threshold test of the same step, with t the start
+    of that step.'
   stated_in: docs/project/ANN_model_dossier/06_virtual_MEA_readout.md section 1
   reach: both
   mirrors:
@@ -3789,6 +3865,8 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item
+      12, rule g)
 - code: STA-NSPK-01
   name: Numbers of spikes and events
   kind: algorithm
@@ -3837,9 +3915,11 @@ units:
   kind: algorithm
   statement: _counts[i] = number of spikes of neuron i, i = 0..Nn-1, zeros included;
     _rates = _counts / _T_sim in Hz, _T_sim = simtime in s; _mu_rate = mean of _rates.
+    _mu_rate equals the mean_FR_Hz of STA-RATE, by another formula.
   reach: both
   mirrors:
   - STA-RATE
+  - STA-MFRN
   places:
   - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
     symbol: _worker_entry
@@ -3855,6 +3935,8 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item
+      12, rule c)
 - code: STA-RATECV-01
   name: Dispersion of the rates across neurons
   kind: algorithm
@@ -3949,10 +4031,11 @@ units:
 - code: STA-TOPO-01
   name: Counts and realised connection density of the topology
   kind: algorithm
-  statement: n_synapses = len(S_i); n_gj_links = len(GJ_i); n_stoa_links = len(StoA_i);
-    n_stoa_viable = len(StoA_viable_i) (len(StoA_i) if absent); n_sic_pairs = len(SIC_i),
-    Full mode only; p_eff_actual = n_synapses / max(Nn * (Nn - 1), 1). Na_eff = args.Na
-    in Full mode, otherwise 0.
+  statement: n_synapses = len(S_i); n_gj_links = len(GJ_i) (each direction counted);
+    n_stoa_links = len(StoA_i); n_stoa_viable = len(StoA_viable_i) (len(StoA_i) if
+    absent); n_sic_pairs = len(SIC_i), Full mode only; p_eff_actual = n_synapses
+    / max(Nn * (Nn - 1), 1). Na_eff = args.Na in Full mode, otherwise 0. The single
+    run writes the ratio in STA-PEFF and the counts in STA-LINKS.
   reach: both
   mirrors:
   - STA-PEFF
@@ -3980,6 +4063,8 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_sweep.md,
+      S8)
 - code: KEEP-NONFIN-01
   name: Discard of runs with non-finite spike times
   kind: rule
@@ -4069,7 +4154,12 @@ units:
   kind: rule
   statement: 'Any exception in the try block of a run (astrocyte initial state, run,
     seed check, harvest, finiteness): no npz and no json; n_consecutive_failures
-    + 1; one record appended to _failures.jsonl; the loop goes on with the next vector.'
+    + 1; one record appended to _failures.jsonl; the loop goes on with the next vector,
+    unless KEEP-SEED or KEEP-ABORT ends the chunk. The record holds topo_idx, iter_idx,
+    worker_id, conn_rule, conn_periodic, the keys of conn_record_keys, stoa_gate_record_keys
+    and astro_model_record_keys, params, theta, param_names, seed_run, the type and
+    the message (cut) of the error, the traceback and the time; _append_failure_jsonl
+    truncates a long line; an error in writing the record is ignored.'
   reach: both
   places:
   - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
@@ -4121,12 +4211,14 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_sweep.md,
+      S7)
 - code: KEEP-ABORT-01
   name: Abandonment of a chunk after consecutive failures
   kind: rule
-  statement: MAX_CONSECUTIVE_FAILURES = 5. n_consecutive_failures = 0 at the start
-    and after each run kept; when it is >= MAX_CONSECUTIVE_FAILURES the worker returns
-    and its remaining vectors are not run.
+  statement: n_consecutive_failures = 0 at the start and after each run kept; when
+    it is >= MAX_CONSECUTIVE_FAILURES the worker returns and its remaining vectors
+    are not run.
   reach: both
   places:
   - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
@@ -4163,11 +4255,14 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item
+      12, rule e)
 - code: KEEP-CRASH-01
-  name: Loss of a chunk when the worker itself fails
+  name: End of a chunk when the worker itself fails
   kind: rule
   statement: 'Any exception that leaves _worker_entry ends the chunk: a record {ok:
-    False, worker_id, topo_idx, iter_indices, error, traceback} is returned instead.'
+    False, worker_id, topo_idx, iter_indices, error, traceback} is returned instead,
+    iter_indices listing the whole chunk; runs already saved are kept.'
   reach: both
   places:
   - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
@@ -4191,6 +4286,8 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_sweep.md,
+      S17)
 - code: KEEP-TOPO-01
   name: Skipping of a topology that fails to build
   kind: rule
@@ -4220,9 +4317,10 @@ units:
     and contains ''_task'': for each sweep_*_task*/job_args.json of the parent folder,
     other = (astro_set, astro_exo_flux), (''AM'', ''on'') where a key is absent,
     None if its mode is not Full; other not None and different from this task''s
-    pair: SystemExit. Files that cannot be read are skipped. Returns the number read.'
+    pair: SystemExit. Files that cannot be read are skipped. Returns the number read.
+    It is called in Neuronal mode too, where it returns 0 at once.'
   stated_in: specs/SPEC.md Block 29
-  reach: both
+  reach: full
   places:
   - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
     symbol: _job_astro_model
@@ -4272,13 +4370,16 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item
+      12, rule b)
 - code: KEEP-OLDMAN-01
   name: Refusal to rebuild the manifest of an older Full task
   kind: rule
   statement: 'job_args.json with mode ''Full'' and without astro_set: SystemExit,
-    the manifest is left as it is.'
+    the manifest is left as it is. The test runs in both modes; a sweep has just
+    written job_args.json with astro_set, so it can stop the program only with --rebuild_manifest_only.'
   stated_in: specs/SPEC.md Block 29
-  reach: both
+  reach: full
   places:
   - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
     symbol: rebuild_manifest
@@ -4295,6 +4396,8 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_sweep.md,
+      S16; specs/SPEC.md Block 31, item 12, rule b)
 - code: REC-CONN-01
   name: Connectivity keys written with a run
   kind: rule
@@ -4331,9 +4434,10 @@ units:
 - code: REC-GATE-01
   name: Contact-gate key written with a run
   kind: rule
-  statement: 'mode ''Full'': {stoa_gate_p} as a float; otherwise no key.'
+  statement: 'mode ''Full'': {stoa_gate_p} as a float; otherwise {}: it is called
+    in Neuronal mode too, where it adds no key.'
   stated_in: specs/SPEC.md Block 8
-  reach: both
+  reach: full
   places:
   - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
     symbol: stoa_gate_record_keys
@@ -4348,22 +4452,29 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item
+      12, rule b)
 - code: REC-AXES-01
   name: Declaration of swept, consumed, fixed and inert axes
   kind: rule
-  statement: swept = the active registry axes (low, high = PARAM_BOUNDS in natural
-    units, log = k in LOG_PARAMS), and at the topology level conn_prob with (conn_prob_lo,
-    conn_prob_hi) under conn_rule 'flat', or p0_conn, d0_conn, beta_conn with the
-    edges of _apply_kernel_overrides(args) otherwise, and stoa_gate_p in Full mode
-    when stoa_gate_lo < stoa_gate_hi. fixed = the inactive axes at NOMINAL_PARAMS,
-    stoa_gate_p when not swept (1.0 outside Full mode), conn_periodic, and conn_prob
-    = CONN_PROB_LIBRARY_DEFAULT under 'weibull'. inert = the swept astrocyte axes
-    when mode is not Full, the axes of EXO_FLUX_PARAMS in Full mode with astro_exo_flux
-    'off', the axes of the other connectivity rule, stoa_gate_p outside Full mode,
-    conn_periodic under 'flat'. consumed = the active axes that are not among the
-    inert astrocyte axes, the connectivity axes of the rule in use, stoa_gate_p in
-    Full mode, conn_periodic under 'weibull'. ValueError for an unknown conn_rule
-    and unless 0 <= stoa_gate_lo <= stoa_gate_hi <= 1.
+  statement: 'Record of the axes of a sweep. Keys: schema_version, generated_by,
+    mode, the keys of astro_model_record_keys, sweep_group, conn_rule, n_swept, n_consumed,
+    n_topology_level_swept, n_topologies_requested, swept_axes, consumed_axes (sorted),
+    fixed_axes, inert_axes. Each swept axis has level (''run_args'' for a registry
+    axis, ''topology'' for the others), low, high, log. swept = the active registry
+    axes (low, high = PARAM_BOUNDS in natural units, log = k in LOG_PARAMS), and
+    at the topology level conn_prob with (conn_prob_lo, conn_prob_hi) under conn_rule
+    ''flat'', or p0_conn, d0_conn, beta_conn with the edges of _apply_kernel_overrides(args)
+    otherwise, and stoa_gate_p in Full mode when stoa_gate_lo < stoa_gate_hi. fixed
+    = the inactive axes at NOMINAL_PARAMS, stoa_gate_p when not swept (1.0 outside
+    Full mode), conn_periodic, and conn_prob = CONN_PROB_LIBRARY_DEFAULT under ''weibull''.
+    inert = the active axes that are astrocyte axes when mode is not Full, the axes
+    of EXO_FLUX_PARAMS in Full mode with astro_exo_flux ''off'', the axes of the
+    other connectivity rule, stoa_gate_p outside Full mode, conn_periodic under ''flat''.
+    consumed = the active axes that are not among the inert astrocyte axes, the connectivity
+    axes of the rule in use, stoa_gate_p in Full mode, conn_periodic under ''weibull''.
+    The astrocyte axes are those of _ASTRO_FREE (REG-GROUP), g_sic included. ValueError
+    for an unknown conn_rule and unless 0 <= stoa_gate_lo <= stoa_gate_hi <= 1.'
   stated_in: specs/SPEC.md Blocks 4, 8, 29, 32
   reach: both
   places:
@@ -4513,20 +4624,20 @@ units:
       Block 32 (D-053): the edges recorded for p0_conn, d0_conn and beta_conn are
       those of _apply_kernel_overrides(args), the box main draws from; before, and
       in the inventory of 2026-12-23, they were those of KERNEL_BOUNDS whatever the
-      options.'
+      options; corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_sweep.md,
+      S9)'
 - code: REC-SIDE-01
   name: Content of the run sidecar (json) (doubtful)
   kind: rule
   statement: 'Content of iter_<iter_idx>.json: topo_idx, iter_idx, worker_id, conn_rule,
     conn_periodic, the keys of conn_record_keys and stoa_gate_record_keys, params,
     theta, param_names, seed_run, noise_mode, seed_verified, topo_seed_base, the
-    four network seeds, rng_scheme, the keys of astro_model_record_keys, sic_record_keys,
-    astro_ic_record_keys and async_receptor_record_keys, the statistics STA-NSPK,
-    STA-RATE, STA-RATECV, STA-ACTIVE, STA-ISICV, STA-ASTRO, t_compile_s, t_run_s
-    (s) and npz_relpath.'
+    four network seeds, rng_scheme = RNG_SCHEME, the keys of astro_model_record_keys,
+    sic_record_keys (SIC_SCHEME), astro_ic_record_keys (ASTRO_IC_SCHEME) and async_receptor_record_keys
+    (ASYNC_RECEPTOR_SCHEME), the statistics STA-NSPK, STA-RATE, STA-RATECV, STA-ACTIVE,
+    STA-ISICV, STA-ASTRO, t_compile_s, t_run_s (s) and npz_relpath.'
   stated_in: specs/SPEC.md Block 11
   reach: both
-  label: RNG_SCHEME, SIC_SCHEME, ASTRO_IC_SCHEME, ASYNC_RECEPTOR_SCHEME
   places:
   - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
     symbol: _worker_entry
@@ -4581,14 +4692,121 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_sweep.md,
+      S18; specs/register_reviews/2026-12-24_network_and_whole.md, G7; specs/SPEC.md
+      Block 31, item 12, rule d)
+- code: REC-TMETA-01
+  name: Content of the topology record (json)
+  kind: rule
+  statement: 'Content of topology_meta.json, one per topology: topo_idx, conn_rule,
+    conn_periodic, the keys of conn_record_keys (REC-CONN) and stoa_gate_record_keys
+    (REC-GATE), topo_seed_base, seed_neuron, seed_synapse, seed_astro = the seeds
+    of RNG-TOPOFF, the four network seeds derive_network_seeds(args.seed_device,
+    topo_seed_base), the same call as in RNG-NET, rng_scheme = RNG_SCHEME, Nn, Na
+    (0 outside Full mode), c_max, displ_bias, gj_dist, gj_max_dist, stoa_cutoff,
+    stoa_sigma (um), topology_mode, seed_stoa_gate (of RNG-TOPOFF), the counts and
+    the ratio of STA-TOPO, t_topo_build_s (s), mode, simtime_s (s).'
+  stated_in: docs/project/ANN_model_dossier/01_network_architecture.md section 10
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: main
+    text: |-
+      topo_meta = {
+                  'topo_idx':          int(topo_idx),
+                  'conn_rule':         args.conn_rule,
+                  'conn_periodic':     bool(args.conn_periodic),
+                  # Exactly the keys that are causally live under this rule. The
+                  # rest are ABSENT, not NaN and not JSON null. Branch on
+                  # 'conn_rule'; see manifest.json 'axis_declaration' for the
+                  # authoritative swept/consumed/fixed/inert statement.
+                  **conn_record_keys(args.conn_rule, conn_prob, p0_k, d0_k, beta_k),
+                  # Astrocyte contact gate: ABSENT under Neuronal (never read there).
+                  **stoa_gate_record_keys(args.mode, stoa_gate_p_k),
+                  'topo_seed_base':    int(topo_seed_base),
+                  'seed_neuron':       int(seed_neuron_k),
+                  'seed_synapse':      int(seed_synapse_k),
+                  'seed_astro':        int(seed_astro_k),
+                  # SPEC Block 11: the network-level seeds the workers derive from
+                  # (seed_device, topo_seed_base); each run's seed is in its sidecar.
+                  **{_k: int(_v) for _k, _v in
+                     derive_network_seeds(args.seed_device, topo_seed_base).items()},
+                  'rng_scheme':        RNG_SCHEME,
+                  'Nn':                int(args.Nn),
+                  'Na':                Na_eff,
+                  'c_max':             float(args.c_max),
+                  'displ_bias':        float(args.displ_bias),
+                  'topology_mode':     args.topology_mode,
+                  'gj_dist':           float(args.gj_dist),
+                  'gj_max_dist':       float(args.gj_max_dist),
+                  'stoa_cutoff':       float(args.stoa_cutoff),
+                  'stoa_sigma':        float(args.stoa_sigma),
+                  'seed_stoa_gate':    int(seed_gate_k),
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: main
+    text: |-
+      't_topo_build_s':    float(t_topo),
+                  'mode':              args.mode,
+                  'simtime_s':         float(args.simtime),
+              }
+              _atomic_write_json(os.path.join(topo_dir, 'topology_meta.json'), topo_meta)
+  history:
+  - rev: "01"
+    date: "2026-12-24"
+    commit: "38584b3"
+    decision: D-062
+    block: 31
+    change: first registration
+    evidence: registered after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_sweep.md,
+      S13; specs/SPEC.md Block 31, item 12, rule i)
+- code: REC-JARGS-01
+  name: Content of the task record (json)
+  kind: rule
+  statement: 'Content of job_args.json, one per task, written before the first topology:
+    every option of the command line as parsed, Nn and Na being those after SWP-POP,
+    and _resolved_n_workers (SWP-NWORK), _resolved_seed_master (RNG-MASTER), _pbs_jobid,
+    _hostname, _started_at, _sweep_group, _active_indices, _active_param_names and
+    _axis_declaration (REC-AXES). KEEP-MIXAST, KEEP-OLDMAN and REC-MANIF read it.'
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: main
+    text: |-
+      args_dict = vars(args).copy()
+          args_dict['_resolved_n_workers']   = n_workers
+          args_dict['_resolved_seed_master'] = seed_master
+          args_dict['_pbs_jobid']            = os.environ.get('PBS_JOBID', '')
+          args_dict['_hostname']             = os.environ.get('HOSTNAME', '')
+          args_dict['_started_at']           = time.strftime('%Y-%m-%dT%H:%M:%S')
+          args_dict['_sweep_group']          = args.sweep_group
+          args_dict['_active_indices']       = active_idx
+          args_dict['_active_param_names']   = [PARAM_NAMES[i] for i in active_idx]
+          # Record what the simulator CONSUMES, not merely what the sweep SAMPLES.
+          # Known only here; unrecoverable from the output afterwards.
+          args_dict['_axis_declaration']     = build_axis_declaration(args, active_idx)
+          _atomic_write_json(os.path.join(args.out_dir, 'job_args.json'), args_dict)
+  history:
+  - rev: "01"
+    date: "2026-12-24"
+    commit: "38584b3"
+    decision: D-062
+    block: 31
+    change: first registration
+    evidence: registered after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_sweep.md,
+      S13; specs/SPEC.md Block 31, item 12, rule i)
 - code: REC-MANIF-01
   name: Content of the manifest (doubtful)
   kind: rule
-  statement: manifest_version 7; n_dims, param_names, param_units, param_bounds,
-    param_bounds_theta, log_transform = LOG_BASE, log_params, log_param_indices of
-    the code that rebuilds; sweep_group, active_indices and axis_declaration from
-    job_args.json ('all', all indices and None if absent); the topologies with their
-    runs and failure records, and their numbers. Written to manifest.json.
+  statement: 'Per folder topo_* of out_dir, sorted by name: the content of topology_meta.json,
+    topo_dir, iterations = its iter_*.json sorted by name, discarded_iterations =
+    the lines of its _failures.jsonl, and the numbers of both; what cannot be read
+    is replaced by an error entry. Manifest: manifest_version (the constant written
+    here), updated_at, job_id, host, the numbers of topologies, runs and discarded
+    runs, the topologies; n_dims, param_names, param_units, param_bounds, param_bounds_theta,
+    log_transform = LOG_BASE, log_params, log_param_indices and theta_storage_keys
+    of the code that rebuilds; sweep_group, active_indices, active_param_names and
+    axis_declaration from job_args.json (''all'', all N_DIMS indices with their names,
+    and None if absent). Written to manifest.json.'
   stated_in: specs/SPEC.md Block 29 (version 7)
   reach: both
   places:
@@ -4652,6 +4870,60 @@ units:
           }
           _atomic_write_json(root / 'manifest.json', manifest)
           return manifest
+  - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
+    symbol: rebuild_manifest
+    text: |-
+      root = Path(out_dir)
+          topo_dirs = sorted([p for p in root.glob('topo_*') if p.is_dir()])
+
+          topologies = []
+          n_total_runs = 0
+          n_total_failures = 0
+          for td in topo_dirs:
+              topo_meta_path = td / 'topology_meta.json'
+              topo_meta = {}
+              if topo_meta_path.exists():
+                  try:
+                      topo_meta = json.loads(topo_meta_path.read_text())
+                  except Exception as e:
+                      topo_meta = {'_topology_meta_error': str(e)}
+
+              iter_jsons = sorted(td.glob('iter_*.json'))
+              iters = []
+              for j in iter_jsons:
+                  try:
+                      iters.append(json.loads(j.read_text()))
+                  except Exception as e:
+                      iters.append({'_error': str(e), '_path': str(j)})
+
+              # Aggregate discarded-simulation records (one JSON per line) ---------
+              fail_path = td / '_failures.jsonl'
+              failures = []
+              if fail_path.exists():
+                  try:
+                      with open(fail_path) as fh:
+                          for line in fh:
+                              line = line.strip()
+                              if not line:
+                                  continue
+                              try:
+                                  failures.append(json.loads(line))
+                              except Exception as e:
+                                  failures.append({'_parse_error': str(e),
+                                                   '_raw': line[:200]})
+                  except Exception as e:
+                      failures = [{'_failures_jsonl_error': str(e)}]
+
+              topologies.append({
+                  **topo_meta,
+                  'topo_dir':                 str(td.relative_to(root)),
+                  'n_iterations_completed':   len(iters),
+                  'n_iterations_discarded':   len(failures),
+                  'iterations':               iters,
+                  'discarded_iterations':     failures,
+              })
+              n_total_runs     += len(iters)
+              n_total_failures += len(failures)
   history:
   - rev: "01"
     date: "2026-12-23"
@@ -4659,3 +4931,5 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_sweep.md,
+      S10; specs/SPEC.md Block 31, item 12, rule e)
