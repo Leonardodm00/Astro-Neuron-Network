@@ -8,6 +8,8 @@ Checks, from the strongest oracle to the weakest
                           REGISTER OK with the counts expected
     test_problem_kinds    each seeded defect gives exactly the kinds of
                           problem that the definitions imply
+    test_reregister       a text changed under its code: TEXT, and `freeze`
+                          only for a code that is named
     test_links            symbolic links are refused, by check and diff alike
     test_convergence      skipped: not a discretisation
     test_invariants       whitespace that changes nothing, annotate, freeze
@@ -22,6 +24,7 @@ Checks, from the strongest oracle to the weakest
     test_annotate_layout  where the `# codes:` lines go, and their width
     test_diff             two commits of the temporary repository
     test_contract         public API, output lines, exit codes, render
+    test_page             the rendered page
     test_determinism      two runs give the same bytes
     test_edge_cases       empty register, line breaks, nested functions, files
                           that are not Python, non-ASCII, missing files
@@ -249,6 +252,11 @@ def test_known_answer():
                        "AA-DUP-01": [sha16("4\nb = p")],
                        "AA-ALSO-01": [sha16("4\nb = p")],
                        "AA-CAP-01": [sha16("4\nA")]},
+            "words": {"AA-SUM-01": [sha16("a = p + q")],
+                      "AA-ZED-01": [sha16("p + q")],
+                      "AA-DUP-01": [sha16("b = p")],
+                      "AA-ALSO-01": [sha16("b = p")],
+                      "AA-CAP-01": [sha16("A")]},
             "watched": {}}
 
     # Structural text and place fingerprint by hand: tabs, line ends, trailing
@@ -263,6 +271,8 @@ def test_known_answer():
         assert found["places"] == {"AA-TWO-01": [
             sha16("2\nx  =  1\n         y      = 2"),
             sha16("4\nx = 1\n  y =   2")]}
+        # One for each place, not for each occurrence.
+        assert found["words"] == {"AA-TWO-01": [sha16("x = 1 y = 2")]}
         assert found["files"] == {"n.txt": sha16(
             "  <<AA-TWO#1.1>>\nz\n    <<AA-TWO#1.2>>")}
         assert found["watched"] == {"w.txt": sha16(
@@ -280,6 +290,72 @@ def test_reference():
             "SYN-REL-01"]
 
 
+def reworded(root, code="SYN-GATE-02"):
+    """One equation changed in the source and in the register together."""
+    edit(root, MODEL_PATH, "-g/tau_g", "-g/tau_h")
+    units = base_units()
+    units[2] = unit(code, [text_place("network",
+                                      GATE.replace("tau_g", "tau_h"))])
+    write_units(root, units)
+
+
+def rewrite_residues(root, change):
+    path = "specs/register/residues.yaml"
+    content = yaml.safe_load(read(root, path))
+    change(content)
+    write(root, path, yaml.safe_dump(content))
+
+
+def test_reregister():
+    """A text cannot change under its code without being said."""
+    path = "specs/register/residues.yaml"
+    with repository() as root:
+        reworded(root)
+        frozen = read(root, path)
+        found = eqcodes.check(root)
+        assert [p[:2] for p in found] == [("TEXT", "SYN-GATE-02")], found
+        # Refused: bare, for another code, for a code that does not exist.
+        for named, expected in (([], 1), (["NEU-VM-01"], 1)):
+            args = ["--reregister"] + named if named else []
+            code, lines = run(root, "freeze", *args)
+            assert code == expected and len(lines) == 1, (named, lines)
+            assert lines[0].startswith("TEXT: SYN-GATE-02: "), lines
+        with contextlib.redirect_stderr(io.StringIO()):
+            assert run(root, "freeze", "--reregister", "SYN-GATE-02",
+                       "SYN-GATE-07") == (2, [])
+        assert read(root, path) == frozen
+        # A second text changed: naming one code does not pass the other.
+        units = yaml.safe_load(read(root, "specs/register/units/base.yaml"))
+        units["units"][1]["places"][0]["text"] = "(unless  refractory"
+        write_units(root, units["units"])
+        code, lines = run(root, "freeze", "--reregister", "SYN-GATE-02")
+        assert code == 1 and read(root, path) == frozen
+        assert [x.split(": ")[:2] for x in lines] == [["TEXT", "NEU-HOLD-01"]]
+        # Both named: written, and clean.
+        code, lines = run(root, "freeze", "--reregister", "SYN-GATE-02",
+                          "NEU-HOLD-01")
+        assert code == 0 and lines[1:] == [
+            "registered again under its code: NEU-HOLD-01",
+            "registered again under its code: SYN-GATE-02"], lines
+        assert eqcodes.check(root) == []
+
+    # Naming a code passes TEXT, and nothing else.
+    with repository() as root:
+        reworded(root)
+        write(root, TABLE_PATH, b"")
+        code, lines = run(root, "freeze", "--reregister", "SYN-GATE-02",
+                          "DAT-TAB-03")
+        assert code == 1 and [x.split(":")[0] for x in lines] == ["DATA"]
+
+    # A file from before `words`: accepted, and completed by the next freeze.
+    with repository() as root:
+        whole = read(root, path)
+        rewrite_residues(root, lambda content: content.pop("words"))
+        assert "words" not in read(root, path)
+        assert eqcodes.check(root) == []
+        assert run(root, "freeze")[0] == 0 and read(root, path) == whole
+
+
 def test_problem_kinds():
     """One defect at a time in a clean repository, with the exact set of
     kinds that follows from the definitions, and no other kind."""
@@ -295,8 +371,7 @@ def test_problem_kinds():
 
     def differ(root):
         # Source and register changed together: each text is found, but the
-        # two copies are no longer equal. The code is unchanged, so its
-        # frozen place fingerprint is the old one: LAYOUT.
+        # two copies are no longer equal. The code is unchanged: TEXT.
         head, tail = read(root, MODEL_PATH).split("def copy_of_it")
         write(root, MODEL_PATH, head + "def copy_of_it"
               + tail.replace("total += u*x", "total += u*z"))
@@ -329,7 +404,7 @@ def test_problem_kinds():
          source("    y = n + 1\n", "    y = n + 1\n    y = y + 1\n"),
          {"RESIDUE"}),
         ("an identical pair made to differ", differ,
-         {"IDENTICAL", "LAYOUT"}),
+         {"IDENTICAL", "TEXT"}),
         ("a data file changed",
          lambda root: write(root, TABLE_PATH, TABLE + b"3,4\n"), {"DATA"}),
         ("a data file removed",
@@ -342,6 +417,19 @@ def test_problem_kinds():
         # The line is then part of the string, hence of the residue.
         ("a codes line moved into a string", into_string,
          {"COMMENT", "RESIDUE"}),
+        ("a text changed with the source, its code kept", reworded, {"TEXT"}),
+        ("a text changed in the register only, its code kept",
+         register(lambda u: u[2]["places"][0].update(text="-g/tau_g")),
+         {"TEXT", "RESIDUE"}),
+        ("a text of a frozen code taken out of the register",
+         register(lambda u: u[3]["places"].pop()),
+         {"TEXT", "RESIDUE", "COMMENT"}),
+        ("a text changed with the source and its code revised",
+         lambda root: reworded(root, "SYN-GATE-03"),
+         {"LAYOUT", "RESIDUE", "COMMENT"}),
+        ("`words` without a code that `places` holds",
+         lambda root: rewrite_residues(
+             root, lambda c: c["words"].pop("NEU-VM-01")), {"RESIDUE"}),
         ("a stem in force twice", register(second_revision), {"SCHEMA"}),
         ("a revision gap", register(lambda u: u[4]["history"].pop(1)),
          {"SCHEMA"}),
@@ -435,7 +523,7 @@ def test_problem_kinds():
     with repository() as root:
         write_units(root, units)
         assert run(root, "annotate")[0] == 0
-        assert kinds(root) == {"OVERLAP", "LAYOUT"}
+        assert kinds(root) == {"OVERLAP", "LAYOUT"}  # a code not yet frozen
         assert run(root, "freeze")[0] == 1
 
     # All problems are reported, not only the first.
@@ -489,7 +577,7 @@ def test_links():
             # Both read the same: the same kinds, but for those that `diff`
             # does not print.
             said = {line.split(":")[0] for line in lines}
-            assert said == kinds(root) - {"RESIDUE", "LAYOUT", "COMMENT"}, (
+            assert said == kinds(root) - {"RESIDUE", "LAYOUT", "COMMENT", "TEXT"}, (
                 path, said, kinds(root))
             for command in ("freeze", "annotate"):
                 assert run(root, command)[0] == 1, (path, command)
@@ -1205,6 +1293,22 @@ def test_diff():
         with contextlib.redirect_stderr(io.StringIO()):
             assert run(root, "diff", first, "no-such-commit") == (2, [])
 
+        # Descriptions changed, the texts and the codes not: nothing for
+        # `check`, the same digest, one line per code for `diff`.
+        git(root, "checkout", "-q", "-f", first)
+        before = run(root, "digest")
+        units = base_units()
+        units[0].update(statement="another", mirrors=["SYN-GATE"])
+        units[1].update(name="hold", kind="equation", reach="full",
+                        stated_in="a paper", label="HOLD_V")
+        units[3]["history"][0]["evidence"] = "not a description"
+        write_units(root, units)
+        assert eqcodes.check(root) == [] and run(root, "digest") == before
+        code, lines = run(root, "diff", first, commit(root))
+        assert (code, lines) == (1, [
+            "DESCRIPTION: NEU-HOLD-01: name, kind, reach, stated_in, label",
+            "DESCRIPTION: NEU-VM-01: statement, mirrors"]), lines
+
         # The bytes of a table changed, the register not: said of the second
         # commit, and as a difference.
         git(root, "checkout", "-q", "-f", third)
@@ -1230,7 +1334,8 @@ def test_diff():
 
 def test_contract():
     kinds_known = ("SCHEMA", "MISSING", "AMBIGUOUS", "IDENTICAL", "DATA",
-                   "RESIDUE", "COMMENT", "OVERLAP", "LAYOUT", "REGISTER OK")
+                   "RESIDUE", "COMMENT", "OVERLAP", "LAYOUT", "TEXT",
+                   "REGISTER OK")
     with repository() as root:
         code, lines = run(root, "list")
         assert (code, lines) == (0, eqcodes.codes_in_force(root))
@@ -1315,6 +1420,45 @@ def test_contract():
                               stdout=subprocess.PIPE, cwd=tempfile.gettempdir())
         assert done.returncode == 1
         assert done.stdout.decode("utf-8").splitlines() == run(root, "check")[1]
+
+
+def test_page():
+    """The rendered page: what it covers, its terms, every unit in full."""
+    long = ("dV/dt = (EL - V)/tau, with  two spaces, a | bar, <x>, *y* and "
+            + " ".join("word%d" % k for k in range(40)))
+    units = base_units()
+    units[0].update(statement=long + "\n  second line", stated_in="a paper",
+                    label="V_SCHEME", mirrors=["SYN-GATE", "SYN-REL"])
+    units.append(unit("OLD-RULE-01", [], status="retired", retired=RETIRED,
+                      statement="a retired statement"))
+    with repository(units) as root:
+        assert run(root, "render")[0] == 0
+        text = read(root, "specs/REGISTER.md")
+    head = text[:text.index("## 1. ")]
+    for term in ("What the register covers", "What it does not cover",
+                 "values of the parameters", "plotting", "*Fingerprint*",
+                 "*Residue*", "*Reach*", "`option:<name>`", "*(doubtful)*",
+                 "`# codes: <CODE> ...`", "not repeated",
+                 "`specs/SPEC.md`, entry \"Block 31\"",
+                 "- `%s`\n- `%s`\n" % (MODEL_PATH, TABLE_PATH)):
+        assert term in " ".join(head.split(" ")), term
+    assert "scientific-coding" not in text and "%" not in head
+    assert re.findall(r"(?m)^## (.*)$", text) == [
+        "1. Codes in force", "2. Statements", "3. History",
+        "4. Retired codes", "5. Residues"]
+    # One block for each code in force, in the order of the table.
+    codes = ["DAT-TAB-03", "NEU-HOLD-01", "NEU-VM-01", "SYN-GATE-02",
+             "SYN-REL-01"]
+    assert re.findall(r"(?m)^### (.*)$", text) == codes
+    block = text[text.index("### NEU-VM-01"):text.index("### SYN-GATE-02")]
+    assert block.endswith("```\n\n- Stated in: a paper\n- Label: V_SCHEME\n"
+                          "- Mirrors: SYN-GATE, SYN-REL\n\n"), block
+    body = block[block.index("```text\n") + 8:block.index("\n```\n")]
+    assert body.endswith("\n  second line")
+    assert body.replace("\n", " ") == long + "   second line", body
+    assert max(len(row) for row in body.split("\n")) <= 79
+    block = text[text.index("### NEU-HOLD-01"):text.index("### NEU-VM-01")]
+    assert "Stated in" not in block and "Mirrors" not in block, block
 
 
 def test_determinism():

@@ -4941,11 +4941,26 @@ campaign's `job_args.json` `lib_dir`).
         keeps the mode where it has effect, and its statement says so. A
         unit that is entered only with an option at a value other than its
         default has `option:<name>`, and its statement names the value.
-     c. `mirrors` lists every other unit in force that is the same
-        mathematics written again in the code (the same formula or rule up
-        to the names of its variables and parameters), in any of the four
-        files; the relation is written on both sides and is complete within
-        a group (if A mirrors B and B mirrors C, then A mirrors C).
+     c. `mirrors` lists every other unit in force that implements the SAME
+        quantity or step of the model again, so that a change of one for a
+        reason of the model must be made in the other too: the same
+        equation written once per mode or per code path; the copy of an
+        equation used to compute an initial condition; the copy in a driver
+        of a computation of the library. Two different mechanisms that
+        share a functional form are not mirrors (two first-order decays or
+        relaxations, two sums over links, two thresholds, two distance caps,
+        the Hill functions of different receptors, the positions of two
+        populations drawn by the same call). The relation is written on
+        both sides, in any of the four files, and is complete within a
+        group (if A mirrors B and B mirrors C, then A mirrors C).
+        [narrowed 2026-12-24 on the writers' reports: the first wording,
+        "the same formula or rule up to the names of its variables and
+        parameters", made every unit of a common form a mirror of every
+        other]
+     b'. Added to rule b on a writer's question: a unit that is executed
+        and whose result is overwritten before it is used, in every mode,
+        keeps the modes in which it is executed, and its statement names
+        the unit that overwrites it (NET-XYLIB, AST-POS, NEU-BIAS).
      d. `label` is one name: the constant of the code whose value changes
         when this unit's scheme changes. A name that only groups or holds
         something (LOG_BASE, RUN_SEED_HOLDER) is not a label; a unit with
@@ -5018,6 +5033,31 @@ campaign's `job_args.json` `lib_dir`).
      page holds a statement and the header's definitions), and the mutation
      test unchanged in its requirement (0 escapes, 0 reports without cause).
      No fingerprint of a place or of a residue changes.
+  5. Confirmed at the gate as the implementer chose them (commit 537adb9):
+     a place added to or removed from a frozen code is TEXT too, and so are
+     reordered places with different texts (a corrected unit that gains or
+     loses a place needs `--reregister`); `--reregister` with a code not in
+     force exits 2 and writes nothing; a code present in only one of
+     `places` and `words` is RESIDUE; the statements are a section of their
+     own after the table of codes; the page leaves out the duplicate
+     `<module>` rows of the residues table. Two limits, stated: a
+     `whole_file` place has no N(text), so a data file changed together
+     with its `sha256` under the old code is reported by `diff` only (the
+     register has no such place); a registered text duplicated in the
+     source with its `count` raised under the old code gives LAYOUT and
+     RESIDUE, which `freeze` accepts, and TEXT in `diff`.
+  6. Status (2026-12-24) [SANDBOX: python 3.13.18, PyYAML 6.0.3]: gate by
+     the orchestrator: only the two files changed; `smoke_test_eqcodes.py`
+     15 pass, 2 skip, the mutation test 1,000 edits with 0 escapes and 0
+     reports without cause; on the real register the new tool gives
+     REGISTER OK (272 codes, 421 places), digest `4e3b6e1efa45` and an empty
+     `annotate --dry-run`, as the old one. By the implementer only: the
+     mutation test on `HPC_main_sweep.py` with the real register (1,000
+     edits, 0 escapes, 0 without cause); the reviewer's case of a text
+     changed under its code (TEXT; `freeze` refused; `--reregister`
+     accepted for the named code only; DESCRIPTION in `diff`). After the
+     merge `residues.yaml` was frozen again to hold `words`, and the page
+     rendered with the statements.
 - Identification codes: the tool's own algorithms (normalisation,
   fingerprint, residue) are registered with the second inventory.
 - Change scope: none (new files only).
@@ -5217,6 +5257,16 @@ campaign's `job_args.json` `lib_dir`).
   consequences: a sweep given a NaN or an infinite kernel edge, or a `p0`
   edge outside [0, 1], now stops at once with this error, also under
   `conn_rule = flat`, where the box is not used and such a sweep ran before.
+  Declared after the change audit
+  (`specs/change_audits/2026-12-24_1500_block33.md`, N1 to N3): the unit has
+  two `# codes:` lines and both are rewritten, the one above the function's
+  first statement and the one above its call in `main`; a box that was
+  refused before as inverted and also has a non-finite edge or a `p0` edge
+  outside [0, 1] now gets the message of the earlier test (for example
+  `--p0_hi -0.2`: before "lo=0.1 > hi=-0.2", now "hi=-0.2 is outside
+  [0, 1]"), and is refused either way; under the flat rule a newly refused
+  sweep stops after `job_args.json` is written and before the manifest, as
+  an inverted pair already did.
 - Status: implemented and verified by the orchestrator (a single block,
   written inline), 2026-12-24 [SANDBOX: python 3.13.18, numpy 2.5.5,
   matplotlib 3.11.2]; code commit be1c76e, register revision 14b8256.
