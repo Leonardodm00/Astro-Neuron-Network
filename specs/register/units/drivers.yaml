@@ -2752,12 +2752,15 @@ units:
     decision: D-052
     block: 31
     change: first registration
-- code: PRI-KERBOX-01
+- code: PRI-KERBOX-02
   name: Overrides of the kernel box
   kind: rule
   statement: 'b = copy of KERNEL_BOUNDS; each of args.p0_lo, p0_hi, d0_lo, d0_hi,
-    beta_lo, beta_hi that is not None replaces its edge; a low edge above its high
-    edge raises ValueError. main: kernel_bounds = _apply_kernel_overrides(args).'
+    beta_lo, beta_hi that is not None replaces its edge. For each row in order (p0_conn,
+    d0_conn, beta_conn) ValueError is raised at the first of: an edge that is not finite
+    (numpy.isfinite False; low edge tested before high); for row 0 (p0_conn) an edge outside
+    [0, 1] (low before high); a low edge above its high edge. Otherwise b is returned.
+    main: kernel_bounds = _apply_kernel_overrides(args).'
   reach: both
   places:
   - file: hpc/Phenomenological_finalv1/HPC_main_sweep.py
@@ -2772,6 +2775,19 @@ units:
                   b[row, 0] = lo
               if hi is not None:
                   b[row, 1] = hi
+              for edge, value in (('lo', b[row, 0]), ('hi', b[row, 1])):
+                  if not np.isfinite(value):
+                      raise ValueError(
+                          f"kernel prior row {row} ({KERNEL_NAMES[row]}): "
+                          f"{edge}={value} is not finite"
+                      )
+              if row == 0:
+                  for edge, value in (('lo', b[row, 0]), ('hi', b[row, 1])):
+                      if not 0.0 <= value <= 1.0:
+                          raise ValueError(
+                              f"kernel prior row {row} ({KERNEL_NAMES[row]}): "
+                              f"{edge}={value} is outside [0, 1]"
+                          )
               if b[row, 0] > b[row, 1]:
                   raise ValueError(
                       f"kernel prior row {row} ({KERNEL_NAMES[row]}): "
@@ -2788,6 +2804,13 @@ units:
     decision: D-052
     block: 31
     change: first registration
+  - rev: "02"
+    date: "2026-12-24"
+    commit: "be1c76e"
+    decision: "D-060"
+    block: 33
+    change: refuses an edge that is not finite and an edge of p0_conn outside [0, 1]
+    evidence: SPEC Block 33; smoke_test_kernel_box.py
 - code: PRI-CONNP-01
   name: Draw of the connection probability
   kind: algorithm

@@ -591,7 +591,7 @@ def _apply_kernel_overrides(args):
     Raises ValueError (SPEC Block 33, D-060) for an edge that is not finite,
     for an edge of p0_conn outside [0, 1], and for a low edge above its high
     edge."""
-    # codes: PRI-KERBOX-01
+    # codes: PRI-KERBOX-02
     b = KERNEL_BOUNDS.copy()
     for row, (lo_attr, hi_attr) in enumerate(
             [('p0_lo', 'p0_hi'), ('d0_lo', 'd0_hi'), ('beta_lo', 'beta_hi')]):
@@ -1910,7 +1910,7 @@ def main():
 
     # Kernel prior for the weibull rule (a COPY of KERNEL_BOUNDS with any CLI
     # --*_lo/_hi overrides applied). Only consulted when --conn_rule weibull.
-    # codes: PRI-KERBOX-01
+    # codes: PRI-KERBOX-02
     kernel_bounds = _apply_kernel_overrides(args)
     if args.conn_rule == 'weibull':
         print('[main] conn_rule=weibull | kernel prior (p0, d0[um], beta) = '

@@ -155,7 +155,7 @@ Adopted at commit: 37fd747, 2026-12-23.
 | PRI-DRAW-01 | Draw of the parameter vectors | algorithm | both | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:sample_theta`<br>`hpc/Phenomenological_finalv1/HPC_main_sweep.py:main` | `4192592c710e26b6`<br>`62b06338ba1c78b1` |
 | PRI-FREEZE-01 | Freezing of the axes outside the sweep group | rule | both | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:main`<br>`hpc/Phenomenological_finalv1/HPC_main_sweep.py:main` | `cc3c7b792d9e225f`<br>`38c7935d8bd8da2b` |
 | PRI-GATEP-01 | Draw of the astrocyte contact gate | algorithm | both | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:main` | `966618c5f8f1936e` |
-| PRI-KERBOX-01 | Overrides of the kernel box | rule | both | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:_apply_kernel_overrides`<br>`hpc/Phenomenological_finalv1/HPC_main_sweep.py:main` | `d09acbc6086d2c94`<br>`9fd7f1e0080af5e9` |
+| PRI-KERBOX-02 | Overrides of the kernel box | rule | both | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:_apply_kernel_overrides`<br>`hpc/Phenomenological_finalv1/HPC_main_sweep.py:main` | `ff5dcf14f2e5b0d7`<br>`9fd7f1e0080af5e9` |
 | PRI-KERDRW-01 | Draw of the distance-kernel parameters | algorithm | both | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:sample_kernel_vector`<br>`hpc/Phenomenological_finalv1/HPC_main_sweep.py:main` | `8210bf80436e8a02`<br>`aef672b0bf9c8b80` |
 | PRI-LOGAX-01 | Rule that decides which axes are log-sampled | rule | both | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:<module>`<br>`hpc/Phenomenological_finalv1/HPC_main_sweep.py:<module>` | `65c28159f26cab89`<br>`b35ec448e3f52db9` |
 | PRI-THBOX-01 | Prior box in theta coordinates | rule | both | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:<module>`<br>`hpc/Phenomenological_finalv1/HPC_main_sweep.py:_compute_param_bounds_theta`<br>`hpc/Phenomenological_finalv1/HPC_main_sweep.py:<module>` | `a188d91cddd89ceb`<br>`3447cd21f83aa216`<br>`71e2ff264930f8c9` |
@@ -433,6 +433,7 @@ Adopted at commit: 37fd747, 2026-12-23.
 | PRI-FREEZE-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
 | PRI-GATEP-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
 | PRI-KERBOX-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
+| PRI-KERBOX-02 | 2026-12-24 | be1c76e | D-060 | 33 | refuses an edge that is not finite and an edge of p0_conn outside [0, 1] | SPEC Block 33; smoke_test_kernel_box.py |  |
 | PRI-KERDRW-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
 | PRI-LOGAX-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
 | PRI-THBOX-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
@@ -621,9 +622,9 @@ As frozen in `specs/register/residues.yaml`.
 | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py` | `sic_pairs` | `12aa6c49e380df62` |
 | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py` | `voronoi_astro_gj_pairs` | `ad47dad66acd1730` |
 | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py` | `weibull_connections` | `7bdec4b402e7a178` |
-| `hpc/Phenomenological_finalv1/HPC_main_sweep.py` | whole file | `6f99ff64d699c936` |
-| `hpc/Phenomenological_finalv1/HPC_main_sweep.py` | `<module>` | `6f99ff64d699c936` |
-| `hpc/Phenomenological_finalv1/HPC_main_sweep.py` | `_apply_kernel_overrides` | `14fb2cb6f675d2ef` |
+| `hpc/Phenomenological_finalv1/HPC_main_sweep.py` | whole file | `baf15df04abf1cf0` |
+| `hpc/Phenomenological_finalv1/HPC_main_sweep.py` | `<module>` | `baf15df04abf1cf0` |
+| `hpc/Phenomenological_finalv1/HPC_main_sweep.py` | `_apply_kernel_overrides` | `7ee6e1646aaacc20` |
 | `hpc/Phenomenological_finalv1/HPC_main_sweep.py` | `_compute_param_bounds_theta` | `f944b42eb1a20076` |
 | `hpc/Phenomenological_finalv1/HPC_main_sweep.py` | `_grp` | `74f29aa794a04abf` |
 | `hpc/Phenomenological_finalv1/HPC_main_sweep.py` | `_job_astro_model` | `1f29b1f0da117e51` |
