@@ -72,6 +72,7 @@
 | 2026-12-23 (19:00) | D-056, addition `[orchestrator]`: the register's first content is written, merged and frozen on the local branch `sci/equation-codes` (commit 5b1b952): 272 codes in force, 421 places in the three pipeline sources, digest `3a8dd97c3277`; 275 `# codes:` comment lines written into the sources, whose syntax trees are unchanged (checked by the orchestrator). One code proposed for two things was split (RNG-TOPO, RNG-TROOT). The tool took two more small amendments (6 and 7). The independent final check and the change audit of the annotated sources are running. Evidence: SPEC Block 31, "Register content, first registration", items 9 to 11. |
 | 2026-12-23 (20:05) | D-057 added `[orchestrator]`: the change audit of the first registration (independent agent, Opus) returned UNDECLARED DIFFERENCES: the `# codes:` comment lines written into the library made the rule A patcher (`apply_async_receptors.py`) report every copy without them as STALE, and two smoke tests that pin the library's bytes fail. Reproduced by the orchestrator; settled by amending the patcher (SPEC Block 27, amendment 4, commit f871481 on the local branch `sci/equation-codes`): identification comments are neither compared nor transplanted. The same audit found every array of a compiled single run and of a compiled sweep byte-equal before and after the annotation, in both modes. Declared: the recorded hashes of the three sources change for the same behaviour. Evidence: `specs/change_audits/2026-12-23_1900_register.md` with its settlement (commit fc3eded). |
 | 2026-12-23 (20:26) | D-057, addition `[orchestrator]`: the second wave of the identification codes is closed on the local branch `sci/equation-codes` (commit 7be2688, 56 commits ahead of `main`, not pushed). Final check of the first registration (independent tester, Opus): PASS WITH ISSUES; its one MAJOR finding is the rule A blocks, already settled. Change audit of the patcher's amendment: one MINOR undeclared difference, reverted; audit of the revert: ONLY THE DECLARED CHANGE. Corrected: 73 units of the inventory are not reached (not 74), 139 registered units are reached in both modes (not 137). Stated: values (parameter tables, nominal vector, prior boxes) are outside the register; put to the author. Evidence: the reports under `specs/test_reports/` and `specs/change_audits/` of 2026-12-23 on that branch. |
+| 2026-12-24 (14:20) | D-058 to D-061 added `[user]`, the author's answers of 14:16 to the questions left by the two waves of the identification codes: values carry no code (D-058); the updated model is the default and only campaign n03 is tracked, older campaigns and copies of the code need no compatibility; the switches are removed first and the codes are recorded with each run after; no new roadmap step (D-059); the six kernel-box options refuse invalid values (D-060); the synaptic delay defined in the library is intentionally not used (D-061). The branch `sci/equation-codes` is pushed (7be2688) on the author's word. A further independent check of the register (that the logic of each entry holds and that the codes comply) is asked for and started. |
 
 Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository; `[KB]` project knowledge or a file the user uploaded; `[SANDBOX]` run here; `[CLUSTER]` read in files the user brought back from davinci (added 2026-11-20); `[OWN]` own reasoning; `[PUBMED-FT]` PubMed, full text read (added 2026-12-04); `[CHAT]` read in an earlier chat of this project through the past-chats search, the chat and the speaker named (added 2026-12-22).
 
@@ -136,6 +137,10 @@ Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository
 | D-055 | 2026-12-23 | SPEC Block 31 (what the register tool compares; `diff`, `list`, `digest`); the wave that writes the register's content | `[orchestrator]` What the tool compares is restated whole with a completeness property (every edit but trailing spaces and empty lines is reported) and a mutation test; the register content waits for it | active |
 | D-056 | 2026-12-23 | SPEC Block 31 (amendment 6); the start of the wave that writes the register's content | `[orchestrator]` The register tool passed its second independent check; first wave closed, register content starts; five small findings fixed beside it | active |
 | D-057 | 2026-12-23 | SPEC Block 27 (amendment 4: the rule A patcher) and Block 31 (register content, item 11); every tool that compares a pipeline source byte for byte | `[orchestrator]` Identification comments are not part of what the rule A patcher compares or transplants; the changed source hashes are declared | active |
+| D-058 | 2026-12-24 | The register of identification codes (SPEC Block 31, register content, item 2); D-052 | `[user]` Values (parameter tables, the nominal vector, prior boxes) carry no code; a further independent check of the register is made | active |
+| D-059 | 2026-12-24 | The second step of D-051 (removal of the switches and of the older copies); the record keys of D-052; the roadmap | `[user]` The updated model is the default; only campaign n03 is tracked, older campaigns and copies of the code need no compatibility; switches removed first, codes recorded with each run after; no new roadmap step | active |
+| D-060 | 2026-12-24 | `HPC_main_sweep.py`, `_apply_kernel_overrides` (the options `--p0_lo/_hi`, `--d0_lo/_hi`, `--beta_lo/_hi`); SPEC Block 33; the unit PRI-KERBOX | `[user]` The six kernel-box options refuse non-finite values and a `p0` outside [0, 1] | active |
+| D-061 | 2026-12-24 | `ASD_fun_BD_cpp.py`, the synaptic delay `D` of the synapse parameters; dossier 03 | `[user]` The synaptic delay defined in the library is intentionally not applied to the synapses | active |
 
 ## Decisions
 
@@ -969,6 +974,57 @@ Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository
 - **Addition (2026-12-23, 20:26)** `[orchestrator]`. Closed on the local branch (commit 7be2688). The change audit of the patcher's amendment found one undeclared difference (MINOR): the rule that a reference with non-ASCII text between its markers is refused no longer covered the identification comments; reverted, so that the rule covers every line as before; the audit of the revert returned ONLY THE DECLARED CHANGE. The final check of the first registration (independent tester) returned PASS WITH ISSUES: it recomputed the 272 codes, 421 places, 435 place fingerprints and 78 residues with its own code and found them equal to the frozen ones, read the 272 statements against the code without finding a disagreement, and found a compiled single run and a compiled sweep equal before and after; its MAJOR finding is the one settled above. Two rules were written into SPEC Block 31 on its notes: a unit entered only with an option that is off by default has `reach: option:<name>`; values (parameter tables, the nominal vector, prior boxes) are not units, a change of them is reported as a change outside every unit, and the digest does not change with them. The second rule is put to the author (whether the model's default value tables should carry codes). Corrections of two counts: 73 units not reached, 139 units reached in both modes.
 - **What it does not decide.** Whether the recorded source hashes should be replaced or joined by the register's digest (planned with the record keys); the merge of the branch.
 - **Sources.** `[REPO, local branch sci/equation-codes]` the audit report with its settlement, `specs/change_audits/2026-12-23_1900_register.md` (fc3eded); SPEC Block 27 amendment 4 and Block 31 item 11 (7478d95); the code change (f871481).
+- **Status.** active.
+
+### D-058 (2026-12-24) -- Values carry no identification code; a further check of the register
+
+- **Binds.** SPEC Block 31, "Register content, first registration", item 2 (the rule written `[orchestrator]` on 2026-12-23, now the author's); D-052.
+- **Decision** `[user]`, 2026-12-24 (14:16), to the question whether the model's default value tables should carry codes: "no need for the caluse to carry any code"; and on the wording of the register's entries: "I trust you but make a further check that the logic holds and that the codes comply".
+- **Statement.**
+  1. A parameter value, a default, the nominal vector, a prior box or another table of values is not a unit and has no code. The rules and formulas that use them are units.
+  2. A changed value is still reported by the register tool, as a change outside every unit (RESIDUE of its file and symbol); no code and no digest changes with it. The values of a run are in the run's own record.
+  3. A further independent check of the 272 entries is made before the register is relied on: that what each entry states follows from the code it covers and is coherent (terms, signs, units, conditions), and that the codes comply with the rules of D-052 and of the SPEC entry.
+- **Why.** The author's rule of 2026-12-23 is about equations and implementations of algorithms; values are campaign and model settings (D-051: ranges are not versions).
+- **What it implies.** Nothing is added to the register for values. The check of point 3 is made by independent agents on Opus, not by the orchestrator's model.
+- **What it does not decide.** What is done with what that check finds.
+- **Sources.** `[USER]` message of 2026-12-24, 14:16. `[REPO]` SPEC Block 31 on `sci/equation-codes` (7be2688).
+- **Status.** active.
+
+### D-059 (2026-12-24) -- The updated model is the default; only campaign n03 is tracked; order of the next steps
+
+- **Binds.** The second step of D-051; the record keys planned under D-052; `specs/roadmap/ANN.yaml`.
+- **Decision** `[user]`, 2026-12-24 (14:16): "the order of the next steps is ok. The updated model is the default one do not worry of the old campaigns and codes. Keep track only of the campaign 03"; and "No need to update the roadmap".
+- **Statement.**
+  1. Order: the switches and the older copies of the pipeline are removed first (D-051); recording the codes with each run and each launch comes right after.
+  2. The updated model (rule A, the refractory clamp, the most recent astrocyte model) is the default and the only version. Compatibility with older campaigns (n01, n02, the LCF, GiuliaGate and MEAMA campaigns), with their folders, launch packages and records, and with older copies of the code, is not a requirement of any change from here on.
+  3. Campaign n03 is the one campaign that is tracked: its folder on davinci, its records and their identification stay readable and are not broken by a change.
+  4. No roadmap step is added for the identification codes; the blocks stay under the existing step.
+- **Why.** The author's call; it removes the cost of carrying every earlier launch package through the removal of the switches.
+- **What it implies.** In the second step, the switch `REFRACTORY_CLAMP`, the acceptance of a library without rule A, the astrocyte options `--astro_set` and `--astro_exo_flux`, and the older copies can be removed without a path kept for the older campaigns; the launch packages other than n03's are candidates for removal or are left unmaintained, to be listed for the author. The change of the recorded source hashes (D-057) matters for n03 only: its records carry the hashes of commit 993ddaf.
+- **What it does not decide.** Which older launch packages and documents are deleted (deleting a document is asked first, as the upkeep rules say).
+- **Sources.** `[USER]` message of 2026-12-24, 14:16.
+- **Status.** active.
+
+### D-060 (2026-12-24) -- The six kernel-box options refuse invalid values
+
+- **Binds.** `hpc/Phenomenological_finalv1/HPC_main_sweep.py`, `_apply_kernel_overrides`; SPEC Block 33; the unit PRI-KERBOX of the register (a new revision); SPEC section 8, the open question of 2026-12-23, which this closes.
+- **Decision** `[user]`, 2026-12-24 (14:16), to the question whether the six options should refuse non-finite values and a `p0` outside [0, 1]: "apply the refusal".
+- **Statement.** With the box of the distance kernel taken from `KERNEL_BOUNDS` and the options `--p0_lo`, `--p0_hi`, `--d0_lo`, `--d0_hi`, `--beta_lo`, `--beta_hi`: the sweep stops before any draw, with a message naming the axis and the value, when a bound of the resulting box is not finite (NaN or infinite), or when a bound of `p0_conn` lies outside [0, 1]. The existing refusal of a lower bound above its upper bound stays.
+- **Why.** Before, a NaN passed, was written into the record of the axes, and the draw failed later; a `p0` above 1 is not a probability.
+- **What it implies.** A code revision of PRI-KERBOX (PRI-KERBOX-02), the first revision made through the register. Nothing changes for a box that was valid: the same draws.
+- **What it does not decide.** Bounds on `d0_conn` and `beta_conn` beyond finiteness (see the SPEC entry for what the orchestrator adds and why).
+- **Sources.** `[USER]` message of 2026-12-24, 14:16. `[REPO]` the tester's finding F5 of 2026-12-23 (16:10).
+- **Status.** active.
+
+### D-061 (2026-12-24) -- The synaptic delay defined in the library is intentionally not used
+
+- **Binds.** `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py`: the parameter `D` ("Synaptic delay", 13.7 ms) of the synapse parameters, and the `Synapses` object, which is given no delay; dossier 03.
+- **Decision** `[user]`, 2026-12-24 (14:16), to the question whether the unused delay is intended: "Yes it is intended not to be used".
+- **Statement.** Synaptic transmission in the model has no conduction or synaptic delay: a presynaptic spike acts on its synapses in the time step in which it is emitted (as Brian2 schedules it). The value `D` in the parameter table is not applied and is not to be wired in.
+- **Why.** The author's modelling choice.
+- **What it implies.** The parameter is a candidate for removal with the other unreached items of the second step, or stays as a documented unused value; the dossier says "not applied, by decision".
+- **What it does not decide.** Whether the entry is deleted from the parameter table.
+- **Sources.** `[USER]` message of 2026-12-24, 14:16. `[REPO]` the inventory of 2026-12-23 and the register writer's note (line 870 of the library at commit 37fd747; the `Synapses` construction).
 - **Status.** active.
 
 ## Ideas
