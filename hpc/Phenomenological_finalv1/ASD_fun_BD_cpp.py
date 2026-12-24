@@ -1130,9 +1130,9 @@ def Neuronal_Network(Nn, Syn_pdist=None, ics=False, Simulated_network='Neuronal'
     
     
     
-    # codes: SYN-DEPL-01 SYN-FACIL-01 SYN-GAMMA-01 SYN-NAR-01 SYN-PREORD-01
-    # codes: SYN-RAR-01 SYN-REL-01 SYN-U0A-01 SYN-U0N-01 SYN-UAR-01 SYN-UARK-01
-    # codes: SYN-USR-01 SYN-XS-01
+    # codes: SYN-DEPL-01 SYN-FACIL-01 SYN-GAMMA-01 SYN-MODE-01 SYN-NAR-01
+    # codes: SYN-PREORD-01 SYN-RAR-01 SYN-REL-01 SYN-U0A-01 SYN-U0N-01
+    # codes: SYN-UAR-01 SYN-UARK-01 SYN-USR-01 SYN-XS-01
     if Simulated_network == 'Neuronal':
 
         # r_Ar (synonyms r_Sr) is the asynchronous (synchronous) release rate.
@@ -1662,7 +1662,6 @@ ASTRO_IC_SCHEME = 'driven-v1-2026-11-04'
 # Glutamate drive of a linked astrocyte for its initial state: the median
 # Y_extra of the linked astrocytes at the registry nominal point (1.67-1.71 mM,
 # sandbox 2026-10-31), in uM.
-# codes: AIC-LINK-01
 ASTRO_IC_Y_REF_UM = 1700.0
 # The astrocyte parameters that a run may set (registry names, registry units:
 # uM, uM/s, 1/s, 1/(uM s)); every other constant comes from get_Astroparam().
@@ -2099,6 +2098,7 @@ def Astrocyte_Group(N_astro, Simulated_network, seed_astro=None, ics='steady',
     # (default 0) before the namespace constant, so an unset O_beta/Omega_5P/etc.
     # would zero out the corresponding dynamics term. F/I_Theta/omega_I here are the
     # single source of truth also read by the Gap_junctions group via the _post suffix.
+    # codes: AST-PDEF-01
     Astro.O_beta   = Params_astroGT['O_beta']
     Astro.O_3K     = Params_astroGT['O_3K']
     Astro.Omega_5P = Params_astroGT['Omega_5P']
@@ -2301,6 +2301,7 @@ def Gliotransmission(N_astro, Astro, ics='jitter', seed_astro=None):
     # Default ICs for per-unit Brian2 parameters (so the library is runnable
     # standalone; shadowed by run_args sweep values at runtime). Must precede any
     # string IC referencing G_T (e.g. the ics=='rand' branch below).
+    # codes: GLT-PDEF-01
     Glio_release.C_Theta = Params_astroGT['C_Theta']
     Glio_release.U_A     = Params_astroGT['U_A']
     Glio_release.G_T     = Params_astroGT['G_T']

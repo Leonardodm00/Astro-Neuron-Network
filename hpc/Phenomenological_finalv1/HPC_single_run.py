@@ -1656,7 +1656,6 @@ _VIZ_GJ           = '#f9a825'   # amber GJ links
 _VIZ_STOA         = '#6a1b9a'   # purple StoA links
 
 
-# codes: TOP-VPOLY-01
 def _voronoi_finite_polygons_2d(vor, radius=None):
     """
     Reconstruct infinite Voronoi regions in a 2D diagram into finite polygons,
@@ -1789,7 +1788,6 @@ def _draw_voronoi_overlay(ax, N_pos, A_pos, c_max,
         ax.add_collection(pc)
 
 
-# codes: TOP-VPOLY-01
 def _clip_polygon_to_rect(poly, xmin, ymin, xmax, ymax):
     """
     Sutherland–Hodgman polygon clipping against an axis-aligned rectangle.
@@ -1819,7 +1817,6 @@ def _clip_polygon_to_rect(poly, xmin, ymin, xmax, ymax):
     return np.asarray(subject)
 
 
-# codes: TOP-VPOLY-01
 def _inside(p, edge, xmin, ymin, xmax, ymax):
     if edge == 'left':   return p[0] >= xmin
     if edge == 'right':  return p[0] <= xmax
@@ -1828,7 +1825,6 @@ def _inside(p, edge, xmin, ymin, xmax, ymax):
     raise ValueError(edge)
 
 
-# codes: TOP-VPOLY-01
 def _intersect(p1, p2, edge, xmin, ymin, xmax, ymax):
     # Parametric intersection of the segment p1→p2 with the clip edge.
     x1, y1 = p1
@@ -2286,7 +2282,7 @@ def write_summary(path, args, params, topo, results):
     n_gj   = len(topo['GJ_i'])
     n_stoa = len(topo['StoA_i'])
 
-    # codes: STA-LINKS-01 STA-PEFF-01
+    # codes: REC-KASY-01 STA-LINKS-01 STA-PEFF-01
     lines = [
         '=' * 62,
         'HPC_single_run — run summary',

@@ -810,6 +810,7 @@ def rebuild_manifest(out_dir) -> dict:
     walltime kill never leaves the manifest stale beyond the most-recent
     topology that didn't complete.
     """
+    # codes: REC-MANIF-01
     root = Path(out_dir)
     topo_dirs = sorted([p for p in root.glob('topo_*') if p.is_dir()])
 
@@ -1215,7 +1216,7 @@ double Binomial_fun(int n, double p, int _vectorisation_idx) {
     # reseeds Brian2's generators from run_args[Run_seed_holder.run_seed] inside
     # main(), and the binary writes back the seed it applied. (device.seed()
     # cannot do this: it only edits main() for the next build.)
-    # codes: RNG-APPLY-01
+    # codes: RNG-INST-01
     SeedHolder = install_run_seed(device, NeuronGroup)
     net.add(SeedHolder)
 
@@ -1891,6 +1892,7 @@ def main():
         print(f"[main]   INERT {_name}: {_why}")
 
     # ── Save the resolved CLI args at the job root (for replay) ──────────────
+    # codes: REC-JARGS-01
     args_dict = vars(args).copy()
     args_dict['_resolved_n_workers']   = n_workers
     args_dict['_resolved_seed_master'] = seed_master
@@ -1943,8 +1945,8 @@ def main():
     # OUTER LOOP — one iteration per (random topology, random conn_prob)
     # ─────────────────────────────────────────────────────────────────────────
     # codes: KEEP-SEED-01 KEEP-TOPO-01 PRI-CONNP-01 PRI-DRAW-01 PRI-FREEZE-01
-    # codes: PRI-GATEP-01 PRI-KERDRW-01 PRI-TONAT-01 RNG-RUN-01 RNG-TOPOFF-01
-    # codes: RNG-TROOT-01 STA-TOPO-01 SWP-CHUNK-01 SWP-TOPO-01
+    # codes: PRI-GATEP-01 PRI-KERDRW-01 PRI-TONAT-01 REC-TMETA-01 RNG-RUN-01
+    # codes: RNG-TOPOFF-01 RNG-TROOT-01 STA-TOPO-01 SWP-CHUNK-01 SWP-TOPO-01
     for topo_idx in range(args.n_topologies):
 
         topo_dir = os.path.join(args.out_dir, f'topo_{topo_idx:05d}')

@@ -1,7 +1,7 @@
 files:
-  hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py: 85f249fba5ab672c
-  hpc/Phenomenological_finalv1/HPC_main_sweep.py: c950ce7eb5b68848
-  hpc/Phenomenological_finalv1/HPC_single_run.py: 4c11a4a9be799817
+  hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py: c44341f4af8c86f2
+  hpc/Phenomenological_finalv1/HPC_main_sweep.py: 5a69418cd504ee1d
+  hpc/Phenomenological_finalv1/HPC_single_run.py: 0df634f7f41feac3
 places:
   AIC-ASREF-01:
   - 2cf3bcf66b1fe4e4
@@ -52,7 +52,6 @@ places:
   AIC-JIT-01:
   - 7451484eb9cd2d0d
   AIC-LINK-01:
-  - ad831e1967d6ca20
   - 0d7691fcb08f3cd8
   AIC-PHASE-01:
   - 97e5a8ea30ab5828
@@ -93,13 +92,14 @@ places:
   AST-EXO-01:
   - e3cd4c8f3b367e4e
   - b8c866293082b71b
+  - 7805dbb6a736fd57
   AST-GAMMA-01:
   - 62b59c7ae0c9b654
   - 13f6c6ca7e4b16ee
   AST-GJFLX-01:
   - 35c7841e437e481e
   AST-GJLNK-01:
-  - 37bd78cd3aaff1fc
+  - ee0926bf30261eef
   AST-GJNUM-01:
   - b7827618b6d1596d
   AST-GJSUM-01:
@@ -117,6 +117,8 @@ places:
   - 516fae08b48809a4
   - 9328e06146fa8b96
   - 74a81e1eece95efa
+  AST-PDEF-01:
+  - 258f0f180eaeae1b
   AST-POS-01:
   - 9ac38edab2e8be70
   AST-Q2-01:
@@ -165,6 +167,8 @@ places:
   GLT-NUM-01:
   - 82fff22a4a63d63e
   - 6390490637a36de4
+  GLT-PDEF-01:
+  - 6d301e0bee6de841
   GLT-REL-01:
   - 17a417316f2cad21
   GLT-RFR-01:
@@ -310,10 +314,13 @@ places:
   - d5fa859bac83c330
   REC-GATE-01:
   - af7f4cd3e6e6254a
+  REC-JARGS-01:
+  - a8fc6f95103e2766
   REC-KAST-01:
   - b8c3a9f7cb8135e6
   REC-KASY-01:
   - 3af903db78a655c8
+  - d8d9bfb788f8a30e
   REC-KIC-01:
   - ea0267208df9c027
   REC-KSIC-01:
@@ -321,6 +328,7 @@ places:
   REC-MANIF-01:
   - 619da93790a1bfcc
   - 0237fd462460fa10
+  - 558dfeef60c2fca3
   REC-NPZ-01:
   - 144c1871f0a215c4
   - 7e1b343ef869f288
@@ -335,6 +343,9 @@ places:
   - ac7429aab5682326
   - 3bd01cdfcdf52279
   - 7df213061f9371c5
+  REC-TMETA-01:
+  - 530f5f3bb563e723
+  - 87306533ef99e39c
   REC-TOPO-01:
   - a453524494450455
   - 82cad7d77ea4f851
@@ -375,7 +386,6 @@ places:
   - d307d53926347e4a
   - cf515581ad5264f7
   - 412bc6b30becdfbb
-  - ab872a3a982d68fc
   - 504f9d0fc15588ea
   RNG-BIAS-01:
   - d1d491c8cd800e83
@@ -396,6 +406,7 @@ places:
   - fcd968499f7c3573
   - 061b732b704fe51a
   - 1d82dd07807e5d52
+  - ab872a3a982d68fc
   RNG-MASTER-01:
   - 8d554d72cd1e4951
   - 81463a2ad142b453
@@ -469,7 +480,8 @@ places:
   - 65fd0d47aaa74f50
   - f8176d3c1409da37
   - 65fd0d47aaa74f50
-  - 75f773cb396bdde6
+  - e6aab93da24b19d4
+  - 6215275c7b7c579e
   STA-MFRA-01:
   - 69ad5bbe2392e7ee
   - f5fd047910a0f0b4
@@ -592,6 +604,9 @@ places:
   - 0a29e4fba0ee7946
   SYN-KNMDA-01:
   - f17c3f13913da339
+  SYN-MODE-01:
+  - 6e932e50eb262631
+  - d6c3d30f3b48d636
   SYN-NAR-01:
   - 59415b85a32ecbc1
   - 59415b85a32ecbc1
@@ -644,7 +659,7 @@ places:
   - afe6c7934390be0e
   - afe6c7934390be0e
   SYN-XINI-01:
-  - 6c0eb9a1358890db
+  - 52495bce1216da51
   SYN-XS-01:
   - 3df9f82de5968e25
   - 7826a44434bf4781
@@ -703,26 +718,21 @@ places:
   - 5d9774daffe77154
   TOP-SIZEN-01:
   - c218465bb7ae3958
-  TOP-VPOLY-01:
-  - 7313635fdca27674
-  - 6f28038da25e910f
-  - aabdddf57db14d60
-  - e42de0f1f07a648f
   TOP-WEIB-01:
   - 04831e48bb070998
 symbols:
   hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:
-    <module>: 85f249fba5ab672c
+    <module>: c44341f4af8c86f2
     Astro_to_Neuron_SIC: e10d9205630cc658
     Astro_to_Syn: b1d0ea7556eeb5b2
-    Astrocyte_Group: f6804dab51e2abf4
-    Gliotransmission: 853535abbc0ba6aa
-    Neuronal_Network: 2e4cb4e32c218822
+    Astrocyte_Group: a0fa98910464a66c
+    Gliotransmission: 514658c674930f87
+    Neuronal_Network: 185d59fd830197d5
     Synapse_to_astro: f8614960175745ae
     _astro_constants_um: 942324c864d128a2
     _astrocyte_steady_state: 60b074a29b9da09e
     _astrocyte_steady_state.rhs: 9df32aa5304b8b11
-    astro_driven_ics: 4e66be14a677ad25
+    astro_driven_ics: b4a824f455cff43e
     astro_driven_state: 362d003e6fc2e624
     astro_driven_state.rhs: 90e465c554f6e565
     astro_ic_jitter: af613cc3edfc564d
@@ -735,21 +745,21 @@ symbols:
     voronoi_astro_gj_pairs: ad47dad66acd1730
     weibull_connections: 7bdec4b402e7a178
   hpc/Phenomenological_finalv1/HPC_main_sweep.py:
-    <module>: c950ce7eb5b68848
+    <module>: 5a69418cd504ee1d
     _apply_kernel_overrides: 7ee6e1646aaacc20
     _compute_param_bounds_theta: f944b42eb1a20076
     _grp: 74f29aa794a04abf
     _job_astro_model: 1f29b1f0da117e51
     _resolve_n_workers: da4e90f2234f37d9
     _resolve_seed_master: 38df98fdf4eb01a8
-    _worker_entry: 927b9214d68f2b33
+    _worker_entry: aa37af2fba9c7e61
     _worker_entry._binom_py: 405fdbe56749909a
     _worker_entry_wrapped: 30005dc5e5b296c0
     build_axis_declaration: 9c580e5d5e7b649b
     conn_record_keys: b65ff2ce4c04f523
-    main: 7de139ff13bf287f
+    main: ade5d5f7a2caf94c
     natural_to_theta: 832f81ff6d361ae4
-    rebuild_manifest: ab7ee1fd60253c8f
+    rebuild_manifest: bb5b04182492937c
     refuse_mixed_astro_models: 8f41fb743d9c0298
     resolve_sweep_group: 6a68710c5f289db0
     sample_kernel_vector: 6c8358df412bc233
@@ -757,18 +767,14 @@ symbols:
     stoa_gate_record_keys: 3ab7ee832c5b0986
     theta_to_natural: 88022ec5f8a65091
   hpc/Phenomenological_finalv1/HPC_single_run.py:
-    <module>: 4c11a4a9be799817
+    <module>: 0df634f7f41feac3
     _add_rate_trace: 1a9def544850c907
-    _clip_polygon_to_rect: 7c19919abd732b97
     _count_undirected_pairs: 04ae3e6788ff87ed
     _find_syn_pdist_csv: 74a8a0e18cf03ebd
     _grp_idx: 06f6813fed9fb82f
-    _inside: 6e30250926a5284b
-    _intersect: 890ea05c8db863b9
     _log_topology: cde9a721a9f029ce
     _resolve_syn_pdist_csv: 7f998b9796b260fb
     _syn_pdist_candidates: 300cf4107bc6d808
-    _voronoi_finite_polygons_2d: 070ff1744b298feb
     astro_ic_record_keys: 363e5b29b39a180a
     astro_model_kwargs: 5ce0fa0af0ed5f30
     astro_model_record_keys: 4558ac4a3f25d993
@@ -788,7 +794,7 @@ symbols:
     save_topology: dc51d0f24d3ea643
     sic_record_keys: d5b2c476f0932cd3
     validate_run_seed: fcb974218fc86f78
-    write_summary: 13062617f643423d
+    write_summary: e5eeb47a99cdd817
 watched: {}
 words:
   AIC-ASREF-01:
@@ -840,7 +846,6 @@ words:
   AIC-JIT-01:
   - 615733473fa83c47
   AIC-LINK-01:
-  - af337c40151f2036
   - 8394964f854873f1
   AIC-PHASE-01:
   - fecf44a833cd0ff1
@@ -881,13 +886,14 @@ words:
   AST-EXO-01:
   - 6d94af8f6a9be67c
   - fd216af3ff072dee
+  - 815b6c53c3d1e33d
   AST-GAMMA-01:
   - d04a745b46421699
   - c7de3c28cee21828
   AST-GJFLX-01:
   - 1251e746fda16ffd
   AST-GJLNK-01:
-  - c99c71f6730b7e4f
+  - 64f22378bb570a62
   AST-GJNUM-01:
   - 1aa5a33de424a4d9
   AST-GJSUM-01:
@@ -905,6 +911,8 @@ words:
   - 160647399e948ae3
   - 67d548f6b8220a01
   - e3017c8b344c0931
+  AST-PDEF-01:
+  - 0bc7bc34e4392428
   AST-POS-01:
   - e5e3005f62627213
   AST-Q2-01:
@@ -953,6 +961,8 @@ words:
   GLT-NUM-01:
   - 5be0893cfc2e9d5e
   - 3b1ae7ca100cbfd0
+  GLT-PDEF-01:
+  - b0cf107938e79e03
   GLT-REL-01:
   - 7f3276abb897161f
   GLT-RFR-01:
@@ -1097,10 +1107,13 @@ words:
   - 155739e216a4b329
   REC-GATE-01:
   - dc54830bc170c258
+  REC-JARGS-01:
+  - 4025024e5bbce5c0
   REC-KAST-01:
   - 57ea8c274cc77f6d
   REC-KASY-01:
   - 9d91c647033fcc68
+  - e99517197ab40e95
   REC-KIC-01:
   - b773805b38feb962
   REC-KSIC-01:
@@ -1108,6 +1121,7 @@ words:
   REC-MANIF-01:
   - 8c352cb3dc69c7ba
   - d3638c7f43cef041
+  - 54f1f8689945f974
   REC-NPZ-01:
   - 5e130e7b4d2f36b2
   - f785043a73a3ab7d
@@ -1122,6 +1136,9 @@ words:
   - 8acae65112a6330a
   - 471b2838b24a0c7d
   - fa6c4f6333183d65
+  REC-TMETA-01:
+  - fbf31ffceaa48fe0
+  - 2170308b52304c03
   REC-TOPO-01:
   - ededf2c5e75f28a7
   - 12a2d47d77344c67
@@ -1162,7 +1179,6 @@ words:
   - 40df76753678a380
   - 8d0cee65914a7819
   - 70c3e21bde55227b
-  - ac340bfe80dea51a
   - 6751d5a7280f3310
   RNG-BIAS-01:
   - 0f9e93c295347956
@@ -1183,6 +1199,7 @@ words:
   - 8747735900a81011
   - 272fed1ece6e6b99
   - 62158e4f5b8fe4c7
+  - ac340bfe80dea51a
   RNG-MASTER-01:
   - 9688b16fc756ac3b
   - 2c0209e9654ce2e4
@@ -1256,7 +1273,8 @@ words:
   - e9fb122efc6297db
   - abf4e43751d1ff88
   - e9fb122efc6297db
-  - 7483cc04ec0ffdc9
+  - 941472fd55d05908
+  - ee2a23f172e5b5ab
   STA-MFRA-01:
   - 94339755684f98ea
   - 9352adcf8a61fcca
@@ -1375,6 +1393,9 @@ words:
   - a7cad5f0a5fc2155
   SYN-KNMDA-01:
   - 84245de0dcd6b48b
+  SYN-MODE-01:
+  - 1d2759bbfcc06f56
+  - 8728b2bb68e7d666
   SYN-NAR-01:
   - 476e766ed270c4b5
   SYN-NMDAR-01:
@@ -1418,7 +1439,7 @@ words:
   SYN-USR-01:
   - 8c9b681fc302ed4a
   SYN-XINI-01:
-  - 4bb46c51f39e447a
+  - b49e2942f8dcc6ad
   SYN-XS-01:
   - 4956b1e248ec6f95
   - 3b3c9b80d6c2b485
@@ -1477,10 +1498,5 @@ words:
   - 96d295bd30b6a98e
   TOP-SIZEN-01:
   - 5f1b2e38c9207f95
-  TOP-VPOLY-01:
-  - 26b1b932994622d9
-  - 0512e33f2b2503cf
-  - 2ae945aa5f063a6e
-  - 6a7a703b31975f71
   TOP-WEIB-01:
   - 9e9a2c01b48de371

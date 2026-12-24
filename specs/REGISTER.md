@@ -98,12 +98,12 @@ Adopted at commit: 37fd747, 2026-12-23.
 | AIC-DSTAT-01 | Driven state: state returned without a cycle | algorithm | full | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:astro_driven_state` | `7e164df4cb94dff4` |
 | AIC-DTAUH-01 | Driven state: tau_h | equation | full | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:astro_driven_state.rhs` | `4d5e4372efb25a14` |
 | AIC-DTRGH-01 | Driven state: troughs and period | algorithm | full | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:astro_driven_state` | `ec61a1a955c6f65f` |
-| AIC-DUNIT-01 | Driven state: constants in uM and s (doubtful) | table | full | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:_astro_constants_um` | `bf0012979ef5d9c4` |
+| AIC-DUNIT-01 | Driven state: constants in uM and s (doubtful) | rule | full | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:_astro_constants_um` | `bf0012979ef5d9c4` |
 | AIC-FIXPT-01 | Start at the common state | rule | full | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:astro_driven_ics` | `2a565038eb716f39` |
 | AIC-GA0-01 | Initial gliotransmitter | rule | full | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Gliotransmission` | `b393ebbf6a09a374` |
 | AIC-GLREF-01 | Release units start refractory | rule | full | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Gliotransmission` | `3d43ff36e572d095` |
 | AIC-JIT-01 | Per-cell jitter factors | algorithm | full | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:astro_ic_jitter` | `7451484eb9cd2d0d` |
-| AIC-LINK-01 | Drive of linked and unlinked astrocytes | rule | full | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:<module>`<br>`hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:astro_driven_ics` | `ad831e1967d6ca20`<br>`0d7691fcb08f3cd8` |
+| AIC-LINK-01 | Drive of linked and unlinked astrocytes | rule | full | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:astro_driven_ics` | `0d7691fcb08f3cd8` |
 | AIC-PHASE-01 | Phase of each astrocyte on the cycle | algorithm | full | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:astro_ic_phases` | `97e5a8ea30ab5828` |
 | AIC-PHIDX-01 | Start on a cycle at the own phase | rule | full | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:astro_driven_ics` | `d7cf05d483db4034` |
 | AIC-QCA-01 | Quiescent state: calcium balance | equation | full | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:_astrocyte_steady_state.rhs` | `b811ba728e869603` |
@@ -115,16 +115,16 @@ Adopted at commit: 37fd747, 2026-12-23.
 | AIC-QMINF-01 | Quiescent state: m_inf | equation | full | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:_astrocyte_steady_state.rhs` | `8043abf91796e127` |
 | AIC-QQ2-01 | Quiescent state: Q_2 | equation | full | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:_astrocyte_steady_state.rhs` | `4ff44dffbc1e73cf` |
 | AIC-QTAUH-01 | Quiescent state: tau_h | equation | full | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:_astrocyte_steady_state.rhs` | `a29e31ef79cbbc99` |
-| AIC-QUNIT-01 | Quiescent state: constants without units (doubtful) | table | full | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:_astrocyte_steady_state` | `22bde17e47cd7d04` |
-| AIC-STEAD-01 | Start from the quiescent state with jitter | rule | full | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Astrocyte_Group` | `9dd0ab1ec1ad57e3` |
+| AIC-QUNIT-01 | Quiescent state: constants without units (doubtful) | rule | full | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:_astrocyte_steady_state` | `22bde17e47cd7d04` |
+| AIC-STEAD-01 | Build-time start from the quiescent state with jitter | rule | full | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Astrocyte_Group` | `9dd0ab1ec1ad57e3` |
 | AIC-XAJIT-01 | Initial gliotransmitter reserve with jitter | algorithm | full | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Gliotransmission` | `86f75bcb53d38a7e` |
 | AST-CA-01 | Calcium balance | equation | full | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Astrocyte_Group` | `7a7abdab29186b9b` |
 | AST-EVRF-01 | Astrocyte calcium event: refractory rule | rule | full | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Astrocyte_Group` | `d5fe5a0909835c1d` |
 | AST-EVTH-01 | Astrocyte calcium event: threshold | rule | full | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Astrocyte_Group` | `0330f30cbbaeee1d` |
-| AST-EXO-01 | Exogenous IP3 flux toward a set-point | equation | option:astro_exo_flux | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Astrocyte_Group`<br>`hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Astrocyte_Group` | `e3cd4c8f3b367e4e`<br>`b8c866293082b71b` |
+| AST-EXO-01 | Exogenous IP3 flux toward a set-point | equation | option:astro_exo_flux | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Astrocyte_Group`<br>`hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Astrocyte_Group`<br>`hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Astrocyte_Group` | `e3cd4c8f3b367e4e`<br>`b8c866293082b71b`<br>`7805dbb6a736fd57` |
 | AST-GAMMA-01 | Activated fraction of the astrocyte receptors | equation | full | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Astrocyte_Group`<br>`hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Astrocyte_Group` | `62b59c7ae0c9b654`<br>`13f6c6ca7e4b16ee` |
 | AST-GJFLX-01 | IP3 flux through one gap junction | coupling | full | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Astrocyte_Group` | `35c7841e437e481e` |
-| AST-GJLNK-01 | Gap-junction link table | coupling | full | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Astrocyte_Group` | `37bd78cd3aaff1fc` |
+| AST-GJLNK-01 | Gap-junction link table | coupling | full | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Astrocyte_Group` | `ee0926bf30261eef` |
 | AST-GJNUM-01 | Numerical setting of the gap-junction group (doubtful) | scheme | full | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Astrocyte_Group` | `b7827618b6d1596d` |
 | AST-GJSUM-01 | Sum of the gap-junction fluxes onto an astrocyte | coupling | full | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Astrocyte_Group`<br>`hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Astrocyte_Group` | `fc1ad613ac55afc1`<br>`866897deb662a0b2` |
 | AST-HGATE-01 | Inactivation gate of the IP3 receptor | equation | full | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Astrocyte_Group` | `05fb763476f8cbdf` |
@@ -132,6 +132,7 @@ Adopted at commit: 37fd747, 2026-12-23.
 | AST-IP3-01 | IP3 balance | equation | full | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Astrocyte_Group` | `c7cf66ffa01a68a3` |
 | AST-MINF-01 | Steady activation of the IP3 receptor | equation | full | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Astrocyte_Group` | `22325bbef21f1951` |
 | AST-NUM-01 | Numerical scheme of the astrocyte group | scheme | full | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Astrocyte_Group`<br>`hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Astrocyte_Group`<br>`hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Astrocyte_Group` | `516fae08b48809a4`<br>`9328e06146fa8b96`<br>`74a81e1eece95efa` |
+| AST-PDEF-01 | library values written to the per-astrocyte parameters | rule | full | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Astrocyte_Group` | `258f0f180eaeae1b` |
 | AST-POS-01 | Random astrocyte positions | algorithm | full | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Astrocyte_Group` | `9ac38edab2e8be70` |
 | AST-Q2-01 | Effective calcium affinity of inactivation | equation | full | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Astrocyte_Group` | `901e029bd93ebef1` |
 | AST-TAUH-01 | Time constant of the inactivation gate | equation | full | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Astrocyte_Group` | `18ced69cfb0ef3be` |
@@ -152,21 +153,22 @@ Adopted at commit: 37fd747, 2026-12-23.
 | GLT-DEP-01 | Depletion at a release | rule | full | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Gliotransmission` | `961bb31689c28ef2` |
 | GLT-GA-01 | Clearance of the released gliotransmitter | equation | full | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Gliotransmission` | `cebb336517efaac6` |
 | GLT-NUM-01 | Numerical scheme of the release group | scheme | full | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Gliotransmission`<br>`hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Gliotransmission` | `82fff22a4a63d63e`<br>`6390490637a36de4` |
+| GLT-PDEF-01 | library values written to the per-release-unit parameters | rule | full | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Gliotransmission` | `6d301e0bee6de841` |
 | GLT-REL-01 | Gliotransmitter released at an event | rule | full | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Gliotransmission` | `17a417316f2cad21` |
 | GLT-RFR-01 | Refractory rule of the release | rule | full | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Gliotransmission` | `ec56b81648da5fc7` |
 | GLT-THR-01 | Release threshold | rule | full | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Gliotransmission` | `9f1ea3dec5875dfa` |
 | GLT-XA-01 | Recovery of the releasable gliotransmitter | equation | full | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Gliotransmission` | `165456cc6a612a68` |
 | KEEP-ABORT-01 | Abandonment of a chunk after consecutive failures | rule | both | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:_worker_entry`<br>`hpc/Phenomenological_finalv1/HPC_main_sweep.py:_worker_entry`<br>`hpc/Phenomenological_finalv1/HPC_main_sweep.py:_worker_entry` | `ca6381d907c01ecf` `6f15f0a78354ed28`<br>`28f9b114b6fb3c3c`<br>`9ecf4998860d1c4b` |
-| KEEP-CRASH-01 | Loss of a chunk when the worker itself fails | rule | both | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:_worker_entry_wrapped` | `bd1772c03c1ef6f5` |
+| KEEP-CRASH-01 | End of a chunk when the worker itself fails | rule | both | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:_worker_entry_wrapped` | `bd1772c03c1ef6f5` |
 | KEEP-DISC-01 | Discard of a failed run | rule | both | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:_worker_entry`<br>`hpc/Phenomenological_finalv1/HPC_main_sweep.py:_worker_entry` | `ac1c206d99058580`<br>`c774ecf1e03fee4a` |
-| KEEP-MIXAST-01 | Refusal of a campaign folder with another astrocyte model | rule | both | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:_job_astro_model`<br>`hpc/Phenomenological_finalv1/HPC_main_sweep.py:refuse_mixed_astro_models`<br>`hpc/Phenomenological_finalv1/HPC_main_sweep.py:main` | `1a19794995d1c6f9`<br>`64c9bea20b660801`<br>`6103d47213168bb2` |
+| KEEP-MIXAST-01 | Refusal of a campaign folder with another astrocyte model | rule | full | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:_job_astro_model`<br>`hpc/Phenomenological_finalv1/HPC_main_sweep.py:refuse_mixed_astro_models`<br>`hpc/Phenomenological_finalv1/HPC_main_sweep.py:main` | `1a19794995d1c6f9`<br>`64c9bea20b660801`<br>`6103d47213168bb2` |
 | KEEP-NONFIN-01 | Discard of runs with non-finite spike times | rule | both | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:_worker_entry` | `447bc8cc51452441` |
-| KEEP-OLDMAN-01 | Refusal to rebuild the manifest of an older Full task | rule | both | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:rebuild_manifest` | `23d55ff0f5091d6e` |
+| KEEP-OLDMAN-01 | Refusal to rebuild the manifest of an older Full task | rule | full | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:rebuild_manifest` | `23d55ff0f5091d6e` |
 | KEEP-SEED-01 | Refusal of a run whose seed was not applied, and stop of the sweep | rule | both | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:_worker_entry`<br>`hpc/Phenomenological_finalv1/HPC_main_sweep.py:_worker_entry`<br>`hpc/Phenomenological_finalv1/HPC_main_sweep.py:main`<br>`hpc/Phenomenological_finalv1/HPC_main_sweep.py:main` | `af8e97b1bfb85165`<br>`d229306c529c6af5`<br>`6f6de9f1b3a2b9c1`<br>`33aa83b75900b467` |
 | KEEP-TOPO-01 | Skipping of a topology that fails to build | rule | both | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:main` | `0957f18abe92e94e` |
 | NET-GJBID-01 | each gap junction in both directions | rule | full | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:voronoi_astro_gj_pairs` | `b58ee2bcfea91edd` |
 | NET-GJCAP-01 | distance cap on the gap junctions | rule | full | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:voronoi_astro_gj_pairs` | `4b219e2f771544a9` |
-| NET-GJDEG-01 | degenerate point sets give no gap junctions | rule | full | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:voronoi_astro_gj_pairs`<br>`hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:voronoi_astro_gj_pairs` | `0df3163ee4dd7172`<br>`c69d521bf67205bb` |
+| NET-GJDEG-01 | too few points or a failed triangulation give no gap junctions | rule | full | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:voronoi_astro_gj_pairs`<br>`hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:voronoi_astro_gj_pairs` | `0df3163ee4dd7172`<br>`c69d521bf67205bb` |
 | NET-GJVOR-01 | gap-junction candidates: astrocyte pairs adjacent in the joint tessellation | algorithm | full | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:voronoi_astro_gj_pairs`<br>`hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:voronoi_astro_gj_pairs`<br>`hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:voronoi_astro_gj_pairs`<br>`hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:voronoi_astro_gj_pairs` | `2568531ebcd0fd92`<br>`bcaaf8c61ab638e5`<br>`552ba2fda74ea7ca`<br>`305701d819939d8d` |
 | NET-SICCAP-01 | distance cap on the SIC pairs | rule | full | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:sic_pairs`<br>`hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:sic_pairs` | `759e7e5d763181da`<br>`f9fd6ae22eca2619` |
 | NET-SICDEG-01 | degenerate point sets raise | rule | full | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:sic_pairs` | `9e6b7be943fcf17d` |
@@ -207,16 +209,18 @@ Adopted at commit: 37fd747, 2026-12-23.
 | PRI-TOTHET-01 | Transform natural units to theta | rule | both | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:natural_to_theta` | `6542b8f7c772b8e7` |
 | REC-AXES-01 | Declaration of swept, consumed, fixed and inert axes | rule | both | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:build_axis_declaration` | `cf61e9f44ffe5a65` |
 | REC-CONN-01 | Connectivity keys written with a run | rule | both | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:<module>`<br>`hpc/Phenomenological_finalv1/HPC_main_sweep.py:conn_record_keys` | `854f6a2aef59dfc7`<br>`d5fa859bac83c330` |
-| REC-GATE-01 | Contact-gate key written with a run | rule | both | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:stoa_gate_record_keys` | `af7f4cd3e6e6254a` |
+| REC-GATE-01 | Contact-gate key written with a run | rule | full | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:stoa_gate_record_keys` | `af7f4cd3e6e6254a` |
+| REC-JARGS-01 | Content of the task record (json) | rule | both | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:main` | `a8fc6f95103e2766` |
 | REC-KAST-01 | record key: astrocyte model | rule | full | `hpc/Phenomenological_finalv1/HPC_single_run.py:astro_model_record_keys` | `b8c3a9f7cb8135e6` |
-| REC-KASY-01 | record key: receptor rule of asynchronous release | rule | both | `hpc/Phenomenological_finalv1/HPC_single_run.py:async_receptor_record_keys` | `3af903db78a655c8` |
+| REC-KASY-01 | record key: receptor rule of asynchronous release | rule | both | `hpc/Phenomenological_finalv1/HPC_single_run.py:async_receptor_record_keys`<br>`hpc/Phenomenological_finalv1/HPC_single_run.py:write_summary` | `3af903db78a655c8`<br>`d8d9bfb788f8a30e` |
 | REC-KIC-01 | record key: initial state of the astrocytes | rule | full | `hpc/Phenomenological_finalv1/HPC_single_run.py:astro_ic_record_keys` | `ea0267208df9c027` |
 | REC-KSIC-01 | record key: slow inward current | rule | full | `hpc/Phenomenological_finalv1/HPC_single_run.py:sic_record_keys` | `c2db8d39b1690229` |
-| REC-MANIF-01 | Content of the manifest (doubtful) | rule | both | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:rebuild_manifest`<br>`hpc/Phenomenological_finalv1/HPC_main_sweep.py:rebuild_manifest` | `619da93790a1bfcc`<br>`0237fd462460fa10` |
+| REC-MANIF-01 | Content of the manifest (doubtful) | rule | both | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:rebuild_manifest`<br>`hpc/Phenomenological_finalv1/HPC_main_sweep.py:rebuild_manifest`<br>`hpc/Phenomenological_finalv1/HPC_main_sweep.py:rebuild_manifest` | `619da93790a1bfcc`<br>`0237fd462460fa10`<br>`558dfeef60c2fca3` |
 | REC-NPZ-01 | content of the npz of a run (doubtful) | rule | both | `hpc/Phenomenological_finalv1/HPC_single_run.py:<module>`<br>`hpc/Phenomenological_finalv1/HPC_single_run.py:main`<br>`hpc/Phenomenological_finalv1/HPC_main_sweep.py:_worker_entry` | `144c1871f0a215c4`<br>`7e1b343ef869f288`<br>`974ee088ab209cf9` |
 | REC-RUN-01 | fields returned by a run | rule | both | `hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run` | `0e990921e40321c0` |
 | REC-SIDE-01 | Content of the run sidecar (json) (doubtful) | rule | both | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:_worker_entry`<br>`hpc/Phenomenological_finalv1/HPC_main_sweep.py:_worker_entry`<br>`hpc/Phenomenological_finalv1/HPC_main_sweep.py:_worker_entry` | `c4473133c7a7888f`<br>`79a5d5d5d984a3ec`<br>`2bf0de6e9eef220e` |
 | REC-SPK-01 | events recorded: neuronal spikes and astrocyte events | rule | both | `hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run`<br>`hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run`<br>`hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run` | `ac7429aab5682326`<br>`3bd01cdfcdf52279`<br>`7df213061f9371c5` |
+| REC-TMETA-01 | Content of the topology record (json) | rule | both | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:main`<br>`hpc/Phenomenological_finalv1/HPC_main_sweep.py:main` | `530f5f3bb563e723`<br>`87306533ef99e39c` |
 | REC-TOPO-01 | content of topology.npz | rule | both | `hpc/Phenomenological_finalv1/HPC_single_run.py:build_topology`<br>`hpc/Phenomenological_finalv1/HPC_single_run.py:save_topology` | `a453524494450455`<br>`82cad7d77ea4f851` |
 | REG-ASTRO-01 | the two astrocyte-model options turned into library arguments | rule | full | `hpc/Phenomenological_finalv1/HPC_single_run.py:<module>`<br>`hpc/Phenomenological_finalv1/HPC_single_run.py:astro_model_kwargs`<br>`hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run` | `203d0743c7b7d646`<br>`e5b165ac8ceb462f`<br>`ee70fe7c86092d99` |
 | REG-AXES-01 | parameter registry: axis order and unit of each axis | table | both | `hpc/Phenomenological_finalv1/HPC_single_run.py:<module>`<br>`hpc/Phenomenological_finalv1/HPC_single_run.py:<module>` | `f34ceb5dd977227e`<br>`6cf90649b00158e3` |
@@ -228,13 +232,13 @@ Adopted at commit: 37fd747, 2026-12-23.
 | REG-MSIC-01 | registry axis 37 to the SIC conductance | rule | full | `hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run` | `6eec2f4d1700163b` |
 | REG-MSYN-01 | registry vector to synapse parameters | table | both | `hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run` | `ff5da66b84426b1e` |
 | REG-REPAIR-01 | Repair of a short registry imported from HPC_single_run | rule | both | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:<module>` | `6359b9955aa173a1` |
-| RNG-APPLY-01 | run seed given to the run through run_args, and checked after it | scheme | both | `hpc/Phenomenological_finalv1/HPC_single_run.py:check_run_seed`<br>`hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run`<br>`hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run`<br>`hpc/Phenomenological_finalv1/HPC_main_sweep.py:_worker_entry`<br>`hpc/Phenomenological_finalv1/HPC_main_sweep.py:_worker_entry` | `d307d53926347e4a`<br>`cf515581ad5264f7`<br>`412bc6b30becdfbb`<br>`ab872a3a982d68fc`<br>`504f9d0fc15588ea` |
+| RNG-APPLY-01 | run seed given to the run through run_args, and checked after it | scheme | both | `hpc/Phenomenological_finalv1/HPC_single_run.py:check_run_seed`<br>`hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run`<br>`hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run`<br>`hpc/Phenomenological_finalv1/HPC_main_sweep.py:_worker_entry` | `d307d53926347e4a`<br>`cf515581ad5264f7`<br>`412bc6b30becdfbb`<br>`504f9d0fc15588ea` |
 | RNG-BIAS-01 | per-neuron bias pattern | algorithm | both | `hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run` | `d1d491c8cd800e83` |
 | RNG-BINOM-01 | Binomial sampler of asynchronous release (inversion of the CDF) | algorithm | both | `hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run._binom_py`<br>`hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run` | `e4bfea8f104d9756`<br>`381256ef14012ded` |
 | RNG-BUILD-01 | build seed of the network-level draws, with network key 0 | scheme | both | `hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run`<br>`hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run` | `c7fb5902cf225a7c`<br>`766416daeeaf4dd1` |
 | RNG-GATE-01 | generator of the contact gate | scheme | option:stoa_gate_p | `hpc/Phenomenological_finalv1/HPC_single_run.py:build_topology` | `5e7551b36d5406ba` |
-| RNG-ICS-01 | seeds passed to the library for the initial state | scheme | both | `hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run`<br>`hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run`<br>`hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run`<br>`hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run` | `9e821ff771b8d9bb`<br>`22af14478df0318b`<br>`faeea0278b2cc7f6`<br>`23b4f9a957b5f785` |
-| RNG-INST-01 | holder of the run seed and place of the reseed in main() | scheme | both | `hpc/Phenomenological_finalv1/HPC_single_run.py:<module>`<br>`hpc/Phenomenological_finalv1/HPC_single_run.py:install_run_seed`<br>`hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run` | `fcd968499f7c3573`<br>`061b732b704fe51a`<br>`1d82dd07807e5d52` |
+| RNG-ICS-01 | seeds passed to the library | scheme | both | `hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run`<br>`hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run`<br>`hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run`<br>`hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run` | `9e821ff771b8d9bb`<br>`22af14478df0318b`<br>`faeea0278b2cc7f6`<br>`23b4f9a957b5f785` |
+| RNG-INST-01 | holder of the run seed and place of the reseed in main() | scheme | both | `hpc/Phenomenological_finalv1/HPC_single_run.py:<module>`<br>`hpc/Phenomenological_finalv1/HPC_single_run.py:install_run_seed`<br>`hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run`<br>`hpc/Phenomenological_finalv1/HPC_main_sweep.py:_worker_entry` | `fcd968499f7c3573`<br>`061b732b704fe51a`<br>`1d82dd07807e5d52`<br>`ab872a3a982d68fc` |
 | RNG-MASTER-01 | Master seed and master generator | scheme | both | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:_resolve_seed_master`<br>`hpc/Phenomenological_finalv1/HPC_main_sweep.py:main`<br>`hpc/Phenomenological_finalv1/HPC_main_sweep.py:main` | `8d554d72cd1e4951`<br>`81463a2ad142b453`<br>`bd9a16e14ad0f8ea` |
 | RNG-NET-01 | Network-level seeds of the worker | scheme | both | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:_worker_entry`<br>`hpc/Phenomenological_finalv1/HPC_main_sweep.py:_worker_entry` | `f2499f06f0a721f8`<br>`766416daeeaf4dd1` |
 | RNG-NETS-01 | network-level seeds from (seed_device, network key) | scheme | both | `hpc/Phenomenological_finalv1/HPC_single_run.py:<module>`<br>`hpc/Phenomenological_finalv1/HPC_single_run.py:<module>`<br>`hpc/Phenomenological_finalv1/HPC_single_run.py:derive_network_seeds` | `e60a2c1db19b7968`<br>`772c659382fb2df1`<br>`af805fec72d67076` |
@@ -245,22 +249,22 @@ Adopted at commit: 37fd747, 2026-12-23.
 | RNG-TROOT-01 | Seed root of a topology | scheme | both | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:main` | `644eec692d192f41` |
 | RNG-VALID-01 | admissible range of the run seed | rule | both | `hpc/Phenomenological_finalv1/HPC_single_run.py:validate_run_seed`<br>`hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run` | `80e1a076b4086e9b`<br>`b56a0e9961991a07` |
 | RUN-ASTIC-01 | initial state of the astrocytes for this run's parameters | algorithm | full | `hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run`<br>`hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run` | `20c78caa3fb9afc5`<br>`13b3c4b3218171df` |
-| RUN-ASTRO-01 | astrocyte group and gap junctions: library call | coupling | full | `hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run`<br>`hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run` | `8f0af9e91dd70afb`<br>`bc5d981a42b94c19` |
-| RUN-ATOS-01 | coupling astrocyte to synapse: library call | coupling | full | `hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run` | `e9f51b36b6270d57` |
+| RUN-ASTRO-01 | astrocyte group and gap junctions: library call | algorithm | full | `hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run`<br>`hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run` | `8f0af9e91dd70afb`<br>`bc5d981a42b94c19` |
+| RUN-ATOS-01 | coupling astrocyte to synapse: library call | algorithm | full | `hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run` | `e9f51b36b6270d57` |
 | RUN-DEV-01 | simulator back end | scheme | both | `hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run`<br>`hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run` | `77f75e6aa1d01673`<br>`8ab70d96c0adf941` |
 | RUN-DT-01 | time step | scheme | both | `hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run` | `f4d07aa3beb8ba5d` |
-| RUN-GLIO-01 | gliotransmitter release group: library call | coupling | full | `hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run` | `397bd1992f362fcd` |
+| RUN-GLIO-01 | gliotransmitter release group: library call | algorithm | full | `hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run` | `397bd1992f362fcd` |
 | RUN-NET-01 | objects of the network | scheme | both | `hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run`<br>`hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run`<br>`hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run` | `c2b7e3cf60a73465`<br>`4b104389442e3b04`<br>`74be6faabaa1e596` |
-| RUN-NEUNT-01 | neuron and synapse groups: library call | coupling | both | `hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run`<br>`hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run`<br>`hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run` | `7981acf291d7cc78`<br>`a466b0c087340b0b`<br>`0c75b10092ca3c0e` |
+| RUN-NEUNT-01 | neuron and synapse groups: library call | algorithm | both | `hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run`<br>`hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run`<br>`hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run` | `7981acf291d7cc78`<br>`a466b0c087340b0b`<br>`0c75b10092ca3c0e` |
 | RUN-POS-01 | positions of cells and boutons handed to the groups | rule | both | `hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run`<br>`hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run`<br>`hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run` | `a9e8a8cf4b470c6b`<br>`3d7d91320c74907f`<br>`ac16bcccf2682788` |
-| RUN-SIC-01 | coupling astrocyte to neuron, slow inward current: library call | coupling | full | `hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run` | `58f7fbe68db12384` |
-| RUN-STOA-01 | coupling synapse to astrocyte: library call | coupling | full | `hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run` | `9ee3e82505db05a4` |
+| RUN-SIC-01 | coupling astrocyte to neuron, slow inward current: library call | algorithm | full | `hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run` | `58f7fbe68db12384` |
+| RUN-STOA-01 | coupling synapse to astrocyte: library call | algorithm | full | `hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run` | `9ee3e82505db05a4` |
 | RUN-TIME-01 | duration, compilation and execution of the run | scheme | both | `hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run`<br>`hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run`<br>`hpc/Phenomenological_finalv1/HPC_single_run.py:build_and_run` | `d0fea0e6ae09190f`<br>`48d1a22ef3c510fe`<br>`3f835c7ce07c871d` |
 | STA-ACTIVE-01 | Fraction of active neurons | algorithm | both | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:_worker_entry` | `b3fae6fb6e8d5e1a` |
 | STA-ASTRO-01 | Mean astrocyte event rate | algorithm | both | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:_worker_entry`<br>`hpc/Phenomenological_finalv1/HPC_main_sweep.py:_worker_entry` | `6d415d999e994d97`<br>`4f1ba0160bd89a2c` |
 | STA-GJU-01 | number of distinct gap-junction pairs (doubtful) | algorithm | full | `hpc/Phenomenological_finalv1/HPC_single_run.py:_count_undirected_pairs` | `e2b4fbb39b160f3a` |
 | STA-ISICV-01 | Mean variability of the inter-spike intervals | algorithm | both | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:_worker_entry` | `f858861f12dca74a` |
-| STA-LINKS-01 | kept links, and SIC pairs per neuron (doubtful) | algorithm | full | `hpc/Phenomenological_finalv1/HPC_single_run.py:_log_topology`<br>`hpc/Phenomenological_finalv1/HPC_single_run.py:_log_topology`<br>`hpc/Phenomenological_finalv1/HPC_single_run.py:write_summary`<br>`hpc/Phenomenological_finalv1/HPC_single_run.py:write_summary` | `65fd0d47aaa74f50`<br>`f8176d3c1409da37`<br>`65fd0d47aaa74f50`<br>`75f773cb396bdde6` |
+| STA-LINKS-01 | kept links, and SIC pairs per neuron (doubtful) | algorithm | both | `hpc/Phenomenological_finalv1/HPC_single_run.py:_log_topology`<br>`hpc/Phenomenological_finalv1/HPC_single_run.py:_log_topology`<br>`hpc/Phenomenological_finalv1/HPC_single_run.py:write_summary`<br>`hpc/Phenomenological_finalv1/HPC_single_run.py:write_summary`<br>`hpc/Phenomenological_finalv1/HPC_single_run.py:write_summary` | `65fd0d47aaa74f50`<br>`f8176d3c1409da37`<br>`65fd0d47aaa74f50`<br>`e6aab93da24b19d4`<br>`6215275c7b7c579e` |
 | STA-MFRA-01 | mean event rate of the astrocytes | algorithm | both | `hpc/Phenomenological_finalv1/HPC_single_run.py:plot_astrocyte_raster`<br>`hpc/Phenomenological_finalv1/HPC_single_run.py:write_summary` | `69ad5bbe2392e7ee`<br>`f5fd047910a0f0b4` |
 | STA-MFRN-01 | mean firing rate of the neurons | algorithm | both | `hpc/Phenomenological_finalv1/HPC_single_run.py:plot_neuronal_raster`<br>`hpc/Phenomenological_finalv1/HPC_single_run.py:write_summary` | `1dc6fd2c8789a41c`<br>`49816ec835710c0b` |
 | STA-NRATE-01 | Rate of each neuron | algorithm | both | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:_worker_entry` | `f69d629d6e39744e` |
@@ -275,23 +279,23 @@ Adopted at commit: 37fd747, 2026-12-23.
 | SWP-ARGEXO-01 | Set-point of the exogenous IP3 flux | rule | option:astro_exo_flux | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:_worker_entry` | `1f3d28e2d8e1c9be` |
 | SWP-ARGNEU-01 | Mapping parameter vector to neuron and synapse variables | table | both | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:_worker_entry` | `3f6eb05ed88dccfb` |
 | SWP-ASTIC-01 | Initial state of the astrocytes per run | algorithm | full | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:_worker_entry` | `8b75aaff030721f7` |
-| SWP-ASTMOD-01 | Choice of the astrocyte model and build of the astrocytes | coupling | full | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:_worker_entry`<br>`hpc/Phenomenological_finalv1/HPC_main_sweep.py:_worker_entry` | `4db4b2a2af0efb25`<br>`38f09780d30f0e54` |
-| SWP-ATOS-01 | Coupling astrocyte to synapse: link table | coupling | full | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:_worker_entry` | `e9f51b36b6270d57` |
+| SWP-ASTMOD-01 | Choice of the astrocyte model and build of the astrocytes | algorithm | full | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:_worker_entry`<br>`hpc/Phenomenological_finalv1/HPC_main_sweep.py:_worker_entry` | `4db4b2a2af0efb25`<br>`38f09780d30f0e54` |
+| SWP-ATOS-01 | Coupling astrocyte to synapse: link table | algorithm | full | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:_worker_entry` | `e9f51b36b6270d57` |
 | SWP-BIAS-01 | Per-neuron bias pattern | algorithm | both | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:_worker_entry` | `d1d491c8cd800e83` |
 | SWP-BINOM-01 | Binomial sampler of the asynchronous release (three implementations) | algorithm | both | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:_worker_entry._binom_py`<br>`hpc/Phenomenological_finalv1/HPC_main_sweep.py:_worker_entry` | `e4bfea8f104d9756`<br>`9d80078929877ea8` |
 | SWP-CHUNK-01 | Assignment of runs to workers | rule | both | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:main`<br>`hpc/Phenomenological_finalv1/HPC_main_sweep.py:main` | `67e37db108a7a830`<br>`6dc450f613543bda` |
 | SWP-DEVICE-01 | Brian2 standalone device, one build per worker and topology | scheme | both | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:_worker_entry`<br>`hpc/Phenomenological_finalv1/HPC_main_sweep.py:_worker_entry`<br>`hpc/Phenomenological_finalv1/HPC_main_sweep.py:_worker_entry` | `ce4019ad520c6dc8`<br>`8ab70d96c0adf941`<br>`48d1a22ef3c510fe` |
 | SWP-DT-01 | Time step | scheme | both | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:_worker_entry` | `f4d07aa3beb8ba5d` |
-| SWP-GLIO-01 | Build of the gliotransmitter release units | coupling | full | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:_worker_entry` | `7d4e8b72a706543b` |
+| SWP-GLIO-01 | Build of the gliotransmitter release units | algorithm | full | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:_worker_entry` | `7d4e8b72a706543b` |
 | SWP-LINKED-01 | Linked astrocytes and their phases | rule | full | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:_worker_entry` | `8d6ef0a31f89ea3a` |
 | SWP-NET-01 | Objects of the network | scheme | both | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:_worker_entry`<br>`hpc/Phenomenological_finalv1/HPC_main_sweep.py:_worker_entry` | `cfc143aefffe2b79`<br>`a06fc6f588b6602d` |
-| SWP-NEUR-01 | Call that builds neurons and synapses | coupling | both | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:_worker_entry` | `964f4a781f81fdd3` |
+| SWP-NEUR-01 | Call that builds neurons and synapses | algorithm | both | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:_worker_entry` | `964f4a781f81fdd3` |
 | SWP-NWORK-01 | Number of workers and simulations per topology | rule | both | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:_resolve_n_workers`<br>`hpc/Phenomenological_finalv1/HPC_main_sweep.py:main`<br>`hpc/Phenomenological_finalv1/HPC_main_sweep.py:main` | `5425c41c3fb6ab01`<br>`2056cbe3a298264a`<br>`33c03e12fe69ab49` |
 | SWP-POP-01 | Population sizes from the density | rule | both | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:main` | `d3d4506902269b11` |
 | SWP-POS-01 | Positions taken from the topology | rule | both | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:_worker_entry`<br>`hpc/Phenomenological_finalv1/HPC_main_sweep.py:_worker_entry`<br>`hpc/Phenomenological_finalv1/HPC_main_sweep.py:_worker_entry` | `a9e8a8cf4b470c6b`<br>`3d7d91320c74907f`<br>`ac16bcccf2682788` |
 | SWP-RUN-01 | Simulated duration and execution of a run | scheme | both | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:_worker_entry`<br>`hpc/Phenomenological_finalv1/HPC_main_sweep.py:_worker_entry` | `bd560b09299fbea8`<br>`f0748966f2a753ae` |
-| SWP-SIC-01 | Coupling astrocyte to neuron: slow-inward-current pairs | coupling | full | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:_worker_entry` | `d1318b799c185e0e` |
-| SWP-STOA-01 | Coupling synapse to astrocyte: link table | coupling | full | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:_worker_entry` | `9ee3e82505db05a4` |
+| SWP-SIC-01 | Coupling astrocyte to neuron: slow-inward-current pairs | algorithm | full | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:_worker_entry` | `d1318b799c185e0e` |
+| SWP-STOA-01 | Coupling synapse to astrocyte: link table | algorithm | full | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:_worker_entry` | `9ee3e82505db05a4` |
 | SWP-TOPO-01 | Build of one topology | rule | both | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:main`<br>`hpc/Phenomenological_finalv1/HPC_main_sweep.py:main` | `ce5c5320b043f5ad`<br>`b985e7828503ab02` |
 | SYN-AHILL-01 | gated Hill function of rule A | algorithm | both | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:async_hill_function`<br>`hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Neuronal_Network` | `a3f4455a98ea51ce`<br>`58c351526f66e657` |
 | SYN-AMPA-01 | AMPA open fraction decay | equation | both | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Neuronal_Network` | `67435b57e5aa4431` |
@@ -309,6 +313,7 @@ Adopted at commit: 37fd747, 2026-12-23.
 | SYN-ISYNF-01 | total synaptic current with the SIC | coupling | full | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Neuronal_Network` | `4b12c1ce8b319257` |
 | SYN-KAMPA-01 | AMPA increment at a presynaptic spike | coupling | both | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Neuronal_Network` | `0a29e4fba0ee7946` |
 | SYN-KNMDA-01 | NMDA reservoir increment at a presynaptic spike | coupling | both | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Neuronal_Network` | `f17c3f13913da339` |
+| SYN-MODE-01 | selection of the release model by the mode string | rule | both | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Neuronal_Network`<br>`hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Neuronal_Network` | `6e932e50eb262631`<br>`d6c3d30f3b48d636` |
 | SYN-NAR-01 | asynchronous quanta draw | algorithm | both | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Neuronal_Network` | `59415b85a32ecbc1` `59415b85a32ecbc1` |
 | SYN-NMDAR-01 | NMDA open fraction | equation | both | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Neuronal_Network` | `43082f7bbcd202d4` |
 | SYN-NMDAX-01 | NMDA reservoir decay | equation | both | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Neuronal_Network` | `cb980eb00bd9d9b7` |
@@ -327,10 +332,10 @@ Adopted at commit: 37fd747, 2026-12-23.
 | SYN-UAR-01 | decay of the asynchronous release rate | equation | both | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Neuronal_Network` | `0c0c16c3f128d701` `0c0c16c3f128d701` |
 | SYN-UARK-01 | increment of the asynchronous rate at a spike | rule | both | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Neuronal_Network` | `6196dc06e8193929` `6196dc06e8193929` |
 | SYN-USR-01 | decay of the synchronous release probability | equation | both | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Neuronal_Network` | `afe6c7934390be0e` `afe6c7934390be0e` |
-| SYN-XINI-01 | initial resource | rule | both | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Neuronal_Network` | `6c0eb9a1358890db` |
+| SYN-XINI-01 | initial resource | rule | both | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Neuronal_Network` | `52495bce1216da51` |
 | SYN-XS-01 | available glutamate resource | equation | both | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Neuronal_Network`<br>`hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Neuronal_Network` | `3df9f82de5968e25`<br>`7826a44434bf4781` |
-| SYN-YA-01 | slow spillover glutamate: clearance and asynchronous source | equation | both | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Neuronal_Network` | `16d4974e567c828d` |
-| SYN-YAK-01 | synchronous release into the spillover pool | rule | both | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Neuronal_Network` | `69623e50c88c1e13` |
+| SYN-YA-01 | slow spillover glutamate: clearance and asynchronous source | equation | full | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Neuronal_Network` | `16d4974e567c828d` |
+| SYN-YAK-01 | synchronous release into the spillover pool | rule | full | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Neuronal_Network` | `69623e50c88c1e13` |
 | SYN-YS-01 | fast cleft glutamate: clearance and asynchronous source | equation | both | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Neuronal_Network` | `3a6c563de1aeadfa` |
 | SYN-YSK-01 | synchronous release into the fast cleft pool | rule | both | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py:Neuronal_Network` | `67d63a084d46b2da` |
 | TOP-APOS-01 | astrocyte positions | algorithm | full | `hpc/Phenomenological_finalv1/HPC_single_run.py:build_topology` | `02810da061e4f3da` |
@@ -349,9 +354,8 @@ Adopted at commit: 37fd747, 2026-12-23.
 | TOP-SAGAU-01 | synapse-to-astrocyte link, Gaussian acceptance | coupling | option:topology_mode | `hpc/Phenomenological_finalv1/HPC_single_run.py:build_topology` | `2d0ac2955119a2a8` |
 | TOP-SANEA-01 | synapse-to-astrocyte link, nearest astrocyte: call | coupling | full | `hpc/Phenomenological_finalv1/HPC_single_run.py:build_topology` | `47c67307f4612b31` |
 | TOP-SIC-01 | astrocyte-neuron pairs of the slow inward current: call | coupling | full | `hpc/Phenomenological_finalv1/HPC_single_run.py:build_topology` | `6a2a38172ae6cbef` |
-| TOP-SIZEA-01 | number of astrocytes from the areal density or the ratio | rule | full | `hpc/Phenomenological_finalv1/HPC_single_run.py:resolve_population_from_density` | `5d9774daffe77154` |
+| TOP-SIZEA-01 | number of astrocytes from the areal density or the ratio | rule | option:density | `hpc/Phenomenological_finalv1/HPC_single_run.py:resolve_population_from_density` | `5d9774daffe77154` |
 | TOP-SIZEN-01 | number of neurons from the areal density | rule | both | `hpc/Phenomenological_finalv1/HPC_single_run.py:resolve_population_from_density` | `c218465bb7ae3958` |
-| TOP-VPOLY-01 | finite Voronoi polygons clipped to the arena (doubtful) | algorithm | full | `hpc/Phenomenological_finalv1/HPC_single_run.py:_voronoi_finite_polygons_2d`<br>`hpc/Phenomenological_finalv1/HPC_single_run.py:_clip_polygon_to_rect`<br>`hpc/Phenomenological_finalv1/HPC_single_run.py:_inside`<br>`hpc/Phenomenological_finalv1/HPC_single_run.py:_intersect` | `7313635fdca27674`<br>`6f28038da25e910f`<br>`aabdddf57db14d60`<br>`e42de0f1f07a648f` |
 | TOP-WEIB-01 | distance-dependent wiring: call of the library kernel | coupling | option:conn_rule | `hpc/Phenomenological_finalv1/HPC_single_run.py:build_topology` | `04831e48bb070998` |
 
 ## 2. Statements
@@ -362,7 +366,8 @@ Astrocytes start refractory
 
 ```text
 not_refractory(0) = False for every astrocyte: an event needs C to be at or
-below C_osc first.
+below C_osc at the start of a step first; a crossing within the first step
+gives an event (AST-EVRF).
 ```
 
 - Stated in: specs/SPEC.md Block 13; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md section 5
@@ -386,8 +391,10 @@ C^2/(C^2 + K_P^2) (uM/s)
 Driven state: sampled cycle
 
 ```text
-cycle[k] = state(t0 + period * k/n_cycle), k = 0 .. n_cycle - 1, from the dense
-output; the returned state is cycle[0].
+with two or more troughs (t0, period from AIC-DTRGH): cycle[k] = state(t0 +
+period * k/n_cycle), k = 0 .. n_cycle - 1, from the dense output (AIC-DINT),
+n_cycle at its default; the returned state is cycle[0]. Otherwise cycle = None
+and the state is that of AIC-DSTAT.
 ```
 
 - Stated in: specs/SPEC.md Block 13; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md section 5
@@ -399,12 +406,12 @@ Driven state: glutamate drive
 
 ```text
 drive = O_N * (Y * spill_over)^n (1/s), Y = Y_uM constant in time (uM); Y_bias
-= 0.
+= 0. It is the factor O_N * (...)^n of AST-GAMMA with the drive of CPL-SPILL.
 ```
 
 - Stated in: specs/SPEC.md Block 13; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md section 5
 - Label: ASTRO_IC_SCHEME
-- Mirrors: CPL-SPILL, AST-GAMMA
+- Mirrors: CPL-SPILL
 
 ### AIC-DEXO-01
 
@@ -412,12 +419,13 @@ Driven state: exogenous flux
 
 ```text
 if exo_flux: dI_b = I - I_bias, I_exo = -F/2 * (1 + tanh((|dI_b| -
-I_Theta)/omega_I)) * sign(dI_b) (uM/s); otherwise I_exo = 0.
+I_Theta)/omega_I)) * sign(dI_b) (uM/s); otherwise (the default of exo_flux)
+I_exo = 0.
 ```
 
 - Stated in: specs/SPEC.md Block 13; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md section 5
 - Label: ASTRO_IC_SCHEME
-- Mirrors: AST-EXO, AST-GJFLX
+- Mirrors: AST-EXO
 
 ### AIC-DGAMA-01
 
@@ -461,8 +469,9 @@ h_inf = Q2/(Q2 + C) (1)
 Driven state: integration
 
 ```text
-integrate from (Gamma_A, I, C, h) = (0, 0.1 uM, 0.05 uM, 0.9) over [0, T] = 600
-s: scipy solve_ivp, LSODA, rtol 1e-8, atol 1e-10, max_step 0.5 s, dense output.
+integrate from (Gamma_A, I, C, h) = (0, 0.1 uM, 0.05 uM, 0.9) over [0, T] in s,
+T at its default (the drivers do not pass it): scipy solve_ivp, LSODA, rtol
+1e-8, atol 1e-10, max_step 0.5 s, dense output.
 ```
 
 - Stated in: specs/SPEC.md Block 13; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md section 5
@@ -499,8 +508,8 @@ m_inf = I/(I + d_1) * C/(C + d_5) (1)
 Driven state: fixed point or oscillation
 
 ```text
-on 20001 equally spaced times of the last tail = 100 s: osc is true iff max C -
-min C > 1e-4 uM.
+on 20001 equally spaced times of the last tail seconds of the integration (tail
+at its default): osc is true iff max C - min C > 1e-4 uM.
 ```
 
 - Stated in: specs/SPEC.md Block 13; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md section 5
@@ -560,8 +569,10 @@ tau_h = 1/(O_2 * (Q2 + C)) (s)
 Driven state: troughs and period
 
 ```text
-troughs = scipy.signal.find_peaks(-C) with prominence at least 0.25 * (max C -
-min C); with two or more: t0, t1 = the last two, period = t1 - t0 (s).
+if osc (AIC-DOSC): troughs = scipy.signal.find_peaks(-C) with prominence at
+least 0.25 * (max C - min C), on the sampled tail; with two or more: t0, t1 =
+the times of the last two, period = t1 - t0 (s). Fewer than two, or osc false:
+period = cycle = None.
 ```
 
 - Stated in: specs/SPEC.md Block 13; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md section 5
@@ -572,9 +583,13 @@ min C); with two or more: t0, t1 = the last two, period = t1 - t0 (s).
 Driven state: constants in uM and s (doubtful)
 
 ```text
-each constant of get_Astroparam(oscillations) divided by its unit (uM, uM/s,
-1/s, 1/(uM s)), as a float; rho_A, zeta, n and spill_over are taken as they
-are.
+the 28 constants of get_Astroparam(oscillations) that the driven state reads,
+as plain floats in uM and s: d_1, d_2, d_3, d_5, C_T, K_P, K_delta, K_D, K_3K,
+K_KC, I_bias, I_Theta, omega_I divided by umole; O_P, O_delta, O_beta, O_3K, F
+divided by umole/second; Omega_C, Omega_L, Omega_N, Omega_5P multiplied by
+second; O_2 and O_N multiplied by umole*second (result in 1/(uM s)); rho_A,
+zeta, n and spill_over as they are. The other entries of get_Astroparam are not
+converted.
 ```
 
 - Stated in: specs/SPEC.md Block 13
@@ -608,7 +623,9 @@ G_A(0) = 0 mole.
 Release units start refractory
 
 ```text
-not_refractory(0) = False: a release needs C to be at or below C_Theta first.
+not_refractory(0) = False: a release needs C to be at or below C_Theta first,
+with the C already updated in the step (GLT-RFR); a crossing within the first
+step gives no release.
 ```
 
 - Stated in: specs/SPEC.md Block 13; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md section 5
@@ -619,8 +636,11 @@ not_refractory(0) = False: a release needs C to be at or below C_Theta first.
 Per-cell jitter factors
 
 ```text
-three arrays 1 + 0.05 * (2u - 1), u ~ U[0,1) per astrocyte, in the order I, C,
-h, from numpy.random.default_rng(seed_astro); so factors in [0.95, 1.05).
+three arrays 1 + 0.05 * (2u - 1), u ~ Uniform[0,1) per astrocyte, in the order
+I, C, h, from numpy.random.default_rng(seed_astro) (the library's argument; the
+drivers pass seed_ic_astro, RNG-NETS); unseeded if seed_astro is None; so
+factors in [0.95, 1.05). Part of the build-time start (AIC-STEAD), which both
+drivers overwrite before the run.
 ```
 
 - Stated in: specs/SPEC.md Block 13
@@ -631,7 +651,8 @@ Drive of linked and unlinked astrocytes
 
 ```text
 an astrocyte with at least one synapse link starts from the driven state at Y =
-Y_ref_uM (default ASTRO_IC_Y_REF_UM = 1700 uM), one without from that at Y = 0.
+Y_ref_uM (uM; its default ASTRO_IC_Y_REF_UM, which the drivers do not
+override), one without from that at Y = 0.
 ```
 
 - Stated in: specs/SPEC.md Block 13; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md section 5
@@ -642,8 +663,10 @@ Y_ref_uM (default ASTRO_IC_Y_REF_UM = 1700 uM), one without from that at Y = 0.
 Phase of each astrocyte on the cycle
 
 ```text
-phase of each astrocyte ~ U[0,1), from default_rng(SeedSequence([seed_astro,
-13])); unseeded if seed_astro is None.
+phase of each astrocyte ~ Uniform[0,1), one draw per astrocyte from
+default_rng(SeedSequence([seed_astro, 13])) (seed_astro: the library's
+argument; the drivers pass seed_ic_astro, RNG-NETS); unseeded if seed_astro is
+None.
 ```
 
 - Stated in: specs/SPEC.md Block 13; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md section 5
@@ -655,8 +678,8 @@ Start on a cycle at the own phase
 
 ```text
 for the astrocytes m of a kind (linked or not) whose driven state is a cycle:
-idx = min(floor(phase * n), n - 1), n = length of the cycle; (Gamma_A, I, C,
-h)(0) = cycle[idx].
+idx = min(floor(phase * len(cyc)), len(cyc) - 1), cyc = the cycle (AIC-DCYC);
+(Gamma_A, I, C, h)(0) = cyc[idx].
 ```
 
 - Stated in: specs/SPEC.md Block 13; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md section 5
@@ -668,7 +691,8 @@ Quiescent state: calcium balance
 
 ```text
 dC = (Omega_C * m_inf^3 * h^3 + Omega_L) * (C_T - (1 + rho_A) * C) - O_P *
-C^2/(C^2 + K_P^2) (umole/s)
+C^2/(C^2 + K_P^2) (umole/s). Part of the build-time start (AIC-STEAD), which
+both drivers overwrite before the run.
 ```
 
 - Stated in: specs/SPEC.md Block 13 (named there as the former start)
@@ -679,7 +703,8 @@ C^2/(C^2 + K_P^2) (umole/s)
 Quiescent state: receptors
 
 ```text
-dGamma_A = 0 (no glutamate drive, and Gamma_A starts at 0)
+dGamma_A = 0 (no glutamate drive, and Gamma_A starts at 0). Part of the
+build-time start (AIC-STEAD), which both drivers overwrite before the run.
 ```
 
 - Stated in: specs/SPEC.md Block 13 (named there as the former start)
@@ -690,7 +715,8 @@ dGamma_A = 0 (no glutamate drive, and Gamma_A starts at 0)
 Quiescent state: inactivation gate
 
 ```text
-dh = (h_inf - h)/tau_h (1/s)
+dh = (h_inf - h)/tau_h (1/s). Part of the build-time start (AIC-STEAD), which
+both drivers overwrite before the run.
 ```
 
 - Stated in: specs/SPEC.md Block 13 (named there as the former start)
@@ -701,7 +727,8 @@ dh = (h_inf - h)/tau_h (1/s)
 Quiescent state: h_inf
 
 ```text
-h_inf = Q_2/(Q_2 + C) (1)
+h_inf = Q_2/(Q_2 + C) (1). Part of the build-time start (AIC-STEAD), which both
+drivers overwrite before the run.
 ```
 
 - Stated in: specs/SPEC.md Block 13 (named there as the former start)
@@ -713,8 +740,10 @@ Quiescent state: integration and final value
 
 ```text
 integrate (dGamma_A, dI, dC, dh) from (Gamma_A, I, C, h) = (0, 0.1 umole, 0.05
-umole, 0.9) over [0, t_max] = 300 s (scipy odeint, rtol 1e-8, atol 1e-10,
-mxstep 5000, 2001 output times); the state at the last time is returned.
+umole, 0.9) over [0, t_max] in s, t_max at its default (scipy odeint, rtol
+1e-8, atol 1e-10, mxstep 5000, 2001 output times); the state at the last time
+is returned. Part of the build-time start (AIC-STEAD), which both drivers
+overwrite before the run.
 ```
 
 - Stated in: specs/SPEC.md Block 13 (named there as the former start)
@@ -726,7 +755,8 @@ Quiescent state: IP3 balance
 ```text
 dI = O_delta/(1 + I/K_delta) * C^2/(C^2 + K_delta^2) - O_3K * C^4/(C^4 + K_D^4)
 * I/(I + K_3K) - Omega_5P * I (umole/s); no O_beta * Gamma_A, gap-junction or
-exogenous term
+exogenous term. Part of the build-time start (AIC-STEAD), which both drivers
+overwrite before the run.
 ```
 
 - Stated in: specs/SPEC.md Block 13 (named there as the former start)
@@ -737,7 +767,8 @@ exogenous term
 Quiescent state: m_inf
 
 ```text
-m_inf = I/(I + d_1) * C/(C + d_5) (1)
+m_inf = I/(I + d_1) * C/(C + d_5) (1). Part of the build-time start
+(AIC-STEAD), which both drivers overwrite before the run.
 ```
 
 - Stated in: specs/SPEC.md Block 13 (named there as the former start)
@@ -748,7 +779,8 @@ m_inf = I/(I + d_1) * C/(C + d_5) (1)
 Quiescent state: Q_2
 
 ```text
-Q_2 = d_2 * (I + d_1)/(I + d_3) (umole)
+Q_2 = d_2 * (I + d_1)/(I + d_3) (umole). Part of the build-time start
+(AIC-STEAD), which both drivers overwrite before the run.
 ```
 
 - Stated in: specs/SPEC.md Block 13 (named there as the former start)
@@ -759,7 +791,8 @@ Q_2 = d_2 * (I + d_1)/(I + d_3) (umole)
 Quiescent state: tau_h
 
 ```text
-tau_h = 1/(O_2 * (Q_2 + C)) (s)
+tau_h = 1/(O_2 * (Q_2 + C)) (s). Part of the build-time start (AIC-STEAD),
+which both drivers overwrite before the run.
 ```
 
 - Stated in: specs/SPEC.md Block 13 (named there as the former start)
@@ -770,21 +803,25 @@ tau_h = 1/(O_2 * (Q_2 + C)) (s)
 Quiescent state: constants without units (doubtful)
 
 ```text
-each constant divided by its unit: umole, umole/s, 1/s; the rates in 1/s
-multiplied by second, O_2 by umole*second (result in 1/(umole s)); rho_A is
-taken as it is.
+18 constants of the set of the run, as plain numbers in umole and s: K_delta,
+K_D, K_3K, K_P, C_T, d_1, d_2, d_3, d_5 divided by umole; O_beta, O_delta,
+O_3K, O_P divided by umole/second; Omega_5P, Omega_C, Omega_L multiplied by
+second; O_2 multiplied by umole*second (result in 1/(umole s)); rho_A as it is.
+O_beta is converted and not used by the equations. Part of the build-time start
+(AIC-STEAD), which both drivers overwrite before the run.
 ```
 
 - Mirrors: AIC-DUNIT
 
 ### AIC-STEAD-01
 
-Start from the quiescent state with jitter
+Build-time start from the quiescent state with jitter
 
 ```text
 Gamma_A(0) = that of the quiescent state (AIC-QINT); I(0), C(0), h(0) = the
 quiescent value times the per-cell jitter factors jI, jC, jh of AIC-JIT (within
-5 % of 1).
+5 % of 1). Build-time values: both drivers overwrite Gamma_A, I, C, h through
+run_args with the driven state (AIC-LINK, AIC-PHIDX, AIC-FIXPT).
 ```
 
 - Stated in: specs/SPEC.md Block 13 (named there as the former start)
@@ -794,8 +831,10 @@ quiescent value times the per-cell jitter factors jI, jC, jh of AIC-JIT (within
 Initial gliotransmitter reserve with jitter
 
 ```text
-x_A(0) = 1 - 0.05 u, u ~ U[0,1) per unit, from default_rng(seed_astro + 1);
-unseeded if seed_astro is None; so x_A(0) in (0.95, 1].
+x_A(0) = 1 - 0.05 u, u ~ Uniform[0,1) per release unit, from
+numpy.random.default_rng(seed_astro + 1) (seed_astro: the library's argument;
+the drivers pass seed_ic_astro, RNG-NETS); unseeded if seed_astro is None; so
+x_A(0) in (0.95, 1].
 ```
 
 - Stated in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md section 5
@@ -809,7 +848,8 @@ dC/dt = (Omega_C * m_inf^3 * h^3 + Omega_L) * (C_T - (1 + rho_A) * C) - O_P *
 C^2/(C^2 + K_P^2), in mole/second. Omega_C: maximal release rate through IP3
 receptors (1/s); Omega_L: leak rate (1/s); C_T: total calcium (mole); rho_A:
 ER-to-cytoplasm volume ratio (1); O_P: maximal uptake rate (mole/s); K_P:
-affinity of the pump (mole).
+affinity of the pump (mole). C, h and m_inf (from I and C) are read at each RK4
+stage (AST-NUM).
 ```
 
 - Stated in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md section 2, eq. A6
@@ -821,38 +861,40 @@ Astrocyte calcium event: refractory rule
 
 ```text
 after an event the cell stays refractory while C > C_osc: at each step
-not_refractory := not_refractory or not (C > C_osc). With AST-EVTH: one event
-per upward crossing.
+not_refractory := not_refractory or not (C > C_osc), with C at the start of the
+step, before its own update. With AST-EVTH: one event per upward crossing.
 ```
 
 - Stated in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md section 2, "Two thresholds"; specs/SPEC.md Block 13
-- Mirrors: GLT-RFR
 
 ### AST-EVTH-01
 
 Astrocyte calcium event: threshold
 
 ```text
-event when C > C_osc and the cell is not refractory. C_osc = 0.2 umole.
+event when C > C_osc and the cell is not refractory (AST-EVRF), tested in slot
+thresholds with the C already updated in this step. C_osc in mole (namespace
+constant).
 ```
 
 - Stated in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md section 2, "Two thresholds"; specs/SPEC.md Block 13
-- Mirrors: GLT-THR
 
 ### AST-EXO-01
 
 Exogenous IP3 flux toward a set-point
 
 ```text
-delta_I_bias = I - I_bias; I_exogenous = -F/2 * (1 + tanh((|delta_I_bias| -
-I_Theta)/omega_I)) * sign(delta_I_bias), added to dI/dt. I_bias: set-point
-(mole); F: maximal flux (mole/s); I_Theta: threshold (mole); omega_I: width
-(mole). With exo_flux=False the three strings exo_term, exo_eqs, exo_par are
-empty: no term, no definitions, no variable I_bias.
+Full mode only, and only with --astro_exo_flux on (exo_flux=True): delta_I_bias
+= I - I_bias; I_exogenous = -F/2 * (1 + tanh((|delta_I_bias| -
+I_Theta)/omega_I)) * sign(delta_I_bias), added to dI/dt, with I read at each
+RK4 stage (AST-NUM). I_bias: set-point (mole), a per-astrocyte variable
+declared by exo_par; F: maximal flux (mole/s); I_Theta: threshold (mole);
+omega_I: width (mole). With exo_flux=False the three strings exo_term, exo_eqs,
+exo_par are empty: no term, no definitions, no variable I_bias.
 ```
 
 - Stated in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md section 2, eq. A4; specs/SPEC.md Block 29, eq. 29.2
-- Mirrors: AIC-DEXO, AST-GJFLX
+- Mirrors: AIC-DEXO
 
 ### AST-GAMMA-01
 
@@ -863,12 +905,14 @@ dGamma_A/dt = O_N * (Y_bias + Y_extra*spill_over)^n * (1 - Gamma_A) - Omega_N *
 (1 + zeta * C/(C + K_KC)) * Gamma_A; the sub-expression (Y_bias +
 Y_extra*spill_over), in mole, is unit CPL-SPILL. Gamma_A: activated fraction
 (1); O_N: binding rate (1/mole/second, valid for n = 1); n: cooperativity (1);
-Omega_N: inactivation rate (1/second); zeta: maximal reduction by PKC (1); C:
-calcium (mole, used as a concentration); K_KC: calcium affinity of PKC (mole).
+Omega_N: inactivation rate (1/second); zeta: maximal relative increase of the
+inactivation rate by calcium (PKC) (1); C: calcium (mole, used as a
+concentration); K_KC: calcium affinity of PKC (mole). Gamma_A and C are read at
+each RK4 stage (AST-NUM); Y_extra is held over the step (CPL-YEXT).
 ```
 
 - Stated in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md section 2, eq. A2
-- Mirrors: AIC-DGAMA, AIC-QGAMA, AIC-DDRV
+- Mirrors: AIC-DGAMA, AIC-QGAMA
 
 ### AST-GJFLX-01
 
@@ -877,21 +921,22 @@ IP3 flux through one gap junction
 ```text
 delta_I = I_post - I_pre; I_coupling = -F_post/2 * (1 + tanh((|delta_I| -
 I_Theta_post)/omega_I_post)) * sign(delta_I), in mole/s. F, I_Theta, omega_I
-are those of the receiving (post) astrocyte.
+are those of the receiving (post) astrocyte. I_post and I_pre are the values
+left by the previous step (AST-GJSUM).
 ```
 
 - Stated in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md section 2, eq. A5
-- Mirrors: AST-EXO, AIC-DEXO
 
 ### AST-GJLNK-01
 
 Gap-junction link table
 
 ```text
-links (i, j) taken from the given list [Source, Target] (pre i, post j), or
-built by astrocyte_connections when connections is True; no link when
-connections is None. Each listed pair is one directed link; both directions
-must be in the list.
+when connections is a list (both drivers): links (i, j) = the given pairs
+[Source, Target], pre astrocyte i, post astrocyte j. Each listed pair is one
+directed link; both directions must be in the list. The branch connections is
+True (pairs built by astrocyte_connections) is not reached and not registered;
+any other value, None included, gives no link.
 ```
 
 - Stated in: docs/project/ANN_model_dossier/01_network_architecture.md section 6
@@ -914,7 +959,9 @@ Sum of the gap-junction fluxes onto an astrocyte
 
 ```text
 I_coupling_tot of astrocyte a = sum over the links b -> a of I_coupling(b ->
-a), in mole/s; it enters dI/dt (AST-IP3).
+a), in mole/s; evaluated once per step, before every state update, from the
+values left by the previous step, and held over the step (constant over the
+four RK4 stages). It enters dI/dt (AST-IP3).
 ```
 
 - Stated in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md section 2, eq. A5
@@ -925,7 +972,7 @@ Inactivation gate of the IP3 receptor
 
 ```text
 dh/dt = (h_inf - h)/tau_h. h: fraction of receptors not inactivated (1); tau_h
-in seconds.
+in seconds. h, h_inf and tau_h are read at each RK4 stage (AST-NUM).
 ```
 
 - Stated in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md section 2, eq. A7
@@ -936,7 +983,8 @@ in seconds.
 Steady value of the inactivation gate
 
 ```text
-h_inf = Q_2/(Q_2 + C)
+h_inf = Q_2/(Q_2 + C) (1); Q_2, C in mole. Q_2 (from I) and C are read at each
+RK4 stage (AST-NUM).
 ```
 
 - Stated in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md section 2, eq. A7
@@ -956,6 +1004,8 @@ I; O_3K: maximal rate of the 3-kinase (mole/s); K_D, K_3K (mole): its calcium
 and IP3 affinities; Omega_5P: 5-phosphatase rate (1/s); I_coupling_tot:
 gap-junction flux (mole/s, AST-GJSUM); I_exogenous: AST-EXO, spliced in through
 the string exo_term. The bracketed term is present only with exo_flux=True.
+Gamma_A, C and I are read at each RK4 stage (AST-NUM); I_coupling_tot is held
+over the step (AST-GJSUM).
 ```
 
 - Stated in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md section 2, eq. A3; specs/SPEC.md Block 29, eq. 29.1
@@ -967,7 +1017,7 @@ Steady activation of the IP3 receptor
 
 ```text
 m_inf = I/(I + d_1) * C/(C + d_5). d_1: IP3 affinity (mole); d_5: activating
-calcium affinity (mole).
+calcium affinity (mole). I and C are read at each RK4 stage (AST-NUM).
 ```
 
 - Stated in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md section 2, eq. A7
@@ -980,21 +1030,38 @@ Numerical scheme of the astrocyte group
 ```text
 Classical Runge-Kutta of order 4 (method='rk4') on (Gamma_A, I, C, h), state
 variables stored as float32, with the constants of get_Astroparam(oscillations)
-as namespace. The step is Brian2's defaultclock.dt (0.05 ms, set by the
-drivers).
+as namespace. The step is Brian2's defaultclock.dt (set by the drivers). Once
+per step, in slot groups, before the release units, the neurons and the SIC
+pairs (Brian2 orders the objects of one slot by name) and after the summed
+variables; Y_extra and I_coupling_tot are held over the four stages.
 ```
 
 - Stated in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md section 9
+
+### AST-PDEF-01
+
+library values written to the per-astrocyte parameters
+
+```text
+p = Params_astroGT[p] for every astrocyte, p in {O_beta, O_3K, Omega_5P, F,
+I_Theta, omega_I, O_N}, and I_bias when exo_flux is true; Params_astroGT =
+get_Astroparam(oscillations). Both drivers overwrite them all through run_args
+(REG-MAST, REG-MIB, SWP-ARGAST, SWP-ARGEXO).
+```
+
+- Stated in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md section 6
 
 ### AST-POS-01
 
 Random astrocyte positions
 
 ```text
-x_astro, y_astro ~ U[c_min, c_max] um, independently, by
-get2D_rnd_coordinates(N_astro, c_min, c_max, seed_astro) (Python random, seeded
-with seed_astro). The drivers then overwrite the positions with those of the
-topology.
+x_astro, y_astro ~ Uniform[c_min, c_max] um, independently, by
+get2D_rnd_coordinates(N_astro, c_min, c_max, seed_astro) (NET-XYLIB): the
+generator is the global one of the Python module random, reseeded with
+seed_astro (the library's argument; the drivers pass seed_ic_astro, RNG-NETS).
+The drivers then overwrite the positions with those of the topology (RUN-POS,
+SWP-POS).
 ```
 
 - Stated in: docs/project/ANN_model_dossier/01_network_architecture.md section 2 (positions as drawn by the pipeline)
@@ -1005,7 +1072,8 @@ Effective calcium affinity of inactivation
 
 ```text
 Q_2 = d_2 * (I + d_1)/(I + d_3), in mole. d_2: inactivating calcium affinity;
-d_3: IP3 affinity with calcium inactivation (mole).
+d_3: IP3 affinity with calcium inactivation (mole). I is read at each RK4 stage
+(AST-NUM).
 ```
 
 - Stated in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md section 2, eq. A7
@@ -1017,7 +1085,8 @@ Time constant of the inactivation gate
 
 ```text
 tau_h = 1/(O_2 * (Q_2 + C)), in seconds. O_2: inactivating calcium binding rate
-(1/umole/second in the table).
+(1/umole/second in the table). Q_2 (from I) and C are read at each RK4 stage
+(AST-NUM).
 ```
 
 - Stated in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md section 2, eq. A7
@@ -1048,7 +1117,8 @@ Gliotransmitter seen by a synapse
 
 ```text
 G_A_syn of synapse s = sum over the release units linked to s of their G_A, in
-mole.
+mole; evaluated once per step, before every state update, from the values left
+by the previous step, and held over the step.
 ```
 
 - Stated in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md section 3, eq. A10
@@ -1064,7 +1134,8 @@ synapses linked to it and m its length: m odd: the element of rank floor(m/2)
 largest of the elements below it); m = 0: 0. Computed in double. Algorithm: the
 lists J_a are built once, at the first call, from the link arrays; all medians
 are recomputed at the first call with a new value of t (std::nth_element,
-std::max_element) and cached; other calls read the cache.
+std::max_element) and cached; other calls read the cache. Called at the start
+of a step (CPL-YEXT), it reads the Y_A left by the previous step.
 ```
 
 - Stated in: specs/SPEC.md Block 10; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md section 2, eq. A1
@@ -1110,8 +1181,11 @@ SIC: numerical scheme
 
 ```text
 method='exponential_euler' on (x_sic, r_sic), float64, step defaultclock.dt. As
-Brian2 generates it: x_sic relaxes exponentially with G_A held over the step;
-r_sic relaxes toward the x_sic of the start of the step.
+Brian2 generates it: x_sic relaxes exponentially with G_A held at its value
+after this step's decay and before this step's release (the release units are
+updated first in the slot groups, their reset comes later); r_sic relaxes
+toward the x_sic of the start of the step. Constants: get_SICparam() when
+params is None (the main path), otherwise params.
 ```
 
 - Stated in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md section 9
@@ -1122,8 +1196,9 @@ r_sic relaxes toward the x_sic of the start of the step.
 SIC: open receptors
 
 ```text
-dr_sic/dt = (x_sic - r_sic)/tau_r_sic. r_sic: open fraction (1); tau_r_sic = 2
-ms.
+dr_sic/dt = (x_sic - r_sic)/tau_r_sic. r_sic: open fraction (1); tau_r_sic:
+opening time constant (s). x_sic and r_sic are read at the start of the step
+(CPL-SICNM).
 ```
 
 - Stated in: specs/SPEC.md Block 12; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md section 4, eq. A11
@@ -1135,7 +1210,8 @@ SIC: sum over the partner astrocytes
 
 ```text
 r_sic_tot of neuron i = sum over its SIC pairs (release unit a, neuron i) of
-r_sic (1).
+r_sic (1); evaluated once per step, before every state update, from the values
+left by the previous step, and held over the step.
 ```
 
 - Stated in: specs/SPEC.md Block 12; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md section 4, eq. A12
@@ -1148,9 +1224,11 @@ SIC: receptors with gliotransmitter bound
 ```text
 dx_sic/dt = k_on_sic * H(G_A_pre) * (1 - x_sic) - x_sic/tau_d_sic, H(G) =
 (G/EC50_sic)^n_sic / (1 + (G/EC50_sic)^n_sic). x_sic: bound fraction of the
-pair's receptors (1); k_on_sic: 3.596 1/ms; tau_d_sic: 651.9 ms; EC50_sic: 3
-mmole; n_sic: 1.9; G_A_pre: gliotransmitter of the presynaptic release unit
-(mole).
+pair's receptors (1), read at the start of the step; k_on_sic: binding rate at
+full Hill activation (1/s); tau_d_sic: decay time constant (s); EC50_sic:
+half-activation (mole); n_sic: Hill coefficient (1); G_A_pre: gliotransmitter
+of the presynaptic release unit (mole), after this step's decay and before this
+step's release (CPL-SICNM).
 ```
 
 - Stated in: specs/SPEC.md Block 12; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md section 4, eq. A11
@@ -1162,9 +1240,10 @@ Glutamate concentration that drives the receptors
 
 ```text
 Y_bias + Y_extra * spill_over (mole), the glutamate concentration raised to n
-in AST-GAMMA. Y_extra: median of the linked synapses' Y_A (mole, CPL-YEXT);
-spill_over = 0.75 (1), multiplies Y_extra alone; Y_bias: external input (mole),
-0 on the main path.
+in AST-GAMMA. Y_extra: median of the linked synapses' Y_A (mole), written at
+the start of this step (CPL-YEXT) and held over it; spill_over: spill-over
+factor (1), multiplies Y_extra alone; Y_bias: external input (mole), written by
+nothing on the main path, so 0.
 ```
 
 - Stated in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md section 2, eq. A2, and section 6, row of the spill-over factor
@@ -1177,7 +1256,8 @@ Writing the pooled glutamate to the astrocyte
 ```text
 at the start of every step (when='start', clock of the group): Y_extra <-
 astro_median_Y_A(i, t), the median of Y_A over the synapses linked to astrocyte
-i (CPL-MEDC); held over the step. In mole.
+i (CPL-MEDC); with the Y_A left by the previous step; held over the step. In
+mole.
 ```
 
 - Stated in: specs/SPEC.md Block 10; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md section 2, eq. A1
@@ -1187,7 +1267,9 @@ i (CPL-MEDC); held over the step. In mole.
 Calcium read by the release unit
 
 ```text
-C of release unit a is C of astrocyte a (linked_var, index to index).
+C of release unit a is C of astrocyte a (linked_var, index to index). The
+release unit is updated after the astrocyte in a step, so it reads the C
+already updated in this step.
 ```
 
 - Stated in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md section 3
@@ -1197,7 +1279,8 @@ C of release unit a is C of astrocyte a (linked_var, index to index).
 Depletion at a release
 
 ```text
-at a release: x_A <- x_A - U_A * x_A.
+at a release: x_A <- x_A - U_A * x_A, after GLT-REL, with x_A already updated
+in this step.
 ```
 
 - Stated in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md section 3, eq. A9
@@ -1208,7 +1291,8 @@ Clearance of the released gliotransmitter
 
 ```text
 dG_A/dt = -Omega_e * G_A. G_A: extracellular gliotransmitter (mole, used as a
-concentration); Omega_e: clearance rate (5 1/s).
+concentration), read at each RK4 stage (GLT-NUM); Omega_e: clearance rate
+(1/s).
 ```
 
 - Stated in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md section 3, eq. A8
@@ -1219,19 +1303,35 @@ Numerical scheme of the release group
 
 ```text
 method='rk4' on (x_A, G_A), float32, step defaultclock.dt; the reset string is
-attached here.
+attached here. Constants of get_Astroparam() at its default set
+(ASTRO_SET_DEFAULT) as namespace, independent of the run's oscillations; those
+used here are common to both sets. Once per step, in slot groups, after the
+astrocytes and before the SIC pairs (order by object name).
 ```
 
 - Stated in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md section 9
+
+### GLT-PDEF-01
+
+library values written to the per-release-unit parameters
+
+```text
+p = Params_astroGT[p] for every release unit, p in {C_Theta, U_A, G_T};
+Params_astroGT = get_Astroparam() at its default set. Both drivers overwrite
+them all through run_args (REG-MAST, SWP-ARGAST).
+```
+
+- Stated in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md section 6
 
 ### GLT-REL-01
 
 Gliotransmitter released at an event
 
 ```text
-at a release: G_A <- G_A + rho_e * G_T * U_A * x_A, with x_A before its
-decrement. rho_e: volume ratio (6.5e-4); G_T: vesicular gliotransmitter (mole);
-U_A: release probability (1).
+at a release (slot resets): G_A <- G_A + rho_e * G_T * U_A * x_A, with G_A and
+x_A already updated in this step (GLT-NUM) and x_A before its decrement
+(GLT-DEP). rho_e: volume ratio (1); G_T: vesicular gliotransmitter (mole); U_A:
+release probability (1).
 ```
 
 - Stated in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md section 3, eq. A9
@@ -1242,32 +1342,32 @@ Refractory rule of the release
 
 ```text
 after a release the unit stays refractory while C > C_Theta: not_refractory :=
-not_refractory or not (C > C_Theta). With GLT-THR: one release per upward
-crossing.
+not_refractory or not (C > C_Theta), with the C of astrocyte a already updated
+in this step. With GLT-THR: one release per upward crossing, except that with
+AIC-GLREF a crossing within the first step gives no release.
 ```
 
 - Stated in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md section 3; specs/SPEC.md Block 13
-- Mirrors: AST-EVRF
 
 ### GLT-THR-01
 
 Release threshold
 
 ```text
-release when C > C_Theta and the unit is not refractory. C_Theta in mole
-(default 0.5 umole).
+release when C > C_Theta and the unit is not refractory (GLT-RFR), tested in
+slot thresholds with the C of astrocyte a already updated in this step. C_Theta
+in mole (per release unit).
 ```
 
 - Stated in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md section 3; specs/SPEC.md Block 13
-- Mirrors: AST-EVTH
 
 ### GLT-XA-01
 
 Recovery of the releasable gliotransmitter
 
 ```text
-dx_A/dt = Omega_A * (1 - x_A). x_A: available fraction (1); Omega_A: recycling
-rate (0.6 1/s).
+dx_A/dt = Omega_A * (1 - x_A). x_A: available fraction (1), read at each RK4
+stage (GLT-NUM); Omega_A: recycling rate (1/s).
 ```
 
 - Stated in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md section 3, eq. A8
@@ -1277,18 +1377,19 @@ rate (0.6 1/s).
 Abandonment of a chunk after consecutive failures
 
 ```text
-MAX_CONSECUTIVE_FAILURES = 5. n_consecutive_failures = 0 at the start and after
-each run kept; when it is >= MAX_CONSECUTIVE_FAILURES the worker returns and
-its remaining vectors are not run.
+n_consecutive_failures = 0 at the start and after each run kept; when it is >=
+MAX_CONSECUTIVE_FAILURES the worker returns and its remaining vectors are not
+run.
 ```
 
 ### KEEP-CRASH-01
 
-Loss of a chunk when the worker itself fails
+End of a chunk when the worker itself fails
 
 ```text
 Any exception that leaves _worker_entry ends the chunk: a record {ok: False,
-worker_id, topo_idx, iter_indices, error, traceback} is returned instead.
+worker_id, topo_idx, iter_indices, error, traceback} is returned instead,
+iter_indices listing the whole chunk; runs already saved are kept.
 ```
 
 ### KEEP-DISC-01
@@ -1298,7 +1399,13 @@ Discard of a failed run
 ```text
 Any exception in the try block of a run (astrocyte initial state, run, seed
 check, harvest, finiteness): no npz and no json; n_consecutive_failures + 1;
-one record appended to _failures.jsonl; the loop goes on with the next vector.
+one record appended to _failures.jsonl; the loop goes on with the next vector,
+unless KEEP-SEED or KEEP-ABORT ends the chunk. The record holds topo_idx,
+iter_idx, worker_id, conn_rule, conn_periodic, the keys of conn_record_keys,
+stoa_gate_record_keys and astro_model_record_keys, params, theta, param_names,
+seed_run, the type and the message (cut) of the error, the traceback and the
+time; _append_failure_jsonl truncates a long line; an error in writing the
+record is ignored.
 ```
 
 ### KEEP-MIXAST-01
@@ -1310,7 +1417,8 @@ Full mode only, and only if the name of out_dir starts with 'sweep_' and
 contains '_task': for each sweep_*_task*/job_args.json of the parent folder,
 other = (astro_set, astro_exo_flux), ('AM', 'on') where a key is absent, None
 if its mode is not Full; other not None and different from this task's pair:
-SystemExit. Files that cannot be read are skipped. Returns the number read.
+SystemExit. Files that cannot be read are skipped. Returns the number read. It
+is called in Neuronal mode too, where it returns 0 at once.
 ```
 
 - Stated in: specs/SPEC.md Block 29
@@ -1330,7 +1438,9 @@ Refusal to rebuild the manifest of an older Full task
 
 ```text
 job_args.json with mode 'Full' and without astro_set: SystemExit, the manifest
-is left as it is.
+is left as it is. The test runs in both modes; a sweep has just written
+job_args.json with astro_set, so it can stop the program only with
+--rebuild_manifest_only.
 ```
 
 - Stated in: specs/SPEC.md Block 29
@@ -1365,6 +1475,7 @@ each gap junction in both directions
 ```text
 For each kept pair {ai, aj}: (ai, aj) and (aj, ai) are appended to (src, tgt).
 Output: src and tgt as int32 arrays; two empty int32 arrays if no pair is kept.
+Only with topology_mode = wallach, the default of topology_mode.
 ```
 
 - Stated in: docs/project/ANN_model_dossier/01_network_architecture.md, section 6
@@ -1375,19 +1486,23 @@ distance cap on the gap junctions
 
 ```text
 d = hypot(A_pos[ai, 0] - A_pos[aj, 0], A_pos[ai, 1] - A_pos[aj, 1]) [um]; the
-pair is kept if and only if d <= gj_max_dist [um]; gj_max_dist = inf disables
-the cap.
+pair is kept if and only if d <= gj_max_dist [um]; an infinite gj_max_dist
+disables the cap. Only with topology_mode = wallach, the default of
+topology_mode.
 ```
 
 - Stated in: docs/project/ANN_model_dossier/01_network_architecture.md, section 6
 
 ### NET-GJDEG-01
 
-degenerate point sets give no gap junctions
+too few points or a failed triangulation give no gap junctions
 
 ```text
 If Na < 2 or Nn + Na < 3, or if Delaunay raises any exception: two empty int32
-arrays are returned, without a warning.
+arrays are returned, without a warning. Coincident points do not raise: one of
+them is left out of the triangulation and, if it is an astrocyte, gets no gap
+junction (contrast NET-SICDEG). Only with topology_mode = wallach, the default
+of topology_mode.
 ```
 
 ### NET-GJVOR-01
@@ -1400,7 +1515,8 @@ edge_set = the edges (low, high) of the Delaunay triangulation of points, three
 per triangle, duplicates removed. Candidates: the edges with both ends
 astrocytes (gi >= Nn and gj >= Nn), as local indices ai = gi - Nn, aj = gj -
 Nn, in the order of the Python set (not sorted). The list decides which
-astrocytes exchange IP3 through the gap junctions.
+astrocytes exchange IP3 through the gap junctions. Only with topology_mode =
+wallach, the default of topology_mode.
 ```
 
 - Stated in: docs/project/ANN_model_dossier/01_network_architecture.md, section 6
@@ -1412,11 +1528,13 @@ distance cap on the SIC pairs
 
 ```text
 d = hypot(A_pos[ast, 0] - N_pos[neu, 0], A_pos[ast, 1] - N_pos[neu, 1]) [um]; a
-pair is kept if and only if d <= max_dist [um]; ValueError if max_dist < 0 or
-is NaN. The drivers pass max_dist = inf, which keeps every pair.
+pair is kept if and only if d <= max_dist [um]. If Nn > 0 and Na > 0:
+ValueError if max_dist < 0 or is NaN (with an empty population the function has
+already returned empty arrays, NET-SICVOR). build_topology passes the default
+of max_dist, which keeps every pair.
 ```
 
-- Stated in: specs/SPEC.md, Block 12 (no cap: d_max = infinity)
+- Stated in: specs/SPEC.md, Block 12 (no cap)
 - Label: SIC_SCHEME
 
 ### NET-SICDEG-01
@@ -1469,7 +1587,7 @@ For each synapse s: idx_nearest[s] = the astrocyte a with the smallest distance
 between bouton_pos[s] and A_pos[a] (cKDTree, k = 1), dists[s] = that distance
 [um]; the position of the synapse is that of its bouton, not of a soma; at most
 one astrocyte per synapse. Two empty int32 arrays if there is no synapse or no
-astrocyte.
+astrocyte. Only with topology_mode = wallach, the default of topology_mode.
 ```
 
 - Stated in: docs/project/ANN_model_dossier/01_network_architecture.md, section 5, item 1
@@ -1480,7 +1598,8 @@ cutoff on the synapse-astrocyte distance
 
 ```text
 The link s -> idx_nearest[s] is kept if and only if dists[s] <= stoa_cutoff
-[um]. Output: (syn_idx, astro_idx), int32, in the order of s.
+[um]. Output: (syn_idx, astro_idx), int32, in the order of s. Only with
+topology_mode = wallach, the default of topology_mode.
 ```
 
 - Stated in: docs/project/ANN_model_dossier/01_network_architecture.md, section 5, item 1
@@ -1491,7 +1610,7 @@ no autapses in the Weibull rule
 
 ```text
 P[i, i] = 0: in the block of rows r0:r1 the entries (local row k, column r0 +
-k) are set to 0.
+k) are set to 0. Only with conn_rule = weibull.
 ```
 
 - Stated in: docs/project/ANN_model_dossier/01_network_architecture.md, section 3 (for the flat rule)
@@ -1504,7 +1623,7 @@ pair distance for the Weibull rule
 dx[i, j] = px[i] - px[j], dy[i, j] = py[i] - py[j], with px, py the columns of
 N_pos [um], i = row = presynaptic, j = column = postsynaptic; d = sqrt(dx * dx
 + dy * dy) [um], after the optional wrap NET-WBWRAP. Rows i are taken in blocks
-r0:r1.
+r0:r1. Only with conn_rule = weibull.
 ```
 
 - Stated in: docs/project/ANN_model_dossier/01_network_architecture.md, section 3 (names the rule)
@@ -1514,10 +1633,12 @@ r0:r1.
 Bernoulli draw of the Weibull rule and the edge list
 
 ```text
-rng = default_rng(seed); in blocks of chunk rows, one uniform number on [0, 1)
-per pair (i, j); synapse i -> j if and only if that number is < P[i, j].
-Output: S_i = i (row, presynaptic), S_j = j (column, postsynaptic), int32,
-ordered by i, then j; empty int32 arrays if there is no row.
+rng = numpy default_rng(seed), created here, with seed = seed_synapse passed by
+TOP-WEIB (option seed_synapse in the single run, RNG-TOPOFF in the sweep). In
+blocks of chunk rows, one number ~ Uniform[0, 1) per pair (i, j), independent;
+synapse i -> j if and only if that number is < P[i, j]. Output: S_i = i (row,
+presynaptic), S_j = j (column, postsynaptic), int32, ordered by i, then j;
+empty int32 arrays if there is no row. Only with conn_rule = weibull.
 ```
 
 - Stated in: docs/project/ANN_model_dossier/01_network_architecture.md, section 3
@@ -1528,7 +1649,7 @@ Weibull (stretched-exponential) connection probability
 
 ```text
 P[i, j] = p0 * exp(-((d[i, j] / d0) ** beta)); p0 [1], d0 [um], beta [1], d
-[um]. p0 <= 1 is not checked here.
+[um]. p0 <= 1 is not checked here. Only with conn_rule = weibull.
 ```
 
 - Stated in: docs/project/ANN_model_dossier/01_network_architecture.md, section 3
@@ -1540,8 +1661,8 @@ minimum-image wrap on the flat torus
 ```text
 If periodic: dx <- dx - c_max * round(dx / c_max) and dy <- dy - c_max *
 round(dy / c_max); c_max [um] is the side of the patch, round is numpy's (half
-to even). If not periodic, dx and dy are unchanged. Read only with conn_rule =
-weibull.
+to even). If not periodic, dx and dy are unchanged. periodic is conn_periodic;
+the wrap runs only with conn_periodic = True and conn_rule = weibull.
 ```
 
 - Stated in: docs/project/ANN_model_dossier/01_network_architecture.md, section 3 ("optionally with periodic boundaries")
@@ -1551,10 +1672,14 @@ weibull.
 uniform random positions, library version
 
 ```text
-x[k], y[k] = random.uniform(c_min, c_max) [um] for k = 0..N-1, drawn
-alternately x, y from Python's global random after random.seed(sed); returned
-as an array of N rows (x, y). On the main path both drivers then overwrite the
-positions with those of build_topology.
+x[k], y[k] ~ Uniform[c_min, c_max] [um], independent, k = 0..N-1, drawn
+alternately x, y by random.uniform from Python's global random after
+random.seed(sed); sed is the seed_ic_neuron (neurons) or seed_ic_astro
+(astrocytes) of RNG-NETS, passed by RNG-ICS in the single run and by SWP-NEUR
+and SWP-ASTMOD in the sweep; returned as an array of N rows (x, y). Executed
+for the neurons in both modes and for the astrocytes in Full mode, without
+effect on the run: both drivers then overwrite the positions with those of
+build_topology (TOP-NPOS, TOP-APOS).
 ```
 
 - Stated in: docs/project/ANN_model_dossier/01_network_architecture.md, section 2 (uniform positions; the code cited there is build_topology)
@@ -1565,8 +1690,11 @@ positions with those of build_topology.
 frozen per-neuron bias draw
 
 ```text
-bias_unit = rand() - 0.5, rand() ~ Uniform[0,1), once per neuron at build; the
-bias current is I_inj bias_unit [A] (term of NEU-VM).
+bias_unit = rand() - 0.5, rand() ~ Uniform[0,1), once per neuron, in the binary
+before the run; Brian2's generator, seeded with seed_build (RNG-BUILD in a
+single run, RNG-NET in the sweep). Both drivers then overwrite it with a second
+draw (RNG-BIAS, SWP-BIAS), which is the one used in the bias current I_inj
+bias_unit [A] (term of NEU-VM); this one still advances the generator.
 ```
 
 - Stated in: docs/project/ANN_model_dossier/02_neuron_model.md section 1 (initial conditions); specs/SPEC.md Block 11
@@ -1578,7 +1706,8 @@ adaptation conductance equation
 
 ```text
 dgA/dt = [ gbarA / (1 + exp((VA - V)/DeltaA)) - gA ] / tauA. gA, gbarA [S]; VA,
-DeltaA [V]; tauA [s]. Not held during refractoriness.
+DeltaA [V]; tauA [s]. V and gA are read at the start of the step. Not held
+during refractoriness.
 ```
 
 - Stated in: specs/SPEC.md section 2; docs/project/ANN_model_dossier/02_neuron_model.md section 1 (N2)
@@ -1588,7 +1717,8 @@ DeltaA [V]; tauA [s]. Not held during refractoriness.
 spike-triggered adaptation increment
 
 ```text
-at a spike: gA <- gA + delta_gA [S]
+at a spike: gA <- gA + delta_gA [S], gA after the state update of that step; in
+slot resets, after the presynaptic-spike code (SYN-PREORD)
 ```
 
 - Stated in: specs/SPEC.md section 2; docs/project/ANN_model_dossier/02_neuron_model.md section 1 (N4)
@@ -1609,8 +1739,9 @@ refractory hold of V
 
 ```text
 dV/dt = 0 (V is not written by the state updater) while the neuron is
-refractory, that is for t - lastspike < t_ref; with NEU-RESET, V = VR during
-that time. gA, the synapses and the noise draw continue.
+refractory, that is while not_refractory of NEU-REFR, evaluated in the state
+update of the same step, is false; with NEU-RESET, V = VR during that time. gA,
+the synapses and the noise draw continue.
 ```
 
 - Stated in: specs/SPEC.md section 2, Block 1; docs/project/ANN_model_dossier/02_neuron_model.md section 1 (N5)
@@ -1620,8 +1751,13 @@ that time. gA, the synapses and the noise draw continue.
 numerical scheme of the neuron group
 
 ```text
-method exponential_euler, state in float64. For each variable y with dy/dt = A
-y + B, y(t+dt) = -B/A + (y + B/A) exp(A dt), A and B frozen at the values at t.
+method exponential_euler, state in float64. For each variable y, dy/dt is
+written A y + B and y(t+dt) = -B/A + (y + B/A) exp(A dt), A and B frozen at the
+values at the start of the step. For V: A = -[ gl + gA + g_ampa r_ampa_tot +
+(g_nmda r_nmda_tot (+ g_sic r_sic_tot, Full mode)) / (1 + exp(-0.062
+V/mV)/3.57) ] / Cm; everything else, the exponential term included, is in B.
+For gA: A = -1/tauA. V and gA are updated together from their values at the
+start of the step. dt = defaultclock.dt, set by the drivers (RUN-DT, SWP-DT).
 ```
 
 - Stated in: docs/project/ANN_model_dossier/02_neuron_model.md section 5
@@ -1632,8 +1768,12 @@ membrane noise draw
 
 ```text
 noise = sigma sqrt(2 gl_ref / Cm) randn() / sqrt(dt), randn() ~ N(0,1), one
-independent draw per neuron per step, held over the step. sigma [V]; gl_ref [S]
-(namespace constant); Cm [F] (per neuron); dt [s]; noise [V/s].
+independent draw per neuron per step, made in slot before_start and held over
+the step. Generator and seed: Brian2's generator, reseeded in the binary by
+RNG-RESEED with the run seed (drawn by RNG-RUN in the sweep, given by
+--seed_run in a single run); in a single run without --seed_run it continues
+the stream seeded with seed_build (RNG-BUILD). sigma [V]; gl_ref [S] (namespace
+constant); Cm [F] (per neuron); dt [s]; noise [V/s].
 ```
 
 - Stated in: specs/SPEC.md section 2; docs/project/ANN_model_dossier/02_neuron_model.md section 1 (N3)
@@ -1644,10 +1784,11 @@ library values written to the per-neuron parameters (doubtful)
 
 ```text
 p = params_NN[p] for every neuron, p in {sigma, Cm, gl, gbarA, delta_gA, tauA,
-DeltaT, VT, VA, DeltaA, VR, g_ampa, g_nmda, I_inj}: homogeneous parameters.
+DeltaT, VT, VA, DeltaA, VR, g_ampa, g_nmda, I_inj}: homogeneous parameters. All
+overwritten on the main path by run_args (REG-MNEU, SWP-ARGNEU).
 ```
 
-- Stated in: docs/project/ANN_model_dossier/05_parameters_and_campaign_settings.md section 4; docs/project/ANN_model_dossier/02_neuron_model.md section 2
+- Stated in: docs/project/ANN_model_dossier/02_neuron_model.md section 2
 
 ### NEU-POS-01
 
@@ -1655,8 +1796,10 @@ neuron positions
 
 ```text
 x, y ~ Uniform(c_min, c_max) in um, independent per neuron, from
-get2D_rnd_coordinates(N.N, c_min, c_max, seed_neu); c_min = 0, c_max = 1100
-(library).
+get2D_rnd_coordinates(N.N, c_min, c_max, seed_neu) (NET-XYLIB), c_min and c_max
+from params_NN; Python's generator (module random), seeded with seed_neu, the
+seed_ic_neuron passed by the drivers (RNG-ICS, SWP-NEUR); drawn when the group
+is built. Overwritten on the main path by RUN-POS and SWP-POS.
 ```
 
 ### NEU-REFR-01
@@ -1664,8 +1807,11 @@ get2D_rnd_coordinates(N.N, c_min, c_max, seed_neu); c_min = 0, c_max = 1100
 refractory period
 
 ```text
-not_refractory = [ timestep(t - lastspike) >= timestep(t_ref) ], t_ref =
-params_NN['t_ref'] = 3 ms (namespace value). A refractory neuron cannot spike.
+not_refractory = [ timestep(t - lastspike, dt) >= timestep(t_ref, dt) ],
+timestep(x, dt) = x in whole steps; t_ref = params_NN['t_ref'], fixed when the
+group is built. Evaluated at each step at the beginning of the neuron's state
+update; lastspike is the time of the last spike of an earlier step. A
+refractory neuron cannot spike.
 ```
 
 - Stated in: specs/SPEC.md section 2, Block 1; docs/project/ANN_model_dossier/02_neuron_model.md section 1 (N5)
@@ -1675,7 +1821,8 @@ params_NN['t_ref'] = 3 ms (namespace value). A refractory neuron cannot spike.
 reset of V
 
 ```text
-at a spike: V <- VR
+at a spike: V <- VR, in slot resets of the step of the spike, after the
+presynaptic-spike code (SYN-PREORD)
 ```
 
 - Stated in: specs/SPEC.md section 2; docs/project/ANN_model_dossier/02_neuron_model.md section 1 (N4)
@@ -1685,8 +1832,9 @@ at a spike: V <- VR
 spike detection threshold
 
 ```text
-spike if V > VD (and not refractory, NEU-REFR); VD = -40 mV (namespace
-constant).
+spike if V > VD (and not refractory, NEU-REFR); VD is a namespace constant [V].
+Tested once per step in slot thresholds, on V after the state update of that
+step.
 ```
 
 - Stated in: specs/SPEC.md section 2; docs/project/ANN_model_dossier/02_neuron_model.md section 1 (N4)
@@ -1696,8 +1844,10 @@ constant).
 initial membrane potential draw
 
 ```text
-V(0) = El + rand() V0_span, rand() ~ Uniform[0,1), per neuron, once at build.
-V, El, V0_span [V].
+V(0) = El + rand() V0_span, rand() ~ Uniform[0,1), per neuron, once, in the
+binary before the run; Brian2's generator, seeded with seed_build (RNG-BUILD in
+a single run, RNG-NET in the sweep). V, El, V0_span [V]; V0_span from
+NEU-VSPAN.
 ```
 
 - Stated in: docs/project/ANN_model_dossier/02_neuron_model.md section 1 (initial conditions); specs/SPEC.md Block 11
@@ -1710,7 +1860,9 @@ membrane potential equation (CAdEx)
 dV/dt = noise + [ gl (El - V) + gl DeltaT exp((V - VT)/DeltaT) + gA (EA - V) +
 I_inj bias_unit - I_syn ] / Cm. V [V]; noise [V/s]; gl, gA [S]; El, VT, DeltaT,
 EA [V]; I_inj [A]; bias_unit [1]; I_syn [A]; Cm [F]. noise is not divided by Cm
-here.
+here. V and gA are read at the start of the step, noise is the draw of this
+step (NEU-NOISE), I_syn uses the sums taken at the start of the step (SYN-SUMA,
+SYN-SUMN, in Full mode CPL-SICSM); integrated by NEU-INT.
 ```
 
 - Stated in: specs/SPEC.md section 2, Block 1; docs/project/ANN_model_dossier/02_neuron_model.md section 1 (N1)
@@ -1720,8 +1872,8 @@ here.
 span of the initial potential
 
 ```text
-V0_span = params_NN['VT'] - params_NN['El'] [V], from the library values (-51.0
-and -58.2 mV: 7.2 mV), not from the run's VT.
+V0_span = params_NN['VT'] - params_NN['El'] [V], from the library values,
+computed when the group is built; not from the run's VT.
 ```
 
 - Stated in: docs/project/ANN_model_dossier/02_neuron_model.md section 1 (initial conditions); specs/SPEC.md Block 11
@@ -1732,11 +1884,11 @@ Draw of the connection probability
 
 ```text
 conn_rule 'flat': conn_prob ~ Uniform[args.conn_prob_lo, args.conn_prob_hi),
-one draw per topology from master_rng. Otherwise conn_prob =
-CONN_PROB_LIBRARY_DEFAULT, no draw.
+one draw per topology from master_rng (seeded by RNG-MASTER), the first of the
+topology. Otherwise conn_prob = CONN_PROB_LIBRARY_DEFAULT, no draw.
 ```
 
-- Stated in: specs/SPEC.md Block 8; docs/project/ANN_model_dossier/01_network_architecture.md section 3
+- Stated in: docs/project/ANN_model_dossier/01_network_architecture.md section 3
 
 ### PRI-DRAW-01
 
@@ -1744,8 +1896,10 @@ Draw of the parameter vectors
 
 ```text
 theta[k] ~ Uniform[PARAM_BOUNDS_THETA[k, 0], PARAM_BOUNDS_THETA[k, 1]),
-independent over k = 0..37 and over the sims_per_topo rows of a topology, from
-master_rng; all axes are drawn, those outside the sweep group included.
+independent over k = 0..N_DIMS-1 and over the sims_per_topo rows of a topology,
+drawn row by row from master_rng (seeded by RNG-MASTER), after topo_seed_base
+(RNG-TROOT) and the build of the topology and before seed_runs (RNG-RUN); all
+axes are drawn, those outside the sweep group included.
 ```
 
 - Stated in: docs/project/ANN_model_dossier/05_parameters_and_campaign_settings.md section 2
@@ -1768,9 +1922,9 @@ Draw of the astrocyte contact gate
 
 ```text
 Full mode and stoa_gate_lo < stoa_gate_hi: stoa_gate_p_k ~
-Uniform[stoa_gate_lo, stoa_gate_hi), one draw per topology from master_rng;
-Full mode otherwise: stoa_gate_p_k = stoa_gate_lo, no draw; Neuronal mode: 1.0,
-no draw.
+Uniform[stoa_gate_lo, stoa_gate_hi), one draw per topology from master_rng
+(seeded by RNG-MASTER), after that of the connectivity; Full mode otherwise:
+stoa_gate_p_k = stoa_gate_lo, no draw; Neuronal mode: 1.0, no draw.
 ```
 
 - Stated in: specs/SPEC.md Block 8; docs/project/ANN_model_dossier/01_network_architecture.md section 5
@@ -1796,8 +1950,9 @@ Draw of the distance-kernel parameters
 
 ```text
 conn_rule 'weibull': (p0_k, d0_k, beta_k) ~ independent Uniform[b[j, 0], b[j,
-1]), b = kernel_bounds, d0 in um, one draw per topology from master_rng.
-Otherwise the three are NaN and nothing is drawn.
+1]), b = kernel_bounds, d0 in um, one draw per topology from master_rng (seeded
+by RNG-MASTER), the first of the topology. Otherwise the three are NaN and
+nothing is drawn.
 ```
 
 - Stated in: docs/project/ANN_model_dossier/01_network_architecture.md section 3 (named as not used by the campaigns)
@@ -1820,12 +1975,12 @@ Prior box in theta coordinates
 
 ```text
 PARAM_BOUNDS_THETA[k] = (ln PARAM_BOUNDS[k, 0], ln PARAM_BOUNDS[k, 1]) for k in
-LOG_PARAMS, PARAM_BOUNDS[k] otherwise. LOG_BASE = 'natural' is a label; np.log
-is called whatever it says.
+LOG_PARAMS, PARAM_BOUNDS[k] otherwise. LOG_BASE is the name of the logarithm
+written to the manifest; np.log is called whatever it says.
 ```
 
 - Stated in: docs/project/ANN_model_dossier/05_parameters_and_campaign_settings.md section 2 ("Inference coordinate")
-- Label: LOG_BASE
+- Mirrors: PRI-TOTHET
 
 ### PRI-TONAT-01
 
@@ -1848,25 +2003,33 @@ th[k] = ln(nat[k]) for k in LOG_PARAMS, th[k] = nat[k] otherwise.
 ```
 
 - Stated in: docs/project/ANN_model_dossier/05_parameters_and_campaign_settings.md section 2
+- Mirrors: PRI-THBOX
 
 ### REC-AXES-01
 
 Declaration of swept, consumed, fixed and inert axes
 
 ```text
-swept = the active registry axes (low, high = PARAM_BOUNDS in natural units,
-log = k in LOG_PARAMS), and at the topology level conn_prob with (conn_prob_lo,
+Record of the axes of a sweep. Keys: schema_version, generated_by, mode, the
+keys of astro_model_record_keys, sweep_group, conn_rule, n_swept, n_consumed,
+n_topology_level_swept, n_topologies_requested, swept_axes, consumed_axes
+(sorted), fixed_axes, inert_axes. Each swept axis has level ('run_args' for a
+registry axis, 'topology' for the others), low, high, log. swept = the active
+registry axes (low, high = PARAM_BOUNDS in natural units, log = k in
+LOG_PARAMS), and at the topology level conn_prob with (conn_prob_lo,
 conn_prob_hi) under conn_rule 'flat', or p0_conn, d0_conn, beta_conn with the
 edges of _apply_kernel_overrides(args) otherwise, and stoa_gate_p in Full mode
 when stoa_gate_lo < stoa_gate_hi. fixed = the inactive axes at NOMINAL_PARAMS,
 stoa_gate_p when not swept (1.0 outside Full mode), conn_periodic, and
-conn_prob = CONN_PROB_LIBRARY_DEFAULT under 'weibull'. inert = the swept
-astrocyte axes when mode is not Full, the axes of EXO_FLUX_PARAMS in Full mode
-with astro_exo_flux 'off', the axes of the other connectivity rule, stoa_gate_p
-outside Full mode, conn_periodic under 'flat'. consumed = the active axes that
-are not among the inert astrocyte axes, the connectivity axes of the rule in
-use, stoa_gate_p in Full mode, conn_periodic under 'weibull'. ValueError for an
-unknown conn_rule and unless 0 <= stoa_gate_lo <= stoa_gate_hi <= 1.
+conn_prob = CONN_PROB_LIBRARY_DEFAULT under 'weibull'. inert = the active axes
+that are astrocyte axes when mode is not Full, the axes of EXO_FLUX_PARAMS in
+Full mode with astro_exo_flux 'off', the axes of the other connectivity rule,
+stoa_gate_p outside Full mode, conn_periodic under 'flat'. consumed = the
+active axes that are not among the inert astrocyte axes, the connectivity axes
+of the rule in use, stoa_gate_p in Full mode, conn_periodic under 'weibull'.
+The astrocyte axes are those of _ASTRO_FREE (REG-GROUP), g_sic included.
+ValueError for an unknown conn_rule and unless 0 <= stoa_gate_lo <=
+stoa_gate_hi <= 1.
 ```
 
 - Stated in: specs/SPEC.md Blocks 4, 8, 29, 32
@@ -1888,17 +2051,32 @@ per rule.
 Contact-gate key written with a run
 
 ```text
-mode 'Full': {stoa_gate_p} as a float; otherwise no key.
+mode 'Full': {stoa_gate_p} as a float; otherwise {}: it is called in Neuronal
+mode too, where it adds no key.
 ```
 
 - Stated in: specs/SPEC.md Block 8
+
+### REC-JARGS-01
+
+Content of the task record (json)
+
+```text
+Content of job_args.json, one per task, written before the first topology:
+every option of the command line as parsed, Nn and Na being those after
+SWP-POP, and _resolved_n_workers (SWP-NWORK), _resolved_seed_master
+(RNG-MASTER), _pbs_jobid, _hostname, _started_at, _sweep_group,
+_active_indices, _active_param_names and _axis_declaration (REC-AXES).
+KEEP-MIXAST, KEEP-OLDMAN and REC-MANIF read it.
+```
 
 ### REC-KAST-01
 
 record key: astrocyte model
 
 ```text
-Full: {astro_set, astro_exo_flux} as strings; otherwise no key.
+Full: {astro_set, astro_exo_flux} as strings; otherwise {}: it is called in
+Neuronal mode too, where it adds no key.
 ```
 
 - Stated in: specs/SPEC.md Block 29
@@ -1908,45 +2086,52 @@ Full: {astro_set, astro_exo_flux} as strings; otherwise no key.
 record key: receptor rule of asynchronous release
 
 ```text
-{async_receptor_scheme: str(scheme)} in both modes; a scheme that is None or
-empty raises ValueError.
+{async_receptor_scheme: str(scheme)} in both modes, scheme being
+ASYNC_RECEPTOR_SCHEME of the library; a scheme that is None or empty raises
+ValueError. run_summary.txt of the single run prints the same value.
 ```
 
 - Stated in: specs/SPEC.md Block 27
-- Label: ASYNC_RECEPTOR_SCHEME
 
 ### REC-KIC-01
 
 record key: initial state of the astrocytes
 
 ```text
-Full: {astro_ic: str(astro_ic_scheme)}; otherwise no key.
+Full: {astro_ic: str(astro_ic_scheme)}, ASTRO_IC_SCHEME of the library for the
+driven state; otherwise {}: it is called in Neuronal mode too, where it adds no
+key.
 ```
 
 - Stated in: specs/SPEC.md Block 13
-- Label: ASTRO_IC_SCHEME
 
 ### REC-KSIC-01
 
 record key: slow inward current
 
 ```text
-Full: {sic_scheme: str, n_sic_pairs: int}; otherwise no key.
+Full: {sic_scheme: str, n_sic_pairs: int}, sic_scheme being SIC_SCHEME of the
+library; otherwise {}: it is called in Neuronal mode too, where it adds no key.
 ```
 
 - Stated in: specs/SPEC.md Block 12
-- Label: SIC_SCHEME
 
 ### REC-MANIF-01
 
 Content of the manifest (doubtful)
 
 ```text
-manifest_version 7; n_dims, param_names, param_units, param_bounds,
-param_bounds_theta, log_transform = LOG_BASE, log_params, log_param_indices of
-the code that rebuilds; sweep_group, active_indices and axis_declaration from
-job_args.json ('all', all indices and None if absent); the topologies with
-their runs and failure records, and their numbers. Written to manifest.json.
+Per folder topo_* of out_dir, sorted by name: the content of
+topology_meta.json, topo_dir, iterations = its iter_*.json sorted by name,
+discarded_iterations = the lines of its _failures.jsonl, and the numbers of
+both; what cannot be read is replaced by an error entry. Manifest:
+manifest_version (the constant written here), updated_at, job_id, host, the
+numbers of topologies, runs and discarded runs, the topologies; n_dims,
+param_names, param_units, param_bounds, param_bounds_theta, log_transform =
+LOG_BASE, log_params, log_param_indices and theta_storage_keys of the code that
+rebuilds; sweep_group, active_indices, active_param_names and axis_declaration
+from job_args.json ('all', all N_DIMS indices with their names, and None if
+absent). Written to manifest.json.
 ```
 
 - Stated in: specs/SPEC.md Block 29 (version 7)
@@ -1956,19 +2141,18 @@ their runs and failure records, and their numbers. Written to manifest.json.
 content of the npz of a run (doubtful)
 
 ```text
-Content of the npz of a run. Both drivers: params (38 values, natural units),
-spk_N_t, spk_N_i, spk_A_t, spk_A_i, seed_run, seed_build, seed_ic_astro,
-rng_scheme = RNG_SCHEME, and the keys of astro_model_record_keys,
-sic_record_keys, astro_ic_record_keys, async_receptor_record_keys.
-HPC_single_run.py (iter_0000000.npz; seed_run = -1 without a reseed) also:
-seed_device. HPC_main_sweep.py (iter_<iter_idx>.npz) also: theta, conn_rule,
-conn_periodic, the keys of conn_record_keys and stoa_gate_record_keys,
-topo_idx, noise_mode, seed_verified = True, topo_seed_base, seed_ic_neuron,
-seed_ic_synapse.
+Content of the npz of a run. Both drivers: params (natural units), spk_N_t,
+spk_N_i, spk_A_t, spk_A_i, seed_run, seed_build, seed_ic_astro, rng_scheme =
+RNG_SCHEME, and the keys of astro_model_record_keys, sic_record_keys
+(SIC_SCHEME), astro_ic_record_keys (ASTRO_IC_SCHEME),
+async_receptor_record_keys (ASYNC_RECEPTOR_SCHEME). HPC_single_run.py
+(iter_0000000.npz; seed_run = -1 without a reseed) also: seed_device.
+HPC_main_sweep.py (iter_<iter_idx>.npz) also: theta, conn_rule, conn_periodic,
+the keys of conn_record_keys and stoa_gate_record_keys, topo_idx, noise_mode,
+seed_verified = True, topo_seed_base, seed_ic_neuron, seed_ic_synapse.
 ```
 
 - Stated in: specs/SPEC.md Blocks 11, 12, 13, 27, 29; docs/project/ANN_model_dossier/06_virtual_MEA_readout.md, section 1
-- Label: RNG_SCHEME, SIC_SCHEME, ASTRO_IC_SCHEME, ASYNC_RECEPTOR_SCHEME
 
 ### REC-RUN-01
 
@@ -1979,11 +2163,11 @@ Returned: spk_N_t, spk_N_i, spk_A_t, spk_A_i, t_compile_s, t_run_s (s),
 seed_build, seed_ic_astro, seed_run_applied (-1 if seed_run is None, otherwise
 seed_run), n_sic_pairs, sic_scheme = SIC_SCHEME, sic_on, astro_ic
 (ASTRO_IC_SCHEME if astro_ic == 'driven', otherwise 'quiescent'),
-async_receptor_scheme, and record when asked for.
+async_receptor_scheme = ASYNC_RECEPTOR_SCHEME (REC-KASY), and record when asked
+for.
 ```
 
 - Stated in: specs/SPEC.md Blocks 11, 12, 13, 27
-- Label: SIC_SCHEME, ASTRO_IC_SCHEME, ASYNC_RECEPTOR_SCHEME
 
 ### REC-SIDE-01
 
@@ -1993,14 +2177,14 @@ Content of the run sidecar (json) (doubtful)
 Content of iter_<iter_idx>.json: topo_idx, iter_idx, worker_id, conn_rule,
 conn_periodic, the keys of conn_record_keys and stoa_gate_record_keys, params,
 theta, param_names, seed_run, noise_mode, seed_verified, topo_seed_base, the
-four network seeds, rng_scheme, the keys of astro_model_record_keys,
-sic_record_keys, astro_ic_record_keys and async_receptor_record_keys, the
+four network seeds, rng_scheme = RNG_SCHEME, the keys of
+astro_model_record_keys, sic_record_keys (SIC_SCHEME), astro_ic_record_keys
+(ASTRO_IC_SCHEME) and async_receptor_record_keys (ASYNC_RECEPTOR_SCHEME), the
 statistics STA-NSPK, STA-RATE, STA-RATECV, STA-ACTIVE, STA-ISICV, STA-ASTRO,
 t_compile_s, t_run_s (s) and npz_relpath.
 ```
 
 - Stated in: specs/SPEC.md Block 11
-- Label: RNG_SCHEME, SIC_SCHEME, ASTRO_IC_SCHEME, ASYNC_RECEPTOR_SCHEME
 
 ### REC-SPK-01
 
@@ -2008,12 +2192,33 @@ events recorded: neuronal spikes and astrocyte events
 
 ```text
 SpikeMonitor on N ('Spike_monitor_N') and, in Full mode, on Astro
-('Spike_monitor_A'): spk_N_t, spk_A_t = event times in s as float32, spk_N_i,
-spk_A_i = indices as int32; empty astrocyte arrays without SpikesA.
+('Spike_monitor_A'). After the run: spk_N_t, spk_A_t = event times in s as
+float32, spk_N_i, spk_A_i = indices as int32; empty astrocyte arrays without
+SpikesA. SpikeMonitor records in the slot thresholds, just after the threshold
+test of the same step, with t the start of that step. In the sweep the monitors
+are made in SWP-NET.
 ```
 
 - Stated in: docs/project/ANN_model_dossier/06_virtual_MEA_readout.md, section 1
 - Mirrors: STA-SPIKES, SWP-NET
+
+### REC-TMETA-01
+
+Content of the topology record (json)
+
+```text
+Content of topology_meta.json, one per topology: topo_idx, conn_rule,
+conn_periodic, the keys of conn_record_keys (REC-CONN) and
+stoa_gate_record_keys (REC-GATE), topo_seed_base, seed_neuron, seed_synapse,
+seed_astro = the seeds of RNG-TOPOFF, the four network seeds
+derive_network_seeds(args.seed_device, topo_seed_base), the same call as in
+RNG-NET, rng_scheme = RNG_SCHEME, Nn, Na (0 outside Full mode), c_max,
+displ_bias, gj_dist, gj_max_dist, stoa_cutoff, stoa_sigma (um), topology_mode,
+seed_stoa_gate (of RNG-TOPOFF), the counts and the ratio of STA-TOPO,
+t_topo_build_s (s), mode, simtime_s (s).
+```
+
+- Stated in: docs/project/ANN_model_dossier/01_network_architecture.md section 10
 
 ### REC-TOPO-01
 
@@ -2032,11 +2237,13 @@ topology.npz holds the dict topo: N_pos, A_pos (um), S_i, S_j, S_x_syn, S_y_syn
 the two astrocyte-model options turned into library arguments
 
 ```text
-Defaults ASTRO_SET_DEFAULT = 'FM', ASTRO_EXO_FLUX_DEFAULT = 'off'.
-astro_model_kwargs(astro_set, astro_exo_flux) = {oscillations: astro_set,
-exo_flux: (astro_exo_flux == 'on')}; astro_exo_flux other than 'off' or 'on'
-raises ValueError. build_and_run: astro_kw = astro_model_kwargs(args.astro_set,
-args.astro_exo_flux).
+ASTRO_SET_DEFAULT and ASTRO_EXO_FLUX_DEFAULT are the defaults of astro_set and
+astro_exo_flux. astro_model_kwargs(astro_set, astro_exo_flux) = {oscillations:
+astro_set, exo_flux: (astro_exo_flux == 'on')}; astro_exo_flux other than 'off'
+or 'on' raises ValueError. build_and_run: astro_kw =
+astro_model_kwargs(args.astro_set, args.astro_exo_flux). Full mode uses the
+result; it is computed in Neuronal mode too, without effect. The worker of the
+sweep calls the same function (SWP-ASTMOD).
 ```
 
 - Stated in: specs/SPEC.md Block 29
@@ -2068,7 +2275,11 @@ parameter vector of a single run: options laid over the nominal vector
 ```text
 p = copy of NOMINAL_PARAMS; for k = 0..29, p[k] = the k-th option of cli_values
 when it is given (not None); p[k] = NOMINAL_PARAMS[k] for k = 30..37 (no option
-exists). --I_bias given while astro_exo_flux is not 'on': SystemExit.
+exists). The options have the names of the axes except k = 1 --g_AHP (axis
+gbarA), 4 --Tau_Ca (tauA), 12 --g_na (DeltaT), 13 --g_kd (VT), 16 --alpha_Ca
+(delta_gA), 24 --F_gj (F); each value is read in PARAM_UNITS[k], whatever unit
+the help of the option names. --I_bias given while astro_exo_flux is not 'on':
+SystemExit.
 ```
 
 - Stated in: specs/SPEC.md Block 29 (the refusal of --I_bias)
@@ -2171,10 +2382,13 @@ mmole; EC50_nmda = params[3] * mmole; x0 = params[17]; O_G = params[18] / umole
 Repair of a short registry imported from HPC_single_run
 
 ```text
-PARAM_NAMES, PARAM_UNITS, NOMINAL_PARAMS = copies of those of HPC_single_run. A
-name that is absent is appended with its unit and nominal: I_inj (pA, 4.0; then
-also NOMINAL_PARAMS[12] = 2.0, [13] = -51.0, [30] = 1.15), Cm (pF, 17.25), O_N
-(1/(uM*s), 0.003), g_sic (nS, 40.6). Assertion: the three have length 38.
+PARAM_NAMES, PARAM_UNITS, NOMINAL_PARAMS = copies of those of HPC_single_run
+(REG-AXES). If a name of I_inj, Cm, O_N, g_sic is absent, in this order, it is
+appended with the unit and the nominal written here (pA, pF, 1/(uM*s), nS);
+with I_inj the nominals of axes 12 (DeltaT), 13 (VT) and 30 (gL) are set too,
+to the values written here. Assertion: the three have length 38. With the
+present HPC_single_run no name is absent: only the copies and the assertion
+take effect.
 ```
 
 - Stated in: specs/SPEC.md Blocks 8, 12 (stale-registry repair)
@@ -2185,30 +2399,31 @@ also NOMINAL_PARAMS[12] = 2.0, [13] = -51.0, [30] = 1.15), Cm (pF, 17.25), O_N
 run seed given to the run through run_args, and checked after it
 
 ```text
-The run seed travels in run_args: run_args[<holder>.run_seed] = seed_run, for
-each run. HPC_single_run.py: only when the holder exists (--seed_run given);
-after the run check_run_seed reads run_seed_applied from the file that the
-binary wrote and raises SeedNotAppliedError when it differs from seed_run.
-HPC_main_sweep.py: the holder is always installed (install_run_seed) and added
-to the network, after the last initial value and before net.run().
+The run seed travels in run_args: run_args[<holder of RNG-INST>.run_seed] =
+seed_run, for each run. HPC_single_run.py: only when the holder exists
+(--seed_run given); after the run check_run_seed reads run_seed_applied from
+the file that the binary wrote and raises SeedNotAppliedError when it differs
+from seed_run. HPC_main_sweep.py: for every run; the check is called in
+KEEP-SEED. RUN_SEED_HOLDER is the name of the holder.
 ```
 
 - Stated in: specs/SPEC.md Block 11; docs/project/ANN_model_dossier/00_README_index.md, section 6; docs/project/ANN_model_dossier/01_network_architecture.md, section 9
-- Label: RNG_SCHEME, RUN_SEED_HOLDER
-- Mirrors: RNG-INST, KEEP-SEED
+- Label: RNG_SCHEME
+- Mirrors: KEEP-SEED
 
 ### RNG-BIAS-01
 
 per-neuron bias pattern
 
 ```text
-bias_unit = rand() - 0.5 for each neuron, rand() ~ Uniform[0,1): one draw per
-neuron, dimensionless, made in the binary before the run and constant during
-it.
+bias_unit = rand() - 0.5 for each neuron, dimensionless; rand() ~ Uniform[0,1)
+from Brian2's generator in the binary, seeded with seed_build (RNG-BUILD). One
+draw per neuron by this statement, made before the run and constant during it;
+it overwrites the library's own draw (NEU-BIAS), made just before from the same
+stream. The stream gives V(0), then the draw of NEU-BIAS, then this one.
 ```
 
 - Stated in: docs/project/ANN_model_dossier/02_neuron_model.md, section 1; specs/SPEC.md Block 11
-- Label: RNG_SCHEME
 - Mirrors: SWP-BIAS, NEU-BIAS
 
 ### RNG-BINOM-01
@@ -2222,7 +2437,11 @@ pmf, U ~ Uniform[0,1); while U > cdf and k < n: k = k + 1, pmf = pmf * ((n - k
 + 1)/k) * r, cdf = cdf + pmf; result k. Three implementations: Python
 (_binom_py, q ** n, np.random.rand), Cython and C++ (n a C int, q^n by a loop
 of n products, Brian2's rand, result as double); the cpp_standalone device runs
-the C++ one.
+the C++ one. U comes from Brian2's generator in the binary, which follows the
+run seed when --seed_run is given (RNG-RESEED, RNG-APPLY) and otherwise
+continues the stream of RNG-BUILD. n and p are the arguments that SYN-NAR
+gives, computed in the slot before_start of each step from the state left by
+the step before.
 ```
 
 - Stated in: docs/project/ANN_model_dossier/03_synapse_model.md, section 1 (S3); specs/SPEC.md Block 26 (the draw)
@@ -2248,22 +2467,29 @@ run.
 generator of the contact gate
 
 ```text
-Full mode, reached when stoa_gate_p < 1 and there is a viable link. rng_g =
+Full mode, entered when stoa_gate_p < 1 and there is a viable link. rng_g =
 numpy default_rng(int(seed_stoa_gate)) if seed_stoa_gate is not None, else
-default_rng([seed_astro, seed_synapse, 71]).
+default_rng([seed_astro, seed_synapse, 71]). In the single run stoa_gate_p is
+the option --stoa_gate_p; in the sweep it is the value of PRI-GATEP, below 1
+with --stoa_gate_lo below 1. Both drivers pass an integer seed_stoa_gate, so
+the else branch is not entered from them.
 ```
 
 - Stated in: specs/SPEC.md Block 8
 
 ### RNG-ICS-01
 
-seeds passed to the library for the initial state
+seeds passed to the library
 
 ```text
 Neuronal_Network gets seed_neu = net_seeds['seed_ic_neuron'] and seed_syn =
 net_seeds['seed_ic_synapse']; net_seeds['seed_ic_astro'] goes to
-Astrocyte_Group (seed_astro), Gliotransmission (seed_astro) and
-astro_ic_phases(args.Na, .); the last three in Full mode only.
+Astrocyte_Group (seed_astro), Gliotransmission (seed_astro, which seeds its
+generator with seed_astro + 1) and astro_ic_phases(args.Na, .); the last three
+in Full mode only. seed_neu and seed_syn have no effect on the run: seed_neu
+seeds only the library's neuron positions, which RUN-POS overwrites, and
+seed_syn is not read with an explicit pair list. The sweep passes the same
+seeds inside its calls (SWP-NEUR, SWP-ASTMOD, SWP-GLIO, SWP-LINKED).
 ```
 
 - Stated in: specs/SPEC.md Blocks 11, 13
@@ -2279,13 +2505,14 @@ A NeuronGroup of one element named RUN_SEED_HOLDER with run_seed : integer
 (constant) and run_seed_applied : integer, both -1 at build. Order fixed in
 main(): initial values, then device.apply_run_args(), then the code of
 _RESEED_CPP, then the network run. RuntimeError when the device lacks a method
-needed or run_args were already applied. build_and_run installs it only when
-seed_run is not None.
+needed or run_args were already applied. The holder is installed after the last
+initial value and before net.run(), and added to the network: in build_and_run
+(HPC_single_run.py) only when seed_run is not None, in HPC_main_sweep.py
+always.
 ```
 
 - Stated in: specs/SPEC.md Block 11
 - Label: RNG_SCHEME
-- Mirrors: RNG-APPLY
 
 ### RNG-MASTER-01
 
@@ -2297,8 +2524,6 @@ before the first '.' is all digits (head): (head * 1000003) mod (2**31 - 1);
 otherwise 4 bytes of os.urandom (little endian) mod (2**31 - 1). master_rng =
 numpy default_rng(seed_master).
 ```
-
-- Stated in: specs/SPEC.md Block 11; docs/project/ANN_model_dossier/00_README_index.md section 6, docs/project/ANN_model_dossier/01_network_architecture.md section 9 (parent side, in part)
 
 ### RNG-NET-01
 
@@ -2319,8 +2544,8 @@ raises KeyError. Brian2 device seed = net_seeds['seed_build'].
 network-level seeds from (seed_device, network key)
 
 ```text
-SEED_MAX = 2**31 - 1. For (name, tag) in (seed_build, 1), (seed_ic_neuron, 2),
-(seed_ic_synapse, 3), (seed_ic_astro, 4): word = first uint32 word of numpy
+For each (name, tag) of _NETWORK_SEED_TAGS (names seed_build, seed_ic_neuron,
+seed_ic_synapse, seed_ic_astro): word = first uint32 word of numpy
 SeedSequence([seed_device, network_key, tag]); seed = 1 + word mod (SEED_MAX -
 1). Negative seed_device or network_key raises ValueError.
 ```
@@ -2347,9 +2572,13 @@ Draw and validation of the run seeds
 
 ```text
 seed_runs = master_rng.integers(0, 2**31 - 1, size=sims_per_topo): uniform on
-{0, ..., 2**31 - 2}, one per parameter vector. The worker passes each through
-validate_run_seed and raises ValueError unless there are as many seeds as
-vectors.
+{0, ..., 2**31 - 2}, one per parameter vector, from master_rng (seeded by
+RNG-MASTER), drawn after the parameter vectors of the topology (PRI-DRAW).
+Order of the draws per topology: connectivity (PRI-CONNP or PRI-KERDRW), gate
+(PRI-GATEP), topo_seed_base (RNG-TROOT), theta row by row (PRI-DRAW),
+seed_runs; a topology that fails to build (KEEP-TOPO) consumes neither theta
+nor seed_runs. The worker passes each through validate_run_seed and raises
+ValueError unless there are as many seeds as vectors.
 ```
 
 - Stated in: specs/SPEC.md Block 11; docs/project/ANN_model_dossier/00_README_index.md section 6, docs/project/ANN_model_dossier/01_network_architecture.md section 9
@@ -2364,7 +2593,10 @@ rng_n = numpy default_rng(seed_neuron), rng_s = default_rng(seed_synapse),
 rng_a = default_rng(seed_astro). rng_n: neuron positions. rng_s: the wiring
 under conn_rule 'flat', then the bouton distances, then (Full mode,
 topology_mode 'distance') the synapse-to-astrocyte acceptances, in this order.
-rng_a: astrocyte positions.
+rng_a: astrocyte positions. Under conn_rule 'weibull' the wiring uses a second
+generator with the same seed_synapse (TOP-WEIB, NET-WBDRAW) and rng_s is still
+unused when the boutons are drawn, so the bouton draws start again from the
+first number of the wiring's stream: the two are not independent.
 ```
 
 - Stated in: specs/SPEC.md Block 11 (states that these seeds stay raw)
@@ -2387,8 +2619,8 @@ Seed root of a topology
 
 ```text
 topo_seed_base = master_rng.integers(0, 2**31 - 1): uniform on {0, ..., 2**31 -
-2}, one draw per topology, after the draws of the connectivity and of the
-contact gate.
+2}, one draw per topology from master_rng (seeded by RNG-MASTER), after the
+draws of the connectivity and of the contact gate.
 ```
 
 - Stated in: specs/SPEC.md Block 11; docs/project/ANN_model_dossier/00_README_index.md section 6, docs/project/ANN_model_dossier/01_network_architecture.md section 9
@@ -2398,8 +2630,8 @@ contact gate.
 admissible range of the run seed
 
 ```text
-seed_run must be an integer with 0 <= seed_run < SEED_MAX (2**31 - 1),
-otherwise ValueError. In build_and_run a seed_run of None stays None.
+seed_run must be an integer with 0 <= seed_run < SEED_MAX, otherwise
+ValueError. In build_and_run a seed_run of None stays None.
 ```
 
 - Stated in: specs/SPEC.md Block 11
@@ -2410,10 +2642,13 @@ otherwise ValueError. In build_and_run a seed_run of None stays None.
 initial state of the astrocytes for this run's parameters
 
 ```text
-If astro_ic == 'driven': linked[a] = True iff a is in StoA_j (after the gate);
-a_par = {n: params[index of n]} for n in ASTRO_IC_PARAMS; (Gamma_A, I, C, h)(0)
-= astro_driven_ics(a_par, linked, phases, **astro_kw), I and C times umole, set
-through run_args on Astrocyte.
+Full mode, if astro_ic == 'driven' (the default of build_and_run): linked[a] =
+True iff a is in StoA_j (after the gate); a_par = {n: params[index of n]} for n
+in ASTRO_IC_PARAMS, plain numbers in PARAM_UNITS; (Gamma_A, I, C, h)(0) =
+astro_driven_ics(a_par, linked, phases, **astro_kw), phases =
+astro_ic_phases(args.Na, net_seeds['seed_ic_astro']) (RNG-ICS), I and C times
+umole, set through run_args on Astrocyte. The sweep computes linked and phases
+once per topology, in SWP-LINKED.
 ```
 
 - Stated in: specs/SPEC.md Block 13; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md, section 5
@@ -2426,7 +2661,8 @@ astrocyte group and gap junctions: library call
 
 ```text
 (Astro, GJ) = Astrocyte_Group(args.Na, 'Full', ics='steady', connections=[GJ_i,
-GJ_j], oscillations, exo_flux), the last two from astro_kw.
+GJ_j], oscillations, exo_flux, the seed of RNG-ICS), oscillations and exo_flux
+from astro_kw (REG-ASTRO).
 ```
 
 - Stated in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md, section 2; specs/SPEC.md Block 29
@@ -2461,7 +2697,8 @@ activate(build_on_run=False); start_scope().
 time step
 
 ```text
-defaultclock.dt = 0.05 ms.
+defaultclock.dt = the time step written in this line, in ms: the step of every
+object without a clock of its own.
 ```
 
 - Stated in: docs/project/ANN_model_dossier/00_README_index.md, section 5; specs/SPEC.md Block 26 (states dt)
@@ -2485,8 +2722,9 @@ objects of the network
 
 ```text
 Full: the network holds N, S, Astro, GJ, GT, StoA, AtoS, SIC (if it exists),
-SpikesN, SpikesA. Neuronal: N, S, SpikesN; SpikesA = None, n_sic_pairs = 0. No
-schedule is set here.
+SpikesN, SpikesA. Neuronal: N, S, SpikesN; SpikesA = None, n_sic_pairs = 0. In
+both modes, when seed_run is given, also the holder of RNG-INST. No schedule is
+set here.
 ```
 
 - Stated in: docs/project/ANN_model_dossier/01_network_architecture.md, section 1; docs/project/ANN_model_dossier/00_README_index.md, section 5
@@ -2500,8 +2738,11 @@ neuron and synapse groups: library call
 (N, S) = Neuronal_Network(args.Nn, Syn_pdist=None, ics=False,
 Simulated_network=args.mode, Decay_type='Double_exp',
 synapse_type='facilitating', conn_prob_=args.conn_prob, connections=[S_i, S_j],
-Binomial_fun, syn_positions, sic=sic): S_i presynaptic, S_j postsynaptic.
-sic_on = ('r_sic_tot' in N.variables).
+Binomial_fun, syn_positions, sic=sic, the seeds of RNG-ICS): S_i presynaptic,
+S_j postsynaptic. sic is the argument of build_and_run: None from main (on iff
+the mode is Full, SYN-SICON), False only for demonstrations and tests.
+conn_prob_ is not used for the wiring, the pairs being given. sic_on =
+('r_sic_tot' in N.variables).
 ```
 
 - Stated in: docs/project/ANN_model_dossier/01_network_architecture.md, section 1; docs/project/ANN_model_dossier/02_neuron_model.md, docs/project/ANN_model_dossier/03_synapse_model.md for the content of the groups
@@ -2583,7 +2824,10 @@ otherwise.
 number of distinct gap-junction pairs (doubtful)
 
 ```text
-Number of distinct unordered pairs {i, j} in the lists (I, J).
+Number of distinct unordered pairs {i, j} in the lists (I, J). It is called in
+Neuronal mode too, where the count is not shown. The figure code of
+HPC_single_run.py repeats the count inline, twice; these copies are not
+registered.
 ```
 
 ### STA-ISICV-01
@@ -2603,8 +2847,9 @@ kept links, and SIC pairs per neuron (doubtful)
 ```text
 n_gj = len(GJ_i) (each direction counted), n_stoa = len(StoA_i), n_viable =
 len(StoA_viable_i) (len(StoA_i) if absent), n_sic = len(SIC_i); SIC pairs per
-neuron = n_sic / max(Nn, 1). The text summary also prints the receptor-rule
-label.
+neuron = n_sic / max(Nn, 1). run_summary.txt has the counts in both modes (0 in
+Neuronal mode); the message of _log_topology has them only when there are
+astrocytes. The sweep writes the same counts in STA-TOPO.
 ```
 
 - Stated in: specs/SPEC.md Blocks 8, 12 (counts)
@@ -2630,7 +2875,7 @@ Mean firing rate in Hz = len(spk_N_t) / (T * max(Nn, 1)), T = simtime in s.
 ```
 
 - Stated in: docs/project/ANN_model_dossier/06_virtual_MEA_readout.md, section 2 (R1, for the sweep)
-- Mirrors: STA-RATE
+- Mirrors: STA-RATE, STA-NRATE
 
 ### STA-NRATE-01
 
@@ -2639,9 +2884,10 @@ Rate of each neuron
 ```text
 _counts[i] = number of spikes of neuron i, i = 0..Nn-1, zeros included; _rates
 = _counts / _T_sim in Hz, _T_sim = simtime in s; _mu_rate = mean of _rates.
+_mu_rate equals the mean_FR_Hz of STA-RATE, by another formula.
 ```
 
-- Mirrors: STA-RATE
+- Mirrors: STA-RATE, STA-MFRN
 
 ### STA-NSPK-01
 
@@ -2688,9 +2934,11 @@ _mu_rate is not > 0.
 Spike trains taken from a run
 
 ```text
-spk_N_t, spk_A_t = event times of Spike_monitor_N, Spike_monitor_A in s as
-float32; spk_N_i, spk_A_i = indices as int32; empty astrocyte arrays when
-SpikesA is None (Neuronal mode).
+After each run: spk_N_t, spk_A_t = event times of Spike_monitor_N,
+Spike_monitor_A in s as float32; spk_N_i, spk_A_i = indices as int32; empty
+astrocyte arrays when SpikesA is None (Neuronal mode). SpikeMonitor records in
+the slot thresholds, just after the threshold test of the same step, with t the
+start of that step.
 ```
 
 - Stated in: docs/project/ANN_model_dossier/06_virtual_MEA_readout.md section 1
@@ -2701,10 +2949,11 @@ SpikesA is None (Neuronal mode).
 Counts and realised connection density of the topology
 
 ```text
-n_synapses = len(S_i); n_gj_links = len(GJ_i); n_stoa_links = len(StoA_i);
-n_stoa_viable = len(StoA_viable_i) (len(StoA_i) if absent); n_sic_pairs =
-len(SIC_i), Full mode only; p_eff_actual = n_synapses / max(Nn * (Nn - 1), 1).
-Na_eff = args.Na in Full mode, otherwise 0.
+n_synapses = len(S_i); n_gj_links = len(GJ_i) (each direction counted);
+n_stoa_links = len(StoA_i); n_stoa_viable = len(StoA_viable_i) (len(StoA_i) if
+absent); n_sic_pairs = len(SIC_i), Full mode only; p_eff_actual = n_synapses /
+max(Nn * (Nn - 1), 1). Na_eff = args.Na in Full mode, otherwise 0. The single
+run writes the ratio in STA-PEFF and the counts in STA-LINKS.
 ```
 
 - Mirrors: STA-PEFF, STA-LINKS
@@ -2714,8 +2963,11 @@ Na_eff = args.Na in Full mode, otherwise 0.
 population rate in time bins (doubtful)
 
 ```text
-bins = np.arange(0, simtime_s + bin_s, bin_s); rate = counts / (bin_s *
-max(n_units, 1)) in Hz, at the bin centres t_c (s).
+bins = np.arange(0, simtime_s + bin_s, bin_s); counts = histogram of the event
+times spk_t (s) over bins; rate = counts / (bin_s * max(n_units, 1)) in Hz, at
+the bin centres t_c (s). n_units is Nn for neurons and Na for astrocytes; bin_s
+(s) is the argument each of the two callers writes. The last bin can extend
+beyond simtime_s and is divided by the full bin_s.
 ```
 
 ### SWP-ARGAST-01
@@ -2785,10 +3037,12 @@ C times umole, set through run_args on Astrocyte, for each run.
 Choice of the astrocyte model and build of the astrocytes
 
 ```text
-astro_kw = astro_model_kwargs(astro_set, astro_exo_flux), the two read from cli
-with defaults ASTRO_SET_DEFAULT, ASTRO_EXO_FLUX_DEFAULT. (Astro, GJ) =
-Astrocyte_Group(cli['Na'], 'Full', seed_astro=net_seeds['seed_ic_astro'],
-ics='steady', connections=[GJ_i, GJ_j], **astro_kw).
+astro_kw = astro_model_kwargs(astro_set, astro_exo_flux) (REG-ASTRO), the two
+read from cli with defaults ASTRO_SET_DEFAULT, ASTRO_EXO_FLUX_DEFAULT; this
+first part runs in Neuronal mode too, where only its ValueError can have an
+effect. Full mode: (Astro, GJ) = Astrocyte_Group(cli['Na'], 'Full',
+seed_astro=net_seeds['seed_ic_astro'], ics='steady', connections=[GJ_i, GJ_j],
+**astro_kw).
 ```
 
 - Stated in: specs/SPEC.md Block 29
@@ -2811,9 +3065,11 @@ Synapse_to_astro in the other direction.
 Per-neuron bias pattern
 
 ```text
-bias_unit = rand() - 0.5 for each neuron, rand() ~ Uniform[0,1): one draw per
-neuron, dimensionless, made in the binary before the run and constant during
-it.
+bias_unit = rand() - 0.5 for each neuron, dimensionless; rand() ~ Uniform[0,1)
+from Brian2's generator in the binary, seeded with seed_build (RNG-NET). One
+draw per neuron by this statement, made before the run and constant during it;
+it overwrites the library's own draw (NEU-BIAS), made just before from the same
+stream. The stream gives V(0), then the draw of NEU-BIAS, then this one.
 ```
 
 - Stated in: specs/SPEC.md Block 11; docs/project/ANN_model_dossier/02_neuron_model.md section 2
@@ -2830,7 +3086,10 @@ pmf, U ~ Uniform[0,1); while U > cdf and k < n: k = k + 1, pmf = pmf * ((n - k
 + 1)/k) * r, cdf = cdf + pmf; result k. Three implementations: Python
 (_binom_py, q ** n, np.random.rand), Cython and C++ (n a C int, q^n by a loop
 of n products, Brian2's rand, result as double); the cpp_standalone device runs
-the C++ one.
+the C++ one. U comes from Brian2's generator in the binary, which follows the
+run seed (RNG-RESEED, RNG-APPLY). n and p are the arguments that SYN-NAR gives,
+computed in the slot before_start of each step from the state left by the step
+before.
 ```
 
 - Stated in: specs/SPEC.md Blocks 8, 27 and section 8; docs/project/ANN_model_dossier/03_synapse_model.md section 1
@@ -2853,7 +3112,10 @@ Brian2 standalone device, one build per worker and topology
 ```text
 Brian2 device cpp_standalone, build_on_run=False, directory=worker_scratch,
 reinit(), activate(build_on_run=False); start_scope(). After all objects are
-added: net.run(simtime), device.build(run=False), once per worker and topology.
+added: net.run(simtime), device.build(run=False, directory=None): the project
+is written and compiled in a new temporary folder (tempfile.mkdtemp in Brian2
+2.10.1), not in worker_scratch, which only set_device receives; once per worker
+and topology. In the single run the last two calls are in RUN-TIME.
 ```
 
 - Stated in: docs/project/ANN_model_dossier/00_README_index.md section 5
@@ -2864,7 +3126,8 @@ added: net.run(simtime), device.build(run=False), once per worker and topology.
 Time step
 
 ```text
-defaultclock.dt = 0.05 ms.
+defaultclock.dt = the time step written in this line, in ms: the step of every
+object without a clock of its own.
 ```
 
 - Stated in: docs/project/ANN_model_dossier/00_README_index.md section 5
@@ -2902,7 +3165,9 @@ Objects of the network
 ```text
 Full: the network holds N, S, Astro, GJ, GT, StoA, AtoS, SIC, and the spike
 monitors SpikesN of N and SpikesA of Astro. Neuronal: N, S, SpikesN; SpikesA =
-None, n_sic_pairs = 0. No schedule is set here.
+None, n_sic_pairs = 0. In both modes the run-seed holder is added afterwards
+(RNG-INST). No schedule is set here. The spikes that the monitors hold are read
+in STA-SPIKES.
 ```
 
 - Mirrors: RUN-NET, REC-SPK
@@ -2916,11 +3181,12 @@ Call that builds neurons and synapses
 Simulated_network=cli['mode'], Decay_type='Double_exp',
 synapse_type='facilitating', conn_prob_=conn_prob,
 seed_neu=net_seeds['seed_ic_neuron'], seed_syn=net_seeds['seed_ic_synapse'],
-connections=[S_i, S_j], Binomial_fun, syn_positions).
+connections=[S_i, S_j], Binomial_fun, syn_positions). sic is not passed: the
+library's default applies (on in Full mode, SYN-SICON). conn_prob_ is not used
+for the wiring, the pairs being given.
 ```
 
 - Stated in: specs/SPEC.md Blocks 8, 11, 26
-- Label: ASYNC_RECEPTOR_SCHEME
 - Mirrors: RUN-NEUNT, RNG-ICS
 
 ### SWP-NWORK-01
@@ -3017,19 +3283,23 @@ gated Hill function of rule A
 
 ```text
 async_hill(nq, yr, n) = 0 if not (nq > 0.5); yr^n / (1 + yr^n) otherwise. nq,
-yr, n [1].
+yr, n [1]. Three implementations (Python, Cython, C++); the cpp_standalone
+device runs the C++ one. For nq > 0.5 it is the Hill factor that SYN-KAMPA and
+SYN-KNMDA write out, so that SYN-RAA and SYN-RAN give their increment at an
+asynchronous release; CPL-SICX has a factor of the same form.
 ```
 
 - Stated in: specs/SPEC.md Block 26
 - Label: ASYNC_RECEPTOR_SCHEME
-- Mirrors: SYN-KAMPA, SYN-KNMDA
+- Mirrors: SYN-KAMPA, SYN-KNMDA, SYN-RAA, SYN-RAN
 
 ### SYN-AMPA-01
 
 AMPA open fraction decay
 
 ```text
-dr_ampa/dt = -r_ampa / tau_decay_ampa; tau_decay_ampa = 5 ms (namespace)
+dr_ampa/dt = -r_ampa / tau_decay_ampa, r_ampa read at the start of the step;
+tau_decay_ampa [s] is a namespace constant
 ```
 
 - Stated in: docs/project/ANN_model_dossier/03_synapse_model.md section 3 (S7)
@@ -3041,7 +3311,8 @@ bouton positions copied onto the synapses (doubtful)
 ```text
 in the list branch, when there is at least one link and syn_positions is not
 None: x_syn of synapse k = syn_positions[k,0] um, y_syn of synapse k =
-syn_positions[k,1] um
+syn_positions[k,1] um. On the main path nothing reads x_syn and y_syn during
+the run.
 ```
 
 - Stated in: docs/project/ANN_model_dossier/01_network_architecture.md section 4
@@ -3051,7 +3322,8 @@ syn_positions[k,1] um
 depletion by synchronous release
 
 ```text
-x_S <- x_S - r_Sr
+x_S <- x_S - r_Sr, at each presynaptic spike; x_S after the state update of
+that step, r_Sr from SYN-REL
 ```
 
 - Stated in: docs/project/ANN_model_dossier/03_synapse_model.md section 1 (S2)
@@ -3073,7 +3345,8 @@ empty.
 facilitation at a presynaptic spike
 
 ```text
-usr <- usr + U_0 (1 - usr)
+usr <- usr + U_0 (1 - usr), at each presynaptic spike; usr after the state
+update of that step, U_0 from SYN-U0N or SYN-U0A
 ```
 
 - Stated in: docs/project/ANN_model_dossier/03_synapse_model.md section 1 (S2)
@@ -3084,7 +3357,9 @@ activated fraction of presynaptic receptors
 
 ```text
 dGamma_S/dt = O_G G_A_syn (1 - Gamma_S) - Omega_G Gamma_S. Gamma_S [1]; O_G
-[1/(mole s)]; G_A_syn [mole, read as a concentration]; Omega_G [1/s].
+[1/(mole s)]; G_A_syn [mole, read as a concentration]; Omega_G [1/s]. Gamma_S
+is read at the start of the step; G_A_syn is the sum taken at the start of the
+step, before the state updates (CPL-GASYN).
 ```
 
 - Stated in: docs/project/ANN_model_dossier/03_synapse_model.md section 4 (S12)
@@ -3094,7 +3369,8 @@ dGamma_S/dt = O_G G_A_syn (1 - Gamma_S) - Omega_G Gamma_S. Gamma_S [1]; O_G
 library value of the SIC conductance (doubtful)
 
 ```text
-g_sic = get_SICparam()['g_sic'] = 40.6 nS for every neuron, when sic is true
+g_sic = get_SICparam()['g_sic'] [S] for every neuron, when sic is true.
+Overwritten on the main path by run_args (REG-MSIC, SWP-ARGAST).
 ```
 
 - Stated in: specs/SPEC.md Block 12
@@ -3105,7 +3381,9 @@ g_sic = get_SICparam()['g_sic'] = 40.6 nS for every neuron, when sic is true
 AMPA current
 
 ```text
-I_ampa = g_ampa (V - E_ampa) r_ampa_tot [A]; g_ampa [S]; E_ampa = 0 mV
+I_ampa = g_ampa (V - E_ampa) r_ampa_tot [A]; g_ampa [S]; E_ampa [V] (namespace
+constant). In the state update of the neuron: V at the start of the step, split
+between A and B as NEU-INT says; r_ampa_tot from SYN-SUMA.
 ```
 
 - Stated in: docs/project/ANN_model_dossier/03_synapse_model.md section 3 (S10)
@@ -3116,7 +3394,9 @@ NMDA current with magnesium block
 
 ```text
 I_nmda = g_nmda (V - E_nmda) r_nmda_tot / (1 + exp(-0.062 V/mV)/3.57) [A];
-g_nmda [S]; E_nmda = 0 mV
+g_nmda [S]; E_nmda [V] (namespace constant). In the state update of the neuron:
+V at the start of the step, split between A and B as NEU-INT says; r_nmda_tot
+from SYN-SUMN.
 ```
 
 - Stated in: docs/project/ANN_model_dossier/03_synapse_model.md section 3 (S11)
@@ -3128,7 +3408,10 @@ numerical scheme of the synapse group
 
 ```text
 method exponential_euler, all differential equations clock-driven, state in
-float32. y(t+dt) = -B/A + (y + B/A) exp(A dt), A and B frozen at t.
+float32. y(t+dt) = -B/A + (y + B/A) exp(A dt) for dy/dt = A y + B, A and B
+frozen at the start of the step: every right-hand side reads the values at the
+start of the step, and nar the draw of this step. dt = defaultclock.dt, set by
+the drivers (RUN-DT, SWP-DT).
 ```
 
 - Stated in: docs/project/ANN_model_dossier/03_synapse_model.md section 8
@@ -3139,7 +3422,9 @@ slow inward current on the neuron
 
 ```text
 I_sic = g_sic (V - E_nmda) r_sic_tot / (1 + exp(-0.062 V/mV)/3.57) [A]; g_sic
-[S] per pair; r_sic_tot [1]
+[S] per pair; r_sic_tot [1]; E_nmda [V] (namespace constant). In the state
+update of the neuron: V at the start of the step, split between A and B as
+NEU-INT says; r_sic_tot is the sum taken at the start of the step (CPL-SICSM).
 ```
 
 - Stated in: specs/SPEC.md Block 12; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md section 4 (A12)
@@ -3151,7 +3436,8 @@ I_sic = g_sic (V - E_nmda) r_sic_tot / (1 + exp(-0.062 V/mV)/3.57) [A]; g_sic
 total synaptic current without the SIC
 
 ```text
-I_syn = I_ampa + I_nmda [A], inward negative
+I_syn = I_ampa + I_nmda [A], inward negative; evaluated inside the state update
+of the neuron, on the values at the start of the step
 ```
 
 - Stated in: specs/SPEC.md section 2; docs/project/ANN_model_dossier/02_neuron_model.md section 1 (N6)
@@ -3161,7 +3447,8 @@ I_syn = I_ampa + I_nmda [A], inward negative
 total synaptic current with the SIC
 
 ```text
-I_syn = I_ampa + I_nmda + I_sic [A], inward negative
+I_syn = I_ampa + I_nmda + I_sic [A], inward negative; evaluated inside the
+state update of the neuron, on the values at the start of the step
 ```
 
 - Stated in: specs/SPEC.md section 2 and Block 12; docs/project/ANN_model_dossier/02_neuron_model.md section 1 (N6)
@@ -3172,32 +3459,54 @@ I_syn = I_ampa + I_nmda + I_sic [A], inward negative
 AMPA increment at a presynaptic spike
 
 ```text
-r_ampa <- r_ampa + H (1 - r_ampa), H = (Y_S/EC50_ampa)^n_ampa / (1 +
-(Y_S/EC50_ampa)^n_ampa), Y_S after SYN-YSK
+at each presynaptic spike: r_ampa <- r_ampa + H (1 - r_ampa), H =
+(Y_S/EC50_ampa)^n_ampa / (1 + (Y_S/EC50_ampa)^n_ampa), Y_S after SYN-YSK,
+r_ampa after the state update and rule A (SYN-RAA) of that step
 ```
 
 - Stated in: docs/project/ANN_model_dossier/03_synapse_model.md section 3 (S8)
-- Mirrors: SYN-AHILL, SYN-KNMDA
+- Mirrors: SYN-AHILL, SYN-KNMDA, SYN-RAA, SYN-RAN
 
 ### SYN-KNMDA-01
 
 NMDA reservoir increment at a presynaptic spike
 
 ```text
-x_r_nmda <- x_r_nmda + H (1 - x_r_nmda), H = (Y_S/EC50_nmda)^n_nmda / (1 +
-(Y_S/EC50_nmda)^n_nmda), Y_S after SYN-YSK
+at each presynaptic spike: x_r_nmda <- x_r_nmda + H (1 - x_r_nmda), H =
+(Y_S/EC50_nmda)^n_nmda / (1 + (Y_S/EC50_nmda)^n_nmda), Y_S after SYN-YSK,
+x_r_nmda after the state update and rule A (SYN-RAN) of that step
 ```
 
 - Stated in: docs/project/ANN_model_dossier/03_synapse_model.md section 3 (S8)
-- Mirrors: SYN-AHILL, SYN-KAMPA
+- Mirrors: SYN-AHILL, SYN-KAMPA, SYN-RAA, SYN-RAN
+
+### SYN-MODE-01
+
+selection of the release model by the mode string
+
+```text
+Simulated_network == 'Neuronal': SYN-U0N, no Gamma_S; any other value, without
+a check: SYN-GAMMA and SYN-U0A. The other release equations are the same in
+both branches. Evaluated once, when the synapse group is built. The drivers
+pass --mode (Full or Neuronal).
+```
+
+- Stated in: docs/project/ANN_model_dossier/03_synapse_model.md section 1 (S2)
 
 ### SYN-NAR-01
 
 asynchronous quanta draw
 
 ```text
-nar = k/dt [1/s], k ~ Binomial( floor(x_S/x0), uar dt ), one draw per synapse
-per step, held over the step.
+nar = k/dt [1/s], k = Binomial_fun(int(floor(x_S/x0)), uar dt), a draw from
+Binomial(floor(x_S/x0), uar dt) by RNG-BINOM (single run) or SWP-BINOM (sweep);
+one per synapse per step, made in slot before_start from x_S and uar at the
+start of the step, held over the step. No random number is consumed when
+floor(x_S/x0) = 0 or uar dt <= 0 (k = 0), or uar dt >= 1 (k = floor(x_S/x0)).
+Generator and seed: Brian2's generator, reseeded in the binary by RNG-RESEED
+with the run seed (drawn by RNG-RUN in the sweep, given by --seed_run in a
+single run); in a single run without --seed_run it continues the stream seeded
+with seed_build (RNG-BUILD).
 ```
 
 - Stated in: docs/project/ANN_model_dossier/03_synapse_model.md section 1 (S3); specs/SPEC.md Blocks 26, 27
@@ -3207,8 +3516,9 @@ per step, held over the step.
 NMDA open fraction
 
 ```text
-dr_nmda/dt = (x_r_nmda - r_nmda) / tau_rise_nmda; tau_rise_nmda = 2 ms
-(namespace)
+dr_nmda/dt = (x_r_nmda - r_nmda) / tau_rise_nmda, both read at the start of the
+step (x_r_nmda is held at that value over the step); tau_rise_nmda [s] is a
+namespace constant
 ```
 
 - Stated in: docs/project/ANN_model_dossier/03_synapse_model.md section 3 (S7)
@@ -3218,7 +3528,8 @@ dr_nmda/dt = (x_r_nmda - r_nmda) / tau_rise_nmda; tau_rise_nmda = 2 ms
 NMDA reservoir decay
 
 ```text
-dx_r_nmda/dt = -x_r_nmda / tau_decay_nmda; tau_decay_nmda = 100 ms (namespace)
+dx_r_nmda/dt = -x_r_nmda / tau_decay_nmda, x_r_nmda read at the start of the
+step; tau_decay_nmda [s] is a namespace constant
 ```
 
 - Stated in: docs/project/ANN_model_dossier/03_synapse_model.md section 3 (S7)
@@ -3229,7 +3540,8 @@ library values written to the per-synapse parameters (doubtful)
 
 ```text
 p = params_Syn[p] for every synapse, p in {EC50_ampa, EC50_nmda, n_ampa,
-n_nmda, x0, Y_T, O_G, Omega_G}, when len(S) > 0.
+n_nmda, x0, Y_T, O_G, Omega_G}, when len(S) > 0. Overwritten on the main path
+by run_args (REG-MSYN, SWP-ARGNEU), except n_ampa, n_nmda and Y_T.
 ```
 
 - Stated in: docs/project/ANN_model_dossier/03_synapse_model.md section 5
@@ -3241,7 +3553,9 @@ order and timing of the presynaptic-spike code
 ```text
 on_pre = [U_0; usr; r_Sr; x_S; uar] then [Y_S; Y_A] then [r_ampa; x_r_nmda], in
 this order, at each spike of the presynaptic neuron, in the step of the spike
-(no delay argument); on_post = None.
+(no delay argument): slot synapses, after the state updates, rule A and the
+threshold test, before the reset; each statement reads what the ones before it
+left. on_post = None.
 ```
 
 - Stated in: docs/project/ANN_model_dossier/03_synapse_model.md section 1 (S2) and section 8; specs/SPEC.md Block 26
@@ -3252,11 +3566,14 @@ rule A on AMPA
 
 ```text
 every step: r_ampa <- r_ampa + async_hill(nar dt, Y_S/EC50_ampa, n_ampa) (1 -
-r_ampa)
+r_ampa), with nar the draw of this step (SYN-NAR), Y_S and r_ampa after the
+state update of this step (SYN-RASLOT). This is the increment of SYN-KAMPA at
+an asynchronous release.
 ```
 
 - Stated in: specs/SPEC.md Block 26 (H2)
 - Label: ASYNC_RECEPTOR_SCHEME
+- Mirrors: SYN-AHILL, SYN-KAMPA, SYN-KNMDA, SYN-RAN
 
 ### SYN-RAN-01
 
@@ -3264,18 +3581,22 @@ rule A on the NMDA reservoir
 
 ```text
 every step: x_r_nmda <- x_r_nmda + async_hill(nar dt, Y_S/EC50_nmda, n_nmda) (1
-- x_r_nmda)
+- x_r_nmda), with nar the draw of this step (SYN-NAR), Y_S and x_r_nmda after
+the state update of this step (SYN-RASLOT). This is the increment of SYN-KNMDA
+at an asynchronous release.
 ```
 
 - Stated in: specs/SPEC.md Block 26 (H3)
 - Label: ASYNC_RECEPTOR_SCHEME
+- Mirrors: SYN-AHILL, SYN-KAMPA, SYN-KNMDA, SYN-RAA
 
 ### SYN-RAR-01
 
 asynchronous release rate of resource
 
 ```text
-r_Ar = x0 nar [1/s]
+r_Ar = x0 nar [1/s], nar the draw of this step (SYN-NAR); used in the state
+update of the step
 ```
 
 - Stated in: docs/project/ANN_model_dossier/03_synapse_model.md section 1 (S3)
@@ -3297,7 +3618,8 @@ synapses, before the threshold test and the presynaptic-spike code.
 synchronous release
 
 ```text
-r_Sr = usr x_S [1], with usr after SYN-FACIL and x_S before SYN-DEPL
+r_Sr = usr x_S [1], at each presynaptic spike, with usr after SYN-FACIL and x_S
+after the state update of that step and before SYN-DEPL
 ```
 
 - Stated in: docs/project/ANN_model_dossier/03_synapse_model.md section 1 (S2)
@@ -3307,9 +3629,10 @@ r_Sr = usr x_S [1], with usr after SYN-FACIL and x_S before SYN-DEPL
 rule that turns the SIC on
 
 ```text
-sic = None -> (Simulated_network == "Full"); sic must be None, True or False;
-sic = True with any other network raises ValueError. The result selects
-SYN-ISYNF + SYN-ISIC or SYN-ISYN.
+sic = None -> (Simulated_network == "Full"); sic must be None or equal to True
+or False (else ValueError); sic = True with any other network raises
+ValueError. The result selects SYN-ISYNF + SYN-ISIC or SYN-ISYN, and whether
+SYN-GSICD is applied.
 ```
 
 - Stated in: specs/SPEC.md Block 12
@@ -3321,7 +3644,9 @@ sum of AMPA open fractions on the neuron
 
 ```text
 r_ampa_tot of neuron i = sum of r_ampa over the synapses whose postsynaptic
-neuron is i [1]
+neuron is i [1]; taken at each step before the state updates of neurons and
+synapses (slot groups, order -1), so on the values at the start of the step:
+the increments of a step reach the neuron in the next one.
 ```
 
 - Stated in: docs/project/ANN_model_dossier/03_synapse_model.md section 3 (S9)
@@ -3332,7 +3657,8 @@ sum of NMDA open fractions on the neuron
 
 ```text
 r_nmda_tot of neuron i = sum of r_nmda over the synapses whose postsynaptic
-neuron is i [1]
+neuron is i [1]; taken at each step before the state updates of neurons and
+synapses (slot groups, order -1), so on the values at the start of the step.
 ```
 
 - Stated in: docs/project/ANN_model_dossier/03_synapse_model.md section 3 (S9)
@@ -3342,7 +3668,8 @@ neuron is i [1]
 release increment modulated by the astrocyte
 
 ```text
-U_0 = (1 - Gamma_S) U_0_sr + alpha_syn Gamma_S [1]
+U_0 = (1 - Gamma_S) U_0_sr + alpha_syn Gamma_S (local to the spike code) [1],
+at each presynaptic spike, Gamma_S after the state update of that step
 ```
 
 - Stated in: docs/project/ANN_model_dossier/03_synapse_model.md section 1 (S2) and section 4
@@ -3352,7 +3679,7 @@ U_0 = (1 - Gamma_S) U_0_sr + alpha_syn Gamma_S [1]
 release increment without astrocytes
 
 ```text
-U_0 = U_0_sr (local to the spike code) [1]
+U_0 = U_0_sr (local to the spike code) [1], at each presynaptic spike
 ```
 
 - Stated in: docs/project/ANN_model_dossier/03_synapse_model.md section 1 (S2)
@@ -3362,7 +3689,8 @@ U_0 = U_0_sr (local to the spike code) [1]
 decay of the asynchronous release rate
 
 ```text
-duar/dt = -uar Omega_f_ar. uar, Omega_f_ar [1/s].
+duar/dt = -uar Omega_f_ar, uar read at the start of the step. uar, Omega_f_ar
+[1/s].
 ```
 
 - Stated in: docs/project/ANN_model_dossier/03_synapse_model.md section 1 (S1)
@@ -3372,7 +3700,8 @@ duar/dt = -uar Omega_f_ar. uar, Omega_f_ar [1/s].
 increment of the asynchronous rate at a spike
 
 ```text
-uar <- uar + U_0_ar (Umax - uar). U_0_ar [1]; Umax [1/s].
+uar <- uar + U_0_ar (Umax - uar), at each presynaptic spike; uar after the
+state update of that step. U_0_ar [1]; Umax [1/s].
 ```
 
 - Stated in: docs/project/ANN_model_dossier/03_synapse_model.md section 1 (S2)
@@ -3382,7 +3711,8 @@ uar <- uar + U_0_ar (Umax - uar). U_0_ar [1]; Umax [1/s].
 decay of the synchronous release probability
 
 ```text
-dusr/dt = -Omega_f_sr usr. usr [1]; Omega_f_sr [1/s].
+dusr/dt = -Omega_f_sr usr, usr read at the start of the step. usr [1];
+Omega_f_sr [1/s].
 ```
 
 - Stated in: docs/project/ANN_model_dossier/03_synapse_model.md section 1 (S1)
@@ -3392,7 +3722,9 @@ dusr/dt = -Omega_f_sr usr. usr [1]; Omega_f_sr [1/s].
 initial resource
 
 ```text
-x_S(0) = 1 for every synapse, when len(S) > 0
+when len(S) > 0: x_S(0) = 1 for every synapse. The states that no line sets on
+the main path (usr, uar, Y_S, Y_A, r_ampa, x_r_nmda, r_nmda, and in Full mode
+Gamma_S) start at Brian2's 0.
 ```
 
 ### SYN-XS-01
@@ -3400,7 +3732,9 @@ x_S(0) = 1 for every synapse, when len(S) > 0
 available glutamate resource
 
 ```text
-dx_S/dt = Omega_d (1 - x_S) - r_Ar. x_S [1]; Omega_d, r_Ar [1/s].
+dx_S/dt = Omega_d (1 - x_S) - r_Ar. x_S [1]; Omega_d, r_Ar [1/s]. x_S is read
+at the start of the step; r_Ar holds the quanta drawn in this step (SYN-RAR,
+SYN-NAR).
 ```
 
 - Stated in: docs/project/ANN_model_dossier/03_synapse_model.md section 1 (S1)
@@ -3410,20 +3744,27 @@ dx_S/dt = Omega_d (1 - x_S) - r_Ar. x_S [1]; Omega_d, r_Ar [1/s].
 slow spillover glutamate: clearance and asynchronous source
 
 ```text
-dY_A/dt = -Omega_Aclear Y_A + rho Y_T r_Ar. Omega_Aclear [1/s] = 33.3 /s.
+dY_A/dt = -Omega_Aclear Y_A + rho Y_T r_Ar. Y_A, Y_T [mole in the code, read as
+concentration]; Omega_Aclear [1/s]; rho [1]. Y_A is read at the start of the
+step; r_Ar holds the quanta drawn in this step. Also integrated in Neuronal
+mode, where nothing reads Y_A.
 ```
 
 - Stated in: docs/project/ANN_model_dossier/03_synapse_model.md section 2 (S5)
+- Mirrors: SYN-YS
 
 ### SYN-YAK-01
 
 synchronous release into the spillover pool
 
 ```text
-Y_A <- Y_A + rho Y_T r_Sr
+Y_A <- Y_A + rho Y_T r_Sr, at each presynaptic spike; Y_A after the state
+update of that step, r_Sr from SYN-REL. Also executed in Neuronal mode, where
+nothing reads Y_A.
 ```
 
 - Stated in: docs/project/ANN_model_dossier/03_synapse_model.md section 2 (S5)
+- Mirrors: SYN-YSK
 
 ### SYN-YS-01
 
@@ -3431,20 +3772,24 @@ fast cleft glutamate: clearance and asynchronous source
 
 ```text
 dY_S/dt = -Omega_c Y_S + rho Y_T r_Ar. Y_S, Y_T [mole in the code, read as
-concentration]; Omega_c [1/s] = 500 /s; rho [1].
+concentration]; Omega_c [1/s]; rho [1]. Y_S is read at the start of the step;
+r_Ar holds the quanta drawn in this step.
 ```
 
 - Stated in: docs/project/ANN_model_dossier/03_synapse_model.md section 2 (S4); specs/SPEC.md Block 26 (H1)
+- Mirrors: SYN-YA
 
 ### SYN-YSK-01
 
 synchronous release into the fast cleft pool
 
 ```text
-Y_S <- Y_S + rho Y_T r_Sr
+Y_S <- Y_S + rho Y_T r_Sr, at each presynaptic spike; Y_S after the state
+update of that step, r_Sr from SYN-REL
 ```
 
 - Stated in: docs/project/ANN_model_dossier/03_synapse_model.md section 2 (S4)
+- Mirrors: SYN-YAK
 
 ### TOP-APOS-01
 
@@ -3452,7 +3797,7 @@ astrocyte positions
 
 ```text
 A_pos[a] = (x, y), each ~ Uniform[0, c_max) um, independent; one (Na, 2) array
-drawn from rng_a.
+drawn from rng_a, seeded with seed_astro (RNG-TOPO).
 ```
 
 - Stated in: docs/project/ANN_model_dossier/01_network_architecture.md, section 2
@@ -3487,10 +3832,10 @@ bouton (S_x_syn[k], S_y_syn[k]) = post_pos - unit_vec * distance, in um: at
 bouton distance: rejection within the pre-post segment
 
 ```text
-distance = _sample_distance() + displ_bias (um); drawn again while distance >
-vec_length, at most MAX_TRIES = 50 draws in all; if still distance >
-vec_length: distance = 0.5 * vec_length. vec_length is the distance between the
-two somata.
+distance = _sample_distance() + displ_bias (um), _sample_distance being the
+draw of TOP-PDIST from rng_s; drawn again while distance > vec_length, at most
+MAX_TRIES draws in all; if still distance > vec_length: distance = 0.5 *
+vec_length. vec_length is the distance between the two somata.
 ```
 
 - Stated in: docs/project/ANN_model_dossier/01_network_architecture.md, section 4
@@ -3502,8 +3847,9 @@ mode rule on the astrocyte number and arguments of the topology (doubtful)
 ```text
 (args.Nn, args.Na) = resolve_population_from_density(args.Nn, args.Na,
 args.c_max, density, density_astro); then build_topology with Na = args.Na if
-args.mode == 'Full' else 0 and every other argument the option of the same
-name.
+args.mode == 'Full' else 0, syn_prob_csv = the table of TOP-PSRC, and every
+other argument the option of the same name. The sweep writes the two calls
+apart: SWP-TOPO (build_topology) and SWP-POP (populations).
 ```
 
 - Mirrors: SWP-POP, SWP-TOPO
@@ -3513,9 +3859,9 @@ name.
 distance-independent neuron-to-neuron wiring
 
 ```text
-conn_rule 'flat': draw[i, j] ~ Uniform[0,1), one Nn x Nn matrix from rng_s;
-draw[i, i] = 1; a synapse from i (pre) to j (post) exists iff draw[i, j] <
-conn_prob; pairs listed row by row.
+conn_rule 'flat': draw[i, j] ~ Uniform[0,1), one Nn x Nn matrix from rng_s,
+seeded with seed_synapse (RNG-TOPO); draw[i, i] = 1; a synapse from i (pre) to
+j (post) exists iff draw[i, j] < conn_prob; pairs listed row by row.
 ```
 
 - Stated in: docs/project/ANN_model_dossier/01_network_architecture.md, section 3
@@ -3525,10 +3871,11 @@ conn_prob; pairs listed row by row.
 astrocyte contact gate
 
 ```text
-stoa_gate_p outside [0, 1] raises ValueError (in both modes). StoA_viable_i,
-StoA_viable_j = the links before the gate. If stoa_gate_p < 1 and there is a
-link: each link is kept iff U < stoa_gate_p, U ~ Uniform[0,1) from rng_g,
-independently; stoa_gate_p = 1: no draw, all kept.
+stoa_gate_p outside [0, 1] raises ValueError (checked in both modes; the rest
+runs in Full mode only). StoA_viable_i, StoA_viable_j = the links before the
+gate. If stoa_gate_p < 1 and there is a link: each link is kept iff U <
+stoa_gate_p, U ~ Uniform[0,1), independent, from rng_g, seeded by RNG-GATE;
+stoa_gate_p = 1: no draw, all kept.
 ```
 
 - Stated in: specs/SPEC.md Block 8; docs/project/ANN_model_dossier/01_network_architecture.md, section 5
@@ -3574,7 +3921,7 @@ neuron positions
 
 ```text
 N_pos[i] = (x, y), each ~ Uniform[0, c_max) um, independent; one (Nn, 2) array
-drawn from rng_n.
+drawn from rng_n, seeded with seed_neuron (RNG-TOPO).
 ```
 
 - Stated in: docs/project/ANN_model_dossier/01_network_architecture.md, section 2
@@ -3587,7 +3934,8 @@ normalised distribution of bouton distances
 ```text
 normalised = Syn_prob / sum(Syn_prob) over the rows of the table; a sum <= 0
 raises ValueError. A distance (um) is drawn from the Radius_val of the rows
-with normalised > 0, with these probabilities, by rng_s.choice.
+with normalised > 0, with these probabilities, by rng_s.choice; rng_s is seeded
+with seed_synapse (RNG-TOPO).
 ```
 
 - Stated in: docs/project/ANN_model_dossier/01_network_architecture.md, section 4
@@ -3610,7 +3958,8 @@ synapse-to-astrocyte link, Gaussian acceptance
 ```text
 Full mode, topology_mode 'distance': for each astrocyte aj and each bouton at
 distance d <= stoa_cutoff (um), the link is accepted iff U < exp(-d^2 / (2 *
-stoa_sigma^2)), U ~ Uniform[0,1) from rng_s. A synapse may have several
+stoa_sigma^2)), U ~ Uniform[0,1) from rng_s, seeded with seed_synapse
+(RNG-TOPO), after the wiring and bouton draws. A synapse may have several
 astrocytes.
 ```
 
@@ -3644,9 +3993,11 @@ in both topology modes; the rule is in ASD_fun_BD_cpp.sic_pairs.
 number of astrocytes from the areal density or the ratio
 
 ```text
-If density > 0: Na_out = max(0, round(density_astro * area_mm2)) when
-density_astro is given and > 0 (astrocytes/mm^2); otherwise Na_out = max(0,
-round(Nn_out * (Na / Nn))) when Nn > 0; otherwise unchanged.
+Entered only with --density given and > 0. Na_out = max(0, round(density_astro
+* area_mm2)) when density_astro is given and > 0 (astrocytes/mm^2); otherwise
+Na_out = max(0, round(Nn_out * (Na / Nn))) when Nn > 0; otherwise unchanged;
+round to the nearest integer with halves to even. Full mode uses the result; in
+Neuronal mode it is computed and not used.
 ```
 
 - Stated in: docs/project/ANN_model_dossier/01_network_architecture.md, section 2
@@ -3657,24 +4008,12 @@ number of neurons from the areal density
 
 ```text
 area_mm2 = (c_max / 1000)^2, c_max in um. If density is given and > 0
-(neurons/mm^2): Nn_out = max(1, round(density * area_mm2)); otherwise Nn_out =
-Nn. Na_out starts as Na.
+(neurons/mm^2): Nn_out = max(1, round(density * area_mm2)), round to the
+nearest integer with halves to even; otherwise Nn_out = Nn. Na_out starts as
+Na.
 ```
 
 - Stated in: docs/project/ANN_model_dossier/01_network_architecture.md, section 2
-
-### TOP-VPOLY-01
-
-finite Voronoi polygons clipped to the arena (doubtful)
-
-```text
-Infinite Voronoi regions are closed: each open ridge is extended along its
-bisector, away from the mean of the points (center), by radius (both callers
-pass 4 * c_max, um); the vertices of such a region are ordered by angle about
-their mean. The polygon is clipped to the rectangle [xmin, xmax] x [ymin, ymax]
-(Sutherland-Hodgman, edges left, right, bottom, top); None when nothing is
-left.
-```
 
 ### TOP-WEIB-01
 
@@ -3684,7 +4023,9 @@ distance-dependent wiring: call of the library kernel
 conn_rule 'weibull': (S_i, S_j) = weibull_connections(N_pos, p0=p0_conn,
 d0=d0_conn, beta=beta_conn, c_max=c_max, seed=seed_synapse,
 periodic=conn_periodic), d0 in um; the kernel is in
-ASD_fun_BD_cpp.weibull_connections.
+ASD_fun_BD_cpp.weibull_connections. Its uniform draws (NET-WBDRAW) come from a
+generator of its own, default_rng(seed_synapse), the seed of rng_s too
+(RNG-TOPO).
 ```
 
 - Stated in: docs/project/ANN_model_dossier/01_network_architecture.md, section 3
@@ -3693,279 +4034,283 @@ ASD_fun_BD_cpp.weibull_connections.
 
 | Code | Date | Commit | Decision | Block | What changed from the previous revision, and why | Evidence | Results produced with it |
 |---|---|---|---|---|---|---|---|
-| AIC-ASREF-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
+| AIC-ASREF-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, R5, SPEC Block 31 item 12 g) |  |
 | AIC-DCA-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| AIC-DCYC-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| AIC-DDRV-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| AIC-DEXO-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
+| AIC-DCYC-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, R12, SPEC Block 31 item 12 e) |  |
+| AIC-DDRV-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, SPEC Block 31 item 12 c) |  |
+| AIC-DEXO-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, SPEC Block 31 item 12 b, c) |  |
 | AIC-DGAMA-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
 | AIC-DHGAT-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
 | AIC-DHINF-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| AIC-DINT-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
+| AIC-DINT-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, SPEC Block 31 item 12 e) |  |
 | AIC-DIP3-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
 | AIC-DMINF-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| AIC-DOSC-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
+| AIC-DOSC-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, SPEC Block 31 item 12 e) |  |
 | AIC-DPAR-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
 | AIC-DQ2-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
 | AIC-DSTAT-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
 | AIC-DTAUH-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| AIC-DTRGH-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| AIC-DUNIT-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
+| AIC-DTRGH-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, R12) |  |
+| AIC-DUNIT-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, R1, R2) |  |
 | AIC-FIXPT-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
 | AIC-GA0-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| AIC-GLREF-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| AIC-JIT-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| AIC-LINK-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| AIC-PHASE-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| AIC-PHIDX-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| AIC-QCA-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| AIC-QGAMA-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| AIC-QHGAT-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| AIC-QHINF-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| AIC-QINT-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| AIC-QIP3-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| AIC-QMINF-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| AIC-QQ2-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| AIC-QTAUH-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| AIC-QUNIT-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| AIC-STEAD-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| AIC-XAJIT-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| AST-CA-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| AST-EVRF-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| AST-EVTH-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| AST-EXO-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| AST-GAMMA-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| AST-GJFLX-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| AST-GJLNK-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
+| AIC-GLREF-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, R5) |  |
+| AIC-JIT-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, R4, R13, R15) |  |
+| AIC-LINK-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, R3, R16, SPEC Block 31 item 12 e) |  |
+| AIC-PHASE-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, R15, SPEC Block 31 item 12 g) |  |
+| AIC-PHIDX-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, R17) |  |
+| AIC-QCA-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, SPEC Block 31 item 12 b) |  |
+| AIC-QGAMA-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, SPEC Block 31 item 12 b) |  |
+| AIC-QHGAT-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, SPEC Block 31 item 12 b) |  |
+| AIC-QHINF-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, SPEC Block 31 item 12 b) |  |
+| AIC-QINT-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, R4, SPEC Block 31 item 12 e) |  |
+| AIC-QIP3-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, SPEC Block 31 item 12 b) |  |
+| AIC-QMINF-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, SPEC Block 31 item 12 b) |  |
+| AIC-QQ2-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, SPEC Block 31 item 12 b) |  |
+| AIC-QTAUH-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, SPEC Block 31 item 12 b) |  |
+| AIC-QUNIT-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, R1, R2, SPEC Block 31 item 12 b) |  |
+| AIC-STEAD-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, R4) |  |
+| AIC-XAJIT-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, R15, SPEC Block 31 item 12 g) |  |
+| AST-CA-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, SPEC Block 31 item 12 g) |  |
+| AST-EVRF-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, R5, SPEC Block 31 item 12 c) |  |
+| AST-EVTH-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, R16, SPEC Block 31 item 12 c, e, g) |  |
+| AST-EXO-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, R11, SPEC Block 31 item 12 b, c, g) |  |
+| AST-GAMMA-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, R9, SPEC Block 31 item 12 c, g) |  |
+| AST-GJFLX-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, SPEC Block 31 item 12 c, g) |  |
+| AST-GJLNK-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, R10) |  |
 | AST-GJNUM-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| AST-GJSUM-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| AST-HGATE-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| AST-HINF-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| AST-IP3-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| AST-MINF-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| AST-NUM-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| AST-POS-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| AST-Q2-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| AST-TAUH-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
+| AST-GJSUM-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, R6) |  |
+| AST-HGATE-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, SPEC Block 31 item 12 g) |  |
+| AST-HINF-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, SPEC Block 31 item 12 g) |  |
+| AST-IP3-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, SPEC Block 31 item 12 g) |  |
+| AST-MINF-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, SPEC Block 31 item 12 g) |  |
+| AST-NUM-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, SPEC Block 31 item 12 e, g) |  |
+| AST-PDEF-01 | 2026-12-24 | 38584b3 | D-062 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, R14, SPEC Block 31 item 12 i) |  |
+| AST-POS-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, R15, SPEC Block 31 item 12 g) |  |
+| AST-Q2-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, SPEC Block 31 item 12 g) |  |
+| AST-TAUH-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, SPEC Block 31 item 12 g) |  |
 | CPL-ASLNK-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
 | CPL-ASNUM-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| CPL-GASYN-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| CPL-MEDC-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
+| CPL-GASYN-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, R6) |  |
+| CPL-MEDC-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, SPEC Block 31 item 12 g) |  |
 | CPL-SALNK-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
 | CPL-SICI0-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
 | CPL-SICLK-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| CPL-SICNM-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| CPL-SICR-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| CPL-SICSM-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| CPL-SICX-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| CPL-SPILL-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| CPL-YEXT-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| GLT-CLINK-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| GLT-DEP-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| GLT-GA-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| GLT-NUM-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| GLT-REL-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| GLT-RFR-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| GLT-THR-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| GLT-XA-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| KEEP-ABORT-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| KEEP-CRASH-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| KEEP-DISC-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| KEEP-MIXAST-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
+| CPL-SICNM-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, R7) |  |
+| CPL-SICR-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, R16, SPEC Block 31 item 12 e, g) |  |
+| CPL-SICSM-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, R6) |  |
+| CPL-SICX-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, R16, SPEC Block 31 item 12 e, g) |  |
+| CPL-SPILL-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, R16, SPEC Block 31 item 12 e, g) |  |
+| CPL-YEXT-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, SPEC Block 31 item 12 g) |  |
+| GLT-CLINK-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, SPEC Block 31 item 12 g) |  |
+| GLT-DEP-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, SPEC Block 31 item 12 g) |  |
+| GLT-GA-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, R16, SPEC Block 31 item 12 e, g) |  |
+| GLT-NUM-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, R8, SPEC Block 31 item 12 g) |  |
+| GLT-PDEF-01 | 2026-12-24 | 38584b3 | D-062 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, R14, SPEC Block 31 item 12 i) |  |
+| GLT-REL-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, R16, SPEC Block 31 item 12 e, g) |  |
+| GLT-RFR-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, R5, SPEC Block 31 item 12 c) |  |
+| GLT-THR-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, R16, SPEC Block 31 item 12 c, e, g) |  |
+| GLT-XA-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md, R16, SPEC Block 31 item 12 e, g) |  |
+| KEEP-ABORT-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item 12, rule e) |  |
+| KEEP-CRASH-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_sweep.md, S17) |  |
+| KEEP-DISC-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_sweep.md, S7) |  |
+| KEEP-MIXAST-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item 12, rule b) |  |
 | KEEP-NONFIN-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| KEEP-OLDMAN-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
+| KEEP-OLDMAN-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_sweep.md, S16; specs/SPEC.md Block 31, item 12, rule b) |  |
 | KEEP-SEED-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
 | KEEP-TOPO-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| NET-GJBID-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| NET-GJCAP-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| NET-GJDEG-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| NET-GJVOR-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| NET-SICCAP-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
+| NET-GJBID-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_network_and_whole.md, N5) |  |
+| NET-GJCAP-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_network_and_whole.md, N5, rule e of SPEC Block 31, item 12) |  |
+| NET-GJDEG-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_network_and_whole.md, N2, N5) |  |
+| NET-GJVOR-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_network_and_whole.md, N5) |  |
+| NET-SICCAP-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_network_and_whole.md, N1, rule e of SPEC Block 31, item 12) |  |
 | NET-SICDEG-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
 | NET-SICTWO-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
 | NET-SICVOR-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| NET-STANN-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| NET-STCUT-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| NET-WBAUT-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| NET-WBDIST-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| NET-WBDRAW-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| NET-WBKERN-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| NET-WBWRAP-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| NET-XYLIB-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| NEU-BIAS-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| NEU-GA-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| NEU-GAINC-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
+| NET-STANN-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_network_and_whole.md, N5) |  |
+| NET-STCUT-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_network_and_whole.md, N5) |  |
+| NET-WBAUT-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_network_and_whole.md, N4) |  |
+| NET-WBDIST-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_network_and_whole.md, N4) |  |
+| NET-WBDRAW-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_network_and_whole.md, N4, rule g of SPEC Block 31, item 12) |  |
+| NET-WBKERN-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_network_and_whole.md, N4) |  |
+| NET-WBWRAP-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_network_and_whole.md, rule b of SPEC Block 31, item 12) |  |
+| NET-XYLIB-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_network_and_whole.md, rules b, g of SPEC Block 31, item 12) |  |
+| NEU-BIAS-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md, F4) |  |
+| NEU-GA-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md, Block 31 item 12 rules e and g) |  |
+| NEU-GAINC-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md, Block 31 item 12 rules e and g) |  |
 | NEU-GAINI-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| NEU-HOLD-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| NEU-INT-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| NEU-NOISE-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| NEU-PDEF-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| NEU-POS-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| NEU-REFR-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| NEU-RESET-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| NEU-THR-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| NEU-VINIT-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| NEU-VM-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| NEU-VSPAN-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| PRI-CONNP-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| PRI-DRAW-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
+| NEU-HOLD-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md, Block 31 item 12 rules e and g) |  |
+| NEU-INT-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md, F1) |  |
+| NEU-NOISE-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md, F2) |  |
+| NEU-PDEF-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md, F6, F8) |  |
+| NEU-POS-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md, F8) |  |
+| NEU-REFR-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md, F12) |  |
+| NEU-RESET-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md, Block 31 item 12 rules e and g) |  |
+| NEU-THR-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md, Block 31 item 12 rules e and g) |  |
+| NEU-VINIT-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md, F3) |  |
+| NEU-VM-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md, Block 31 item 12 rules e and g) |  |
+| NEU-VSPAN-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md, Block 31 item 12 rules e and g) |  |
+| PRI-CONNP-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_sweep.md, S12; specs/SPEC.md Block 31, item 12, rule g) |  |
+| PRI-DRAW-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_sweep.md, S6; specs/SPEC.md Block 31, item 12, rule g) |  |
 | PRI-FREEZE-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| PRI-GATEP-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
+| PRI-GATEP-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item 12, rule g) |  |
 | PRI-KERBOX-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
 | PRI-KERBOX-02 | 2026-12-24 | be1c76e | D-060 | 33 | refuses an edge that is not finite and an edge of p0_conn outside [0, 1]; the box is built in main before anything is written into the output folder | SPEC Block 33; smoke_test_kernel_box.py |  |
-| PRI-KERDRW-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
+| PRI-KERDRW-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item 12, rule g) |  |
 | PRI-LOGAX-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| PRI-THBOX-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
+| PRI-THBOX-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_network_and_whole.md, G7; specs/SPEC.md Block 31, item 12, rules c, d, e) |  |
 | PRI-TONAT-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| PRI-TOTHET-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| REC-AXES-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | The unit enters the register in the form corrected by specs/SPEC.md Block 32 (D-053): the edges recorded for p0_conn, d0_conn and beta_conn are those of _apply_kernel_overrides(args), the box main draws from; before, and in the inventory of 2026-12-23, they were those of KERNEL_BOUNDS whatever the options. |  |
+| PRI-TOTHET-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item 12, rule c) |  |
+| REC-AXES-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | The unit enters the register in the form corrected by specs/SPEC.md Block 32 (D-053): the edges recorded for p0_conn, d0_conn and beta_conn are those of _apply_kernel_overrides(args), the box main draws from; before, and in the inventory of 2026-12-23, they were those of KERNEL_BOUNDS whatever the options; corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_sweep.md, S9) |  |
 | REC-CONN-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| REC-GATE-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| REC-KAST-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| REC-KASY-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| REC-KIC-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| REC-KSIC-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| REC-MANIF-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| REC-NPZ-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| REC-RUN-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| REC-SIDE-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| REC-SPK-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
+| REC-GATE-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item 12, rule b) |  |
+| REC-JARGS-01 | 2026-12-24 | 38584b3 | D-062 | 31 | first registration | registered after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_sweep.md, S13; specs/SPEC.md Block 31, item 12, rule i) |  |
+| REC-KAST-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_single_run.md, F18; specs/SPEC.md Block 31, item 12, rule b) |  |
+| REC-KASY-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_single_run.md, F3; specs/SPEC.md Block 31, item 12, rule d) |  |
+| REC-KIC-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_single_run.md, F18; specs/SPEC.md Block 31, item 12, rules b, d) |  |
+| REC-KSIC-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_single_run.md, F18; specs/SPEC.md Block 31, item 12, rules b, d) |  |
+| REC-MANIF-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_sweep.md, S10; specs/SPEC.md Block 31, item 12, rule e) |  |
+| REC-NPZ-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_network_and_whole.md, G7; specs/SPEC.md Block 31, item 12, rule d) |  |
+| REC-RUN-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_network_and_whole.md, G7; specs/SPEC.md Block 31, item 12, rule d) |  |
+| REC-SIDE-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_sweep.md, S18; specs/register_reviews/2026-12-24_network_and_whole.md, G7; specs/SPEC.md Block 31, item 12, rule d) |  |
+| REC-SPK-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item 12, rule g) |  |
+| REC-TMETA-01 | 2026-12-24 | 38584b3 | D-062 | 31 | first registration | registered after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_sweep.md, S13; specs/SPEC.md Block 31, item 12, rule i) |  |
 | REC-TOPO-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| REG-ASTRO-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
+| REG-ASTRO-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_single_run.md, F18; specs/SPEC.md Block 31, item 12, rules b, e) |  |
 | REG-AXES-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| REG-CLI-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
+| REG-CLI-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_single_run.md, F7) |  |
 | REG-GROUP-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
 | REG-MAST-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
 | REG-MIB-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
 | REG-MNEU-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
 | REG-MSIC-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
 | REG-MSYN-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| REG-REPAIR-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| RNG-APPLY-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| RNG-BIAS-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| RNG-BINOM-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
+| REG-REPAIR-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item 12, rule e) |  |
+| RNG-APPLY-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_single_run.md, F4, F5; specs/register_reviews/2026-12-24_network_and_whole.md, G7; specs/SPEC.md Block 31, item 12, rule d) |  |
+| RNG-BIAS-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_single_run.md, F9; specs/SPEC.md Block 31, item 12, rules d, g) |  |
+| RNG-BINOM-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item 12, rule g) |  |
 | RNG-BUILD-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| RNG-GATE-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| RNG-ICS-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| RNG-INST-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| RNG-MASTER-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
+| RNG-GATE-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_single_run.md, F17) |  |
+| RNG-ICS-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_single_run.md, F8) |  |
+| RNG-INST-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_single_run.md, F4) |  |
+| RNG-MASTER-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_sweep.md, S11) |  |
 | RNG-NET-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| RNG-NETS-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
+| RNG-NETS-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item 12, rule e) |  |
 | RNG-RESEED-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| RNG-RUN-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| RNG-TOPO-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
+| RNG-RUN-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_sweep.md, S6; specs/SPEC.md Block 31, item 12, rule g) |  |
+| RNG-TOPO-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_network_and_whole.md, N8) |  |
 | RNG-TOPOFF-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| RNG-TROOT-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| RNG-VALID-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| RUN-ASTIC-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| RUN-ASTRO-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| RUN-ATOS-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
+| RNG-TROOT-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item 12, rule g) |  |
+| RNG-VALID-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item 12, rule e) |  |
+| RUN-ASTIC-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_single_run.md, F12) |  |
+| RUN-ASTRO-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_single_run.md, F19; specs/SPEC.md Block 31, item 12, rule f) |  |
+| RUN-ATOS-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item 12, rule f) |  |
 | RUN-DEV-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| RUN-DT-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| RUN-GLIO-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| RUN-NET-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| RUN-NEUNT-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
+| RUN-DT-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item 12, rule e) |  |
+| RUN-GLIO-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_single_run.md, F19; specs/SPEC.md Block 31, item 12, rule f) |  |
+| RUN-NET-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_single_run.md, F11) |  |
+| RUN-NEUNT-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_single_run.md, F10, F19; specs/SPEC.md Block 31, item 12, rule f) |  |
 | RUN-POS-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| RUN-SIC-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| RUN-STOA-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
+| RUN-SIC-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item 12, rule f) |  |
+| RUN-STOA-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item 12, rule f) |  |
 | RUN-TIME-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
 | STA-ACTIVE-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
 | STA-ASTRO-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| STA-GJU-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
+| STA-GJU-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_single_run.md, F14, F18; specs/SPEC.md Block 31, item 12, rules b, h) |  |
 | STA-ISICV-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| STA-LINKS-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
+| STA-LINKS-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_single_run.md, F3; specs/SPEC.md Block 31, item 12, rule b) |  |
 | STA-MFRA-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| STA-MFRN-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| STA-NRATE-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
+| STA-MFRN-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item 12, rule c) |  |
+| STA-NRATE-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item 12, rule c) |  |
 | STA-NSPK-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
 | STA-PEFF-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
 | STA-RATE-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
 | STA-RATECV-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| STA-SPIKES-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| STA-TOPO-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| STA-TRACE-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
+| STA-SPIKES-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item 12, rule g) |  |
+| STA-TOPO-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_sweep.md, S8) |  |
+| STA-TRACE-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_single_run.md, F13; specs/SPEC.md Block 31, item 12, rule e) |  |
 | SWP-ARGAST-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
 | SWP-ARGEXO-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
 | SWP-ARGNEU-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
 | SWP-ASTIC-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| SWP-ASTMOD-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| SWP-ATOS-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| SWP-BIAS-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| SWP-BINOM-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
+| SWP-ASTMOD-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_single_run.md, F19; specs/register_reviews/2026-12-24_drivers_sweep.md, S14; specs/SPEC.md Block 31, item 12, rules b, f) |  |
+| SWP-ATOS-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item 12, rule f) |  |
+| SWP-BIAS-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_single_run.md, F9; specs/register_reviews/2026-12-24_drivers_sweep.md, S3; specs/SPEC.md Block 31, item 12, rule g) |  |
+| SWP-BINOM-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item 12, rule g) |  |
 | SWP-CHUNK-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| SWP-DEVICE-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| SWP-DT-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| SWP-GLIO-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
+| SWP-DEVICE-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_sweep.md, S1) |  |
+| SWP-DT-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item 12, rule e) |  |
+| SWP-GLIO-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_single_run.md, F19; specs/SPEC.md Block 31, item 12, rule f) |  |
 | SWP-LINKED-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| SWP-NET-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| SWP-NEUR-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
+| SWP-NET-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_single_run.md, F11; specs/register_reviews/2026-12-24_drivers_sweep.md, S2; specs/SPEC.md Block 31, item 12, rule g) |  |
+| SWP-NEUR-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_single_run.md, F19; specs/register_reviews/2026-12-24_drivers_sweep.md, S4, S5; specs/SPEC.md Block 31, item 12, rules d, f) |  |
 | SWP-NWORK-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
 | SWP-POP-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
 | SWP-POS-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
 | SWP-RUN-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| SWP-SIC-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| SWP-STOA-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
+| SWP-SIC-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item 12, rule f) |  |
+| SWP-STOA-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item 12, rule f) |  |
 | SWP-TOPO-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| SYN-AHILL-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| SYN-AMPA-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| SYN-BPOS-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| SYN-DEPL-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
+| SYN-AHILL-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md, F13) |  |
+| SYN-AMPA-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md, Block 31 item 12 rules e and g, rule c) |  |
+| SYN-BPOS-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md, Block 31 item 12 rule b) |  |
+| SYN-DEPL-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md, Block 31 item 12 rules e and g) |  |
 | SYN-EDGE-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| SYN-FACIL-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| SYN-GAMMA-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| SYN-GSICD-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| SYN-IAMPA-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| SYN-INMDA-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| SYN-INT-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| SYN-ISIC-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| SYN-ISYN-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| SYN-ISYNF-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| SYN-KAMPA-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| SYN-KNMDA-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| SYN-NAR-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| SYN-NMDAR-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| SYN-NMDAX-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| SYN-PDEF-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| SYN-PREORD-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| SYN-RAA-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| SYN-RAN-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| SYN-RAR-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
+| SYN-FACIL-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md, Block 31 item 12 rules e and g) |  |
+| SYN-GAMMA-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md, Block 31 item 12 rules e and g) |  |
+| SYN-GSICD-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md, F8) |  |
+| SYN-IAMPA-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md, Block 31 item 12 rules e and g) |  |
+| SYN-INMDA-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md, Block 31 item 12 rules e and g) |  |
+| SYN-INT-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md, Block 31 item 12 rules e and g) |  |
+| SYN-ISIC-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md, Block 31 item 12 rules e and g) |  |
+| SYN-ISYN-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md, Block 31 item 12 rules e and g) |  |
+| SYN-ISYNF-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md, Block 31 item 12 rules e and g) |  |
+| SYN-KAMPA-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md, F13) |  |
+| SYN-KNMDA-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md, F13) |  |
+| SYN-MODE-01 | 2026-12-24 | 38584b3 | D-062 | 31 | first registration | added after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md, F7) |  |
+| SYN-NAR-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md, F5) |  |
+| SYN-NMDAR-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md, Block 31 item 12 rules e and g, rule c) |  |
+| SYN-NMDAX-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md, Block 31 item 12 rules e and g, rule c) |  |
+| SYN-PDEF-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md, F8) |  |
+| SYN-PREORD-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md, Block 31 item 12 rules e and g) |  |
+| SYN-RAA-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md, F13) |  |
+| SYN-RAN-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md, F13) |  |
+| SYN-RAR-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md, Block 31 item 12 rules e and g) |  |
 | SYN-RASLOT-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| SYN-REL-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| SYN-SICON-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| SYN-SUMA-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| SYN-SUMN-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| SYN-U0A-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| SYN-U0N-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| SYN-UAR-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| SYN-UARK-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| SYN-USR-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| SYN-XINI-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| SYN-XS-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| SYN-YA-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| SYN-YAK-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| SYN-YS-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| SYN-YSK-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| TOP-APOS-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
+| SYN-REL-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md, Block 31 item 12 rules e and g) |  |
+| SYN-SICON-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md, F11) |  |
+| SYN-SUMA-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md, F9) |  |
+| SYN-SUMN-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md, F9) |  |
+| SYN-U0A-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md, Block 31 item 12 rules e and g) |  |
+| SYN-U0N-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md, Block 31 item 12 rules e and g) |  |
+| SYN-UAR-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md, Block 31 item 12 rules e and g, rule c) |  |
+| SYN-UARK-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md, Block 31 item 12 rules e and g) |  |
+| SYN-USR-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md, Block 31 item 12 rules e and g, rule c) |  |
+| SYN-XINI-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md, F10) |  |
+| SYN-XS-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md, Block 31 item 12 rules e and g) |  |
+| SYN-YA-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md, Block 31 item 12 rules e and g, rule c, rule b) |  |
+| SYN-YAK-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md, Block 31 item 12 rules e and g, rule c, rule b) |  |
+| SYN-YS-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md, Block 31 item 12 rules e and g, rule c) |  |
+| SYN-YSK-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md, Block 31 item 12 rules e and g, rule c) |  |
+| TOP-APOS-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item 12, rule g) |  |
 | TOP-BMID-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
 | TOP-BPOS-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| TOP-BREJ-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| TOP-CALL-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| TOP-FLAT-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| TOP-GATE-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
+| TOP-BREJ-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item 12, rules e, g) |  |
+| TOP-CALL-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_single_run.md, F1) |  |
+| TOP-FLAT-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item 12, rule g) |  |
+| TOP-GATE-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item 12, rules b, g) |  |
 | TOP-GJDST-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
 | TOP-GJVOR-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
 | TOP-NEUR-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| TOP-NPOS-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| TOP-PDIST-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
+| TOP-NPOS-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item 12, rule g) |  |
+| TOP-PDIST-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item 12, rule g) |  |
 | TOP-PSRC-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| TOP-SAGAU-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
+| TOP-SAGAU-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item 12, rule g) |  |
 | TOP-SANEA-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
 | TOP-SIC-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| TOP-SIZEA-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| TOP-SIZEN-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| TOP-VPOLY-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| TOP-WEIB-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
+| TOP-SIZEA-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_single_run.md, F2, F20; specs/SPEC.md Block 31, item 12, rule b) |  |
+| TOP-SIZEN-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_drivers_single_run.md, F20) |  |
+| TOP-WEIB-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_network_and_whole.md, N8; specs/SPEC.md Block 31, item 12, rule g) |  |
 
 ## 4. Retired codes
 
@@ -3978,17 +4323,17 @@ As frozen in `specs/register/residues.yaml`.
 
 | File | Symbol | Residue |
 |---|---|---|
-| `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py` | whole file | `85f249fba5ab672c` |
+| `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py` | whole file | `c44341f4af8c86f2` |
 | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py` | `Astro_to_Neuron_SIC` | `e10d9205630cc658` |
 | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py` | `Astro_to_Syn` | `b1d0ea7556eeb5b2` |
-| `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py` | `Astrocyte_Group` | `f6804dab51e2abf4` |
-| `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py` | `Gliotransmission` | `853535abbc0ba6aa` |
-| `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py` | `Neuronal_Network` | `2e4cb4e32c218822` |
+| `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py` | `Astrocyte_Group` | `a0fa98910464a66c` |
+| `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py` | `Gliotransmission` | `514658c674930f87` |
+| `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py` | `Neuronal_Network` | `185d59fd830197d5` |
 | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py` | `Synapse_to_astro` | `f8614960175745ae` |
 | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py` | `_astro_constants_um` | `942324c864d128a2` |
 | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py` | `_astrocyte_steady_state` | `60b074a29b9da09e` |
 | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py` | `_astrocyte_steady_state.rhs` | `9df32aa5304b8b11` |
-| `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py` | `astro_driven_ics` | `4e66be14a677ad25` |
+| `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py` | `astro_driven_ics` | `b4a824f455cff43e` |
 | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py` | `astro_driven_state` | `362d003e6fc2e624` |
 | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py` | `astro_driven_state.rhs` | `90e465c554f6e565` |
 | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py` | `astro_ic_jitter` | `af613cc3edfc564d` |
@@ -4000,39 +4345,35 @@ As frozen in `specs/register/residues.yaml`.
 | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py` | `sic_pairs` | `12aa6c49e380df62` |
 | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py` | `voronoi_astro_gj_pairs` | `ad47dad66acd1730` |
 | `hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py` | `weibull_connections` | `7bdec4b402e7a178` |
-| `hpc/Phenomenological_finalv1/HPC_main_sweep.py` | whole file | `c950ce7eb5b68848` |
+| `hpc/Phenomenological_finalv1/HPC_main_sweep.py` | whole file | `5a69418cd504ee1d` |
 | `hpc/Phenomenological_finalv1/HPC_main_sweep.py` | `_apply_kernel_overrides` | `7ee6e1646aaacc20` |
 | `hpc/Phenomenological_finalv1/HPC_main_sweep.py` | `_compute_param_bounds_theta` | `f944b42eb1a20076` |
 | `hpc/Phenomenological_finalv1/HPC_main_sweep.py` | `_grp` | `74f29aa794a04abf` |
 | `hpc/Phenomenological_finalv1/HPC_main_sweep.py` | `_job_astro_model` | `1f29b1f0da117e51` |
 | `hpc/Phenomenological_finalv1/HPC_main_sweep.py` | `_resolve_n_workers` | `da4e90f2234f37d9` |
 | `hpc/Phenomenological_finalv1/HPC_main_sweep.py` | `_resolve_seed_master` | `38df98fdf4eb01a8` |
-| `hpc/Phenomenological_finalv1/HPC_main_sweep.py` | `_worker_entry` | `927b9214d68f2b33` |
+| `hpc/Phenomenological_finalv1/HPC_main_sweep.py` | `_worker_entry` | `aa37af2fba9c7e61` |
 | `hpc/Phenomenological_finalv1/HPC_main_sweep.py` | `_worker_entry._binom_py` | `405fdbe56749909a` |
 | `hpc/Phenomenological_finalv1/HPC_main_sweep.py` | `_worker_entry_wrapped` | `30005dc5e5b296c0` |
 | `hpc/Phenomenological_finalv1/HPC_main_sweep.py` | `build_axis_declaration` | `9c580e5d5e7b649b` |
 | `hpc/Phenomenological_finalv1/HPC_main_sweep.py` | `conn_record_keys` | `b65ff2ce4c04f523` |
-| `hpc/Phenomenological_finalv1/HPC_main_sweep.py` | `main` | `7de139ff13bf287f` |
+| `hpc/Phenomenological_finalv1/HPC_main_sweep.py` | `main` | `ade5d5f7a2caf94c` |
 | `hpc/Phenomenological_finalv1/HPC_main_sweep.py` | `natural_to_theta` | `832f81ff6d361ae4` |
-| `hpc/Phenomenological_finalv1/HPC_main_sweep.py` | `rebuild_manifest` | `ab7ee1fd60253c8f` |
+| `hpc/Phenomenological_finalv1/HPC_main_sweep.py` | `rebuild_manifest` | `bb5b04182492937c` |
 | `hpc/Phenomenological_finalv1/HPC_main_sweep.py` | `refuse_mixed_astro_models` | `8f41fb743d9c0298` |
 | `hpc/Phenomenological_finalv1/HPC_main_sweep.py` | `resolve_sweep_group` | `6a68710c5f289db0` |
 | `hpc/Phenomenological_finalv1/HPC_main_sweep.py` | `sample_kernel_vector` | `6c8358df412bc233` |
 | `hpc/Phenomenological_finalv1/HPC_main_sweep.py` | `sample_theta` | `ef083b7399ffe63d` |
 | `hpc/Phenomenological_finalv1/HPC_main_sweep.py` | `stoa_gate_record_keys` | `3ab7ee832c5b0986` |
 | `hpc/Phenomenological_finalv1/HPC_main_sweep.py` | `theta_to_natural` | `88022ec5f8a65091` |
-| `hpc/Phenomenological_finalv1/HPC_single_run.py` | whole file | `4c11a4a9be799817` |
+| `hpc/Phenomenological_finalv1/HPC_single_run.py` | whole file | `0df634f7f41feac3` |
 | `hpc/Phenomenological_finalv1/HPC_single_run.py` | `_add_rate_trace` | `1a9def544850c907` |
-| `hpc/Phenomenological_finalv1/HPC_single_run.py` | `_clip_polygon_to_rect` | `7c19919abd732b97` |
 | `hpc/Phenomenological_finalv1/HPC_single_run.py` | `_count_undirected_pairs` | `04ae3e6788ff87ed` |
 | `hpc/Phenomenological_finalv1/HPC_single_run.py` | `_find_syn_pdist_csv` | `74a8a0e18cf03ebd` |
 | `hpc/Phenomenological_finalv1/HPC_single_run.py` | `_grp_idx` | `06f6813fed9fb82f` |
-| `hpc/Phenomenological_finalv1/HPC_single_run.py` | `_inside` | `6e30250926a5284b` |
-| `hpc/Phenomenological_finalv1/HPC_single_run.py` | `_intersect` | `890ea05c8db863b9` |
 | `hpc/Phenomenological_finalv1/HPC_single_run.py` | `_log_topology` | `cde9a721a9f029ce` |
 | `hpc/Phenomenological_finalv1/HPC_single_run.py` | `_resolve_syn_pdist_csv` | `7f998b9796b260fb` |
 | `hpc/Phenomenological_finalv1/HPC_single_run.py` | `_syn_pdist_candidates` | `300cf4107bc6d808` |
-| `hpc/Phenomenological_finalv1/HPC_single_run.py` | `_voronoi_finite_polygons_2d` | `070ff1744b298feb` |
 | `hpc/Phenomenological_finalv1/HPC_single_run.py` | `astro_ic_record_keys` | `363e5b29b39a180a` |
 | `hpc/Phenomenological_finalv1/HPC_single_run.py` | `astro_model_kwargs` | `5ce0fa0af0ed5f30` |
 | `hpc/Phenomenological_finalv1/HPC_single_run.py` | `astro_model_record_keys` | `4558ac4a3f25d993` |
@@ -4052,4 +4393,4 @@ As frozen in `specs/register/residues.yaml`.
 | `hpc/Phenomenological_finalv1/HPC_single_run.py` | `save_topology` | `dc51d0f24d3ea643` |
 | `hpc/Phenomenological_finalv1/HPC_single_run.py` | `sic_record_keys` | `d5b2c476f0932cd3` |
 | `hpc/Phenomenological_finalv1/HPC_single_run.py` | `validate_run_seed` | `fcb974218fc86f78` |
-| `hpc/Phenomenological_finalv1/HPC_single_run.py` | `write_summary` | `13062617f643423d` |
+| `hpc/Phenomenological_finalv1/HPC_single_run.py` | `write_summary` | `e5eeb47a99cdd817` |
