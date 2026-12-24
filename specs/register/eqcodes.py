@@ -7,11 +7,11 @@ code to the exact text of its unit in the source; this tool checks that tie.
 
 The full contract (definitions, file format, residue, code comments, command
 line, problem kinds, test oracles) is the entry "Block 31" of specs/SPEC.md,
-with its Amendments 2 to 7 (4 and 5 restate what is compared). A registered text is found by its normalised text, in
+with its Amendments 2 to 8 (4 and 5 restate what is compared). A registered text is found by its normalised text, in
 which line breaks and indentation do not count; what is compared is the
 structural text, in which they do.
 
-Commands:  check | freeze | annotate [--dry-run] | list [--json] | digest |
+Commands:  check | freeze [--reregister CODE ...] | annotate [--dry-run] | list [--json] | digest |
            render | diff <commit_a> <commit_b>      (all take --root <repo root>)
 
 Order after a change of the source: edit the register, `annotate`, `freeze`,
@@ -32,6 +32,7 @@ import json
 import re
 import subprocess
 import sys
+import textwrap
 import tokenize
 import warnings
 from collections import Counter
@@ -61,6 +62,7 @@ FILE_PLACE_KEYS = {"file", "whole_file", "sha256"}
 MODULE = "<module>"
 COMMENT_PREFIX = "# codes:"
 COMMENT_COLUMNS = 79
+PAGE_COLUMNS = 79
 TAB_COLUMNS = 8
 
 # The whitespace of the contract, and nothing else (not form feed, not the
@@ -943,15 +945,18 @@ def _segments(places, source):
 
 def _residues(places, sources, tree, watch):
     """The content of residues.yaml: the residues of every file and symbol
-    with a text place that exists and of every watched file that exists, and
-    the place fingerprints of every unit with a text place."""
+    with a text place that exists and of every watched file that exists; for
+    every unit with a text place, its place fingerprints (one per occurrence)
+    and the fingerprints of its registered texts N(text) (`words`, one per
+    place)."""
     by_file = {}
-    out = {"files": {}, "symbols": {}, "places": {}, "watched": {}}
+    out = {"files": {}, "symbols": {}, "places": {}, "watched": {}, "words": {}}
     for place in places:
         if not place.whole:
             by_file.setdefault(place.file, []).append(place)
             out["places"].setdefault(place.code, []).extend(
                 _place_fingerprints(place, sources))
+            out["words"].setdefault(place.code, []).append(place.fingerprint)
     for path in sorted(by_file):
         source = sources.get(path)
         if not isinstance(source, _Source):
@@ -983,9 +988,9 @@ def _place_fingerprints(place, sources):
 
 def residues(root: Path) -> dict:
     """{'files': {path: fingerprint}, 'symbols': {path: {symbol: fingerprint}},
-    'places': {code: [place fingerprints]}, 'watched': {path: fingerprint}}
-    computed from the present source and register (SPEC Block 31, Amendments 4
-    and 5)."""
+    'places': {code: [place fingerprints]}, 'watched': {path: fingerprint},
+    'words': {code: [fingerprints of its texts]}} computed from the present
+    source and register (SPEC Block 31, Amendments 4, 5 and 8)."""
     tree = _WorkTree(root)
     units = _load_units(tree)
     places = _examine(units)[1]
@@ -994,22 +999,25 @@ def residues(root: Path) -> dict:
 
 
 def _frozen_residues(tree):
-    """(content of residues.yaml, error); empty without a readable file."""
+    """(content of residues.yaml, error); empty without a readable file.
+    `words` is None in a file from before Amendment 8, and without a file."""
     empty = {"files": {}, "symbols": {}, "places": {}, "watched": {}}
+    nothing = dict(empty, words=None)
     data = tree.read(RESIDUES_FILE)
     if data is None:
-        return empty, None
+        return nothing, None
     try:
         content = _load_yaml(data, RESIDUES_FILE)
     except ValueError as exc:
-        return empty, str(exc)[len(RESIDUES_FILE) + 2:]
-    if (not isinstance(content, dict) or set(content) != set(empty)
+        return nothing, str(exc)[len(RESIDUES_FILE) + 2:]
+    if (not isinstance(content, dict) or set(content) - {"words"} != set(empty)
             or not all(isinstance(part, dict) for part in content.values())
             or not all(isinstance(v, dict) for v in content["symbols"].values())
-            or not all(isinstance(v, list) for v in content["places"].values())):
-        return empty, ("not readable: it must hold the mappings %s"
-                       % ", ".join(empty))
-    return content, None
+            or not all(isinstance(v, list) for part in ("places", "words")
+                       for v in content.get(part, {}).values())):
+        return nothing, ("not readable: it must hold the mappings %s"
+                         % ", ".join(nothing))
+    return dict(nothing, **content), None
 
 
 # ------------------------------------------------------------------ checks ---
@@ -1110,10 +1118,38 @@ def _check_identical(units):
     return problems
 
 
-def _check_layout(places, sources, frozen):
+def _check_words(places, frozen):
+    """(TEXT problems, the places concerned): the registered texts of a frozen
+    code are, place by place, the frozen ones; a place more or less under the
+    same code is a change of its texts too."""
+    problems, changed, by_code = [], set(), {}
+    for place in places:
+        if not place.whole:
+            by_code.setdefault(place.code, []).append(place)
+    for code, here in by_code.items():
+        old = (frozen["words"] or {}).get(code)
+        if old is None:
+            continue
+        for index, place in enumerate(here):
+            before = old[index] if index < len(old) else "no text"
+            if place.fingerprint != before:
+                changed.add(place)
+                problems.append((
+                    "TEXT", code, "%s: the registered text is %s, frozen %s, "
+                    "under an unchanged code"
+                    % (place.where, place.fingerprint, before)))
+        if len(old) > len(here):
+            problems.append(("TEXT", code, "it has %d registered texts, frozen "
+                             "%d, under an unchanged code"
+                             % (len(here), len(old))))
+    return problems, changed
+
+
+def _check_layout(places, sources, frozen, changed):
     """LAYOUT: a text found the right number of times whose line breaks or
-    indentation are not the frozen ones. The frozen list of a code is read by
-    the counts of its places, so that a MISSING text shifts nothing."""
+    indentation are not the frozen ones, unless its words are `changed`
+    (TEXT). The frozen list of a code is read by the counts of its places, so
+    that a MISSING text shifts nothing."""
     problems, offsets = [], Counter()
     for place in places:
         if place.whole:
@@ -1122,7 +1158,7 @@ def _check_layout(places, sources, frozen):
         offsets[place.code] += place.count
         old = frozen["places"].get(place.code, [])[first:first + place.count]
         new = _place_fingerprints(place, sources)
-        if len(new) != place.count:
+        if len(new) != place.count or place in changed:
             continue
         for number, value in enumerate(new):
             if number >= len(old):
@@ -1141,6 +1177,12 @@ def _check_layout(places, sources, frozen):
             problems.append(("RESIDUE", str(code), "residues.yaml holds %d "
                              "place fingerprints, the register has %d places"
                              % (len(values), offsets[code])))
+    # `words`, where the file has them, goes with `places`, code by code.
+    words = frozen["words"]
+    if words is not None:
+        for code in sorted(set(words) ^ set(frozen["places"]), key=str):
+            problems.append(("RESIDUE", str(code), "residues.yaml holds only "
+                             "one of its `places` and `words`"))
     return problems
 
 
@@ -1284,7 +1326,10 @@ class _State:
         self.problems += _check_identical(self.units)
         if error:
             self.problems.append(("RESIDUE", RESIDUES_FILE, error))
-        self.problems += _check_layout(self.places, self.sources, frozen)
+        texts, changed = _check_words(self.places, frozen)
+        self.problems += texts
+        self.problems += _check_layout(self.places, self.sources, frozen,
+                                       changed)
         self.problems += _check_residues(self.places, self.sources, tree,
                                          self.watch, frozen)
         self.problems += _check_comments(self.comments)
@@ -1292,8 +1337,8 @@ class _State:
 
 def check(root: Path) -> list:
     """Every problem found, as (kind, subject, message) with kind one of
-    SCHEMA, MISSING, AMBIGUOUS, IDENTICAL, DATA, LAYOUT, RESIDUE, COMMENT,
-    OVERLAP.
+    SCHEMA, MISSING, AMBIGUOUS, IDENTICAL, DATA, TEXT, LAYOUT, RESIDUE,
+    COMMENT, OVERLAP.
     An empty list means the register and the source agree."""
     return _State(_WorkTree(root)).problems
 
@@ -1316,12 +1361,20 @@ def _command_check(root, _args):
     return 0
 
 
-def _command_freeze(root, _args):
+def _command_freeze(root, args):
     tree = _WorkTree(root)
     state = _State(tree)
+    named = set(args.reregister)
+    unknown = sorted(named - set(_codes(state.units)))
+    if unknown:
+        raise ValueError("--reregister: no such code in force: %s"
+                         % ", ".join(unknown))
     # What freeze itself writes cannot stand in its way; a watched file that
-    # cannot be read has nothing to write.
-    blocking = [p for p in state.problems if p[0] not in ("RESIDUE", "LAYOUT")]
+    # cannot be read has nothing to write. A changed text under its old code
+    # passes only when the code is named.
+    blocking = [p for p in state.problems
+                if p[0] not in ("RESIDUE", "LAYOUT")
+                and not (p[0] == "TEXT" and p[1] in named)]
     if blocking:
         _print_problems(blocking)
         return 1
@@ -1333,6 +1386,8 @@ def _command_freeze(root, _args):
         sum(len(s) for s in content["symbols"].values()),
         sum(len(p) for p in content["places"].values()),
         len(content["watched"])))
+    for code in sorted({p[1] for p in state.problems if p[0] == "TEXT"}):
+        print("registered again under its code: %s" % code)
     return 0
 
 
@@ -1385,15 +1440,57 @@ def _command_digest(root, _args):
 HEADER = """\
 # Register of identification codes -- Astro-Neuron-Network
 
-Every equation and every implementation of an algorithm in this repository
-has an identification code (`scientific-coding`, section 12). The codes and
-their history are kept in `specs/register/units/*.yaml`; this file is written
-from them by `python specs/register/eqcodes.py render` and is not edited by
-hand. It is updated in the commit that changes the code it describes. History
-rows are appended, never edited or deleted.
+What a code is. An equation, or an implementation of an algorithm, has an
+identification code `<AREA>-<OBJECT>-<NN>` (capitals and digits). `<NN>` is
+the revision, two digits, from `01`: when the equation or algorithm changes
+in the source, the code goes to the next revision. A correction of this
+register that changes no source file keeps the code.
 
-Format of a code: `<AREA>-<OBJECT>-<NN>` (capitals and digits; `<NN>` is the
-revision, two digits, from `01`).
+What the register covers. The units (one equation, rule or algorithm each)
+that the main path of the pipeline reaches, that is, the building, simulation
+and record of a network by the single run or by the sweep, in these source
+files:
+
+%s
+
+What it does not cover: the values of the parameters (defaults, prior boxes,
+tables of values); code that the main path does not reach (a unit that
+stopped being reached may be kept, with reach `none`); plotting; every file
+without a registered place, whose changes are not seen here unless section 5
+lists the file as watched. A change of such code or values inside the files
+above gives no new code, but it changes a residue.
+
+How to read it:
+
+- Section 1 lists the codes in force; section 2 states each of them in full,
+  as it is implemented. *Stated in* names where else it is written down,
+  *Label* the constant in the code whose value changes with this unit's
+  scheme, *Mirrors* the other codes (without revision) that write the same
+  mathematics again.
+- *Place*: the file and the function or class that hold the text;
+  `<module>` is the level of the file itself.
+- *Reach*: the modes in which a run uses the unit's result. `both`: with and
+  without astrocytes (modes Full and Neuronal); `full`, `neuronal`: in that
+  mode only; `option:<name>`: only when the option `<name>` has another value
+  than its default, which the statement names; `none`: not reached from the
+  main path.
+- *(doubtful)* in a name: it was doubtful, when the unit was registered,
+  whether these lines are an equation or algorithm or only plumbing.
+- *Fingerprint*: 16 hexadecimal digits that identify the text of the unit at
+  one place, its line breaks and indentation included; one for each
+  occurrence. It differs when the text differs.
+- *Residue* (section 5): the same for all the rest of a file, or of a
+  function that holds a unit, once the registered texts are taken out. It
+  differs when something outside every unit differs.
+
+In the source, a comment line `# codes: <CODE> ...` above a statement names
+the codes whose text starts in that statement. A code whose text starts
+earlier and goes on into the statement is not repeated there.
+
+This page is written by `python specs/register/eqcodes.py render` from
+`specs/register/units/*.yaml` and is not edited by hand. `python
+specs/register/eqcodes.py check` compares the register with the source. The
+exact definitions are in `specs/SPEC.md`, entry "Block 31".
 """
 
 
@@ -1414,6 +1511,25 @@ def _table(titles, rows):
     return "\n".join(lines) + "\n"
 
 
+def _described(unit):
+    """The block of section 2 for one unit: its statement in full, wrapped at
+    spaces, and what else is said of it."""
+    lines = []
+    for line in unit["statement"].strip().splitlines():
+        lines += textwrap.wrap(line, PAGE_COLUMNS, break_long_words=False,
+                               break_on_hyphens=False) or [""]
+    fence = "```"
+    while fence in unit["statement"]:
+        fence += "`"
+    out = ["### %s" % unit["code"], "", _cell(unit["name"]), "",
+           fence + "text"] + lines + [fence]
+    more = [("Stated in", _cell(unit.get("stated_in"))),
+            ("Label", _cell(unit.get("label"))),
+            ("Mirrors", _cell(unit.get("mirrors")))]
+    more = ["- %s: %s" % pair for pair in more if pair[1]]
+    return "\n".join(out + ([""] + more if more else [])) + "\n"
+
+
 def _render(units, places, areas, frozen):
     """The text of specs/REGISTER.md."""
     units = sorted(units, key=lambda u: str(u.get("code")))
@@ -1427,12 +1543,14 @@ def _render(units, places, areas, frozen):
         return [r for r in rows if isinstance(r, dict)] \
             if isinstance(rows, list) else []
 
+    files = sorted({place.file for place in places})
+    header = HEADER % ("\n".join("- `%s`" % f for f in files) or "- none yet")
     counts = Counter(str(u.get("code")).split("-")[0] for u in in_force)
     if areas.areas is not None:
-        parts = [HEADER, "Areas:\n",
+        parts = [header, "Areas:\n",
                  _table(("Area", "What it covers"), sorted(areas.areas.items()))]
     else:
-        parts = [HEADER, "Areas:\n",
+        parts = [header, "Areas:\n",
                  _table(("Area", "Codes in force"), sorted(counts.items()))]
     firsts = [(_cell(row.get("date")), _cell(row.get("commit")))
               for unit in units for row in history(unit)[:1]]
@@ -1461,7 +1579,8 @@ def _render(units, places, areas, frozen):
                      shown(unit.get("code"), here)))
     parts += ["## 1. Codes in force\n",
               _table(("Code", "Name", "Kind", "Reach", "Places",
-                      "Fingerprint"), rows)]
+                      "Fingerprint"), rows),
+              "## 2. Statements\n"] + [_described(u) for u in in_force]
 
     rows = []
     for unit in units:
@@ -1470,7 +1589,7 @@ def _render(units, places, areas, frozen):
             rows.append(["%s-%s" % (stem, _revision(row.get("rev")))]
                         + [row.get(k) for k in REVISION_REQUIRED[1:]]
                         + [row.get("evidence"), row.get("results")])
-    parts += ["## 2. History\n",
+    parts += ["## 3. History\n",
               _table(("Code", "Date", "Commit", "Decision", "Block",
                       "What changed from the previous revision, and why",
                       "Evidence", "Results produced with it"), rows)]
@@ -1482,7 +1601,7 @@ def _render(units, places, areas, frozen):
             entry = entry if isinstance(entry, dict) else {}
             rows.append([unit.get("code"), unit.get("name")]
                         + [entry.get(key) for key in RETIRED_KEYS])
-    parts += ["## 3. Retired codes\n",
+    parts += ["## 4. Retired codes\n",
               _table(("Code (last revision)", "Name", "Retired on", "Commit",
                       "Decision", "What replaced it, or why it went"), rows)]
 
@@ -1491,10 +1610,12 @@ def _render(units, places, areas, frozen):
         rows.append(("`%s`" % path, "whole file",
                      "`%s`" % frozen["files"][path]))
         for symbol, value in sorted(frozen["symbols"].get(path, {}).items()):
+            if symbol == MODULE:
+                continue                 # the whole file, said already
             rows.append(("`%s`" % path, "`%s`" % symbol, "`%s`" % value))
     for path, value in sorted(frozen["watched"].items()):
         rows.append(("`%s`" % path, "watched, whole file", "`%s`" % value))
-    parts += ["## 4. Residues\n",
+    parts += ["## 5. Residues\n",
               "As frozen in `specs/register/residues.yaml`.\n",
               _table(("File", "Symbol", "Residue"), rows)]
     return "\n".join(parts)
@@ -1512,9 +1633,30 @@ def _command_render(root, _args):
 
 # -------------------------------------------------------------------- diff ---
 
+DESCRIPTION_KEYS = ("name", "kind", "statement", "reach", "stated_in", "label",
+                    "mirrors")
+
+
+def _described_differently(old, new):
+    """DESCRIPTION lines: the codes registered in both lists of units whose
+    description is not the same, with the fields that differ."""
+    sides = []
+    for units in (old, new):
+        sides.append({u["code"]: u for u in units
+                      if isinstance(u.get("code"), str)})
+    lines = []
+    for code in sorted(set(sides[0]) & set(sides[1])):
+        a, b = (side[code] for side in sides)
+        fields = [key for key in DESCRIPTION_KEYS if a.get(key) != b.get(key)]
+        if fields:
+            lines.append("DESCRIPTION: %s: %s" % (code, ", ".join(fields)))
+    return lines
+
+
 def _diff(old, new):
     """Lines saying how two trees differ (SPEC Block 31, `diff`)."""
     lines, codes, texts, layouts, found, whole = [], [], [], [], [], []
+    registered = []
     for tree in (old, new):
         register = _Register(tree)
         units, places = register.units, register.places
@@ -1536,6 +1678,7 @@ def _diff(old, new):
                 values = _place_fingerprints(place, sources)
                 by_layout.setdefault((place.code, place.where), []).append(
                     values if len(values) == place.count else None)
+        registered.append(units)
         codes.append(by_stem)
         texts.append(by_code)
         layouts.append(by_layout)
@@ -1570,6 +1713,8 @@ def _diff(old, new):
                         for side in (a, b))
                 lines.append("LAYOUT: %s unchanged, but %s: %s -> %s"
                              % (code, where, a, b))
+
+    lines += _described_differently(*registered)
 
     for code, path in sorted(set(whole[0]) & set(whole[1])):
         a, b = (side[code, path] for side in whole)
@@ -1617,7 +1762,10 @@ def _parser():
         return command
 
     add("check", _command_check, "compare the register with the source")
-    add("freeze", _command_freeze, "write residues.yaml")
+    add("freeze", _command_freeze, "write residues.yaml"
+        ).add_argument("--reregister", nargs="+", default=[], metavar="CODE",
+                       help="codes whose registered text is corrected with no "
+                            "change of the source")
     add("annotate", _command_annotate, "write the `# codes:` lines"
         ).add_argument("--dry-run", action="store_true",
                        help="print the files it would change; exit 1 if any")
