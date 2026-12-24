@@ -14,12 +14,12 @@ Areas:
 
 | Area | What it covers |
 |---|---|
-| AIC | Astrocyte initial conditions: the quiescent and the driven state and their integration (ASD_fun_BD_cpp.py) |
+| AIC | Astrocyte initial conditions: the quiescent and the driven state and their integration, and the initial values of the release units (ASD_fun_BD_cpp.py) |
 | AST | Astrocyte model (G-ChI): receptor activation, IP3, calcium, gating variable, gap-junction and exogenous fluxes, events, numerical scheme (ASD_fun_BD_cpp.py) |
 | CPL | Couplings between synapses, astrocytes and neurons: glutamate seen by the astrocyte, gliotransmitter on the synapse, slow inward currents (ASD_fun_BD_cpp.py) |
 | GLT | Gliotransmission: release of gliotransmitter by the astrocyte and its resources (ASD_fun_BD_cpp.py) |
 | KEEP | What the sweep keeps: discard of a run, abort of a chunk, seed verification, refusal of an inconsistent campaign folder (HPC_main_sweep.py) |
-| NET | Network construction in the library: distance-dependent connection, gap-junction, SIC and synapse-astrocyte pair rules (ASD_fun_BD_cpp.py) |
+| NET | Network construction in the library: random cell positions, distance-dependent connection, gap-junction, SIC and synapse-astrocyte pair rules (ASD_fun_BD_cpp.py) |
 | NEU | Neuron model (CAdEx): membrane and adaptation equations, noise, bias, threshold, reset, refractory rule, initial values, numerical scheme (ASD_fun_BD_cpp.py) |
 | PRI | Priors of the sweep: the scale rule, the transforms and the draws of the swept parameters; the values of the boxes are not units (HPC_main_sweep.py) |
 | REC | Records written by the drivers: what is stored for a run and how it is identified (HPC_single_run.py, HPC_main_sweep.py) |

@@ -4924,6 +4924,100 @@ campaign's `job_args.json` `lib_dir`).
      is merged, and new citations use the code of the unit instead. The
      comparison of rule A blocks by `apply_async_receptors.py` is amended in
      Block 27, amendment 4.
+  12. Corrections after the review of 2026-12-24 (D-058, the author's
+     request for a further check; D-062 [orchestrator]). Five independent
+     reviewers read the 272 entries against the code; their reports are
+     `specs/register_reviews/2026-12-24_*.md`. All five: HOLDS WITH
+     CORRECTIONS; 2 entries WRONG (AIC-DUNIT, TOP-CALL), the others
+     imprecise or not compliant in a field. No source file changes in this
+     wave. Rules settled on their findings:
+     a. A correction of the register that changes no source file keeps the
+        code at its revision: revision 01 is the first registration as
+        corrected, and each corrected unit gets `evidence: corrected after
+        the review of 2026-12-24 (<report>, <finding IDs>)` in its
+        revision 01. A new revision is for a change of the code.
+     b. `reach` names the modes in which the unit's result is used by the
+        run. A unit that is also executed in another mode without effect
+        keeps the mode where it has effect, and its statement says so. A
+        unit that is entered only with an option at a value other than its
+        default has `option:<name>`, and its statement names the value.
+     c. `mirrors` lists every other unit in force that is the same
+        mathematics written again in the code (the same formula or rule up
+        to the names of its variables and parameters), in any of the four
+        files; the relation is written on both sides and is complete within
+        a group (if A mirrors B and B mirrors C, then A mirrors C).
+     d. `label` is one name: the constant of the code whose value changes
+        when this unit's scheme changes. A name that only groups or holds
+        something (LOG_BASE, RUN_SEED_HOLDER) is not a label; a unit with
+        no such constant has no label; other constants a unit writes are
+        named in its statement.
+     e. A statement names parameters by their names in the code and does
+        not quote their values (values are outside the register, item 2);
+        a default that the statement needs is given as "the default of
+        <name>".
+     f. `kind`: a unit conversion or a selection between models is `rule`;
+        a call that builds a group or an object of the model with given
+        arguments is `algorithm`.
+     g. Every draw states its distribution, its generator and its seed (by
+        the unit that sets it); every quantity read within a time step
+        states when it is read (Brian2's schedule: the slot and whether the
+        state has been updated in that step).
+     h. Plotting is not registered: TOP-VPOLY, which serves figures only,
+        leaves the register (its lines go to the residue); copies of a
+        registered computation inside figure code are not places.
+     i. New units: SYN-MODE (the rule that selects the release model by the
+        mode string); AST-PDEF and GLT-PDEF (the library defaults copied to
+        each astrocyte and each release unit, as NEU-PDEF and SYN-PDEF do);
+        REC-TMETA and REC-JARGS (the records `topology_meta.json` and
+        `job_args.json`). The choice of the library file (`lib_dir`) and the
+        check of a table's columns stay plumbing.
+     j. Every finding of the five reports with severity WRONG, IMPRECISE,
+        NON-COMPLIANT or MISSING UNIT is applied as its reviewer proposes,
+        within rules a to i; of the NOTES, those that a rule above decides,
+        and those that only add a condition or a definition to a statement.
+        Left as they are: the text of NET-GJVOR and the imports left out of
+        texts (network report N6, N7); the symbols reused across statements
+        (neuron report F14). A finding that a writer cannot apply within
+        these rules is reported, not worked around.
+     Areas (the orchestrator's file): NET also covers the random cell
+     positions of the library; AIC also covers the initial values of the
+     release units.
+- Amendment 8 (2026-12-24, D-062 [orchestrator]; review of the register as
+  a whole, findings G1 to G6 of
+  `specs/register_reviews/2026-12-24_network_and_whole.md`).
+  1. A registered text cannot change under an unchanged code without being
+     said (G1). `residues.yaml` holds for each place, beside its
+     fingerprint, the fingerprint of N(text) (`words`). `check` reports the
+     new kind TEXT, and not LAYOUT, when the N(text) of a place differs from
+     the frozen `words` while the unit's code is the one frozen. `freeze`
+     refuses (exit 1, nothing written) while a TEXT problem stands, unless
+     the code is named in `--reregister CODE [CODE ...]`, the form for a
+     correction of the register with no change of the source. A
+     `residues.yaml` without `words` is accepted and gets them at the next
+     `freeze`. `diff` keeps reporting a text changed under an unchanged
+     code between two commits.
+  2. A change of a description cannot pass unseen between two commits (G6):
+     `diff` prints `DESCRIPTION: <code>: <fields>` for a unit whose `name`,
+     `kind`, `statement`, `reach`, `stated_in`, `label` or `mirrors` differs
+     while its code is unchanged, and exits 1. The digest is unchanged by
+     it: the digest identifies the codes in force and their texts.
+  3. `render` (G2 to G5): the header says what the register covers (the
+     units reached from the main path in the source files it lists) and
+     what it does not (values; code the main path does not reach; plotting;
+     files without a registered place), defines "fingerprint", "residue",
+     "reach", `option:<name>` and "(doubtful)", describes the `# codes:`
+     lines and their convention (a line names the codes whose text starts
+     in the statement below it; a code whose text starts earlier is not
+     repeated), and points to this entry; it cites no file outside the
+     repository. For each code in force the page gives, after the table
+     row, the `statement` in full, and `stated_in`, `label` and `mirrors`
+     when present.
+  4. Smoke test: a case for each of items 1 to 3 (TEXT reported and
+     `freeze` refused; `--reregister` accepted for the named code only; a
+     residues file without `words`; DESCRIPTION in `diff`; the rendered
+     page holds a statement and the header's definitions), and the mutation
+     test unchanged in its requirement (0 escapes, 0 reports without cause).
+     No fingerprint of a place or of a residue changes.
 - Identification codes: the tool's own algorithms (normalisation,
   fingerprint, residue) are registered with the second inventory.
 - Change scope: none (new files only).
