@@ -5022,6 +5022,10 @@ campaign's `job_args.json` `lib_dir`).
      asynchronous release); its writer evaluated the registered texts on
      2,000 random inputs and found the two increments equal (0 in Python,
      at most 1.1e-16 with the C++ function compiled alone).
+     [corrected 2026-12-24, item 14: the five do not all mirror each other.
+     SYN-AHILL mirrors the four; SYN-KAMPA mirrors SYN-RAA and SYN-KNMDA
+     mirrors SYN-RAN; the units of different receptors do not name each
+     other (rule c).]
      `freeze` refused the corrected texts until the nine codes whose
      registered places changed were named (`--reregister SYN-XINI-01
      AST-GJLNK-01 AIC-LINK-01 AST-EXO-01 RNG-INST-01 RNG-APPLY-01
@@ -5054,7 +5058,63 @@ campaign's `job_args.json` `lib_dir`).
      astrocyte equations with their initial-state copies; `reach` changed
      by rule b without a review finding: SYN-YA, SYN-YAK, KEEP-MIXAST,
      KEEP-OLDMAN and REC-GATE from both to full. TOP-VPOLY-01 is retired,
-     not deleted.
+     not deleted. [corrected 2026-12-24, item 14: SYN-RAA with SYN-RAN is
+     withdrawn.] The change scope above also holds
+     `specs/register/areas.yaml`, changed as item 12 orders.
+  14. Settlement of the final check of the corrected register
+     (`specs/test_reports/2026-12-24_1900_incremental.md`, independent
+     tester on Opus at dcb9ac8: PASS WITH ISSUES, no BLOCKER, no MAJOR;
+     D-062 [orchestrator]). Applied to the register, with no change of the
+     model's code:
+     a. PRI-KERBOX-02 -> PRI-KERBOX-03 (its F2). Block 33 amendment 1
+        moved the point of `main` at which the box is built, which changes
+        what a refused sweep leaves behind; that is a change of the
+        algorithm and gets its own revision (rule a: "a new revision is
+        for a change of the code"). Revision 02 keeps commit be1c76e and
+        the refusals; revision 03 names commit bf6643f and the move. The
+        two `# codes:` lines of `HPC_main_sweep.py` are rewritten; no other
+        byte of a source file changes (syntax tree equal; the two kernel
+        smoke tests pass: 10 pass 1 skip, 7 pass 1 skip). 275 codes at
+        revision 01, one at 03; digest `2a4c7229c907` (was `6296f4a67976`).
+     b. Mirrors (its F3), by rule c as written. Added: SYN-ISYN with
+        SYN-ISYNF and SYN-U0N with SYN-U0A (the same quantity written once
+        per mode). Removed: the links between the units of different
+        receptors (SYN-KAMPA, SYN-RAA on one side; SYN-KNMDA, SYN-RAN on
+        the other); SYN-AHILL, the function both receptors call, keeps all
+        four (the exception of rule c for a unit that serves two
+        mechanisms). Kept as declared in item 13, each for one shared term
+        that is the same quantity: SYN-YS with SYN-YA and SYN-YSK with
+        SYN-YAK (the released amount), SYN-INMDA with SYN-ISIC (the
+        magnesium block and the reversal potential `E_nmda`, which the
+        code uses in both currents).
+     c. Rules completed on its notes, with no change of the register.
+        Rule c: the exception also covers a unit that joins in one place
+        steps which the other driver registers apart (SWP-DEVICE, RNG-ICS,
+        STA-TOPO, SWP-ARGNEU): the units it joins do not mirror each other
+        (its S4). Rule f: the map of several entries of the parameter
+        vector to model variables with their units is `table`; one entry
+        applied under a mode or an option is `rule` (its F6: REG-MSYN,
+        REG-MNEU, REG-MAST, SWP-ARGNEU, SWP-ARGAST stay `table`; REG-MIB,
+        REG-MSIC, SWP-ARGEXO stay `rule`). Rule b: a unit that is executed
+        in every mode, has no effect on the run in any and is not
+        overwritten keeps `both`, and its statement says that nothing
+        reads its result (SYN-BPOS; its S6). Item 7: a unit added after
+        the first registration has, in its revision 01, the date, commit
+        and decision of the change that added it (its S7).
+     d. Left: `evidence` that names a rule and no finding (its F4; rule a
+        allows it since 6a0874b). TOP-VPOLY-01 (its F7) is retired since
+        6a0874b. `--reregister` passes a text changed together with its
+        source as well as a correction of the register alone (its S5): the
+        tool cannot tell the two apart, the person who freezes says which
+        it is, and `diff` prints TEXT for either, which is what the change
+        audit reads.
+     e. For the tool, as amendment 9 below (its F1, F5, S1).
+     f. Not of this block: `smoke_test_astro_drive.py` fails on the random
+        failure of the 3-D figure drawn before the run (its F8; section 8,
+        open with the author since 2026-11-04). Not completed by the
+        tester: the mutation test on `HPC_single_run.py` with the real
+        register (interrupted by a restart of the session; done on the
+        other two files, 1,000 edits each, 0 escapes).
 - Amendment 8 (2026-12-24, D-062 [orchestrator]; review of the register as
   a whole, findings G1 to G6 of
   `specs/register_reviews/2026-12-24_network_and_whole.md`).
@@ -5074,6 +5134,9 @@ campaign's `job_args.json` `lib_dir`).
      `kind`, `statement`, `reach`, `stated_in`, `label` or `mirrors` differs
      while its code is unchanged, and exits 1. The digest is unchanged by
      it: the digest identifies the codes in force and their texts.
+     [corrected 2026-12-24, final check S1: the digest is computed from
+     the codes in force alone (amendment 2); a text registered again under
+     its code with `--reregister` does not move it.]
   3. `render` (G2 to G5): the header says what the register covers (the
      units reached from the main path in the source files it lists) and
      what it does not (values; code the main path does not reach; plotting;
@@ -5151,6 +5214,28 @@ campaign's `job_args.json` `lib_dir`).
   placeholder typed inside a `# codes:` line is SCHEMA and COMMENT; the
   placeholder check also reads a file that does not parse, as long as it can
   be decoded.
+
+- Amendment 9 (2026-12-24, D-062 [orchestrator]; final check of the
+  corrected register, F1, F5 and S1). Status: specified, not implemented;
+  it is written with the next block that changes the tool or the sources,
+  and checked with it.
+  1. Stated limit, until item 2 is implemented: when `residues.yaml` is
+     absent, or holds no `words` for a code, `freeze` has no frozen text to
+     compare with, writes the file and reports nothing; a text changed
+     under an unchanged code is then not seen by `check` or `freeze`
+     (reproduced by the tester on a copy: NET-WBKERN changed in source and
+     register, `residues.yaml` deleted, `freeze` writes, REGISTER OK with
+     the old digest). `diff` between two commits still prints TEXT. Until
+     then `residues.yaml` is never deleted to settle a merge conflict: it
+     is taken from one side and `freeze` is run.
+  2. To implement: `freeze` that finds no `residues.yaml`, or no `words`
+     for a code in force that has places, prints one line per case on
+     standard output (`NOTE: no frozen text for <n> codes: a text changed
+     under an unchanged code is not detected by this freeze; compare two
+     commits with diff`) and exits 0 as now. Smoke test: one case each.
+  3. To implement: the header of the rendered page defines "mirrors" by
+     rule c (the codes that implement the same quantity or step of the
+     model again), not as "the same mathematics".
 
 ### Block 32: the recorded box of the distance-kernel axes (D-053)
 

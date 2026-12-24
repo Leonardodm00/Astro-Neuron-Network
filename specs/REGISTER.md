@@ -201,7 +201,7 @@ Adopted at commit: 37fd747, 2026-12-23.
 | PRI-DRAW-01 | Draw of the parameter vectors | algorithm | both | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:sample_theta`<br>`hpc/Phenomenological_finalv1/HPC_main_sweep.py:main` | `4192592c710e26b6`<br>`62b06338ba1c78b1` |
 | PRI-FREEZE-01 | Freezing of the axes outside the sweep group | rule | both | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:main`<br>`hpc/Phenomenological_finalv1/HPC_main_sweep.py:main` | `cc3c7b792d9e225f`<br>`38c7935d8bd8da2b` |
 | PRI-GATEP-01 | Draw of the astrocyte contact gate | algorithm | both | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:main` | `966618c5f8f1936e` |
-| PRI-KERBOX-02 | Overrides of the kernel box | rule | both | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:_apply_kernel_overrides`<br>`hpc/Phenomenological_finalv1/HPC_main_sweep.py:main` | `ff5dcf14f2e5b0d7`<br>`9fd7f1e0080af5e9` |
+| PRI-KERBOX-03 | Overrides of the kernel box | rule | both | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:_apply_kernel_overrides`<br>`hpc/Phenomenological_finalv1/HPC_main_sweep.py:main` | `ff5dcf14f2e5b0d7`<br>`9fd7f1e0080af5e9` |
 | PRI-KERDRW-01 | Draw of the distance-kernel parameters | algorithm | both | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:sample_kernel_vector`<br>`hpc/Phenomenological_finalv1/HPC_main_sweep.py:main` | `8210bf80436e8a02`<br>`aef672b0bf9c8b80` |
 | PRI-LOGAX-01 | Rule that decides which axes are log-sampled | rule | both | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:<module>`<br>`hpc/Phenomenological_finalv1/HPC_main_sweep.py:<module>` | `65c28159f26cab89`<br>`b35ec448e3f52db9` |
 | PRI-THBOX-01 | Prior box in theta coordinates | rule | both | `hpc/Phenomenological_finalv1/HPC_main_sweep.py:<module>`<br>`hpc/Phenomenological_finalv1/HPC_main_sweep.py:_compute_param_bounds_theta`<br>`hpc/Phenomenological_finalv1/HPC_main_sweep.py:<module>` | `a188d91cddd89ceb`<br>`3447cd21f83aa216`<br>`71e2ff264930f8c9` |
@@ -1929,7 +1929,7 @@ stoa_gate_p_k = stoa_gate_lo, no draw; Neuronal mode: 1.0, no draw.
 
 - Stated in: specs/SPEC.md Block 8; docs/project/ANN_model_dossier/01_network_architecture.md section 5
 
-### PRI-KERBOX-02
+### PRI-KERBOX-03
 
 Overrides of the kernel box
 
@@ -3441,6 +3441,7 @@ of the neuron, on the values at the start of the step
 ```
 
 - Stated in: specs/SPEC.md section 2; docs/project/ANN_model_dossier/02_neuron_model.md section 1 (N6)
+- Mirrors: SYN-ISYNF
 
 ### SYN-ISYNF-01
 
@@ -3453,6 +3454,7 @@ state update of the neuron, on the values at the start of the step
 
 - Stated in: specs/SPEC.md section 2 and Block 12; docs/project/ANN_model_dossier/02_neuron_model.md section 1 (N6)
 - Label: SIC_SCHEME
+- Mirrors: SYN-ISYN
 
 ### SYN-KAMPA-01
 
@@ -3465,7 +3467,7 @@ r_ampa after the state update and rule A (SYN-RAA) of that step
 ```
 
 - Stated in: docs/project/ANN_model_dossier/03_synapse_model.md section 3 (S8)
-- Mirrors: SYN-AHILL, SYN-KNMDA, SYN-RAA, SYN-RAN
+- Mirrors: SYN-AHILL, SYN-RAA
 
 ### SYN-KNMDA-01
 
@@ -3478,7 +3480,7 @@ x_r_nmda after the state update and rule A (SYN-RAN) of that step
 ```
 
 - Stated in: docs/project/ANN_model_dossier/03_synapse_model.md section 3 (S8)
-- Mirrors: SYN-AHILL, SYN-KAMPA, SYN-RAA, SYN-RAN
+- Mirrors: SYN-AHILL, SYN-RAN
 
 ### SYN-MODE-01
 
@@ -3573,7 +3575,7 @@ an asynchronous release.
 
 - Stated in: specs/SPEC.md Block 26 (H2)
 - Label: ASYNC_RECEPTOR_SCHEME
-- Mirrors: SYN-AHILL, SYN-KAMPA, SYN-KNMDA, SYN-RAN
+- Mirrors: SYN-AHILL, SYN-KAMPA
 
 ### SYN-RAN-01
 
@@ -3588,7 +3590,7 @@ at an asynchronous release.
 
 - Stated in: specs/SPEC.md Block 26 (H3)
 - Label: ASYNC_RECEPTOR_SCHEME
-- Mirrors: SYN-AHILL, SYN-KAMPA, SYN-KNMDA, SYN-RAA
+- Mirrors: SYN-AHILL, SYN-KNMDA
 
 ### SYN-RAR-01
 
@@ -3673,6 +3675,7 @@ at each presynaptic spike, Gamma_S after the state update of that step
 ```
 
 - Stated in: docs/project/ANN_model_dossier/03_synapse_model.md section 1 (S2) and section 4
+- Mirrors: SYN-U0N
 
 ### SYN-U0N-01
 
@@ -3683,6 +3686,7 @@ U_0 = U_0_sr (local to the spike code) [1], at each presynaptic spike
 ```
 
 - Stated in: docs/project/ANN_model_dossier/03_synapse_model.md section 1 (S2)
+- Mirrors: SYN-U0A
 
 ### SYN-UAR-01
 
@@ -4155,7 +4159,8 @@ generator of its own, default_rng(seed_synapse), the seed of rng_s too
 | PRI-FREEZE-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
 | PRI-GATEP-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item 12, rule g) |  |
 | PRI-KERBOX-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| PRI-KERBOX-02 | 2026-12-24 | be1c76e | D-060 | 33 | refuses an edge that is not finite and an edge of p0_conn outside [0, 1] (commit be1c76e); the box is built in main before anything is written into the output folder (commit bf6643f) | SPEC Block 33; smoke_test_kernel_box.py |  |
+| PRI-KERBOX-02 | 2026-12-24 | be1c76e | D-060 | 33 | refuses an edge that is not finite and an edge of p0_conn outside [0, 1] | SPEC Block 33; smoke_test_kernel_box.py |  |
+| PRI-KERBOX-03 | 2026-12-24 | bf6643f | D-060 | 33 | the box is built in main right after the rebuild-only branch, before anything is written into the output folder (Block 33, amendment 1); the function is unchanged | SPEC Block 33, amendment 1; smoke_test_kernel_box.py (test_refused_before_any_write); given its own revision on the final check of 2026-12-24 (F2) |  |
 | PRI-KERDRW-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item 12, rule g) |  |
 | PRI-LOGAX-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
 | PRI-THBOX-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_network_and_whole.md, G7; specs/SPEC.md Block 31, item 12, rules c, d, e) |  |

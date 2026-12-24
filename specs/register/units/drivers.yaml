@@ -2776,7 +2776,7 @@ units:
     change: first registration
     evidence: corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item
       12, rule g)
-- code: PRI-KERBOX-02
+- code: PRI-KERBOX-03
   name: Overrides of the kernel box
   kind: rule
   statement: 'b = copy of KERNEL_BOUNDS; each of args.p0_lo, p0_hi, d0_lo, d0_hi,
@@ -2834,8 +2834,15 @@ units:
     commit: "be1c76e"
     decision: "D-060"
     block: 33
-    change: refuses an edge that is not finite and an edge of p0_conn outside [0, 1] (commit be1c76e); the box is built in main before anything is written into the output folder (commit bf6643f)
+    change: refuses an edge that is not finite and an edge of p0_conn outside [0, 1]
     evidence: SPEC Block 33; smoke_test_kernel_box.py
+  - rev: "03"
+    date: "2026-12-24"
+    commit: "bf6643f"
+    decision: "D-060"
+    block: 33
+    change: the box is built in main right after the rebuild-only branch, before anything is written into the output folder (Block 33, amendment 1); the function is unchanged
+    evidence: SPEC Block 33, amendment 1; smoke_test_kernel_box.py (test_refused_before_any_write); given its own revision on the final check of 2026-12-24 (F2)
 - code: PRI-CONNP-01
   name: Draw of the connection probability
   kind: algorithm

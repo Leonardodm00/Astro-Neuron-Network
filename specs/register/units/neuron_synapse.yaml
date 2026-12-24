@@ -509,6 +509,8 @@ units:
   statement: U_0 = U_0_sr (local to the spike code) [1], at each presynaptic spike
   stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 1 (S2)
   reach: neuronal
+  mirrors:
+  - SYN-U0A
   places:
   - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
     symbol: Neuronal_Network
@@ -529,6 +531,8 @@ units:
     spike, Gamma_S after the state update of that step
   stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 1 (S2) and section 4
   reach: full
+  mirrors:
+  - SYN-U0N
   places:
   - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
     symbol: Neuronal_Network
@@ -829,9 +833,7 @@ units:
   reach: both
   mirrors:
   - SYN-AHILL
-  - SYN-KNMDA
   - SYN-RAA
-  - SYN-RAN
   places:
   - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
     symbol: Neuronal_Network
@@ -855,8 +857,6 @@ units:
   reach: both
   mirrors:
   - SYN-AHILL
-  - SYN-KAMPA
-  - SYN-RAA
   - SYN-RAN
   places:
   - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
@@ -978,8 +978,6 @@ units:
   mirrors:
   - SYN-AHILL
   - SYN-KAMPA
-  - SYN-KNMDA
-  - SYN-RAN
   label: ASYNC_RECEPTOR_SCHEME
   places:
   - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
@@ -1004,9 +1002,7 @@ units:
   reach: both
   mirrors:
   - SYN-AHILL
-  - SYN-KAMPA
   - SYN-KNMDA
-  - SYN-RAA
   label: ASYNC_RECEPTOR_SCHEME
   places:
   - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
@@ -1050,6 +1046,8 @@ units:
     on the values at the start of the step
   stated_in: specs/SPEC.md section 2; docs/project/ANN_model_dossier/02_neuron_model.md section 1 (N6)
   reach: neuronal
+  mirrors:
+  - SYN-ISYNF
   places:
   - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
     symbol: Neuronal_Network
@@ -1072,6 +1070,8 @@ units:
     1 (N6)
   reach: full
   label: SIC_SCHEME
+  mirrors:
+  - SYN-ISYN
   places:
   - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
     symbol: Neuronal_Network

@@ -288,7 +288,7 @@ places:
   - 38c7935d8bd8da2b
   PRI-GATEP-01:
   - 966618c5f8f1936e
-  PRI-KERBOX-02:
+  PRI-KERBOX-03:
   - ff5dcf14f2e5b0d7
   - 9fd7f1e0080af5e9
   PRI-KERDRW-01:
@@ -1081,7 +1081,7 @@ words:
   - b69072096ce7634e
   PRI-GATEP-01:
   - 03161203ba56372c
-  PRI-KERBOX-02:
+  PRI-KERBOX-03:
   - 30f8daea33bca651
   - 6b461080faefb009
   PRI-KERDRW-01:
