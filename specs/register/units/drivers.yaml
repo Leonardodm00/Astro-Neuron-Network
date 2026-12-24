@@ -2834,7 +2834,7 @@ units:
     commit: "be1c76e"
     decision: "D-060"
     block: 33
-    change: refuses an edge that is not finite and an edge of p0_conn outside [0, 1]; the box is built in main before anything is written into the output folder
+    change: refuses an edge that is not finite and an edge of p0_conn outside [0, 1] (commit be1c76e); the box is built in main before anything is written into the output folder (commit bf6643f)
     evidence: SPEC Block 33; smoke_test_kernel_box.py
 - code: PRI-CONNP-01
   name: Draw of the connection probability

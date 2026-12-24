@@ -5313,7 +5313,8 @@ campaign's `job_args.json` `lib_dir`).
   `--p0_hi -0.2`: before "lo=0.1 > hi=-0.2", now "hi=-0.2 is outside
   [0, 1]"), and is refused either way; under the flat rule a newly refused
   sweep stops after `job_args.json` is written and before the manifest, as
-  an inverted pair already did.
+  an inverted pair already did [superseded by amendment 1: it now stops
+  before anything is written].
 - Amendment 1 (2026-12-24, D-060 [orchestrator]; final check
   `specs/test_reports/2026-12-24_1500_incremental.md`, F1 and F3, PASS WITH
   ISSUES, no BLOCKER and no MAJOR). Changes: in `main`, the statement
@@ -5323,18 +5324,26 @@ campaign's `job_args.json` `lib_dir`).
   text; the smoke test gains `test_refused_before_any_write` (through
   `main`, flat rule, three invalid boxes: non-zero exit, the `ValueError`
   on standard error, nothing written, an existing `job_args.json`
-  unchanged). Must not change: the box, the draws and every record of a
+  unchanged); in the register, the `statement` and the history text of
+  PRI-KERBOX-02 say where the box is built. Must not change: the box, the draws and every record of a
   sweep with a valid box (the function is pure and reads only `args`); the
   rebuild-only mode, which does not read the box; everything else in the
   file. Declared consequence: a sweep with an invalid box, inverted pairs
   included, now leaves the output folder as it found it, apart from
   creating it. Left open, put to the author (final check F2): a negative
   `d0_conn` runs to the end with no connection at all, and a `beta_conn` of
-  0 runs.
+  0 runs. Declared after the change audit of this amendment
+  (`specs/change_audits/2026-12-24_1830_block33_amendment1.md`, ONLY THE
+  DECLARED CHANGE, N1 and N2): a refused sweep no longer prints its banner
+  (settings, seed, job id) or the axis lines, so its log holds only the
+  traceback, which names the axis, the edge and the value; with an invalid
+  box and another refusal at once (for example mixed astrocyte models) the
+  box is reported first.
 - Status: implemented and verified by the orchestrator (a single block,
   written inline), 2026-12-24 [SANDBOX: python 3.13.18, numpy 2.5.5,
   matplotlib 3.11.2]; code commit be1c76e, register revision 14b8256.
-  `smoke_test_kernel_box.py` 9 pass, 1 skip (convergence);
+  `smoke_test_kernel_box.py` 9 pass, 1 skip (convergence) [10 pass, 1 skip
+  after amendment 1];
   `smoke_test_kernel_record.py` 7 pass, 1 skip, after its value of `p0_hi`
   was changed (it failed one check with 1.0, the default edge, and uses
   0.95); `smoke_test_param_recording.py` 123 checks, and
@@ -5345,7 +5354,8 @@ campaign's `job_args.json` `lib_dir`).
   `# codes:` lines; after it REGISTER OK, 272 codes in force, digest
   `4e3b6e1efa45` (was `3a8dd97c3277`); `diff 77415e0 HEAD` prints REVISED:
   PRI-KERBOX-01 -> PRI-KERBOX-02 and the three residues. Not run: a sweep
-  through `main` with an invalid option (the function is called directly);
+  through `main` with an invalid option (the function is called directly)
+  [run since amendment 1, by its smoke test and by the final check];
   davinci. Independent final check and change audit: see the reports of
   2026-12-24.
 

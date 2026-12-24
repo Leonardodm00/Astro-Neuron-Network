@@ -4155,7 +4155,7 @@ generator of its own, default_rng(seed_synapse), the seed of rng_s too
 | PRI-FREEZE-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
 | PRI-GATEP-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item 12, rule g) |  |
 | PRI-KERBOX-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
-| PRI-KERBOX-02 | 2026-12-24 | be1c76e | D-060 | 33 | refuses an edge that is not finite and an edge of p0_conn outside [0, 1]; the box is built in main before anything is written into the output folder | SPEC Block 33; smoke_test_kernel_box.py |  |
+| PRI-KERBOX-02 | 2026-12-24 | be1c76e | D-060 | 33 | refuses an edge that is not finite and an edge of p0_conn outside [0, 1] (commit be1c76e); the box is built in main before anything is written into the output folder (commit bf6643f) | SPEC Block 33; smoke_test_kernel_box.py |  |
 | PRI-KERDRW-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/SPEC.md Block 31, item 12, rule g) |  |
 | PRI-LOGAX-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration |  |  |
 | PRI-THBOX-01 | 2026-12-23 | 37fd747 | D-052 | 31 | first registration | corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_network_and_whole.md, G7; specs/SPEC.md Block 31, item 12, rules c, d, e) |  |
