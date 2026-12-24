@@ -4952,7 +4952,11 @@ campaign's `job_args.json` `lib_dir`).
         the Hill functions of different receptors, the positions of two
         populations drawn by the same call). The relation is written on
         both sides, in any of the four files, and is complete within a
-        group (if A mirrors B and B mirrors C, then A mirrors C).
+        group (if A mirrors B and B mirrors C, then A mirrors C), except
+        through a unit that serves two populations or two mechanisms: the
+        units that copy it for different populations do not mirror each
+        other (NET-XYLIB is mirrored by TOP-NPOS and by TOP-APOS, which
+        do not name each other; network review G8 is not applied).
         [narrowed 2026-12-24 on the writers' reports: the first wording,
         "the same formula or rule up to the names of its variables and
         parameters", made every unit of a common form a mirror of every
