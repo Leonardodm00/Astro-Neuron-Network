@@ -4,7 +4,9 @@ units:
   kind: equation
   statement: dV/dt = noise + [ gl (El - V) + gl DeltaT exp((V - VT)/DeltaT) + gA (EA - V) + I_inj bias_unit
     - I_syn ] / Cm. V [V]; noise [V/s]; gl, gA [S]; El, VT, DeltaT, EA [V]; I_inj [A]; bias_unit [1];
-    I_syn [A]; Cm [F]. noise is not divided by Cm here.
+    I_syn [A]; Cm [F]. noise is not divided by Cm here. V and gA are read at the start of the step, noise
+    is the draw of this step (NEU-NOISE), I_syn uses the sums taken at the start of the step (SYN-SUMA,
+    SYN-SUMN, in Full mode CPL-SICSM); integrated by NEU-INT.
   stated_in: specs/SPEC.md section 2, Block 1; docs/project/ANN_model_dossier/02_neuron_model.md section
     1 (N1)
   reach: both
@@ -19,12 +21,14 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md,
+      Block 31 item 12 rules e and g)
 - code: NEU-HOLD-01
   name: refractory hold of V
   kind: rule
   statement: dV/dt = 0 (V is not written by the state updater) while the neuron is refractory, that is
-    for t - lastspike < t_ref; with NEU-RESET, V = VR during that time. gA, the synapses and the noise
-    draw continue.
+    while not_refractory of NEU-REFR, evaluated in the state update of the same step, is false; with NEU-RESET,
+    V = VR during that time. gA, the synapses and the noise draw continue.
   stated_in: specs/SPEC.md section 2, Block 1; docs/project/ANN_model_dossier/02_neuron_model.md section
     1 (N5)
   reach: both
@@ -39,11 +43,15 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md,
+      Block 31 item 12 rules e and g)
 - code: NEU-REFR-01
   name: refractory period
   kind: rule
-  statement: not_refractory = [ timestep(t - lastspike) >= timestep(t_ref) ], t_ref = params_NN['t_ref']
-    = 3 ms (namespace value). A refractory neuron cannot spike.
+  statement: not_refractory = [ timestep(t - lastspike, dt) >= timestep(t_ref, dt) ], timestep(x, dt)
+    = x in whole steps; t_ref = params_NN['t_ref'], fixed when the group is built. Evaluated at each step
+    at the beginning of the neuron's state update; lastspike is the time of the last spike of an earlier
+    step. A refractory neuron cannot spike.
   stated_in: specs/SPEC.md section 2, Block 1; docs/project/ANN_model_dossier/02_neuron_model.md section
     1 (N5)
   reach: both
@@ -58,11 +66,13 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md,
+      F12)
 - code: NEU-GA-01
   name: adaptation conductance equation
   kind: equation
   statement: dgA/dt = [ gbarA / (1 + exp((VA - V)/DeltaA)) - gA ] / tauA. gA, gbarA [S]; VA, DeltaA [V];
-    tauA [s]. Not held during refractoriness.
+    tauA [s]. V and gA are read at the start of the step. Not held during refractoriness.
   stated_in: specs/SPEC.md section 2; docs/project/ANN_model_dossier/02_neuron_model.md section 1 (N2)
   reach: both
   places:
@@ -76,12 +86,17 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md,
+      Block 31 item 12 rules e and g)
 - code: NEU-NOISE-01
   name: membrane noise draw
   kind: algorithm
-  statement: noise = sigma sqrt(2 gl_ref / Cm) randn() / sqrt(dt), randn() ~ N(0,1), one independent draw
-    per neuron per step, held over the step. sigma [V]; gl_ref [S] (namespace constant); Cm [F] (per neuron);
-    dt [s]; noise [V/s].
+  statement: 'noise = sigma sqrt(2 gl_ref / Cm) randn() / sqrt(dt), randn() ~ N(0,1), one independent
+    draw per neuron per step, made in slot before_start and held over the step. Generator and seed: Brian2''s
+    generator, reseeded in the binary by RNG-RESEED with the run seed (drawn by RNG-RUN in the sweep,
+    given by --seed_run in a single run); in a single run without --seed_run it continues the stream seeded
+    with seed_build (RNG-BUILD). sigma [V]; gl_ref [S] (namespace constant); Cm [F] (per neuron); dt [s];
+    noise [V/s].'
   stated_in: specs/SPEC.md section 2; docs/project/ANN_model_dossier/02_neuron_model.md section 1 (N3)
   reach: both
   places:
@@ -95,11 +110,15 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md,
+      F2)
 - code: NEU-BIAS-01
   name: frozen per-neuron bias draw
   kind: algorithm
-  statement: bias_unit = rand() - 0.5, rand() ~ Uniform[0,1), once per neuron at build; the bias current
-    is I_inj bias_unit [A] (term of NEU-VM).
+  statement: bias_unit = rand() - 0.5, rand() ~ Uniform[0,1), once per neuron, in the binary before the
+    run; Brian2's generator, seeded with seed_build (RNG-BUILD in a single run, RNG-NET in the sweep).
+    Both drivers then overwrite it with a second draw (RNG-BIAS, SWP-BIAS), which is the one used in the
+    bias current I_inj bias_unit [A] (term of NEU-VM); this one still advances the generator.
   stated_in: docs/project/ANN_model_dossier/02_neuron_model.md section 1 (initial conditions); specs/SPEC.md
     Block 11
   reach: both
@@ -117,11 +136,13 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md,
+      F4)
 - code: NEU-VSPAN-01
   name: span of the initial potential
   kind: equation
-  statement: 'V0_span = params_NN[''VT''] - params_NN[''El''] [V], from the library values (-51.0 and
-    -58.2 mV: 7.2 mV), not from the run''s VT.'
+  statement: V0_span = params_NN['VT'] - params_NN['El'] [V], from the library values, computed when the
+    group is built; not from the run's VT.
   stated_in: docs/project/ANN_model_dossier/02_neuron_model.md section 1 (initial conditions); specs/SPEC.md
     Block 11
   reach: both
@@ -136,11 +157,14 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md,
+      Block 31 item 12 rules e and g)
 - code: NEU-VINIT-01
   name: initial membrane potential draw
   kind: algorithm
-  statement: V(0) = El + rand() V0_span, rand() ~ Uniform[0,1), per neuron, once at build. V, El, V0_span
-    [V].
+  statement: V(0) = El + rand() V0_span, rand() ~ Uniform[0,1), per neuron, once, in the binary before
+    the run; Brian2's generator, seeded with seed_build (RNG-BUILD in a single run, RNG-NET in the sweep).
+    V, El, V0_span [V]; V0_span from NEU-VSPAN.
   stated_in: docs/project/ANN_model_dossier/02_neuron_model.md section 1 (initial conditions); specs/SPEC.md
     Block 11
   reach: both
@@ -155,6 +179,8 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md,
+      F3)
 - code: NEU-GAINI-01
   name: initial adaptation conductance
   kind: rule
@@ -175,7 +201,8 @@ units:
 - code: NEU-THR-01
   name: spike detection threshold
   kind: rule
-  statement: spike if V > VD (and not refractory, NEU-REFR); VD = -40 mV (namespace constant).
+  statement: spike if V > VD (and not refractory, NEU-REFR); VD is a namespace constant [V]. Tested once
+    per step in slot thresholds, on V after the state update of that step.
   stated_in: specs/SPEC.md section 2; docs/project/ANN_model_dossier/02_neuron_model.md section 1 (N4)
   reach: both
   places:
@@ -189,10 +216,13 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md,
+      Block 31 item 12 rules e and g)
 - code: NEU-RESET-01
   name: reset of V
   kind: rule
-  statement: 'at a spike: V <- VR'
+  statement: 'at a spike: V <- VR, in slot resets of the step of the spike, after the presynaptic-spike
+    code (SYN-PREORD)'
   stated_in: specs/SPEC.md section 2; docs/project/ANN_model_dossier/02_neuron_model.md section 1 (N4)
   reach: both
   places:
@@ -206,10 +236,13 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md,
+      Block 31 item 12 rules e and g)
 - code: NEU-GAINC-01
   name: spike-triggered adaptation increment
   kind: rule
-  statement: 'at a spike: gA <- gA + delta_gA [S]'
+  statement: 'at a spike: gA <- gA + delta_gA [S], gA after the state update of that step; in slot resets,
+    after the presynaptic-spike code (SYN-PREORD)'
   stated_in: specs/SPEC.md section 2; docs/project/ANN_model_dossier/02_neuron_model.md section 1 (N4)
   reach: both
   places:
@@ -223,11 +256,17 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md,
+      Block 31 item 12 rules e and g)
 - code: NEU-INT-01
   name: numerical scheme of the neuron group
   kind: scheme
-  statement: method exponential_euler, state in float64. For each variable y with dy/dt = A y + B, y(t+dt)
-    = -B/A + (y + B/A) exp(A dt), A and B frozen at the values at t.
+  statement: 'method exponential_euler, state in float64. For each variable y, dy/dt is written A y +
+    B and y(t+dt) = -B/A + (y + B/A) exp(A dt), A and B frozen at the values at the start of the step.
+    For V: A = -[ gl + gA + g_ampa r_ampa_tot + (g_nmda r_nmda_tot (+ g_sic r_sic_tot, Full mode)) / (1
+    + exp(-0.062 V/mV)/3.57) ] / Cm; everything else, the exponential term included, is in B. For gA:
+    A = -1/tauA. V and gA are updated together from their values at the start of the step. dt = defaultclock.dt,
+    set by the drivers (RUN-DT, SWP-DT).'
   stated_in: docs/project/ANN_model_dossier/02_neuron_model.md section 5
   reach: both
   places:
@@ -244,11 +283,15 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md,
+      F1)
 - code: NEU-POS-01
   name: neuron positions
   kind: algorithm
   statement: x, y ~ Uniform(c_min, c_max) in um, independent per neuron, from get2D_rnd_coordinates(N.N,
-    c_min, c_max, seed_neu); c_min = 0, c_max = 1100 (library).
+    c_min, c_max, seed_neu) (NET-XYLIB), c_min and c_max from params_NN; Python's generator (module random),
+    seeded with seed_neu, the seed_ic_neuron passed by the drivers (RNG-ICS, SWP-NEUR); drawn when the
+    group is built. Overwritten on the main path by RUN-POS and SWP-POS.
   reach: both
   places:
   - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
@@ -264,13 +307,15 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md,
+      F8)
 - code: NEU-PDEF-01
   name: library values written to the per-neuron parameters (doubtful)
   kind: rule
   statement: 'p = params_NN[p] for every neuron, p in {sigma, Cm, gl, gbarA, delta_gA, tauA, DeltaT, VT,
-    VA, DeltaA, VR, g_ampa, g_nmda, I_inj}: homogeneous parameters.'
-  stated_in: docs/project/ANN_model_dossier/05_parameters_and_campaign_settings.md section 4; docs/project/ANN_model_dossier/02_neuron_model.md
-    section 2
+    VA, DeltaA, VR, g_ampa, g_nmda, I_inj}: homogeneous parameters. All overwritten on the main path by
+    run_args (REG-MNEU, SWP-ARGNEU).'
+  stated_in: docs/project/ANN_model_dossier/02_neuron_model.md section 2
   reach: both
   places:
   - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
@@ -297,10 +342,40 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md,
+      F6, F8)
+- code: SYN-MODE-01
+  name: selection of the release model by the mode string
+  kind: rule
+  statement: 'Simulated_network == ''Neuronal'': SYN-U0N, no Gamma_S; any other value, without a check:
+    SYN-GAMMA and SYN-U0A. The other release equations are the same in both branches. Evaluated once,
+    when the synapse group is built. The drivers pass --mode (Full or Neuronal).'
+  stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 1 (S2)
+  reach: both
+  places:
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: 'if Simulated_network == ''Neuronal'':'
+  - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+    symbol: Neuronal_Network
+    text: |-
+      else:
+
+              #
+  history:
+  - rev: '01'
+    date: '2026-12-24'
+    commit: 38584b3
+    decision: D-062
+    block: 31
+    change: first registration
+    evidence: added after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md,
+      F7)
 - code: SYN-XS-01
   name: available glutamate resource
   kind: equation
-  statement: dx_S/dt = Omega_d (1 - x_S) - r_Ar. x_S [1]; Omega_d, r_Ar [1/s].
+  statement: dx_S/dt = Omega_d (1 - x_S) - r_Ar. x_S [1]; Omega_d, r_Ar [1/s]. x_S is read at the start
+    of the step; r_Ar holds the quanta drawn in this step (SYN-RAR, SYN-NAR).
   stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 1 (S1)
   reach: both
   places:
@@ -317,12 +392,16 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md,
+      Block 31 item 12 rules e and g)
 - code: SYN-USR-01
   name: decay of the synchronous release probability
   kind: equation
-  statement: dusr/dt = -Omega_f_sr usr. usr [1]; Omega_f_sr [1/s].
+  statement: dusr/dt = -Omega_f_sr usr, usr read at the start of the step. usr [1]; Omega_f_sr [1/s].
   stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 1 (S1)
   reach: both
+  mirrors:
+  - SYN-UAR
   places:
   - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
     symbol: Neuronal_Network
@@ -335,10 +414,13 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md,
+      Block 31 item 12 rules e and g, rule c)
 - code: SYN-RAR-01
   name: asynchronous release rate of resource
   kind: equation
-  statement: r_Ar = x0 nar [1/s]
+  statement: r_Ar = x0 nar [1/s], nar the draw of this step (SYN-NAR); used in the state update of the
+    step
   stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 1 (S3)
   reach: both
   places:
@@ -353,11 +435,18 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md,
+      Block 31 item 12 rules e and g)
 - code: SYN-NAR-01
   name: asynchronous quanta draw
   kind: algorithm
-  statement: nar = k/dt [1/s], k ~ Binomial( floor(x_S/x0), uar dt ), one draw per synapse per step, held
-    over the step.
+  statement: 'nar = k/dt [1/s], k = Binomial_fun(int(floor(x_S/x0)), uar dt), a draw from Binomial(floor(x_S/x0),
+    uar dt) by RNG-BINOM (single run) or SWP-BINOM (sweep); one per synapse per step, made in slot before_start
+    from x_S and uar at the start of the step, held over the step. No random number is consumed when floor(x_S/x0)
+    = 0 or uar dt <= 0 (k = 0), or uar dt >= 1 (k = floor(x_S/x0)). Generator and seed: Brian2''s generator,
+    reseeded in the binary by RNG-RESEED with the run seed (drawn by RNG-RUN in the sweep, given by --seed_run
+    in a single run); in a single run without --seed_run it continues the stream seeded with seed_build
+    (RNG-BUILD).'
   stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 1 (S3); specs/SPEC.md Blocks 26,
     27
   reach: both
@@ -373,12 +462,16 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md,
+      F5)
 - code: SYN-UAR-01
   name: decay of the asynchronous release rate
   kind: equation
-  statement: duar/dt = -uar Omega_f_ar. uar, Omega_f_ar [1/s].
+  statement: duar/dt = -uar Omega_f_ar, uar read at the start of the step. uar, Omega_f_ar [1/s].
   stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 1 (S1)
   reach: both
+  mirrors:
+  - SYN-USR
   places:
   - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
     symbol: Neuronal_Network
@@ -391,11 +484,14 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md,
+      Block 31 item 12 rules e and g, rule c)
 - code: SYN-GAMMA-01
   name: activated fraction of presynaptic receptors
   kind: equation
   statement: dGamma_S/dt = O_G G_A_syn (1 - Gamma_S) - Omega_G Gamma_S. Gamma_S [1]; O_G [1/(mole s)];
-    G_A_syn [mole, read as a concentration]; Omega_G [1/s].
+    G_A_syn [mole, read as a concentration]; Omega_G [1/s]. Gamma_S is read at the start of the step;
+    G_A_syn is the sum taken at the start of the step, before the state updates (CPL-GASYN).
   stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 4 (S12)
   reach: full
   places:
@@ -409,10 +505,12 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md,
+      Block 31 item 12 rules e and g)
 - code: SYN-U0N-01
   name: release increment without astrocytes
   kind: rule
-  statement: U_0 = U_0_sr (local to the spike code) [1]
+  statement: U_0 = U_0_sr (local to the spike code) [1], at each presynaptic spike
   stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 1 (S2)
   reach: neuronal
   places:
@@ -426,10 +524,13 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md,
+      Block 31 item 12 rules e and g)
 - code: SYN-U0A-01
   name: release increment modulated by the astrocyte
   kind: coupling
-  statement: U_0 = (1 - Gamma_S) U_0_sr + alpha_syn Gamma_S [1]
+  statement: U_0 = (1 - Gamma_S) U_0_sr + alpha_syn Gamma_S (local to the spike code) [1], at each presynaptic
+    spike, Gamma_S after the state update of that step
   stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 1 (S2) and section 4
   reach: full
   places:
@@ -443,10 +544,13 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md,
+      Block 31 item 12 rules e and g)
 - code: SYN-FACIL-01
   name: facilitation at a presynaptic spike
   kind: rule
-  statement: usr <- usr + U_0 (1 - usr)
+  statement: usr <- usr + U_0 (1 - usr), at each presynaptic spike; usr after the state update of that
+    step, U_0 from SYN-U0N or SYN-U0A
   stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 1 (S2)
   reach: both
   places:
@@ -461,10 +565,13 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md,
+      Block 31 item 12 rules e and g)
 - code: SYN-REL-01
   name: synchronous release
   kind: rule
-  statement: r_Sr = usr x_S [1], with usr after SYN-FACIL and x_S before SYN-DEPL
+  statement: r_Sr = usr x_S [1], at each presynaptic spike, with usr after SYN-FACIL and x_S after the
+    state update of that step and before SYN-DEPL
   stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 1 (S2)
   reach: both
   places:
@@ -479,10 +586,13 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md,
+      Block 31 item 12 rules e and g)
 - code: SYN-DEPL-01
   name: depletion by synchronous release
   kind: rule
-  statement: x_S <- x_S - r_Sr
+  statement: x_S <- x_S - r_Sr, at each presynaptic spike; x_S after the state update of that step, r_Sr
+    from SYN-REL
   stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 1 (S2)
   reach: both
   places:
@@ -497,10 +607,13 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md,
+      Block 31 item 12 rules e and g)
 - code: SYN-UARK-01
   name: increment of the asynchronous rate at a spike
   kind: rule
-  statement: uar <- uar + U_0_ar (Umax - uar). U_0_ar [1]; Umax [1/s].
+  statement: uar <- uar + U_0_ar (Umax - uar), at each presynaptic spike; uar after the state update of
+    that step. U_0_ar [1]; Umax [1/s].
   stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 1 (S2)
   reach: both
   places:
@@ -515,14 +628,19 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md,
+      Block 31 item 12 rules e and g)
 - code: SYN-YS-01
   name: 'fast cleft glutamate: clearance and asynchronous source'
   kind: equation
   statement: dY_S/dt = -Omega_c Y_S + rho Y_T r_Ar. Y_S, Y_T [mole in the code, read as concentration];
-    Omega_c [1/s] = 500 /s; rho [1].
+    Omega_c [1/s]; rho [1]. Y_S is read at the start of the step; r_Ar holds the quanta drawn in this
+    step.
   stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 2 (S4); specs/SPEC.md Block 26
     (H1)
   reach: both
+  mirrors:
+  - SYN-YA
   places:
   - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
     symbol: Neuronal_Network
@@ -534,12 +652,18 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md,
+      Block 31 item 12 rules e and g, rule c)
 - code: SYN-YA-01
   name: 'slow spillover glutamate: clearance and asynchronous source'
   kind: equation
-  statement: dY_A/dt = -Omega_Aclear Y_A + rho Y_T r_Ar. Omega_Aclear [1/s] = 33.3 /s.
+  statement: dY_A/dt = -Omega_Aclear Y_A + rho Y_T r_Ar. Y_A, Y_T [mole in the code, read as concentration];
+    Omega_Aclear [1/s]; rho [1]. Y_A is read at the start of the step; r_Ar holds the quanta drawn in
+    this step. Also integrated in Neuronal mode, where nothing reads Y_A.
   stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 2 (S5)
-  reach: both
+  reach: full
+  mirrors:
+  - SYN-YS
   places:
   - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
     symbol: Neuronal_Network
@@ -551,12 +675,17 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md,
+      Block 31 item 12 rules e and g, rule c, rule b)
 - code: SYN-YSK-01
   name: synchronous release into the fast cleft pool
   kind: rule
-  statement: Y_S <- Y_S + rho Y_T r_Sr
+  statement: Y_S <- Y_S + rho Y_T r_Sr, at each presynaptic spike; Y_S after the state update of that
+    step, r_Sr from SYN-REL
   stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 2 (S4)
   reach: both
+  mirrors:
+  - SYN-YAK
   places:
   - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
     symbol: Neuronal_Network
@@ -568,12 +697,17 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md,
+      Block 31 item 12 rules e and g, rule c)
 - code: SYN-YAK-01
   name: synchronous release into the spillover pool
   kind: rule
-  statement: Y_A <- Y_A + rho Y_T r_Sr
+  statement: Y_A <- Y_A + rho Y_T r_Sr, at each presynaptic spike; Y_A after the state update of that
+    step, r_Sr from SYN-REL. Also executed in Neuronal mode, where nothing reads Y_A.
   stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 2 (S5)
-  reach: both
+  reach: full
+  mirrors:
+  - SYN-YSK
   places:
   - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
     symbol: Neuronal_Network
@@ -585,12 +719,17 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md,
+      Block 31 item 12 rules e and g, rule c, rule b)
 - code: SYN-AMPA-01
   name: AMPA open fraction decay
   kind: equation
-  statement: dr_ampa/dt = -r_ampa / tau_decay_ampa; tau_decay_ampa = 5 ms (namespace)
+  statement: dr_ampa/dt = -r_ampa / tau_decay_ampa, r_ampa read at the start of the step; tau_decay_ampa
+    [s] is a namespace constant
   stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 3 (S7)
   reach: both
+  mirrors:
+  - SYN-NMDAX
   places:
   - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
     symbol: Neuronal_Network
@@ -602,12 +741,17 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md,
+      Block 31 item 12 rules e and g, rule c)
 - code: SYN-NMDAX-01
   name: NMDA reservoir decay
   kind: equation
-  statement: dx_r_nmda/dt = -x_r_nmda / tau_decay_nmda; tau_decay_nmda = 100 ms (namespace)
+  statement: dx_r_nmda/dt = -x_r_nmda / tau_decay_nmda, x_r_nmda read at the start of the step; tau_decay_nmda
+    [s] is a namespace constant
   stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 3 (S7)
   reach: both
+  mirrors:
+  - SYN-AMPA
   places:
   - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
     symbol: Neuronal_Network
@@ -619,12 +763,17 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md,
+      Block 31 item 12 rules e and g, rule c)
 - code: SYN-NMDAR-01
   name: NMDA open fraction
   kind: equation
-  statement: dr_nmda/dt = (x_r_nmda - r_nmda) / tau_rise_nmda; tau_rise_nmda = 2 ms (namespace)
+  statement: dr_nmda/dt = (x_r_nmda - r_nmda) / tau_rise_nmda, both read at the start of the step (x_r_nmda
+    is held at that value over the step); tau_rise_nmda [s] is a namespace constant
   stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 3 (S7)
   reach: both
+  mirrors:
+  - CPL-SICR
   places:
   - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
     symbol: Neuronal_Network
@@ -636,12 +785,19 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md,
+      Block 31 item 12 rules e and g, rule c)
 - code: SYN-SUMA-01
   name: sum of AMPA open fractions on the neuron
   kind: coupling
-  statement: r_ampa_tot of neuron i = sum of r_ampa over the synapses whose postsynaptic neuron is i [1]
+  statement: 'r_ampa_tot of neuron i = sum of r_ampa over the synapses whose postsynaptic neuron is i
+    [1]; taken at each step before the state updates of neurons and synapses (slot groups, order -1),
+    so on the values at the start of the step: the increments of a step reach the neuron in the next one.'
   stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 3 (S9)
   reach: both
+  mirrors:
+  - CPL-SICSM
+  - SYN-SUMN
   places:
   - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
     symbol: Neuronal_Network
@@ -653,12 +809,19 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md,
+      F9)
 - code: SYN-SUMN-01
   name: sum of NMDA open fractions on the neuron
   kind: coupling
-  statement: r_nmda_tot of neuron i = sum of r_nmda over the synapses whose postsynaptic neuron is i [1]
+  statement: r_nmda_tot of neuron i = sum of r_nmda over the synapses whose postsynaptic neuron is i [1];
+    taken at each step before the state updates of neurons and synapses (slot groups, order -1), so on
+    the values at the start of the step.
   stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 3 (S9)
   reach: both
+  mirrors:
+  - CPL-SICSM
+  - SYN-SUMA
   places:
   - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
     symbol: Neuronal_Network
@@ -670,15 +833,17 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md,
+      F9)
 - code: SYN-KAMPA-01
   name: AMPA increment at a presynaptic spike
   kind: coupling
-  statement: r_ampa <- r_ampa + H (1 - r_ampa), H = (Y_S/EC50_ampa)^n_ampa / (1 + (Y_S/EC50_ampa)^n_ampa),
-    Y_S after SYN-YSK
+  statement: 'at each presynaptic spike: r_ampa <- r_ampa + H (1 - r_ampa), H = (Y_S/EC50_ampa)^n_ampa
+    / (1 + (Y_S/EC50_ampa)^n_ampa), Y_S after SYN-YSK, r_ampa after the state update and rule A (SYN-RAA)
+    of that step'
   stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 3 (S8)
   reach: both
   mirrors:
-  - SYN-AHILL
   - SYN-KNMDA
   places:
   - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
@@ -691,15 +856,17 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md,
+      F13)
 - code: SYN-KNMDA-01
   name: NMDA reservoir increment at a presynaptic spike
   kind: coupling
-  statement: x_r_nmda <- x_r_nmda + H (1 - x_r_nmda), H = (Y_S/EC50_nmda)^n_nmda / (1 + (Y_S/EC50_nmda)^n_nmda),
-    Y_S after SYN-YSK
+  statement: 'at each presynaptic spike: x_r_nmda <- x_r_nmda + H (1 - x_r_nmda), H = (Y_S/EC50_nmda)^n_nmda
+    / (1 + (Y_S/EC50_nmda)^n_nmda), Y_S after SYN-YSK, x_r_nmda after the state update and rule A (SYN-RAN)
+    of that step'
   stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 3 (S8)
   reach: both
   mirrors:
-  - SYN-AHILL
   - SYN-KAMPA
   places:
   - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
@@ -712,11 +879,15 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md,
+      F13)
 - code: SYN-PREORD-01
   name: order and timing of the presynaptic-spike code
   kind: scheme
-  statement: on_pre = [U_0; usr; r_Sr; x_S; uar] then [Y_S; Y_A] then [r_ampa; x_r_nmda], in this order,
-    at each spike of the presynaptic neuron, in the step of the spike (no delay argument); on_post = None.
+  statement: 'on_pre = [U_0; usr; r_Sr; x_S; uar] then [Y_S; Y_A] then [r_ampa; x_r_nmda], in this order,
+    at each spike of the presynaptic neuron, in the step of the spike (no delay argument): slot synapses,
+    after the state updates, rule A and the threshold test, before the reset; each statement reads what
+    the ones before it left. on_post = None.'
   stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 1 (S2) and section 8; specs/SPEC.md
     Block 26
   reach: both
@@ -745,15 +916,17 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md,
+      Block 31 item 12 rules e and g)
 - code: SYN-AHILL-01
   name: gated Hill function of rule A
   kind: algorithm
   statement: async_hill(nq, yr, n) = 0 if not (nq > 0.5); yr^n / (1 + yr^n) otherwise. nq, yr, n [1].
+    Three implementations (Python, Cython, C++); the cpp_standalone device runs the C++ one. For nq >
+    0.5 it is the Hill factor that SYN-KAMPA and SYN-KNMDA write out; CPL-SICX has a factor of the same
+    form.
   stated_in: specs/SPEC.md Block 26
   reach: both
-  mirrors:
-  - SYN-KAMPA
-  - SYN-KNMDA
   label: ASYNC_RECEPTOR_SCHEME
   places:
   - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
@@ -797,12 +970,17 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md,
+      F13)
 - code: SYN-RAA-01
   name: rule A on AMPA
   kind: coupling
-  statement: 'every step: r_ampa <- r_ampa + async_hill(nar dt, Y_S/EC50_ampa, n_ampa) (1 - r_ampa)'
+  statement: 'every step: r_ampa <- r_ampa + async_hill(nar dt, Y_S/EC50_ampa, n_ampa) (1 - r_ampa), with
+    nar the draw of this step (SYN-NAR), Y_S and r_ampa after the state update of this step (SYN-RASLOT)'
   stated_in: specs/SPEC.md Block 26 (H2)
   reach: both
+  mirrors:
+  - SYN-RAN
   label: ASYNC_RECEPTOR_SCHEME
   places:
   - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
@@ -815,12 +993,17 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md,
+      F13)
 - code: SYN-RAN-01
   name: rule A on the NMDA reservoir
   kind: coupling
-  statement: 'every step: x_r_nmda <- x_r_nmda + async_hill(nar dt, Y_S/EC50_nmda, n_nmda) (1 - x_r_nmda)'
+  statement: 'every step: x_r_nmda <- x_r_nmda + async_hill(nar dt, Y_S/EC50_nmda, n_nmda) (1 - x_r_nmda),
+    with nar the draw of this step (SYN-NAR), Y_S and x_r_nmda after the state update of this step (SYN-RASLOT)'
   stated_in: specs/SPEC.md Block 26 (H3)
   reach: both
+  mirrors:
+  - SYN-RAA
   label: ASYNC_RECEPTOR_SCHEME
   places:
   - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
@@ -833,6 +1016,8 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md,
+      F13)
 - code: SYN-RASLOT-01
   name: place of rule A within the step
   kind: scheme
@@ -858,7 +1043,8 @@ units:
 - code: SYN-ISYN-01
   name: total synaptic current without the SIC
   kind: coupling
-  statement: I_syn = I_ampa + I_nmda [A], inward negative
+  statement: I_syn = I_ampa + I_nmda [A], inward negative; evaluated inside the state update of the neuron,
+    on the values at the start of the step
   stated_in: specs/SPEC.md section 2; docs/project/ANN_model_dossier/02_neuron_model.md section 1 (N6)
   reach: neuronal
   places:
@@ -872,10 +1058,13 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md,
+      Block 31 item 12 rules e and g)
 - code: SYN-ISYNF-01
   name: total synaptic current with the SIC
   kind: coupling
-  statement: I_syn = I_ampa + I_nmda + I_sic [A], inward negative
+  statement: I_syn = I_ampa + I_nmda + I_sic [A], inward negative; evaluated inside the state update of
+    the neuron, on the values at the start of the step
   stated_in: specs/SPEC.md section 2 and Block 12; docs/project/ANN_model_dossier/02_neuron_model.md section
     1 (N6)
   reach: full
@@ -891,10 +1080,14 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md,
+      Block 31 item 12 rules e and g)
 - code: SYN-IAMPA-01
   name: AMPA current
   kind: equation
-  statement: I_ampa = g_ampa (V - E_ampa) r_ampa_tot [A]; g_ampa [S]; E_ampa = 0 mV
+  statement: 'I_ampa = g_ampa (V - E_ampa) r_ampa_tot [A]; g_ampa [S]; E_ampa [V] (namespace constant).
+    In the state update of the neuron: V at the start of the step, split between A and B as NEU-INT says;
+    r_ampa_tot from SYN-SUMA.'
   stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 3 (S10)
   reach: both
   places:
@@ -909,11 +1102,14 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md,
+      Block 31 item 12 rules e and g)
 - code: SYN-INMDA-01
   name: NMDA current with magnesium block
   kind: equation
-  statement: I_nmda = g_nmda (V - E_nmda) r_nmda_tot / (1 + exp(-0.062 V/mV)/3.57) [A]; g_nmda [S]; E_nmda
-    = 0 mV
+  statement: 'I_nmda = g_nmda (V - E_nmda) r_nmda_tot / (1 + exp(-0.062 V/mV)/3.57) [A]; g_nmda [S]; E_nmda
+    [V] (namespace constant). In the state update of the neuron: V at the start of the step, split between
+    A and B as NEU-INT says; r_nmda_tot from SYN-SUMN.'
   stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 3 (S11)
   reach: both
   mirrors:
@@ -930,11 +1126,15 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md,
+      Block 31 item 12 rules e and g)
 - code: SYN-ISIC-01
   name: slow inward current on the neuron
   kind: coupling
-  statement: I_sic = g_sic (V - E_nmda) r_sic_tot / (1 + exp(-0.062 V/mV)/3.57) [A]; g_sic [S] per pair;
-    r_sic_tot [1]
+  statement: 'I_sic = g_sic (V - E_nmda) r_sic_tot / (1 + exp(-0.062 V/mV)/3.57) [A]; g_sic [S] per pair;
+    r_sic_tot [1]; E_nmda [V] (namespace constant). In the state update of the neuron: V at the start
+    of the step, split between A and B as NEU-INT says; r_sic_tot is the sum taken at the start of the
+    step (CPL-SICSM).'
   stated_in: specs/SPEC.md Block 12; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
     section 4 (A12)
   reach: full
@@ -952,11 +1152,14 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md,
+      Block 31 item 12 rules e and g)
 - code: SYN-SICON-01
   name: rule that turns the SIC on
   kind: rule
-  statement: sic = None -> (Simulated_network == "Full"); sic must be None, True or False; sic = True
-    with any other network raises ValueError. The result selects SYN-ISYNF + SYN-ISIC or SYN-ISYN.
+  statement: sic = None -> (Simulated_network == "Full"); sic must be None or equal to True or False (else
+    ValueError); sic = True with any other network raises ValueError. The result selects SYN-ISYNF + SYN-ISIC
+    or SYN-ISYN, and whether SYN-GSICD is applied.
   stated_in: specs/SPEC.md Block 12
   reach: both
   label: SIC_SCHEME
@@ -989,10 +1192,13 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md,
+      F11)
 - code: SYN-GSICD-01
   name: library value of the SIC conductance (doubtful)
   kind: rule
-  statement: g_sic = get_SICparam()['g_sic'] = 40.6 nS for every neuron, when sic is true
+  statement: g_sic = get_SICparam()['g_sic'] [S] for every neuron, when sic is true. Overwritten on the
+    main path by run_args (REG-MSIC, SWP-ARGAST).
   stated_in: specs/SPEC.md Block 12
   reach: full
   label: SIC_SCHEME
@@ -1009,11 +1215,15 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md,
+      F8)
 - code: SYN-INT-01
   name: numerical scheme of the synapse group
   kind: scheme
-  statement: method exponential_euler, all differential equations clock-driven, state in float32. y(t+dt)
-    = -B/A + (y + B/A) exp(A dt), A and B frozen at t.
+  statement: 'method exponential_euler, all differential equations clock-driven, state in float32. y(t+dt)
+    = -B/A + (y + B/A) exp(A dt) for dy/dt = A y + B, A and B frozen at the start of the step: every right-hand
+    side reads the values at the start of the step, and nar the draw of this step. dt = defaultclock.dt,
+    set by the drivers (RUN-DT, SWP-DT).'
   stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 8
   reach: both
   places:
@@ -1034,6 +1244,8 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md,
+      Block 31 item 12 rules e and g)
 - code: SYN-EDGE-01
   name: link table neuron -> neuron
   kind: coupling
@@ -1063,7 +1275,8 @@ units:
   name: bouton positions copied onto the synapses (doubtful)
   kind: rule
   statement: 'in the list branch, when there is at least one link and syn_positions is not None: x_syn
-    of synapse k = syn_positions[k,0] um, y_syn of synapse k = syn_positions[k,1] um'
+    of synapse k = syn_positions[k,0] um, y_syn of synapse k = syn_positions[k,1] um. On the main path
+    nothing reads x_syn and y_syn during the run.'
   stated_in: docs/project/ANN_model_dossier/01_network_architecture.md section 4
   reach: both
   places:
@@ -1080,15 +1293,20 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md,
+      Block 31 item 12 rule b)
 - code: SYN-XINI-01
   name: initial resource
   kind: rule
-  statement: x_S(0) = 1 for every synapse, when len(S) > 0
+  statement: 'when len(S) > 0: x_S(0) = 1 for every synapse. The states that no line sets on the main
+    path (usr, uar, Y_S, Y_A, r_ampa, x_r_nmda, r_nmda, and in Full mode Gamma_S) start at Brian2''s 0.'
   reach: both
   places:
   - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
     symbol: Neuronal_Network
-    text: S.x_S = 1.0
+    text: |-
+      if len(S) > 0:
+              S.x_S = 1.0
   history:
   - rev: '01'
     date: '2026-12-23'
@@ -1096,11 +1314,14 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md,
+      F10)
 - code: SYN-PDEF-01
   name: library values written to the per-synapse parameters (doubtful)
   kind: rule
   statement: p = params_Syn[p] for every synapse, p in {EC50_ampa, EC50_nmda, n_ampa, n_nmda, x0, Y_T,
-    O_G, Omega_G}, when len(S) > 0.
+    O_G, Omega_G}, when len(S) > 0. Overwritten on the main path by run_args (REG-MSYN, SWP-ARGNEU), except
+    n_ampa, n_nmda and Y_T.
   stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 5
   reach: both
   places:
@@ -1122,3 +1343,5 @@ units:
     decision: D-052
     block: 31
     change: first registration
+    evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_neuron_synapse.md,
+      F8)
