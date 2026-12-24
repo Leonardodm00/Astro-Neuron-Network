@@ -9,15 +9,15 @@ units:
       - Omega_N * (1 + zeta * C/(C + K_KC)) * Gamma_A; the sub-expression (Y_bias
       + Y_extra*spill_over), in mole, is unit CPL-SPILL. Gamma_A: activated fraction
       (1); O_N: binding rate (1/mole/second, valid for n = 1); n: cooperativity (1);
-      Omega_N: inactivation rate (1/second); zeta: maximal reduction by PKC (1);
-      C: calcium (mole, used as a concentration); K_KC: calcium affinity of PKC (mole).'
+      Omega_N: inactivation rate (1/second); zeta: maximal relative increase of the
+      inactivation rate by calcium (PKC) (1); C: calcium (mole, used as a concentration);
+      K_KC: calcium affinity of PKC (mole). Gamma_A and C are read at each RK4 stage
+      (AST-NUM); Y_extra is held over the step (CPL-YEXT).'
     stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
       section 2, eq. A2
     reach: full
     mirrors:
       - AIC-DGAMA
-      - AIC-QGAMA
-      - AIC-DDRV
     places:
       - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
         symbol: Astrocyte_Group
@@ -34,6 +34,8 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          R9, R17, SPEC Block 31 item 12 g)
   - code: AST-IP3-01
     name: IP3 balance
     kind: equation
@@ -45,7 +47,9 @@ units:
       by I; O_3K: maximal rate of the 3-kinase (mole/s); K_D, K_3K (mole): its calcium
       and IP3 affinities; Omega_5P: 5-phosphatase rate (1/s); I_coupling_tot: gap-junction
       flux (mole/s, AST-GJSUM); I_exogenous: AST-EXO, spliced in through the string
-      exo_term. The bracketed term is present only with exo_flux=True.'
+      exo_term. The bracketed term is present only with exo_flux=True. Gamma_A, C
+      and I are read at each RK4 stage (AST-NUM); I_coupling_tot is held over the
+      step (AST-GJSUM).'
     stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
       section 2, eq. A3; specs/SPEC.md Block 29, eq. 29.1
     reach: full
@@ -66,12 +70,16 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          SPEC Block 31 item 12 g)
   - code: AST-EXO-01
     name: Exogenous IP3 flux toward a set-point
     kind: equation
-    statement: 'delta_I_bias = I - I_bias; I_exogenous = -F/2 * (1 + tanh((|delta_I_bias|
-      - I_Theta)/omega_I)) * sign(delta_I_bias), added to dI/dt. I_bias: set-point
-      (mole); F: maximal flux (mole/s); I_Theta: threshold (mole); omega_I: width
+    statement: 'Full mode only, and only with --astro_exo_flux on (exo_flux=True):
+      delta_I_bias = I - I_bias; I_exogenous = -F/2 * (1 + tanh((|delta_I_bias| -
+      I_Theta)/omega_I)) * sign(delta_I_bias), added to dI/dt, with I read at each
+      RK4 stage (AST-NUM). I_bias: set-point (mole), a per-astrocyte variable declared
+      by exo_par; F: maximal flux (mole/s); I_Theta: threshold (mole); omega_I: width
       (mole). With exo_flux=False the three strings exo_term, exo_eqs, exo_par are
       empty: no term, no definitions, no variable I_bias.'
     stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
@@ -97,6 +105,9 @@ units:
       - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
         symbol: Astrocyte_Group
         text: ''''''' + exo_eqs + '''''''
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: Astrocyte_Group
+        text: ''''''' + exo_par + '''''''
     history:
       - rev: '01'
         date: '2026-12-23'
@@ -104,6 +115,8 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          R11, SPEC Block 31 item 12 b, g)
   - code: AST-CA-01
     name: Calcium balance
     kind: equation
@@ -111,7 +124,8 @@ units:
       * C) - O_P * C^2/(C^2 + K_P^2), in mole/second. Omega_C: maximal release rate
       through IP3 receptors (1/s); Omega_L: leak rate (1/s); C_T: total calcium (mole);
       rho_A: ER-to-cytoplasm volume ratio (1); O_P: maximal uptake rate (mole/s);
-      K_P: affinity of the pump (mole).'
+      K_P: affinity of the pump (mole). C, h and m_inf (from I and C) are read at
+      each RK4 stage (AST-NUM).'
     stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
       section 2, eq. A6
     reach: full
@@ -131,17 +145,21 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          SPEC Block 31 item 12 g)
   - code: AST-HGATE-01
     name: Inactivation gate of the IP3 receptor
     kind: equation
     statement: 'dh/dt = (h_inf - h)/tau_h. h: fraction of receptors not inactivated
-      (1); tau_h in seconds.'
+      (1); tau_h in seconds. h, h_inf and tau_h are read at each RK4 stage (AST-NUM).'
     stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
       section 2, eq. A7
     reach: full
     mirrors:
       - AIC-DHGAT
       - AIC-QHGAT
+      - CPL-SICR
+      - SYN-NMDAR
     places:
       - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
         symbol: Astrocyte_Group
@@ -153,11 +171,13 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          SPEC Block 31 item 12 c, g)
   - code: AST-MINF-01
     name: Steady activation of the IP3 receptor
     kind: equation
     statement: 'm_inf = I/(I + d_1) * C/(C + d_5). d_1: IP3 affinity (mole); d_5:
-      activating calcium affinity (mole).'
+      activating calcium affinity (mole). I and C are read at each RK4 stage (AST-NUM).'
     stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
       section 2, eq. A7
     reach: full
@@ -175,10 +195,13 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          SPEC Block 31 item 12 g)
   - code: AST-HINF-01
     name: Steady value of the inactivation gate
     kind: equation
-    statement: h_inf = Q_2/(Q_2 + C)
+    statement: h_inf = Q_2/(Q_2 + C) (1); Q_2, C in mole. Q_2 (from I) and C are
+      read at each RK4 stage (AST-NUM).
     stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
       section 2, eq. A7
     reach: full
@@ -196,11 +219,14 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          SPEC Block 31 item 12 g)
   - code: AST-TAUH-01
     name: Time constant of the inactivation gate
     kind: equation
     statement: 'tau_h = 1/(O_2 * (Q_2 + C)), in seconds. O_2: inactivating calcium
-      binding rate (1/umole/second in the table).'
+      binding rate (1/umole/second in the table). Q_2 (from I) and C are read at
+      each RK4 stage (AST-NUM).'
     stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
       section 2, eq. A7
     reach: full
@@ -218,11 +244,14 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          SPEC Block 31 item 12 g)
   - code: AST-Q2-01
     name: Effective calcium affinity of inactivation
     kind: equation
     statement: 'Q_2 = d_2 * (I + d_1)/(I + d_3), in mole. d_2: inactivating calcium
-      affinity; d_3: IP3 affinity with calcium inactivation (mole).'
+      affinity; d_3: IP3 affinity with calcium inactivation (mole). I is read at
+      each RK4 stage (AST-NUM).'
     stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
       section 2, eq. A7
     reach: full
@@ -240,12 +269,17 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          SPEC Block 31 item 12 g)
   - code: AST-NUM-01
     name: Numerical scheme of the astrocyte group
     kind: scheme
     statement: Classical Runge-Kutta of order 4 (method='rk4') on (Gamma_A, I, C,
       h), state variables stored as float32, with the constants of get_Astroparam(oscillations)
-      as namespace. The step is Brian2's defaultclock.dt (0.05 ms, set by the drivers).
+      as namespace. The step is Brian2's defaultclock.dt (set by the drivers). Once
+      per step, in slot groups, before the release units, the neurons and the SIC
+      pairs (Brian2 orders the objects of one slot by name) and after the summed
+      variables; Y_extra and I_coupling_tot are held over the four stages.
     stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
       section 9
     reach: full
@@ -269,15 +303,20 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          SPEC Block 31 item 12 e, g)
   - code: AST-EVTH-01
     name: 'Astrocyte calcium event: threshold'
     kind: rule
-    statement: event when C > C_osc and the cell is not refractory. C_osc = 0.2 umole.
+    statement: event when C > C_osc and the cell is not refractory (AST-EVRF), tested
+      in slot thresholds with the C already updated in this step. C_osc in mole (namespace
+      constant).
     stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
       section 2, "Two thresholds"; specs/SPEC.md Block 13
     reach: full
     mirrors:
       - GLT-THR
+      - NEU-THR
     places:
       - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
         symbol: Astrocyte_Group
@@ -289,12 +328,14 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          R16, SPEC Block 31 item 12 c, e, g)
   - code: AST-EVRF-01
     name: 'Astrocyte calcium event: refractory rule'
     kind: rule
     statement: 'after an event the cell stays refractory while C > C_osc: at each
-      step not_refractory := not_refractory or not (C > C_osc). With AST-EVTH: one
-      event per upward crossing.'
+      step not_refractory := not_refractory or not (C > C_osc), with C at the start
+      of the step, before its own update. With AST-EVTH: one event per upward crossing.'
     stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
       section 2, "Two thresholds"; specs/SPEC.md Block 13
     reach: full
@@ -311,12 +352,15 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          R5)
   - code: AST-GJFLX-01
     name: IP3 flux through one gap junction
     kind: coupling
     statement: delta_I = I_post - I_pre; I_coupling = -F_post/2 * (1 + tanh((|delta_I|
       - I_Theta_post)/omega_I_post)) * sign(delta_I), in mole/s. F, I_Theta, omega_I
-      are those of the receiving (post) astrocyte.
+      are those of the receiving (post) astrocyte. I_post and I_pre are the values
+      left by the previous step (AST-GJSUM).
     stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
       section 2, eq. A5
     reach: full
@@ -336,14 +380,23 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          SPEC Block 31 item 12 g)
   - code: AST-GJSUM-01
     name: Sum of the gap-junction fluxes onto an astrocyte
     kind: coupling
     statement: I_coupling_tot of astrocyte a = sum over the links b -> a of I_coupling(b
-      -> a), in mole/s; it enters dI/dt (AST-IP3).
+      -> a), in mole/s; evaluated once per step, before every state update, from
+      the values left by the previous step, and held over the step (constant over
+      the four RK4 stages). It enters dI/dt (AST-IP3).
     stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
       section 2, eq. A5
     reach: full
+    mirrors:
+      - CPL-GASYN
+      - CPL-SICSM
+      - SYN-SUMA
+      - SYN-SUMN
     places:
       - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
         symbol: Astrocyte_Group
@@ -358,6 +411,8 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          R6, SPEC Block 31 item 12 c)
   - code: AST-GJNUM-01
     name: Numerical setting of the gap-junction group (doubtful)
     kind: scheme
@@ -387,27 +442,24 @@ units:
   - code: AST-GJLNK-01
     name: Gap-junction link table
     kind: coupling
-    statement: links (i, j) taken from the given list [Source, Target] (pre i, post
-      j), or built by astrocyte_connections when connections is True; no link when
-      connections is None. Each listed pair is one directed link; both directions
-      must be in the list.
+    statement: 'when connections is a list (both drivers): links (i, j) = the given
+      pairs [Source, Target], pre astrocyte i, post astrocyte j. Each listed pair
+      is one directed link; both directions must be in the list. The branch connections
+      is True (pairs built by astrocyte_connections) is not reached and not registered;
+      any other value, None included, gives no link.'
     stated_in: docs/project/ANN_model_dossier/01_network_architecture.md section
       6
     reach: full
+    mirrors:
+      - CPL-SALNK
+      - CPL-ASLNK
+      - CPL-SICLK
+      - SYN-EDGE
     places:
       - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
         symbol: Astrocyte_Group
         text: |-
-          if connections is True:
-                  Source, Target = astrocyte_connections(
-                      Astro, Params_astroGT['conn_dist'],
-                      topology_mode=topology_mode,
-                      Neuron_group=Neuron_group,
-                      gj_max_dist=gj_max_dist,
-                  )
-                  GJ.connect(i=Source, j=Target)
-
-              elif isinstance(connections, list):
+          elif isinstance(connections, list):
                   Source, Target = connections[0], connections[1]
                   GJ.connect(i=Source, j=Target)
     history:
@@ -417,15 +469,21 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          R10, SPEC Block 31 item 12 c)
   - code: AST-POS-01
     name: Random astrocyte positions
     kind: algorithm
-    statement: x_astro, y_astro ~ U[c_min, c_max] um, independently, by get2D_rnd_coordinates(N_astro,
-      c_min, c_max, seed_astro) (Python random, seeded with seed_astro). The drivers
-      then overwrite the positions with those of the topology.
+    statement: 'x_astro, y_astro ~ Uniform[c_min, c_max] um, independently, by get2D_rnd_coordinates(N_astro,
+      c_min, c_max, seed_astro) (NET-XYLIB): the generator is the global one of the
+      Python module random, reseeded with seed_astro (the library''s argument; the
+      drivers pass seed_ic_astro, RNG-NETS). The drivers then overwrite the positions
+      with those of the topology (RUN-POS, SWP-POS).'
     stated_in: docs/project/ANN_model_dossier/01_network_architecture.md section
       2 (positions as drawn by the pipeline)
     reach: full
+    mirrors:
+      - NEU-POS
     places:
       - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
         symbol: Astrocyte_Group
@@ -440,11 +498,45 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          R15, SPEC Block 31 item 12 c, g)
+  - code: AST-PDEF-01
+    name: library values written to the per-astrocyte parameters
+    kind: rule
+    statement: p = Params_astroGT[p] for every astrocyte, p in {O_beta, O_3K, Omega_5P,
+      F, I_Theta, omega_I, O_N}, and I_bias when exo_flux is true; Params_astroGT
+      = get_Astroparam(oscillations). Both drivers overwrite them all through run_args
+      (REG-MAST, REG-MIB, SWP-ARGAST, SWP-ARGEXO).
+    stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 6
+    reach: full
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: Astrocyte_Group
+        text: |-
+          Astro.O_beta   = Params_astroGT['O_beta']
+              Astro.O_3K     = Params_astroGT['O_3K']
+              Astro.Omega_5P = Params_astroGT['Omega_5P']
+              if exo_flux:
+                  Astro.I_bias = Params_astroGT['I_bias']
+              Astro.F        = Params_astroGT['F']
+              Astro.I_Theta  = Params_astroGT['I_Theta']
+              Astro.omega_I  = Params_astroGT['omega_I']
+              Astro.O_N      = Params_astroGT['O_N']
+    history:
+      - rev: '01'
+        date: '2026-12-24'
+        commit: 38584b3
+        decision: D-062
+        block: 31
+        change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          R14, SPEC Block 31 item 12 i)
   - code: GLT-XA-01
     name: Recovery of the releasable gliotransmitter
     kind: equation
-    statement: 'dx_A/dt = Omega_A * (1 - x_A). x_A: available fraction (1); Omega_A:
-      recycling rate (0.6 1/s).'
+    statement: 'dx_A/dt = Omega_A * (1 - x_A). x_A: available fraction (1), read
+      at each RK4 stage (GLT-NUM); Omega_A: recycling rate (1/s).'
     stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
       section 3, eq. A8
     reach: full
@@ -459,14 +551,20 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          R16, SPEC Block 31 item 12 e, g)
   - code: GLT-GA-01
     name: Clearance of the released gliotransmitter
     kind: equation
     statement: 'dG_A/dt = -Omega_e * G_A. G_A: extracellular gliotransmitter (mole,
-      used as a concentration); Omega_e: clearance rate (5 1/s).'
+      used as a concentration), read at each RK4 stage (GLT-NUM); Omega_e: clearance
+      rate (1/s).'
     stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
       section 3, eq. A8
     reach: full
+    mirrors:
+      - SYN-USR
+      - SYN-UAR
     places:
       - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
         symbol: Gliotransmission
@@ -478,10 +576,14 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          R16, SPEC Block 31 item 12 c, e, g)
   - code: GLT-CLINK-01
     name: Calcium read by the release unit
     kind: coupling
     statement: C of release unit a is C of astrocyte a (linked_var, index to index).
+      The release unit is updated after the astrocyte in a step, so it reads the
+      C already updated in this step.
     stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
       section 3
     reach: full
@@ -499,16 +601,20 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          SPEC Block 31 item 12 g)
   - code: GLT-THR-01
     name: Release threshold
     kind: rule
-    statement: release when C > C_Theta and the unit is not refractory. C_Theta in
-      mole (default 0.5 umole).
+    statement: release when C > C_Theta and the unit is not refractory (GLT-RFR),
+      tested in slot thresholds with the C of astrocyte a already updated in this
+      step. C_Theta in mole (per release unit).
     stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
       section 3; specs/SPEC.md Block 13
     reach: full
     mirrors:
       - AST-EVTH
+      - NEU-THR
     places:
       - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
         symbol: Gliotransmission
@@ -520,12 +626,15 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          R16, SPEC Block 31 item 12 c, e, g)
   - code: GLT-RFR-01
     name: Refractory rule of the release
     kind: rule
     statement: 'after a release the unit stays refractory while C > C_Theta: not_refractory
-      := not_refractory or not (C > C_Theta). With GLT-THR: one release per upward
-      crossing.'
+      := not_refractory or not (C > C_Theta), with the C of astrocyte a already updated
+      in this step. With GLT-THR: one release per upward crossing, except that with
+      AIC-GLREF a crossing within the first step gives no release.'
     stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
       section 3; specs/SPEC.md Block 13
     reach: full
@@ -542,11 +651,14 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          R5)
   - code: GLT-REL-01
     name: Gliotransmitter released at an event
     kind: rule
-    statement: 'at a release: G_A <- G_A + rho_e * G_T * U_A * x_A, with x_A before
-      its decrement. rho_e: volume ratio (6.5e-4); G_T: vesicular gliotransmitter
+    statement: 'at a release (slot resets): G_A <- G_A + rho_e * G_T * U_A * x_A,
+      with G_A and x_A already updated in this step (GLT-NUM) and x_A before its
+      decrement (GLT-DEP). rho_e: volume ratio (1); G_T: vesicular gliotransmitter
       (mole); U_A: release probability (1).'
     stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
       section 3, eq. A9
@@ -562,10 +674,13 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          R16, SPEC Block 31 item 12 e, g)
   - code: GLT-DEP-01
     name: Depletion at a release
     kind: rule
-    statement: 'at a release: x_A <- x_A - U_A * x_A.'
+    statement: 'at a release: x_A <- x_A - U_A * x_A, after GLT-REL, with x_A already
+      updated in this step.'
     stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
       section 3, eq. A9
     reach: full
@@ -580,11 +695,16 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          SPEC Block 31 item 12 g)
   - code: GLT-NUM-01
     name: Numerical scheme of the release group
     kind: scheme
     statement: method='rk4' on (x_A, G_A), float32, step defaultclock.dt; the reset
-      string is attached here.
+      string is attached here. Constants of get_Astroparam() at its default set (ASTRO_SET_DEFAULT)
+      as namespace, independent of the run's oscillations; those used here are common
+      to both sets. Once per step, in slot groups, after the astrocytes and before
+      the SIC pairs (order by object name).
     stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
       section 9
     reach: full
@@ -608,13 +728,41 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          R8, SPEC Block 31 item 12 g)
+  - code: GLT-PDEF-01
+    name: library values written to the per-release-unit parameters
+    kind: rule
+    statement: p = Params_astroGT[p] for every release unit, p in {C_Theta, U_A,
+      G_T}; Params_astroGT = get_Astroparam() at its default set. Both drivers overwrite
+      them all through run_args (REG-MAST, SWP-ARGAST).
+    stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
+      section 6
+    reach: full
+    places:
+      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
+        symbol: Gliotransmission
+        text: |-
+          Glio_release.C_Theta = Params_astroGT['C_Theta']
+              Glio_release.U_A     = Params_astroGT['U_A']
+              Glio_release.G_T     = Params_astroGT['G_T']
+    history:
+      - rev: '01'
+        date: '2026-12-24'
+        commit: 38584b3
+        decision: D-062
+        block: 31
+        change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          R14, SPEC Block 31 item 12 i)
   - code: CPL-SPILL-01
     name: Glutamate concentration that drives the receptors
     kind: coupling
     statement: 'Y_bias + Y_extra * spill_over (mole), the glutamate concentration
-      raised to n in AST-GAMMA. Y_extra: median of the linked synapses'' Y_A (mole,
-      CPL-YEXT); spill_over = 0.75 (1), multiplies Y_extra alone; Y_bias: external
-      input (mole), 0 on the main path.'
+      raised to n in AST-GAMMA. Y_extra: median of the linked synapses'' Y_A (mole),
+      written at the start of this step (CPL-YEXT) and held over it; spill_over:
+      spill-over factor (1), multiplies Y_extra alone; Y_bias: external input (mole),
+      written by nothing on the main path, so 0.'
     stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
       section 2, eq. A2, and section 6, row of the spill-over factor
     reach: full
@@ -631,6 +779,8 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          R16, SPEC Block 31 item 12 e, g)
   - code: CPL-MEDC-01
     name: Median of the linked synapses, C++ version
     kind: algorithm
@@ -640,7 +790,8 @@ units:
       element + the largest of the elements below it); m = 0: 0. Computed in double.
       Algorithm: the lists J_a are built once, at the first call, from the link arrays;
       all medians are recomputed at the first call with a new value of t (std::nth_element,
-      std::max_element) and cached; other calls read the cache.'
+      std::max_element) and cached; other calls read the cache. Called at the start
+      of a step (CPL-YEXT), it reads the Y_A left by the previous step.'
     stated_in: specs/SPEC.md Block 10; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
       section 2, eq. A1
     reach: full
@@ -707,12 +858,15 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          SPEC Block 31 item 12 g)
   - code: CPL-YEXT-01
     name: Writing the pooled glutamate to the astrocyte
     kind: coupling
     statement: 'at the start of every step (when=''start'', clock of the group):
       Y_extra <- astro_median_Y_A(i, t), the median of Y_A over the synapses linked
-      to astrocyte i (CPL-MEDC); held over the step. In mole.'
+      to astrocyte i (CPL-MEDC); with the Y_A left by the previous step; held over
+      the step. In mole.'
     stated_in: specs/SPEC.md Block 10; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
       section 2, eq. A1
     reach: full
@@ -733,6 +887,8 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          SPEC Block 31 item 12 g)
   - code: CPL-SALNK-01
     name: Synapse-to-astrocyte link table given as a list
     kind: coupling
@@ -741,6 +897,11 @@ units:
     stated_in: docs/project/ANN_model_dossier/01_network_architecture.md section
       5
     reach: full
+    mirrors:
+      - AST-GJLNK
+      - CPL-ASLNK
+      - CPL-SICLK
+      - SYN-EDGE
     places:
       - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
         symbol: Synapse_to_astro
@@ -756,14 +917,22 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          SPEC Block 31 item 12 c)
   - code: CPL-GASYN-01
     name: Gliotransmitter seen by a synapse
     kind: coupling
     statement: G_A_syn of synapse s = sum over the release units linked to s of their
-      G_A, in mole.
+      G_A, in mole; evaluated once per step, before every state update, from the
+      values left by the previous step, and held over the step.
     stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
       section 3, eq. A10
     reach: full
+    mirrors:
+      - AST-GJSUM
+      - CPL-SICSM
+      - SYN-SUMA
+      - SYN-SUMN
     places:
       - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
         symbol: Astro_to_Syn
@@ -775,6 +944,8 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          R6, SPEC Block 31 item 12 c)
   - code: CPL-ASLNK-01
     name: Astrocyte-to-synapse link table
     kind: coupling
@@ -783,6 +954,11 @@ units:
     stated_in: docs/project/ANN_model_dossier/01_network_architecture.md section
       5, item 3
     reach: full
+    mirrors:
+      - AST-GJLNK
+      - CPL-SALNK
+      - CPL-SICLK
+      - SYN-EDGE
     places:
       - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
         symbol: Astro_to_Syn
@@ -796,6 +972,8 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          SPEC Block 31 item 12 c)
   - code: CPL-ASNUM-01
     name: Numerical setting of the astrocyte-to-synapse group (doubtful)
     kind: scheme
@@ -823,12 +1001,18 @@ units:
     kind: equation
     statement: 'dx_sic/dt = k_on_sic * H(G_A_pre) * (1 - x_sic) - x_sic/tau_d_sic,
       H(G) = (G/EC50_sic)^n_sic / (1 + (G/EC50_sic)^n_sic). x_sic: bound fraction
-      of the pair''s receptors (1); k_on_sic: 3.596 1/ms; tau_d_sic: 651.9 ms; EC50_sic:
-      3 mmole; n_sic: 1.9; G_A_pre: gliotransmitter of the presynaptic release unit
-      (mole).'
+      of the pair''s receptors (1), read at the start of the step; k_on_sic: binding
+      rate at full Hill activation (1/s); tau_d_sic: decay time constant (s); EC50_sic:
+      half-activation (mole); n_sic: Hill coefficient (1); G_A_pre: gliotransmitter
+      of the presynaptic release unit (mole), after this step''s decay and before
+      this step''s release (CPL-SICNM).'
     stated_in: specs/SPEC.md Block 12; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
       section 4, eq. A11
     reach: full
+    mirrors:
+      - SYN-AHILL
+      - SYN-KAMPA
+      - SYN-KNMDA
     label: SIC_SCHEME
     places:
       - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
@@ -842,14 +1026,22 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          R16, SPEC Block 31 item 12 c, e, g)
   - code: CPL-SICR-01
     name: 'SIC: open receptors'
     kind: equation
     statement: 'dr_sic/dt = (x_sic - r_sic)/tau_r_sic. r_sic: open fraction (1);
-      tau_r_sic = 2 ms.'
+      tau_r_sic: opening time constant (s). x_sic and r_sic are read at the start
+      of the step (CPL-SICNM).'
     stated_in: specs/SPEC.md Block 12; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
       section 4, eq. A11
     reach: full
+    mirrors:
+      - AST-HGATE
+      - AIC-DHGAT
+      - AIC-QHGAT
+      - SYN-NMDAR
     label: SIC_SCHEME
     places:
       - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
@@ -862,14 +1054,22 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          R16, R17, SPEC Block 31 item 12 e, g)
   - code: CPL-SICSM-01
     name: 'SIC: sum over the partner astrocytes'
     kind: coupling
     statement: r_sic_tot of neuron i = sum over its SIC pairs (release unit a, neuron
-      i) of r_sic (1).
+      i) of r_sic (1); evaluated once per step, before every state update, from the
+      values left by the previous step, and held over the step.
     stated_in: specs/SPEC.md Block 12; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
       section 4, eq. A12
     reach: full
+    mirrors:
+      - AST-GJSUM
+      - CPL-GASYN
+      - SYN-SUMA
+      - SYN-SUMN
     label: SIC_SCHEME
     places:
       - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
@@ -882,6 +1082,8 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          R6, SPEC Block 31 item 12 c)
   - code: CPL-SICLK-01
     name: 'SIC: link table'
     kind: coupling
@@ -890,6 +1092,11 @@ units:
     stated_in: specs/SPEC.md Block 12; docs/project/ANN_model_dossier/01_network_architecture.md
       section 7
     reach: full
+    mirrors:
+      - AST-GJLNK
+      - CPL-SALNK
+      - CPL-ASLNK
+      - SYN-EDGE
     label: SIC_SCHEME
     places:
       - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
@@ -909,6 +1116,8 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          SPEC Block 31 item 12 c)
   - code: CPL-SICI0-01
     name: 'SIC: initial state'
     kind: rule
@@ -935,8 +1144,11 @@ units:
     name: 'SIC: numerical scheme'
     kind: scheme
     statement: 'method=''exponential_euler'' on (x_sic, r_sic), float64, step defaultclock.dt.
-      As Brian2 generates it: x_sic relaxes exponentially with G_A held over the
-      step; r_sic relaxes toward the x_sic of the start of the step.'
+      As Brian2 generates it: x_sic relaxes exponentially with G_A held at its value
+      after this step''s decay and before this step''s release (the release units
+      are updated first in the slot groups, their reset comes later); r_sic relaxes
+      toward the x_sic of the start of the step. Constants: get_SICparam() when params
+      is None (the main path), otherwise params.'
     stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
       section 9
     reach: full
@@ -961,12 +1173,17 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          R7)
   - code: AIC-QUNIT-01
     name: 'Quiescent state: constants without units (doubtful)'
-    kind: table
-    statement: 'each constant divided by its unit: umole, umole/s, 1/s; the rates
-      in 1/s multiplied by second, O_2 by umole*second (result in 1/(umole s)); rho_A
-      is taken as it is.'
+    kind: rule
+    statement: '18 constants of the set of the run, as plain numbers in umole and
+      s: K_delta, K_D, K_3K, K_P, C_T, d_1, d_2, d_3, d_5 divided by umole; O_beta,
+      O_delta, O_3K, O_P divided by umole/second; Omega_5P, Omega_C, Omega_L multiplied
+      by second; O_2 multiplied by umole*second (result in 1/(umole s)); rho_A as
+      it is. O_beta is converted and not used by the equations. Part of the build-time
+      start (AIC-STEAD), which both drivers overwrite before the run.'
     reach: full
     mirrors:
       - AIC-DUNIT
@@ -1001,10 +1218,13 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          R1, R2, SPEC Block 31 item 12 b)
   - code: AIC-QMINF-01
     name: 'Quiescent state: m_inf'
     kind: equation
-    statement: m_inf = I/(I + d_1) * C/(C + d_5) (1)
+    statement: m_inf = I/(I + d_1) * C/(C + d_5) (1). Part of the build-time start
+      (AIC-STEAD), which both drivers overwrite before the run.
     stated_in: specs/SPEC.md Block 13 (named there as the former start)
     reach: full
     mirrors:
@@ -1021,10 +1241,13 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          SPEC Block 31 item 12 b)
   - code: AIC-QQ2-01
     name: 'Quiescent state: Q_2'
     kind: equation
-    statement: Q_2 = d_2 * (I + d_1)/(I + d_3) (umole)
+    statement: Q_2 = d_2 * (I + d_1)/(I + d_3) (umole). Part of the build-time start
+      (AIC-STEAD), which both drivers overwrite before the run.
     stated_in: specs/SPEC.md Block 13 (named there as the former start)
     reach: full
     mirrors:
@@ -1041,10 +1264,13 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          SPEC Block 31 item 12 b)
   - code: AIC-QHINF-01
     name: 'Quiescent state: h_inf'
     kind: equation
-    statement: h_inf = Q_2/(Q_2 + C) (1)
+    statement: h_inf = Q_2/(Q_2 + C) (1). Part of the build-time start (AIC-STEAD),
+      which both drivers overwrite before the run.
     stated_in: specs/SPEC.md Block 13 (named there as the former start)
     reach: full
     mirrors:
@@ -1061,10 +1287,13 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          SPEC Block 31 item 12 b)
   - code: AIC-QTAUH-01
     name: 'Quiescent state: tau_h'
     kind: equation
-    statement: tau_h = 1/(O_2 * (Q_2 + C)) (s)
+    statement: tau_h = 1/(O_2 * (Q_2 + C)) (s). Part of the build-time start (AIC-STEAD),
+      which both drivers overwrite before the run.
     stated_in: specs/SPEC.md Block 13 (named there as the former start)
     reach: full
     mirrors:
@@ -1081,15 +1310,15 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          SPEC Block 31 item 12 b)
   - code: AIC-QGAMA-01
     name: 'Quiescent state: receptors'
     kind: equation
-    statement: dGamma_A = 0 (no glutamate drive, and Gamma_A starts at 0)
+    statement: dGamma_A = 0 (no glutamate drive, and Gamma_A starts at 0). Part of
+      the build-time start (AIC-STEAD), which both drivers overwrite before the run.
     stated_in: specs/SPEC.md Block 13 (named there as the former start)
     reach: full
-    mirrors:
-      - AST-GAMMA
-      - AIC-DGAMA
     places:
       - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
         symbol: _astrocyte_steady_state.rhs
@@ -1101,12 +1330,15 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          R17, SPEC Block 31 item 12 b)
   - code: AIC-QIP3-01
     name: 'Quiescent state: IP3 balance'
     kind: equation
     statement: dI = O_delta/(1 + I/K_delta) * C^2/(C^2 + K_delta^2) - O_3K * C^4/(C^4
       + K_D^4) * I/(I + K_3K) - Omega_5P * I (umole/s); no O_beta * Gamma_A, gap-junction
-      or exogenous term
+      or exogenous term. Part of the build-time start (AIC-STEAD), which both drivers
+      overwrite before the run.
     stated_in: specs/SPEC.md Block 13 (named there as the former start)
     reach: full
     mirrors:
@@ -1128,11 +1360,14 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          SPEC Block 31 item 12 b)
   - code: AIC-QCA-01
     name: 'Quiescent state: calcium balance'
     kind: equation
     statement: dC = (Omega_C * m_inf^3 * h^3 + Omega_L) * (C_T - (1 + rho_A) * C)
-      - O_P * C^2/(C^2 + K_P^2) (umole/s)
+      - O_P * C^2/(C^2 + K_P^2) (umole/s). Part of the build-time start (AIC-STEAD),
+      which both drivers overwrite before the run.
     stated_in: specs/SPEC.md Block 13 (named there as the former start)
     reach: full
     mirrors:
@@ -1152,15 +1387,20 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          SPEC Block 31 item 12 b)
   - code: AIC-QHGAT-01
     name: 'Quiescent state: inactivation gate'
     kind: equation
-    statement: dh = (h_inf - h)/tau_h (1/s)
+    statement: dh = (h_inf - h)/tau_h (1/s). Part of the build-time start (AIC-STEAD),
+      which both drivers overwrite before the run.
     stated_in: specs/SPEC.md Block 13 (named there as the former start)
     reach: full
     mirrors:
       - AST-HGATE
       - AIC-DHGAT
+      - CPL-SICR
+      - SYN-NMDAR
     places:
       - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
         symbol: _astrocyte_steady_state.rhs
@@ -1172,12 +1412,16 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          SPEC Block 31 item 12 b, c)
   - code: AIC-QINT-01
     name: 'Quiescent state: integration and final value'
     kind: algorithm
     statement: integrate (dGamma_A, dI, dC, dh) from (Gamma_A, I, C, h) = (0, 0.1
-      umole, 0.05 umole, 0.9) over [0, t_max] = 300 s (scipy odeint, rtol 1e-8, atol
-      1e-10, mxstep 5000, 2001 output times); the state at the last time is returned.
+      umole, 0.05 umole, 0.9) over [0, t_max] in s, t_max at its default (scipy odeint,
+      rtol 1e-8, atol 1e-10, mxstep 5000, 2001 output times); the state at the last
+      time is returned. Part of the build-time start (AIC-STEAD), which both drivers
+      overwrite before the run.
     stated_in: specs/SPEC.md Block 13 (named there as the former start)
     reach: full
     places:
@@ -1206,12 +1450,15 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          R4, SPEC Block 31 item 12 e)
   - code: AIC-STEAD-01
-    name: Start from the quiescent state with jitter
+    name: Build-time start from the quiescent state with jitter
     kind: rule
-    statement: Gamma_A(0) = that of the quiescent state (AIC-QINT); I(0), C(0), h(0)
-      = the quiescent value times the per-cell jitter factors jI, jC, jh of AIC-JIT
-      (within 5 % of 1).
+    statement: 'Gamma_A(0) = that of the quiescent state (AIC-QINT); I(0), C(0),
+      h(0) = the quiescent value times the per-cell jitter factors jI, jC, jh of
+      AIC-JIT (within 5 % of 1). Build-time values: both drivers overwrite Gamma_A,
+      I, C, h through run_args with the driven state (AIC-LINK, AIC-PHIDX, AIC-FIXPT).'
     stated_in: specs/SPEC.md Block 13 (named there as the former start)
     reach: full
     places:
@@ -1236,12 +1483,16 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          R4)
   - code: AIC-JIT-01
     name: Per-cell jitter factors
     kind: algorithm
-    statement: three arrays 1 + 0.05 * (2u - 1), u ~ U[0,1) per astrocyte, in the
-      order I, C, h, from numpy.random.default_rng(seed_astro); so factors in [0.95,
-      1.05).
+    statement: three arrays 1 + 0.05 * (2u - 1), u ~ Uniform[0,1) per astrocyte,
+      in the order I, C, h, from numpy.random.default_rng(seed_astro) (the library's
+      argument; the drivers pass seed_ic_astro, RNG-NETS); unseeded if seed_astro
+      is None; so factors in [0.95, 1.05). Part of the build-time start (AIC-STEAD),
+      which both drivers overwrite before the run.
     stated_in: specs/SPEC.md Block 13
     reach: full
     places:
@@ -1257,14 +1508,19 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          R4, R13, R15)
   - code: AIC-ASREF-01
     name: Astrocytes start refractory
     kind: rule
     statement: 'not_refractory(0) = False for every astrocyte: an event needs C to
-      be at or below C_osc first.'
+      be at or below C_osc at the start of a step first; a crossing within the first
+      step gives an event (AST-EVRF).'
     stated_in: specs/SPEC.md Block 13; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
       section 5
     reach: full
+    mirrors:
+      - AIC-GLREF
     label: ASTRO_IC_SCHEME
     places:
       - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
@@ -1277,12 +1533,18 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          R5, SPEC Block 31 item 12 c, g)
   - code: AIC-DUNIT-01
     name: 'Driven state: constants in uM and s (doubtful)'
-    kind: table
-    statement: each constant of get_Astroparam(oscillations) divided by its unit
-      (uM, uM/s, 1/s, 1/(uM s)), as a float; rho_A, zeta, n and spill_over are taken
-      as they are.
+    kind: rule
+    statement: 'the 28 constants of get_Astroparam(oscillations) that the driven
+      state reads, as plain floats in uM and s: d_1, d_2, d_3, d_5, C_T, K_P, K_delta,
+      K_D, K_3K, K_KC, I_bias, I_Theta, omega_I divided by umole; O_P, O_delta, O_beta,
+      O_3K, F divided by umole/second; Omega_C, Omega_L, Omega_N, Omega_5P multiplied
+      by second; O_2 and O_N multiplied by umole*second (result in 1/(uM s)); rho_A,
+      zeta, n and spill_over as they are. The other entries of get_Astroparam are
+      not converted.'
     stated_in: specs/SPEC.md Block 13
     reach: full
     mirrors:
@@ -1313,6 +1575,8 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          R1, R2)
   - code: AIC-DPAR-01
     name: 'Driven state: which constants follow the run'
     kind: rule
@@ -1348,13 +1612,13 @@ units:
     name: 'Driven state: glutamate drive'
     kind: equation
     statement: drive = O_N * (Y * spill_over)^n (1/s), Y = Y_uM constant in time
-      (uM); Y_bias = 0.
+      (uM); Y_bias = 0. It is the factor O_N * (...)^n of AST-GAMMA with the drive
+      of CPL-SPILL.
     stated_in: specs/SPEC.md Block 13; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
       section 5
     reach: full
     mirrors:
       - CPL-SPILL
-      - AST-GAMMA
     label: ASTRO_IC_SCHEME
     places:
       - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
@@ -1370,6 +1634,8 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          R17, SPEC Block 31 item 12 c)
   - code: AIC-DMINF-01
     name: 'Driven state: m_inf'
     kind: equation
@@ -1462,7 +1728,8 @@ units:
     name: 'Driven state: exogenous flux'
     kind: equation
     statement: 'if exo_flux: dI_b = I - I_bias, I_exo = -F/2 * (1 + tanh((|dI_b|
-      - I_Theta)/omega_I)) * sign(dI_b) (uM/s); otherwise I_exo = 0.'
+      - I_Theta)/omega_I)) * sign(dI_b) (uM/s); otherwise (the default of exo_flux)
+      I_exo = 0.'
     stated_in: specs/SPEC.md Block 13; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
       section 5
     reach: full
@@ -1486,6 +1753,8 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          SPEC Block 31 item 12 b)
   - code: AIC-DGAMA-01
     name: 'Driven state: receptors'
     kind: equation
@@ -1496,7 +1765,6 @@ units:
     reach: full
     mirrors:
       - AST-GAMMA
-      - AIC-QGAMA
     label: ASTRO_IC_SCHEME
     places:
       - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
@@ -1510,6 +1778,8 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          SPEC Block 31 item 12 c)
   - code: AIC-DIP3-01
     name: 'Driven state: IP3 balance'
     kind: equation
@@ -1571,6 +1841,8 @@ units:
     mirrors:
       - AST-HGATE
       - AIC-QHGAT
+      - CPL-SICR
+      - SYN-NMDAR
     label: ASTRO_IC_SCHEME
     places:
       - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
@@ -1583,12 +1855,14 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          SPEC Block 31 item 12 c)
   - code: AIC-DINT-01
     name: 'Driven state: integration'
     kind: algorithm
     statement: 'integrate from (Gamma_A, I, C, h) = (0, 0.1 uM, 0.05 uM, 0.9) over
-      [0, T] = 600 s: scipy solve_ivp, LSODA, rtol 1e-8, atol 1e-10, max_step 0.5
-      s, dense output.'
+      [0, T] in s, T at its default (the drivers do not pass it): scipy solve_ivp,
+      LSODA, rtol 1e-8, atol 1e-10, max_step 0.5 s, dense output.'
     stated_in: specs/SPEC.md Block 13; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
       section 5
     reach: full
@@ -1609,11 +1883,13 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          SPEC Block 31 item 12 e)
   - code: AIC-DOSC-01
     name: 'Driven state: fixed point or oscillation'
     kind: algorithm
-    statement: 'on 20001 equally spaced times of the last tail = 100 s: osc is true
-      iff max C - min C > 1e-4 uM.'
+    statement: 'on 20001 equally spaced times of the last tail seconds of the integration
+      (tail at its default): osc is true iff max C - min C > 1e-4 uM.'
     stated_in: specs/SPEC.md Block 13; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
       section 5
     reach: full
@@ -1633,6 +1909,8 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          SPEC Block 31 item 12 e)
   - code: AIC-DSTAT-01
     name: 'Driven state: state returned without a cycle'
     kind: algorithm
@@ -1659,9 +1937,10 @@ units:
   - code: AIC-DTRGH-01
     name: 'Driven state: troughs and period'
     kind: algorithm
-    statement: 'troughs = scipy.signal.find_peaks(-C) with prominence at least 0.25
-      * (max C - min C); with two or more: t0, t1 = the last two, period = t1 - t0
-      (s).'
+    statement: 'if osc (AIC-DOSC): troughs = scipy.signal.find_peaks(-C) with prominence
+      at least 0.25 * (max C - min C), on the sampled tail; with two or more: t0,
+      t1 = the times of the last two, period = t1 - t0 (s). Fewer than two, or osc
+      false: period = cycle = None.'
     stated_in: specs/SPEC.md Block 13; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
       section 5
     reach: full
@@ -1683,11 +1962,15 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          R12)
   - code: AIC-DCYC-01
     name: 'Driven state: sampled cycle'
     kind: algorithm
-    statement: cycle[k] = state(t0 + period * k/n_cycle), k = 0 .. n_cycle - 1, from
-      the dense output; the returned state is cycle[0].
+    statement: 'with two or more troughs (t0, period from AIC-DTRGH): cycle[k] =
+      state(t0 + period * k/n_cycle), k = 0 .. n_cycle - 1, from the dense output
+      (AIC-DINT), n_cycle at its default; the returned state is cycle[0]. Otherwise
+      cycle = None and the state is that of AIC-DSTAT.'
     stated_in: specs/SPEC.md Block 13; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
       section 5
     reach: full
@@ -1707,11 +1990,14 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          R12, SPEC Block 31 item 12 e)
   - code: AIC-PHASE-01
     name: Phase of each astrocyte on the cycle
     kind: algorithm
-    statement: phase of each astrocyte ~ U[0,1), from default_rng(SeedSequence([seed_astro,
-      13])); unseeded if seed_astro is None.
+    statement: 'phase of each astrocyte ~ Uniform[0,1), one draw per astrocyte from
+      default_rng(SeedSequence([seed_astro, 13])) (seed_astro: the library''s argument;
+      the drivers pass seed_ic_astro, RNG-NETS); unseeded if seed_astro is None.'
     stated_in: specs/SPEC.md Block 13; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
       section 5
     reach: full
@@ -1729,20 +2015,19 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          R15, SPEC Block 31 item 12 g)
   - code: AIC-LINK-01
     name: Drive of linked and unlinked astrocytes
     kind: rule
     statement: an astrocyte with at least one synapse link starts from the driven
-      state at Y = Y_ref_uM (default ASTRO_IC_Y_REF_UM = 1700 uM), one without from
-      that at Y = 0.
+      state at Y = Y_ref_uM (uM; its default ASTRO_IC_Y_REF_UM, which the drivers
+      do not override), one without from that at Y = 0.
     stated_in: specs/SPEC.md Block 13; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
       section 5
     reach: full
     label: ASTRO_IC_SCHEME
     places:
-      - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
-        symbol: <module>
-        text: ASTRO_IC_Y_REF_UM = 1700.0
       - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
         symbol: astro_driven_ics
         text: |-
@@ -1758,12 +2043,14 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          R3, R16, SPEC Block 31 item 12 e)
   - code: AIC-PHIDX-01
     name: Start on a cycle at the own phase
     kind: rule
     statement: 'for the astrocytes m of a kind (linked or not) whose driven state
-      is a cycle: idx = min(floor(phase * n), n - 1), n = length of the cycle; (Gamma_A,
-      I, C, h)(0) = cycle[idx].'
+      is a cycle: idx = min(floor(phase * len(cyc)), len(cyc) - 1), cyc = the cycle
+      (AIC-DCYC); (Gamma_A, I, C, h)(0) = cyc[idx].'
     stated_in: specs/SPEC.md Block 13; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
       section 5
     reach: full
@@ -1785,6 +2072,8 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          R17)
   - code: AIC-FIXPT-01
     name: Start at the common state
     kind: rule
@@ -1812,10 +2101,13 @@ units:
     name: Release units start refractory
     kind: rule
     statement: 'not_refractory(0) = False: a release needs C to be at or below C_Theta
-      first.'
+      first, with the C already updated in the step (GLT-RFR); a crossing within
+      the first step gives no release.'
     stated_in: specs/SPEC.md Block 13; docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
       section 5
     reach: full
+    mirrors:
+      - AIC-ASREF
     label: ASTRO_IC_SCHEME
     places:
       - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
@@ -1828,6 +2120,8 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          R5, SPEC Block 31 item 12 c)
   - code: AIC-GA0-01
     name: Initial gliotransmitter
     kind: rule
@@ -1849,8 +2143,9 @@ units:
   - code: AIC-XAJIT-01
     name: Initial gliotransmitter reserve with jitter
     kind: algorithm
-    statement: x_A(0) = 1 - 0.05 u, u ~ U[0,1) per unit, from default_rng(seed_astro
-      + 1); unseeded if seed_astro is None; so x_A(0) in (0.95, 1].
+    statement: 'x_A(0) = 1 - 0.05 u, u ~ Uniform[0,1) per release unit, from numpy.random.default_rng(seed_astro
+      + 1) (seed_astro: the library''s argument; the drivers pass seed_ic_astro,
+      RNG-NETS); unseeded if seed_astro is None; so x_A(0) in (0.95, 1].'
     stated_in: docs/project/ANN_model_dossier/04_astrocyte_gliotransmission_SIC.md
       section 5
     reach: full
@@ -1871,3 +2166,5 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_astrocyte_couplings.md,
+          R15, SPEC Block 31 item 12 g)
