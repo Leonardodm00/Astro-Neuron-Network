@@ -5217,6 +5217,16 @@ campaign's `job_args.json` `lib_dir`).
   consequences: a sweep given a NaN or an infinite kernel edge, or a `p0`
   edge outside [0, 1], now stops at once with this error, also under
   `conn_rule = flat`, where the box is not used and such a sweep ran before.
+  Declared after the change audit
+  (`specs/change_audits/2026-12-24_1500_block33.md`, N1 to N3): the unit has
+  two `# codes:` lines and both are rewritten, the one above the function's
+  first statement and the one above its call in `main`; a box that was
+  refused before as inverted and also has a non-finite edge or a `p0` edge
+  outside [0, 1] now gets the message of the earlier test (for example
+  `--p0_hi -0.2`: before "lo=0.1 > hi=-0.2", now "hi=-0.2 is outside
+  [0, 1]"), and is refused either way; under the flat rule a newly refused
+  sweep stops after `job_args.json` is written and before the manifest, as
+  an inverted pair already did.
 - Status: implemented and verified by the orchestrator (a single block,
   written inline), 2026-12-24 [SANDBOX: python 3.13.18, numpy 2.5.5,
   matplotlib 3.11.2]; code commit be1c76e, register revision 14b8256.
