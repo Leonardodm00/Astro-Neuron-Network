@@ -400,8 +400,6 @@ units:
   statement: dusr/dt = -Omega_f_sr usr, usr read at the start of the step. usr [1]; Omega_f_sr [1/s].
   stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 1 (S1)
   reach: both
-  mirrors:
-  - SYN-UAR
   places:
   - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
     symbol: Neuronal_Network
@@ -470,8 +468,6 @@ units:
   statement: duar/dt = -uar Omega_f_ar, uar read at the start of the step. uar, Omega_f_ar [1/s].
   stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 1 (S1)
   reach: both
-  mirrors:
-  - SYN-USR
   places:
   - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
     symbol: Neuronal_Network
@@ -728,8 +724,6 @@ units:
     [s] is a namespace constant
   stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 3 (S7)
   reach: both
-  mirrors:
-  - SYN-NMDAX
   places:
   - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
     symbol: Neuronal_Network
@@ -750,8 +744,6 @@ units:
     [s] is a namespace constant
   stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 3 (S7)
   reach: both
-  mirrors:
-  - SYN-AMPA
   places:
   - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
     symbol: Neuronal_Network
@@ -772,8 +764,6 @@ units:
     is held at that value over the step); tau_rise_nmda [s] is a namespace constant
   stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 3 (S7)
   reach: both
-  mirrors:
-  - CPL-SICR
   places:
   - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
     symbol: Neuronal_Network
@@ -795,9 +785,6 @@ units:
     so on the values at the start of the step: the increments of a step reach the neuron in the next one.'
   stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 3 (S9)
   reach: both
-  mirrors:
-  - CPL-SICSM
-  - SYN-SUMN
   places:
   - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
     symbol: Neuronal_Network
@@ -819,9 +806,6 @@ units:
     the values at the start of the step.
   stated_in: docs/project/ANN_model_dossier/03_synapse_model.md section 3 (S9)
   reach: both
-  mirrors:
-  - CPL-SICSM
-  - SYN-SUMA
   places:
   - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
     symbol: Neuronal_Network
