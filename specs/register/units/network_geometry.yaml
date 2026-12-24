@@ -6,7 +6,7 @@ units:
       dx[i, j] = px[i] - px[j], dy[i, j] = py[i] - py[j], with px, py the columns
       of N_pos [um], i = row = presynaptic, j = column = postsynaptic; d = sqrt(dx
       * dx + dy * dy) [um], after the optional wrap NET-WBWRAP. Rows i are taken
-      in blocks r0:r1.
+      in blocks r0:r1. Only with conn_rule = weibull.
     stated_in: docs/project/ANN_model_dossier/01_network_architecture.md, section
       3 (names the rule)
     reach: option:conn_rule
@@ -33,13 +33,16 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_network_and_whole.md,
+          N4)
   - code: NET-WBWRAP-01
     name: minimum-image wrap on the flat torus
     kind: equation
     statement: >-
       If periodic: dx <- dx - c_max * round(dx / c_max) and dy <- dy - c_max * round(dy
       / c_max); c_max [um] is the side of the patch, round is numpy's (half to even).
-      If not periodic, dx and dy are unchanged. Read only with conn_rule = weibull.
+      If not periodic, dx and dy are unchanged. periodic is conn_periodic; the wrap
+      runs only with conn_periodic = True and conn_rule = weibull.
     stated_in: docs/project/ANN_model_dossier/01_network_architecture.md, section
       3 ("optionally with periodic boundaries")
     reach: option:conn_periodic
@@ -57,12 +60,14 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_network_and_whole.md,
+          rule b of SPEC Block 31, item 12)
   - code: NET-WBKERN-01
     name: Weibull (stretched-exponential) connection probability
     kind: equation
     statement: >-
       P[i, j] = p0 * exp(-((d[i, j] / d0) ** beta)); p0 [1], d0 [um], beta [1], d
-      [um]. p0 <= 1 is not checked here.
+      [um]. p0 <= 1 is not checked here. Only with conn_rule = weibull.
     stated_in: docs/project/ANN_model_dossier/01_network_architecture.md, section
       3
     reach: option:conn_rule
@@ -78,12 +83,14 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_network_and_whole.md,
+          N4)
   - code: NET-WBAUT-01
     name: no autapses in the Weibull rule
     kind: rule
     statement: >-
       P[i, i] = 0: in the block of rows r0:r1 the entries (local row k, column r0
-      + k) are set to 0.
+      + k) are set to 0. Only with conn_rule = weibull.
     stated_in: docs/project/ANN_model_dossier/01_network_architecture.md, section
       3 (for the flat rule)
     reach: option:conn_rule
@@ -100,14 +107,18 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_network_and_whole.md,
+          N4)
   - code: NET-WBDRAW-01
     name: Bernoulli draw of the Weibull rule and the edge list
     kind: algorithm
     statement: >-
-      rng = default_rng(seed); in blocks of chunk rows, one uniform number on [0,
-      1) per pair (i, j); synapse i -> j if and only if that number is < P[i, j].
-      Output: S_i = i (row, presynaptic), S_j = j (column, postsynaptic), int32,
-      ordered by i, then j; empty int32 arrays if there is no row.
+      rng = numpy default_rng(seed), created here, with seed = seed_synapse passed
+      by TOP-WEIB (option seed_synapse in the single run, RNG-TOPOFF in the sweep).
+      In blocks of chunk rows, one number ~ Uniform[0, 1) per pair (i, j), independent;
+      synapse i -> j if and only if that number is < P[i, j]. Output: S_i = i (row,
+      presynaptic), S_j = j (column, postsynaptic), int32, ordered by i, then j;
+      empty int32 arrays if there is no row. Only with conn_rule = weibull.
     stated_in: docs/project/ANN_model_dossier/01_network_architecture.md, section
       3
     reach: option:conn_rule
@@ -140,14 +151,19 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_network_and_whole.md,
+          N4, rule g of SPEC Block 31, item 12)
   - code: NET-XYLIB-01
     name: uniform random positions, library version
     kind: algorithm
     statement: >-
-      x[k], y[k] = random.uniform(c_min, c_max) [um] for k = 0..N-1, drawn alternately
-      x, y from Python's global random after random.seed(sed); returned as an array
-      of N rows (x, y). On the main path both drivers then overwrite the positions
-      with those of build_topology.
+      x[k], y[k] ~ Uniform[c_min, c_max] [um], independent, k = 0..N-1, drawn alternately
+      x, y by random.uniform from Python's global random after random.seed(sed);
+      sed is the seed_ic_neuron (neurons) or seed_ic_astro (astrocytes) of RNG-NETS,
+      passed by RNG-ICS in the single run and by SWP-NEUR and SWP-ASTMOD in the sweep;
+      returned as an array of N rows (x, y). Executed for the neurons in both modes
+      and for the astrocytes in Full mode, without effect on the run: both drivers
+      then overwrite the positions with those of build_topology (TOP-NPOS, TOP-APOS).
     stated_in: docs/project/ANN_model_dossier/01_network_architecture.md, section
       2 (uniform positions; the code cited there is build_topology)
     reach: both
@@ -173,6 +189,8 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_network_and_whole.md,
+          rules b, g of SPEC Block 31, item 12)
   - code: NET-GJVOR-01
     name: 'gap-junction candidates: astrocyte pairs adjacent in the joint tessellation'
     kind: algorithm
@@ -182,7 +200,8 @@ units:
       triangle, duplicates removed. Candidates: the edges with both ends astrocytes
       (gi >= Nn and gj >= Nn), as local indices ai = gi - Nn, aj = gj - Nn, in the
       order of the Python set (not sorted). The list decides which astrocytes exchange
-      IP3 through the gap junctions.
+      IP3 through the gap junctions. Only with topology_mode = wallach, the default
+      of topology_mode.
     stated_in: docs/project/ANN_model_dossier/01_network_architecture.md, section
       6
     reach: full
@@ -228,16 +247,20 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_network_and_whole.md,
+          N5)
   - code: NET-GJCAP-01
     name: distance cap on the gap junctions
     kind: rule
     statement: >-
       d = hypot(A_pos[ai, 0] - A_pos[aj, 0], A_pos[ai, 1] - A_pos[aj, 1]) [um]; the
-      pair is kept if and only if d <= gj_max_dist [um]; gj_max_dist = inf disables
-      the cap.
+      pair is kept if and only if d <= gj_max_dist [um]; an infinite gj_max_dist
+      disables the cap. Only with topology_mode = wallach, the default of topology_mode.
     stated_in: docs/project/ANN_model_dossier/01_network_architecture.md, section
       6
     reach: full
+    mirrors:
+      - NET-SICCAP
     places:
       - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
         symbol: voronoi_astro_gj_pairs
@@ -252,12 +275,15 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_network_and_whole.md,
+          N5, rules c, e of SPEC Block 31, item 12)
   - code: NET-GJBID-01
     name: each gap junction in both directions
     kind: rule
     statement: >-
       For each kept pair {ai, aj}: (ai, aj) and (aj, ai) are appended to (src, tgt).
       Output: src and tgt as int32 arrays; two empty int32 arrays if no pair is kept.
+      Only with topology_mode = wallach, the default of topology_mode.
     stated_in: docs/project/ANN_model_dossier/01_network_architecture.md, section
       6
     reach: full
@@ -280,12 +306,17 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_network_and_whole.md,
+          N5)
   - code: NET-GJDEG-01
-    name: degenerate point sets give no gap junctions
+    name: too few points or a failed triangulation give no gap junctions
     kind: rule
     statement: >-
       If Na < 2 or Nn + Na < 3, or if Delaunay raises any exception: two empty int32
-      arrays are returned, without a warning.
+      arrays are returned, without a warning. Coincident points do not raise: one
+      of them is left out of the triangulation and, if it is an astrocyte, gets no
+      gap junction (contrast NET-SICDEG). Only with topology_mode = wallach, the
+      default of topology_mode.
     reach: full
     places:
       - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
@@ -307,6 +338,8 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_network_and_whole.md,
+          N2, N5)
   - code: NET-SICVOR-01
     name: 'slow-inward-current pairs: astrocyte and neuron adjacent in the joint
       tessellation'
@@ -370,10 +403,14 @@ units:
     kind: rule
     statement: >-
       d = hypot(A_pos[ast, 0] - N_pos[neu, 0], A_pos[ast, 1] - N_pos[neu, 1]) [um];
-      a pair is kept if and only if d <= max_dist [um]; ValueError if max_dist <
-      0 or is NaN. The drivers pass max_dist = inf, which keeps every pair.
-    stated_in: 'specs/SPEC.md, Block 12 (no cap: d_max = infinity)'
+      a pair is kept if and only if d <= max_dist [um]. If Nn > 0 and Na > 0: ValueError
+      if max_dist < 0 or is NaN (with an empty population the function has already
+      returned empty arrays, NET-SICVOR). build_topology passes the default of max_dist,
+      which keeps every pair.
+    stated_in: specs/SPEC.md, Block 12 (no cap)
     reach: full
+    mirrors:
+      - NET-GJCAP
     label: SIC_SCHEME
     places:
       - file: hpc/Phenomenological_finalv1/ASD_fun_BD_cpp.py
@@ -394,6 +431,8 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_network_and_whole.md,
+          N1, rules c, e of SPEC Block 31, item 12)
   - code: NET-SICTWO-01
     name: 'two cells only: one neuron and one astrocyte'
     kind: rule
@@ -455,7 +494,7 @@ units:
       between bouton_pos[s] and A_pos[a] (cKDTree, k = 1), dists[s] = that distance
       [um]; the position of the synapse is that of its bouton, not of a soma; at
       most one astrocyte per synapse. Two empty int32 arrays if there is no synapse
-      or no astrocyte.
+      or no astrocyte. Only with topology_mode = wallach, the default of topology_mode.
     stated_in: docs/project/ANN_model_dossier/01_network_architecture.md, section
       5, item 1
     reach: full
@@ -478,12 +517,15 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_network_and_whole.md,
+          N5)
   - code: NET-STCUT-01
     name: cutoff on the synapse-astrocyte distance
     kind: rule
     statement: >-
       The link s -> idx_nearest[s] is kept if and only if dists[s] <= stoa_cutoff
-      [um]. Output: (syn_idx, astro_idx), int32, in the order of s.
+      [um]. Output: (syn_idx, astro_idx), int32, in the order of s. Only with topology_mode
+      = wallach, the default of topology_mode.
     stated_in: docs/project/ANN_model_dossier/01_network_architecture.md, section
       5, item 1
     reach: full
@@ -503,3 +545,5 @@ units:
         decision: D-052
         block: 31
         change: first registration
+        evidence: corrected after the review of 2026-12-24 (specs/register_reviews/2026-12-24_network_and_whole.md,
+          N5)
