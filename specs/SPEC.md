@@ -5018,6 +5018,31 @@ campaign's `job_args.json` `lib_dir`).
      page holds a statement and the header's definitions), and the mutation
      test unchanged in its requirement (0 escapes, 0 reports without cause).
      No fingerprint of a place or of a residue changes.
+  5. Confirmed at the gate as the implementer chose them (commit 537adb9):
+     a place added to or removed from a frozen code is TEXT too, and so are
+     reordered places with different texts (a corrected unit that gains or
+     loses a place needs `--reregister`); `--reregister` with a code not in
+     force exits 2 and writes nothing; a code present in only one of
+     `places` and `words` is RESIDUE; the statements are a section of their
+     own after the table of codes; the page leaves out the duplicate
+     `<module>` rows of the residues table. Two limits, stated: a
+     `whole_file` place has no N(text), so a data file changed together
+     with its `sha256` under the old code is reported by `diff` only (the
+     register has no such place); a registered text duplicated in the
+     source with its `count` raised under the old code gives LAYOUT and
+     RESIDUE, which `freeze` accepts, and TEXT in `diff`.
+  6. Status (2026-12-24) [SANDBOX: python 3.13.18, PyYAML 6.0.3]: gate by
+     the orchestrator: only the two files changed; `smoke_test_eqcodes.py`
+     15 pass, 2 skip, the mutation test 1,000 edits with 0 escapes and 0
+     reports without cause; on the real register the new tool gives
+     REGISTER OK (272 codes, 421 places), digest `4e3b6e1efa45` and an empty
+     `annotate --dry-run`, as the old one. By the implementer only: the
+     mutation test on `HPC_main_sweep.py` with the real register (1,000
+     edits, 0 escapes, 0 without cause); the reviewer's case of a text
+     changed under its code (TEXT; `freeze` refused; `--reregister`
+     accepted for the named code only; DESCRIPTION in `diff`). After the
+     merge `residues.yaml` was frozen again to hold `words`, and the page
+     rendered with the statements.
 - Identification codes: the tool's own algorithms (normalisation,
   fingerprint, residue) are registered with the second inventory.
 - Change scope: none (new files only).
