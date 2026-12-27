@@ -27,8 +27,9 @@ How to read it:
 - Section 1 lists the codes in force; section 2 states each of them in full,
   as it is implemented. *Stated in* names where else it is written down,
   *Label* the constant in the code whose value changes with this unit's
-  scheme, *Mirrors* the other codes (without revision) that write the same
-  mathematics again.
+  scheme, *Mirrors* the other codes (without revision) that implement the
+  same quantity or step of the model again, so that a change of one for a
+  reason of the model must be made in them too.
 - *Place*: the file and the function or class that hold the text;
   `<module>` is the level of the file itself.
 - *Reach*: the modes in which a run uses the unit's result. `both`: with and
@@ -4373,7 +4374,7 @@ As frozen in `specs/register/residues.yaml`.
 | `hpc/Phenomenological_finalv1/HPC_main_sweep.py` | `sample_theta` | `ef083b7399ffe63d` |
 | `hpc/Phenomenological_finalv1/HPC_main_sweep.py` | `stoa_gate_record_keys` | `3ab7ee832c5b0986` |
 | `hpc/Phenomenological_finalv1/HPC_main_sweep.py` | `theta_to_natural` | `88022ec5f8a65091` |
-| `hpc/Phenomenological_finalv1/HPC_single_run.py` | whole file | `0df634f7f41feac3` |
+| `hpc/Phenomenological_finalv1/HPC_single_run.py` | whole file | `a5cc920d162cdf0a` |
 | `hpc/Phenomenological_finalv1/HPC_single_run.py` | `_add_rate_trace` | `1a9def544850c907` |
 | `hpc/Phenomenological_finalv1/HPC_single_run.py` | `_count_undirected_pairs` | `04ae3e6788ff87ed` |
 | `hpc/Phenomenological_finalv1/HPC_single_run.py` | `_find_syn_pdist_csv` | `74a8a0e18cf03ebd` |

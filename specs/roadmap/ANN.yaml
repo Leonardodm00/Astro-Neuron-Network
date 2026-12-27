@@ -271,3 +271,12 @@ implementation:
     needs_theory: []
     needs_hpc: false
     jobs: []
+  - id: I23
+    title: "3-D topology figure of the single run"
+    summary: "The figure drawn before a single run no longer fails at random: the Voronoi polygons are added without matplotlib's autoscale, which read unused memory."
+    block: 34
+    parent: S2
+    depends_on: []
+    needs_theory: []
+    needs_hpc: false
+    jobs: []

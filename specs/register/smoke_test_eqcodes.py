@@ -196,8 +196,8 @@ def repository(units=None, files=None, ready=True):
             write(root, path, data)
         write_units(root, base_units() if units is None else units)
         if ready:
-            for command in ("annotate", "freeze", "check"):
-                code, lines = run(root, command)
+            for command in (("annotate",), ("freeze", "--first"), ("check",)):
+                code, lines = run(root, *command)
                 assert code == 0, (command, lines)
         yield root
     finally:
@@ -347,13 +347,115 @@ def test_reregister():
                           "DAT-TAB-03")
         assert code == 1 and [x.split(":")[0] for x in lines] == ["DATA"]
 
-    # A file from before `words`: accepted, and completed by the next freeze.
+    # A file from before `words`: it holds no frozen text, so freeze refuses
+    # it (Amendment 9); a first freeze completes it.
     with repository() as root:
         whole = read(root, path)
         rewrite_residues(root, lambda content: content.pop("words"))
-        assert "words" not in read(root, path)
+        legacy = read(root, path)
+        assert "words" not in legacy
         assert eqcodes.check(root) == []
-        assert run(root, "freeze")[0] == 0 and read(root, path) == whole
+        code, lines = run(root, "freeze")
+        assert code == 1 and lines == [NO_FROZEN_TEXT % 4], lines
+        assert read(root, path) == legacy
+        assert run(root, "freeze", "--first")[0] == 0
+        assert read(root, path) == whole
+
+
+NO_FROZEN_TEXT = ("TEXT: specs/register/residues.yaml: no frozen text to "
+                  "compare %d codes with: restore the file from the "
+                  "repository and run freeze again, or give --first for a "
+                  "first freeze")
+
+
+def test_first_freeze():
+    """Amendment 9: freeze never writes a frozen text it could not compare
+    with an earlier one, unless it is told that this is a first freeze."""
+    path = "specs/register/residues.yaml"
+    file = lambda root: root / path
+
+    # No file: refused, nothing written; --first writes it and says so.
+    with repository(ready=False) as root:
+        assert run(root, "annotate")[0] == 0
+        assert run(root, "freeze") == (1, [NO_FROZEN_TEXT % 4])
+        assert not file(root).exists()
+        code, lines = run(root, "freeze", "--first")
+        assert code == 0 and len(lines) == 2 and lines[0].startswith("wrote ")
+        assert lines[1] == ("first freeze: 4 codes have no frozen text to "
+                            "compare with"), lines
+        assert eqcodes.check(root) == []
+
+    # The scenario of the final check: a text changed in the source and in
+    # the register, residues.yaml deleted. Refused; with the file restored
+    # the change is reported as TEXT, and passes only when it is named.
+    with repository() as root:
+        frozen = read(root, path)
+        digest = eqcodes.digest(eqcodes.codes_in_force(root))
+        reworded(root)
+        file(root).unlink()
+        assert run(root, "freeze") == (1, [NO_FROZEN_TEXT % 4])
+        assert not file(root).exists()
+        write(root, path, frozen)
+        code, lines = run(root, "freeze")
+        assert code == 1 and len(lines) == 1, lines
+        assert lines[0].startswith("TEXT: SYN-GATE-02: "), lines
+        assert read(root, path) == frozen
+        assert run(root, "freeze", "--reregister", "SYN-GATE-02")[0] == 0
+        assert eqcodes.check(root) == []
+        assert eqcodes.digest(eqcodes.codes_in_force(root)) == digest
+
+    # A file that cannot be read holds no frozen text either.
+    with repository() as root:
+        for damaged in (b"- not a mapping\n", b"files: {}\n", b"\xff\xfe"):
+            write(root, path, damaged)
+            code, lines = run(root, "freeze")
+            assert (code, lines) == (1, [NO_FROZEN_TEXT % 4]), (damaged,
+                                                                 lines)
+            assert file(root).read_bytes() == damaged, damaged
+
+    # No code with a text: nothing to compare, with or without --first.
+    table = [u for u in base_units() if u["code"] == "DAT-TAB-03"]
+    for more in ((), ("--first",)):
+        with repository(table, ready=False) as root:
+            code, lines = run(root, "freeze", *more)
+            assert code == 0 and len(lines) == 1, (more, lines)
+            assert lines[0].startswith("wrote "), lines
+            assert eqcodes.check(root) == []
+
+    # Frozen texts exist, and one code has its places frozen without its
+    # text: TEXT for that code, passed only by naming it.
+    with repository() as root:
+        whole = read(root, path)
+        rewrite_residues(root, lambda c: c["words"].pop("SYN-GATE-02"))
+        partial = read(root, path)
+        expected = ("TEXT: SYN-GATE-02: residues.yaml holds its places and "
+                    "no frozen text, under an unchanged code")
+        for more in ((), ("--reregister", "NEU-VM-01")):
+            assert run(root, "freeze", *more) == (1, [expected]), more
+            assert read(root, path) == partial
+        code, lines = run(root, "freeze", "--reregister", "SYN-GATE-02")
+        assert code == 0 and lines[1:] == [
+            "registered again under its code: SYN-GATE-02"], lines
+        assert read(root, path) == whole and eqcodes.check(root) == []
+
+    # --first where frozen texts exist is a mistake: exit 2, nothing written.
+    with repository() as root:
+        whole = read(root, path)
+        with contextlib.redirect_stderr(io.StringIO()) as said:
+            assert run(root, "freeze", "--first") == (2, [])
+        assert "--first" in said.getvalue(), said.getvalue()
+        assert read(root, path) == whole
+
+    # A code that is new to the file (in neither mapping) is frozen as before.
+    with repository() as root:
+        units = base_units()
+        units.append(unit("NEU-NEW-01",
+                          [text_place("copy_of_it", "y = n + 1")]))
+        write_units(root, units)
+        assert run(root, "annotate")[0] == 0
+        code, lines = run(root, "freeze")
+        assert code == 0 and len(lines) == 1, lines
+        assert eqcodes.check(root) == []
 
 
 def test_problem_kinds():
@@ -626,7 +728,7 @@ def test_invariants():
         kept = [r for r in once.splitlines(True) if "# codes:" not in r]
         assert "".join(kept) == MODEL
         assert kinds(root) == {"RESIDUE", "LAYOUT"}  # nothing frozen yet
-        assert run(root, "freeze")[0] == 0
+        assert run(root, "freeze", "--first")[0] == 0
         assert eqcodes.check(root) == []
         stored = yaml.safe_load(read(root, "specs/register/residues.yaml"))
         assert stored == before
@@ -1439,10 +1541,12 @@ def test_page():
                  "values of the parameters", "plotting", "*Fingerprint*",
                  "*Residue*", "*Reach*", "`option:<name>`", "*(doubtful)*",
                  "`# codes: <CODE> ...`", "not repeated",
+                 "same quantity or step of the model again",
                  "`specs/SPEC.md`, entry \"Block 31\"",
                  "- `%s`\n- `%s`\n" % (MODEL_PATH, TABLE_PATH)):
         assert term in " ".join(head.split(" ")), term
     assert "scientific-coding" not in text and "%" not in head
+    assert "same mathematics" not in text
     assert re.findall(r"(?m)^## (.*)$", text) == [
         "1. Codes in force", "2. Statements", "3. History",
         "4. Retired codes", "5. Residues"]

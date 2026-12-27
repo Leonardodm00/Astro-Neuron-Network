@@ -7,12 +7,12 @@ code to the exact text of its unit in the source; this tool checks that tie.
 
 The full contract (definitions, file format, residue, code comments, command
 line, problem kinds, test oracles) is the entry "Block 31" of specs/SPEC.md,
-with its Amendments 2 to 8 (4 and 5 restate what is compared). A registered text is found by its normalised text, in
+with its Amendments 2 to 9 (4 and 5 restate what is compared). A registered text is found by its normalised text, in
 which line breaks and indentation do not count; what is compared is the
 structural text, in which they do.
 
-Commands:  check | freeze [--reregister CODE ...] | annotate [--dry-run] | list [--json] | digest |
-           render | diff <commit_a> <commit_b>      (all take --root <repo root>)
+Commands:  check | freeze [--reregister CODE ...] [--first] | annotate [--dry-run] | list [--json] |
+           digest | render | diff <commit_a> <commit_b>      (all take --root <repo root>)
 
 Order after a change of the source: edit the register, `annotate`, `freeze`,
 `check`, `render`.
@@ -1320,6 +1320,7 @@ class _State:
         self.problems = list(register.problems)
         self.sources = _Sources(tree)
         frozen, error = _frozen_residues(tree)
+        self.frozen = frozen
         self.comments = _comment_state(self.units, self.places, self.sources,
                                        frozen)
         self.problems += _check_places(self.places, self.sources, tree)
@@ -1361,6 +1362,30 @@ def _command_check(root, _args):
     return 0
 
 
+def _unfrozen_texts(places, frozen, first):
+    """(TEXT problems, the number of codes freeze takes without a frozen text)
+    for the codes whose registered text has nothing frozen to be compared
+    with (Amendment 9). Without frozen texts at all (no residues.yaml, one
+    that cannot be read, one from before Amendment 8) that is every code with
+    a text, and only `first` lets them pass; with frozen texts, a code whose
+    places are frozen and whose text is not."""
+    with_text = sorted({p.code for p in places if not p.whole})
+    words = frozen["words"]
+    if words is None:
+        if first or not with_text:
+            return [], len(with_text)
+        return [("TEXT", RESIDUES_FILE,
+                 "no frozen text to compare %d codes with: restore the file "
+                 "from the repository and run freeze again, or give --first "
+                 "for a first freeze" % len(with_text))], 0
+    if first:
+        raise ValueError("--first: %s holds frozen texts" % RESIDUES_FILE)
+    return [("TEXT", code, "residues.yaml holds its places and no frozen "
+             "text, under an unchanged code")
+            for code in with_text
+            if code in frozen["places"] and code not in words], 0
+
+
 def _command_freeze(root, args):
     tree = _WorkTree(root)
     state = _State(tree)
@@ -1369,10 +1394,12 @@ def _command_freeze(root, args):
     if unknown:
         raise ValueError("--reregister: no such code in force: %s"
                          % ", ".join(unknown))
+    unfrozen, taken = _unfrozen_texts(state.places, state.frozen, args.first)
+    problems = state.problems + unfrozen
     # What freeze itself writes cannot stand in its way; a watched file that
     # cannot be read has nothing to write. A changed text under its old code
     # passes only when the code is named.
-    blocking = [p for p in state.problems
+    blocking = [p for p in problems
                 if p[0] not in ("RESIDUE", "LAYOUT")
                 and not (p[0] == "TEXT" and p[1] in named)]
     if blocking:
@@ -1386,7 +1413,10 @@ def _command_freeze(root, args):
         sum(len(s) for s in content["symbols"].values()),
         sum(len(p) for p in content["places"].values()),
         len(content["watched"])))
-    for code in sorted({p[1] for p in state.problems if p[0] == "TEXT"}):
+    if taken:
+        print("first freeze: %d codes have no frozen text to compare with"
+              % taken)
+    for code in sorted({p[1] for p in problems if p[0] == "TEXT"}):
         print("registered again under its code: %s" % code)
     return 0
 
@@ -1465,8 +1495,9 @@ How to read it:
 - Section 1 lists the codes in force; section 2 states each of them in full,
   as it is implemented. *Stated in* names where else it is written down,
   *Label* the constant in the code whose value changes with this unit's
-  scheme, *Mirrors* the other codes (without revision) that write the same
-  mathematics again.
+  scheme, *Mirrors* the other codes (without revision) that implement the
+  same quantity or step of the model again, so that a change of one for a
+  reason of the model must be made in them too.
 - *Place*: the file and the function or class that hold the text;
   `<module>` is the level of the file itself.
 - *Reach*: the modes in which a run uses the unit's result. `both`: with and
@@ -1762,10 +1793,13 @@ def _parser():
         return command
 
     add("check", _command_check, "compare the register with the source")
-    add("freeze", _command_freeze, "write residues.yaml"
-        ).add_argument("--reregister", nargs="+", default=[], metavar="CODE",
-                       help="codes whose registered text is corrected with no "
-                            "change of the source")
+    freeze = add("freeze", _command_freeze, "write residues.yaml")
+    freeze.add_argument("--reregister", nargs="+", default=[], metavar="CODE",
+                        help="codes whose registered text is corrected with "
+                             "no change of the source")
+    freeze.add_argument("--first", action="store_true",
+                        help="a first freeze: there is no residues.yaml with "
+                             "frozen texts to compare the register with")
     add("annotate", _command_annotate, "write the `# codes:` lines"
         ).add_argument("--dry-run", action="store_true",
                        help="print the files it would change; exit 1 if any")

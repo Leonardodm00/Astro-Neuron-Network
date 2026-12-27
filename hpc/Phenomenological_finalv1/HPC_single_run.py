@@ -2226,6 +2226,23 @@ def plot_3d_layered_topology(topo: dict, c_max: float, mode: str,
     print(f'[plot] 3D layered topology → {out_path}')
 
 
+def _add_collection3d_fixed_limits(ax, collection):
+    """Add a 3-D collection without autoscaling the axes (SPEC Block 34).
+
+    The caller sets the axis limits itself. With polygons of different
+    lengths matplotlib keeps the vertices in an array made with numpy.empty
+    and autoscales on all of it, unused rows included, so the limits could
+    come out NaN at random ("Axis limits cannot be NaN or Inf"). A
+    matplotlib without the `autolim` parameter does not autoscale here.
+    """
+    try:
+        ax.add_collection3d(collection, autolim=False)
+    except TypeError as exc:
+        if 'autolim' not in str(exc):
+            raise
+        ax.add_collection3d(collection)
+
+
 def _draw_voronoi_3d_at_z(ax, N_pos, A_pos, c_max, z, which):
     """
     Project the joint (neurons ∪ astrocytes) Voronoi tessellation onto a
@@ -2268,7 +2285,7 @@ def _draw_voronoi_3d_at_z(ax, N_pos, A_pos, c_max, z, which):
     face = _VIZ_ASTRO_FILL if which == 'astro' else _VIZ_NEURON_FILL
     pc3 = Poly3DCollection(polys_3d, facecolors=face, edgecolors=_VIZ_VORONOI,
                            linewidths=0.3, alpha=0.32)
-    ax.add_collection3d(pc3)
+    _add_collection3d_fixed_limits(ax, pc3)
 
 
 # =============================================================================

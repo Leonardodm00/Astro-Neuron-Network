@@ -137,6 +137,10 @@ check of that day; Block 29 (the astrocytes' default model) on top of ed241dc,
 - the refusal of an invalid distance-kernel box (Block 33):
   `_apply_kernel_overrides` in `hpc/Phenomenological_finalv1/HPC_main_sweep.py`
   and `smoke_test_kernel_box.py`
+- the 3-D topology figure of the single run (Block 34):
+  `_add_collection3d_fixed_limits` and `_draw_voronoi_3d_at_z` in
+  `hpc/Phenomenological_finalv1/HPC_single_run.py` and
+  `smoke_test_topology_figure.py`
 
 Everything else in the repository is not specified yet and is out of scope
 for the tester.
@@ -5127,7 +5131,8 @@ campaign's `job_args.json` `lib_dir`).
      the code is named in `--reregister CODE [CODE ...]`, the form for a
      correction of the register with no change of the source. A
      `residues.yaml` without `words` is accepted and gets them at the next
-     `freeze`. `diff` keeps reporting a text changed under an unchanged
+     `freeze` [corrected 2026-12-27, amendment 9: it is refused unless
+     `--first` is given]. `diff` keeps reporting a text changed under an unchanged
      code between two commits.
   2. A change of a description cannot pass unseen between two commits (G6):
      `diff` prints `DESCRIPTION: <code>: <fields>` for a unit whose `name`,
@@ -5216,26 +5221,64 @@ campaign's `job_args.json` `lib_dir`).
   be decoded.
 
 - Amendment 9 (2026-12-24, D-062 [orchestrator]; final check of the
-  corrected register, F1, F5 and S1). Status: specified, not implemented;
-  it is written with the next block that changes the tool or the sources,
-  and checked with it.
-  1. Stated limit, until item 2 is implemented: when `residues.yaml` is
-     absent, or holds no `words` for a code, `freeze` has no frozen text to
-     compare with, writes the file and reports nothing; a text changed
-     under an unchanged code is then not seen by `check` or `freeze`
-     (reproduced by the tester on a copy: NET-WBKERN changed in source and
-     register, `residues.yaml` deleted, `freeze` writes, REGISTER OK with
-     the old digest). `diff` between two commits still prints TEXT. Until
-     then `residues.yaml` is never deleted to settle a merge conflict: it
-     is taken from one side and `freeze` is run.
-  2. To implement: `freeze` that finds no `residues.yaml`, or no `words`
-     for a code in force that has places, prints one line per case on
-     standard output (`NOTE: no frozen text for <n> codes: a text changed
-     under an unchanged code is not detected by this freeze; compare two
-     commits with diff`) and exits 0 as now. Smoke test: one case each.
-  3. To implement: the header of the rendered page defines "mirrors" by
-     rule c (the codes that implement the same quantity or step of the
-     model again), not as "the same mathematics".
+  corrected register, F1, F5 and S1; rewritten 2026-12-27 on the author's
+  word, D-065 [user]: "Fix this now"). Status: implemented 2026-12-27.
+  The defect (reproduced by the tester on a copy): with `residues.yaml`
+  absent, or without `words` for a code, `freeze` had no frozen text to
+  compare with, wrote the file and reported nothing, so that a text changed
+  under an unchanged code passed `freeze` and `check` (NET-WBKERN changed in
+  source and register, `residues.yaml` deleted: `freeze` writes, REGISTER
+  OK, the old digest). [The version of 2026-12-24 only had `freeze` print a
+  note and exit 0; the author asked for the fix, so `freeze` now refuses.]
+  1. Names. W: the frozen texts, the mapping `words` of `residues.yaml`
+     ({code: [fingerprints of its registered texts]}). P: the frozen place
+     fingerprints, the mapping `places`. A code "has a text" when it is in
+     force and at least one of its places is not a whole file. W "does not
+     exist" when `residues.yaml` is absent, cannot be read as amendment 8
+     requires, or has no `words` (a file from before amendment 8).
+  2. `freeze` when W does not exist and n >= 1 codes have a text: it writes
+     nothing, prints on standard output the one line
+     `TEXT: specs/register/residues.yaml: no frozen text to compare <n>
+     codes with: restore the file from the repository and run freeze
+     again, or give --first for a first freeze` and exits 1. (The line
+     follows those of any other problem that blocks `freeze`.) With `--first`
+     it goes on as before this amendment and, after the line `wrote ...`,
+     prints `first freeze: <n> codes have no frozen text to compare with`.
+     With n = 0 it goes on as before, with or without `--first`.
+  3. `freeze` when W exists: a code that has a text, is a key of P and is
+     not a key of W gets the problem `TEXT: <code>: residues.yaml holds its
+     places and no frozen text, under an unchanged code`, which blocks like
+     any TEXT problem and passes only for a code named in `--reregister`.
+     A code that is a key of neither is new and is frozen as before.
+     `--first` given while W exists is an error: exit 2, one line on
+     standard error, nothing written.
+  4. `check`, `annotate`, `list`, `digest`, `render` (apart from item 5)
+     and `diff` do not change; in particular `check` still reports what it
+     reported for a missing or incomplete `residues.yaml` (RESIDUE,
+     LAYOUT), and `freeze` on a file with W for every code is unchanged in
+     what it accepts, refuses, prints and writes.
+  5. `render`: the header defines "Mirrors" by rule c of "Register
+     content": the other codes (without revision) that implement the same
+     quantity or step of the model again, so that a change of one for a
+     reason of the model must be made in them too.
+  6. Smoke test: a case for each of items 2 to 5 (refused and nothing
+     written without the file, with an unreadable file and with a file
+     without `words`; the tester's scenario refused, and refused as TEXT
+     once the file is restored; `--first` accepted, with its line; n = 0;
+     a code in P and not in W refused and accepted when named; `--first`
+     with W present exits 2; the header's sentence), and the fixtures that
+     freeze a new repository use `--first`. Mutation test unchanged in its
+     requirement.
+  7. Change scope (for the change audit). Changes: `specs/register/
+     eqcodes.py` (`_command_freeze`, a helper beside it, the `--first`
+     option, the header text of `render`, the docstring's command line);
+     `specs/register/smoke_test_eqcodes.py`; `specs/REGISTER.md` (the
+     header sentence); this entry. Must not change: every fingerprint, the
+     digest, the problems `check` reports for any tree, the output of every
+     other command, `residues.yaml` of the repository apart from what
+     Block 34 changes in it. Declared consequence: a script or a person
+     that freezes a repository without `residues.yaml` must now say
+     `--first`.
 
 ### Block 32: the recorded box of the distance-kernel axes (D-053)
 
@@ -5460,6 +5503,69 @@ campaign's `job_args.json` `lib_dir`).
   davinci. Independent final check and change audit: see the reports of
   2026-12-24.
 
+### Block 34: the 3-D topology figure of the single run no longer reads uninitialised memory (D-065)
+
+- Status: implemented 2026-12-27. Confirmed: yes for the aim (the author,
+  2026-12-27 13:32, on the failing `smoke_test_astro_drive.py`: "Fix it");
+  the cause and the remedy are the orchestrator's, from the evidence below.
+- Module: `hpc/Phenomenological_finalv1/HPC_single_run.py`,
+  `_draw_voronoi_3d_at_z` (called by `plot_3d_layered_topology`, which
+  `main` calls after the topology is saved and before the run). Plotting
+  only: not registered (Block 31, rule h); the model, the topology, the
+  run and every record are untouched.
+- The defect (section 8, open since 2026-11-04): in Full mode the figure
+  failed at random with "ValueError: Axis limits cannot be NaN or Inf",
+  after overflow warnings in `mpl_toolkits.mplot3d`, and the driver exited
+  1 before simulating.
+- Cause [read in the installed source, matplotlib 3.11.2]. The Voronoi
+  cells are polygons with different numbers of vertices. `Poly3DCollection`
+  stores such a list in one array made with `numpy.empty` and filled only
+  up to each polygon's length (`art3d.py`, `Poly3DCollection.get_vector`; the
+  unused rows are marked in `_invalid_vertices`). `Axes3D.add_collection3d`
+  with `autolim=True`, its default, then calls `auto_scale_xyz` on the
+  whole array, unused rows included, so the data limits take whatever the
+  memory held; when that is huge the margins overflow and the limits are
+  NaN. Hence the dependence on the process and not on the seed.
+- Remedy. The collection is added with `autolim=False`: the figure sets
+  its three axis limits explicitly afterwards (`set_xlim`, `set_ylim`,
+  `set_zlim` from `c_max`), so the autoscale was never needed. A
+  matplotlib whose `add_collection3d` has no `autolim` parameter raises
+  TypeError for the keyword; the call is then repeated without it (such a
+  version does not autoscale a `Poly3DCollection` there [not checked on a
+  version without the parameter; davinci's matplotlib not checked]). The
+  two lines are in a helper, `_add_collection3d_fixed_limits(ax,
+  collection)`. Nothing is wrapped in try/except for the figure as a
+  whole: a figure that fails for another reason still stops the run, as
+  before.
+- Public API: unchanged. Inputs, outputs, file names: unchanged.
+- Library calls: `Axes3D.add_collection3d(collection, autolim=False)`.
+  Custom code: none.
+- Test oracles (`smoke_test_topology_figure.py`; numpy, scipy and
+  matplotlib only, no brian2): (1) the figure of one synthetic Full-mode
+  topology (48 neurons, 48 astrocytes) drawn in 8 fresh processes exits 0
+  and writes its file in each (before the fix about half of the processes
+  failed; 8 passes in a row then have probability below 0.5 %); (2) the 8
+  files are byte-identical (the figure no longer depends on what the
+  memory held); (3) the axis limits are the explicit ones; (4) Neuronal
+  mode, which draws no polygons, as before; (5) the helper falls back to
+  the call without the keyword on an axes that refuses it, and passes any
+  other TypeError on; (6) `smoke_test_astro_drive.py` passes.
+- Change scope (for the change audit). Changes: in `HPC_single_run.py` the
+  helper `_add_collection3d_fixed_limits` (new, above
+  `_draw_voronoi_3d_at_z`) and the one call in `_draw_voronoi_3d_at_z`;
+  the new `smoke_test_topology_figure.py`; `specs/register/residues.yaml`
+  and `specs/REGISTER.md` (the residue fingerprints of `HPC_single_run.py`
+  that cover those lines); this entry, its coverage and entry-point rows,
+  its roadmap stage, the open question of section 8, closed. Must not
+  change: every other line of `HPC_single_run.py`; every registered text
+  and code; what a run builds, draws at random, computes, records or
+  prints, apart from the figure no longer failing; the pixels of the
+  figure when it is drawn (the limits were and are the explicit ones).
+- Not done: the same call in the library's MEA figure
+  (`ASD_fun_BD_cpp.py`, `add_collection3d(collection)`), whose polygons
+  all have the same number of vertices, so no row is unused [read, not
+  run]; the sweep worker draws no figure.
+
 ## 6. Pipeline entry points
 
 | Command | Purpose | Minimal configuration for testing | Expected runtime |
@@ -5473,6 +5579,7 @@ campaign's `job_args.json` `lib_dir`).
 | `python specs/register/smoke_test_eqcodes.py` | Block 31, the register tool | none (standard library and PyYAML; it builds a temporary repository) | seconds |
 | `python smoke_test_kernel_record.py` | Block 32, the recorded kernel box | `hpc/Phenomenological_finalv1/` (numpy) | seconds |
 | `python smoke_test_kernel_box.py` | Block 33, the refusal of an invalid kernel box | `hpc/Phenomenological_finalv1/` (numpy) | seconds |
+| `python smoke_test_topology_figure.py` | Block 34, the 3-D topology figure of the single run | `hpc/Phenomenological_finalv1/` (numpy, scipy, matplotlib) | ~15 s |
 | `python smoke_test_freeze.py` | Block 4, the patches and the axis set | the LindaColloDUP folder after its four patches (freeze, box, n02 ranges, n03 x0); `--ranges n02` on a copy without the x0 patch (numpy, matplotlib) | seconds |
 | `SIZING_CONFIRMED=1 REFRACTORY_CLAMP=yes DRYRUN=1 bash launch_LCDUP.sh` | Block 4 dry run | the LindaColloDUP folder on davinci | seconds |
 | `python3 clamp_cadex_copies.py --self-test` and `python3 smoke_test_clamp_cadex_copies.py` | Block 5 | embedded fixtures; a repository clone for the mock tree | seconds |
@@ -5959,6 +6066,10 @@ campaign's `job_args.json` `lib_dir`).
   try/except so that a figure cannot stop a run. Decision pending with the
   author. [2026-12-22, final check F3: seen again, in 3 of 5 runs of
   `smoke_test_astro_drive.py` on unchanged code. Still pending.]
+  [closed 2026-12-27, Block 34, D-065: the cause is matplotlib's autoscale
+  reading the unused rows of an array made with `numpy.empty`; the
+  collection is now added without autoscale. The try/except candidate was
+  not applied.]
 - [2026-11-04] Two self-consistent behaviours of the astrocyte-neuron loop
   (Block 13's evidence, [SANDBOX]: GiuliaGate geometry, gate 1, seed 7,
   20 s). At O_N 1e-4 with C_Theta 0.3 uM the driven start leaves every
