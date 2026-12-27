@@ -79,6 +79,7 @@
 | 2026-12-27 (13:40) | D-065 added `[user]`: the author's answers of 13:32 on what was still open after D-064. The hole of the register tool is fixed now, not with the overflow check; the failing 3-D topology figure of the single-run driver is fixed; the tester's unfinished mutation test on the single-run driver is not important; campaign n03 is still running. |
 | 2026-12-27 (14:30) | D-066 added `[orchestrator]`: the two fixes of D-065 are implemented and audited. The 3-D figure failed because matplotlib autoscaled on the unused rows of an array made with `numpy.empty`; the polygons are now added without autoscale (Block 34). `freeze` now refuses to write when it has no frozen text to compare with, unless `--first` is given (Block 31, amendment 9). Change audit: only the declared change. No change to the model. |
 | 2026-12-27 (17:50) | D-067 added `[user]`: the migration to OneDrive (D-022) starts about 2026-12-29 12:00 and includes campaign n03, which runs until then. State of n03 at 17:43 `[CLUSTER]`: 289,883 runs of the main launch and 10,952 of the 43-core add-on, none discarded, no job log with Brian2's NaN warning. The way to pack and transfer is being designed; not decided. |
+| 2026-12-27 (17:55) | D-068 added `[user]`: rclone is not used for the migration, because the university requires an authorisation for it; the transfer is done by hand, through the laptop and OneDrive's own app. The route proposed under D-067 with rclone is withdrawn. |
 
 Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository; `[KB]` project knowledge or a file the user uploaded; `[SANDBOX]` run here; `[CLUSTER]` read in files the user brought back from davinci (added 2026-11-20); `[OWN]` own reasoning; `[PUBMED-FT]` PubMed, full text read (added 2026-12-04); `[CHAT]` read in an earlier chat of this project through the past-chats search, the chat and the speaker named (added 2026-12-22).
 
@@ -153,6 +154,7 @@ Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository
 | D-065 | 2026-12-27 | `specs/register/eqcodes.py` (`freeze`); `HPC_single_run.py`, `plot_3d_layered_topology` and `smoke_test_astro_drive.py`; SPEC Block 31 amendment 9 and section 8 | `[user]` Fix the hole of the register tool now; fix the failing 3-D topology figure; the unfinished mutation test is not important | active |
 | D-066 | 2026-12-27 | SPEC Block 34 (`HPC_single_run.py`, `_add_collection3d_fixed_limits`, `_draw_voronoi_3d_at_z`; `smoke_test_topology_figure.py`); SPEC Block 31, amendment 9 (`eqcodes.py`, `freeze`, `--first`) | `[orchestrator]` The figure's cause is matplotlib's autoscale on unused memory, removed by adding the polygons without autoscale; `freeze` refuses without frozen texts; audited, only the declared change | active |
 | D-067 | 2026-12-27 | Campaign `lcdup15_rho1300_neur_n03` and its add-on `_c43` on davinci; D-022 (the migration to OneDrive); every davinci path of the project | `[user]` The migration to OneDrive starts about 2026-12-29 12:00 and includes n03, which runs until then | active (packing and transfer: being designed) |
+| D-068 | 2026-12-27 | The migration of D-022 and D-067: the tool and the route of the transfer | `[user]` No rclone (the university requires an authorisation): the transfer is done by hand, through the laptop and OneDrive's own app | active |
 
 ## Decisions
 
@@ -1129,6 +1131,16 @@ Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository
 - **What it implies** `[OWN]`. The target of 1,000,000 runs is not reached: at the rate above the main launch holds about 414,000 runs on 29 December at 12:00 (289,883 + 2,934 x 42.3 h; an extrapolation). A campaign folder is archived only once no task of it is running (D-022 b), so the jobs of n03 are stopped before its folder is packed. The 0 % discard rate is not evidence against an overflow (D-063: the check cannot fire); the absence of the NaN warning is.
 - **What it does not decide.** The packing and the route; the day and hour at which access to davinci ends; whether the jobs of n03 are stopped by the author or end with the contract; where later campaigns run.
 - **Sources.** `[USER]` the messages of 2026-12-27 17:43 and 17:48; the chat "OneDrive migration for DaVinci HPC" of 2026-12-21 (D-022).
+- **Status.** active.
+
+### D-068 (2026-12-27) -- No rclone for the migration: the transfer is done by hand
+
+- **Binds.** The migration to OneDrive (D-022, D-067): the transfer tool and the route, which those entries left open.
+- **Decision** `[user]`, 2026-12-27 17:54, on the two rclone routes proposed in the chat: "rclone, I cannot use this because the univeristy requires authorizations. so I have to do it manuallt".
+- **Statement.** rclone is not used, on davinci or on the laptop: the university's Microsoft account requires an authorisation for it that the author does not have. The rule is the university's and is not worked around with another third-party client. The data reaches OneDrive through the author's own laptop: downloaded from davinci over the author's usual SSH/SFTP session, then uploaded by OneDrive's own app (or its web page).
+- **What it implies** `[OWN]`. Packing on davinci stays as proposed (one plain tar per task folder, sha256, file list, manifest). The end of the contract then bounds only the download from davinci, if the tars land on a local or external disk first; the upload to OneDrive can follow without a deadline. Checksums are verified on the laptop against the manifest.
+- **What it does not decide.** Where the tars land (external disk, laptop disk, or directly the OneDrive folder with its files freed after each batch); the download tool (MobaXterm's file browser, or a resumable command); what is left out if the time is short.
+- **Sources.** `[USER]` the message of 2026-12-27 17:54.
 - **Status.** active.
 
 ## Ideas
