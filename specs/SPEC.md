@@ -5269,7 +5269,17 @@ campaign's `job_args.json` `lib_dir`).
      with W present exits 2; the header's sentence), and the fixtures that
      freeze a new repository use `--first`. Mutation test unchanged in its
      requirement.
-  7. Change scope (for the change audit). Changes: `specs/register/
+     Results [SANDBOX 2026-12-27]: 16 pass, 2 skip; on a copy of the
+     repository's register with `residues.yaml` deleted, `freeze` prints
+     the line of item 2 with n = 276, exits 1 and writes nothing. Change
+     audit: as Block 34.
+  7. Limit that remains, as item 3 defines a new code: a `residues.yaml`
+     that can be read and from which a code was taken out of both `places`
+     and `words` (or both emptied by hand) makes that code new, and its
+     text is frozen without comparison. Deleting or damaging the file is
+     closed by item 2; editing it by hand is not, and is seen in the diff
+     of `residues.yaml` and by `diff` between two commits.
+  8. Change scope (for the change audit). Changes: `specs/register/
      eqcodes.py` (`_command_freeze`, a helper beside it, the `--first`
      option, the header text of `render`, the docstring's command line);
      `specs/register/smoke_test_eqcodes.py`; `specs/REGISTER.md` (the
@@ -5541,22 +5551,49 @@ campaign's `job_args.json` `lib_dir`).
 - Library calls: `Axes3D.add_collection3d(collection, autolim=False)`.
   Custom code: none.
 - Test oracles (`smoke_test_topology_figure.py`; numpy, scipy and
-  matplotlib only, no brian2): (1) the figure of one synthetic Full-mode
-  topology (48 neurons, 48 astrocytes) drawn in 8 fresh processes exits 0
-  and writes its file in each (before the fix about half of the processes
-  failed; 8 passes in a row then have probability below 0.5 %); (2) the 8
-  files are byte-identical (the figure no longer depends on what the
-  memory held); (3) the axis limits are the explicit ones; (4) Neuronal
-  mode, which draws no polygons, as before; (5) the helper falls back to
+  matplotlib only, no brian2; about 15 s). Whether the old code failed
+  depended on what the freed memory of the process held, so repeating the
+  figure does not test the fix (on the old code 8 fresh processes drawing
+  the test's synthetic topology all passed, while the driver failed and a
+  fresh process drawing a topology saved by the driver failed too
+  [SANDBOX]). The test makes the memory's content explicit: in a fresh
+  process `numpy.empty` is replaced by a version that fills every float
+  array with a chosen value before returning it. (1) One synthetic
+  Full-mode topology (48 neurons, 48 astrocytes) drawn in one fresh
+  process for each of: `numpy.empty` left alone, filled with the largest
+  finite double, with its negative, with 1e300, with NaN, with inf; each
+  exits 0 and writes its file (on the old code the two with the largest
+  double fail with "Axis limits cannot be NaN or Inf"); (2) the six files
+  are byte-identical (the figure no longer depends on what the memory
+  held); (3) the axis limits are the explicit ones; (4) Neuronal mode,
+  which draws no polygons, three fresh processes, identical files; (5) the
+  helper adds one collection without changing the limits, falls back to
   the call without the keyword on an axes that refuses it, and passes any
   other TypeError on; (6) `smoke_test_astro_drive.py` passes.
+  [oracles 1, 2 and 4 rewritten 2026-12-27 after the change audit, F1: the
+  entry was written before the test, for 8 plain repetitions, which proved
+  not to discriminate.]
+  Results [SANDBOX 2026-12-27, matplotlib 3.11.2]: the test 6 pass, 1 skip
+  (on the code of before: 2 fail, 2 error); a topology saved by the driver,
+  which failed in a fresh process before, drawn 6 of 6 times with
+  identical files; the figure of the synthetic topology byte-identical
+  before and after the fix; `smoke_test_astro_drive.py` 13 passed, 0
+  failed. Change audit
+  (`specs/change_audits/2026-12-27_1500_figure_and_first_freeze.md`,
+  independent agent on Opus): ONLY THE DECLARED CHANGE; its compiled runs
+  of both versions, Full and Neuronal, give bit-identical topologies,
+  results and figures, the old one failing at the figure in 4 of 5 Full
+  runs and the new one in 0 of 2.
 - Change scope (for the change audit). Changes: in `HPC_single_run.py` the
   helper `_add_collection3d_fixed_limits` (new, above
   `_draw_voronoi_3d_at_z`) and the one call in `_draw_voronoi_3d_at_z`;
   the new `smoke_test_topology_figure.py`; `specs/register/residues.yaml`
   and `specs/REGISTER.md` (the residue fingerprints of `HPC_single_run.py`
   that cover those lines); this entry, its coverage and entry-point rows,
-  its roadmap stage, the open question of section 8, closed. Must not
+  its roadmap stage (the page `specs/roadmap/ANN.md` is generated: with
+  the stage, its other rows are brought up to date, and on this branch it
+  reads the statuses against `main`, so it is rendered again at the
+  merge), the open question of section 8, closed. Must not
   change: every other line of `HPC_single_run.py`; every registered text
   and code; what a run builds, draws at random, computes, records or
   prints, apart from the figure no longer failing; the pixels of the
@@ -5564,7 +5601,11 @@ campaign's `job_args.json` `lib_dir`).
 - Not done: the same call in the library's MEA figure
   (`ASD_fun_BD_cpp.py`, `add_collection3d(collection)`), whose polygons
   all have the same number of vertices, so no row is unused [read, not
-  run]; the sweep worker draws no figure.
+  run]; the sweep worker draws no figure. The same call stands in three
+  older copies of the driver (`hpc/Single Test Run/HPC_single_run.py`,
+  `hpc/Single Test Run/TEST TIME/HPC_single_run_test.py`,
+  `hpc/Multiple Sweeps/HPC_single_run.py`), which are not corrected: they
+  are to be removed (D-051, D-059).
 
 ## 6. Pipeline entry points
 

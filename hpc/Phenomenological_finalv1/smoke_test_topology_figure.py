@@ -11,9 +11,10 @@ figure failed at random with "Axis limits cannot be NaN or Inf". The fix
 adds the collection with autolim=False; the figure sets its limits itself.
 
 Whether the old code failed depended on what the freed memory of the
-process held, so a plain repetition does not test the fix (8 fresh processes
-drawing a saved topology all passed on the old code [SANDBOX 2026-12-27],
-while the driver itself failed). The test therefore makes the memory's
+process held, so a plain repetition does not test the fix: on the old code
+8 fresh processes drawing this file's synthetic topology all passed, while
+the driver itself failed and a fresh process drawing a topology file saved
+by the driver failed too [SANDBOX 2026-12-27]. The test therefore makes the memory's
 content explicit: in a fresh process numpy.empty is replaced by a version
 that fills every float array with a chosen value before returning it, which
 is one of the things uninitialised memory may hold. Code that fills what it
@@ -44,7 +45,7 @@ Checks
 Tolerances: none. Limits are compared with numpy.allclose at rtol 1e-12
 (they are set from c_max by two float operations); files byte for byte.
 
-Run (numpy, scipy and matplotlib only, no brian2; about 1 min)
+Run (numpy, scipy and matplotlib only, no brian2; about 15 s)
     cd <repo>/hpc/Phenomenological_finalv1
     python smoke_test_topology_figure.py
         Prints the environment and a PASS / FAIL / ERROR / TODO / SKIP table,
