@@ -80,6 +80,7 @@
 | 2026-12-27 (14:30) | D-066 added `[orchestrator]`: the two fixes of D-065 are implemented and audited. The 3-D figure failed because matplotlib autoscaled on the unused rows of an array made with `numpy.empty`; the polygons are now added without autoscale (Block 34). `freeze` now refuses to write when it has no frozen text to compare with, unless `--first` is given (Block 31, amendment 9). Change audit: only the declared change. No change to the model. |
 | 2026-12-27 (17:50) | D-067 added `[user]`: the migration to OneDrive (D-022) starts about 2026-12-29 12:00 and includes campaign n03, which runs until then. State of n03 at 17:43 `[CLUSTER]`: 289,883 runs of the main launch and 10,952 of the 43-core add-on, none discarded, no job log with Brian2's NaN warning. The way to pack and transfer is being designed; not decided. |
 | 2026-12-27 (17:55) | D-068 added `[user]`: rclone is not used for the migration, because the university requires an authorisation for it; the transfer is done by hand, through the laptop and OneDrive's own app. The route proposed under D-067 with rclone is withdrawn. |
+| 2026-12-28 (16:40) | D-069 added `[user]`: the route of the migration. The university blocked the rclone sign-in (tried by the author on 2026-12-27 19:07); the data travels through davinci's Windows VDI: downloaded with MobaXterm, uploaded on the OneDrive website, in chunks deleted after the upload; about 0.8 TB. Packing tool `hpc/migration/pack_outbox.sh` written and tested in the sandbox (SPEC Block 35, branch `sci/equation-codes` 8939da9); not yet run on davinci. |
 
 Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository; `[KB]` project knowledge or a file the user uploaded; `[SANDBOX]` run here; `[CLUSTER]` read in files the user brought back from davinci (added 2026-11-20); `[OWN]` own reasoning; `[PUBMED-FT]` PubMed, full text read (added 2026-12-04); `[CHAT]` read in an earlier chat of this project through the past-chats search, the chat and the speaker named (added 2026-12-22).
 
@@ -155,6 +156,7 @@ Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository
 | D-066 | 2026-12-27 | SPEC Block 34 (`HPC_single_run.py`, `_add_collection3d_fixed_limits`, `_draw_voronoi_3d_at_z`; `smoke_test_topology_figure.py`); SPEC Block 31, amendment 9 (`eqcodes.py`, `freeze`, `--first`) | `[orchestrator]` The figure's cause is matplotlib's autoscale on unused memory, removed by adding the polygons without autoscale; `freeze` refuses without frozen texts; audited, only the declared change | active |
 | D-067 | 2026-12-27 | Campaign `lcdup15_rho1300_neur_n03` and its add-on `_c43` on davinci; D-022 (the migration to OneDrive); every davinci path of the project | `[user]` The migration to OneDrive starts about 2026-12-29 12:00 and includes n03, which runs until then | active (packing and transfer: being designed) |
 | D-068 | 2026-12-27 | The migration of D-022 and D-067: the tool and the route of the transfer | `[user]` No rclone (the university requires an authorisation): the transfer is done by hand, through the laptop and OneDrive's own app | active |
+| D-069 | 2026-12-28 | The migration of D-022, D-067 and D-068; `hpc/migration/` (SPEC Block 35) | `[user]` The data goes through davinci's Windows VDI: MobaXterm download, upload on the OneDrive website, in chunks deleted after the upload; about 0.8 TB | active |
 
 ## Decisions
 
@@ -1141,6 +1143,17 @@ Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository
 - **What it implies** `[OWN]`. Packing on davinci stays as proposed (one plain tar per task folder, sha256, file list, manifest). The end of the contract then bounds only the download from davinci, if the tars land on a local or external disk first; the upload to OneDrive can follow without a deadline. Checksums are verified on the laptop against the manifest.
 - **What it does not decide.** Where the tars land (external disk, laptop disk, or directly the OneDrive folder with its files freed after each batch); the download tool (MobaXterm's file browser, or a resumable command); what is left out if the time is short.
 - **Sources.** `[USER]` the message of 2026-12-27 17:54.
+- **Status.** active.
+
+### D-069 (2026-12-28) -- The migration goes through davinci's Windows VDI, in chunks
+
+- **Binds.** The migration to OneDrive (D-022, D-067, D-068): its route and its unit of transfer; `hpc/migration/pack_outbox.sh`, `pack_job.sh`, `README_MIGRATION.md` (SPEC Block 35, roadmap stage I24).
+- **Decision** `[user]`. 2026-12-27 19:07, on the rclone sign-in tried on the laptop: "Her ethe university blocks thus is not possible". 2026-12-28 13:31: "Why I cannot do direclty from the VDI of da Vinci which has access to the OneDrive folders". 2026-12-28 16:26, on the VDI: "1) Windows 2) For now as a website 3) ONly through terminal (I can download them thorugh MobaXTerm) 4) I will download chunks and after uploading them I will delete. So there will be no problem of space. The size will be about 0.8 Tb".
+- **Statement.** The data does not pass through the author's laptop. On davinci a campaign is packed into plain tars, one per task folder, grouped into batches; a batch folder is downloaded to the Windows VDI with MobaXterm, checked there against its sha256 list, uploaded on the OneDrive website, compared by item count and size, deleted from the VDI, and only then released from davinci's outbox. The author's estimate of the whole is about 0.8 TB `[USER]`.
+- **Why.** The university blocks third-party clients on its OneDrive (D-068, confirmed by the sign-in of 2026-12-27); the laptop has not the disk space; the VDI reaches both davinci and OneDrive.
+- **What it implies** `[OWN]`. OneDrive's website gives no sha256: the checksum is verified on the VDI before the upload, and after it only the count and the size (README_MIGRATION.md, section 9). The campaign's jobs are stopped before its folder is packed (D-067). The speed of the two legs is unknown until the first batch.
+- **What it does not decide.** The batch size (the VDI's free disk decides); the day and hour access ends; which campaigns besides n03 are moved and in which order; whether the OneDrive app is later set up in the VDI.
+- **Sources.** `[USER]` the messages quoted. `[REPO, branch sci/equation-codes, 8939da9]` SPEC Block 35 and the tool. `[SANDBOX]` `smoke_test_pack_outbox.sh` 48 pass, 0 fail, also from a fresh clone of the pushed branch; the Windows check line run in PowerShell 7.4.6 on Linux. Not run: anything on davinci or on the VDI.
 - **Status.** active.
 
 ## Ideas
