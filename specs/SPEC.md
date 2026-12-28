@@ -141,6 +141,7 @@ check of that day; Block 29 (the astrocytes' default model) on top of ed241dc,
   `_add_collection3d_fixed_limits` and `_draw_voronoi_3d_at_z` in
   `hpc/Phenomenological_finalv1/HPC_single_run.py` and
   `smoke_test_topology_figure.py`
+- the packing tool of the migration (Block 35): `hpc/migration/`
 
 Everything else in the repository is not specified yet and is out of scope
 for the tester.
@@ -5607,6 +5608,79 @@ campaign's `job_args.json` `lib_dir`).
   `hpc/Multiple Sweeps/HPC_single_run.py`), which are not corrected: they
   are to be removed (D-051, D-059).
 
+### Block 35: packing a campaign for a transfer carried by hand (D-022, D-067, D-068, D-069)
+
+- Status: implemented 2026-12-28. Confirmed: yes for the aim and the route
+  (the author, 2026-12-27 and 2026-12-28: no rclone; download to the Windows
+  VDI with MobaXterm, upload on the OneDrive website, in chunks that are
+  deleted after the upload); the unit, the batch and the checks are the
+  orchestrator's design, put to the author in the chat of 2026-12-27.
+- Module: `hpc/migration/pack_outbox.sh` (bash; GNU tar, find, sha256sum,
+  gzip, xargs, stat, df), `hpc/migration/pack_job.sh` (PBS wrapper),
+  `hpc/migration/README_MIGRATION.md` (the procedure). Not part of the
+  model, of a run or of a record: an operations tool. It reads a campaign
+  folder and writes only under `$OUTBOX` (default `$HOME/ANN/_outbox`).
+- Contract.
+  1. Unit: every folder of the campaign folder that matches `--unit-glob`
+     (default `sweep_*_task*`) is one unit and becomes `<unit>.tar`, a
+     plain tar whose members are the unit's paths relative to the campaign
+     folder; every other entry of the campaign folder goes to `_root.tar`
+     (absent when there is none). A folder named `_scratch`, at any depth,
+     is left out of every tar and of every count.
+  2. `plan <campaign> [--batch-gb G] [--quiet-min M] [--force]` writes
+     `PLAN.tsv` (batch, unit, bytes, files): bytes and files are those of
+     the unit's regular files; units in name order are assigned to batch
+     1, 2, ... and a new batch starts when adding a unit would pass
+     G x 2^30 bytes (a unit larger than that is a batch alone). It refuses
+     (exit 2) when a plan exists, unless `--force` and nothing is packed
+     yet, and when any path of the campaign changed in the last M minutes
+     (default 30), unless `--force`.
+  3. `pack <campaign> <batch>... | all [--jobs N] [--no-reread]` writes,
+     per unit of the batch, `batch_NNN/<unit>.tar`; its sha256 is computed
+     on the stream as it is written and, unless `--no-reread`, again from
+     the file on disk, and the two must be equal; the number of entries of
+     the tar must equal the number of paths of the unit. A unit changed in
+     the last M minutes is skipped. A unit already packed is not packed
+     again. When every unit of the batch is packed the batch gets
+     `SHA256SUMS` (the format of `sha256sum`) and `BATCH_INFO.txt`;
+     `MANIFEST.tsv` (batch, tar, bytes, sha256, entries, packed_utc) and
+     `lists/<unit>.list.gz` (`tar -tvf`) are kept for the campaign. Exit 0
+     only when every batch named is complete.
+  4. `status`, `verify <batch>...` (`sha256sum -c` on the staged tars),
+     `release <batch> --yes` (deletes the staged tars of one packed batch
+     and nothing else; without `--yes` it deletes nothing and exits 3;
+     the checksums and the manifest rows stay), `one <name> [--exclude
+     PATTERN]... <path>...` and `logs <job_name>...` (one compressed tar
+     of some paths, or of the PBS logs of a job name in `$HOME`, under
+     `_extras/`, with a checksum; never overwritten).
+  5. Invariants: no command writes to, changes or deletes anything in the
+     campaign folder; the outbox may not lie inside the campaign folder,
+     nor the campaign folder inside the outbox; extracting every tar of
+     every batch into one folder rebuilds the campaign folder, `_scratch`
+     apart.
+- Library calls: none (shell tools). Custom code: the batching rule of
+  item 2 and the bookkeeping; no numerical code.
+- Test oracles (`hpc/migration/smoke_test_pack_outbox.sh`, about 10 s, a
+  synthetic campaign under `mktemp -d`): the plan's bytes and file counts
+  against `find`; the batch limit; the tars extracted side by side equal
+  the source under `diff -r`, `_scratch` apart, an empty folder included;
+  `sha256sum -c`; the manifest's hashes and sizes against the files; the
+  source unchanged (sha256 of every file before and after, and no new
+  file); a packed batch is not rewritten; a damaged tar is found; release
+  with and without `--yes`; a folder still being written is refused by
+  `plan`, skipped by `pack` and completed once quiet; the refusals; `one`
+  and `logs`; the PBS wrapper run directly.
+- Results [SANDBOX 2026-12-28, bash 5.2, GNU tar 1.35]: 48 pass, 0 fail.
+  The Windows check line of `BATCH_INFO.txt` run in PowerShell 7.4.6 (on
+  Linux): three OK on an intact batch; OK, BAD, MISS with one tar damaged
+  and one removed. Not run: on davinci (its bash and tar, the speed of its
+  file system on a real campaign), as a PBS job, in Windows PowerShell 5.1,
+  the download with MobaXterm, the upload on the OneDrive website. No
+  independent test was run.
+- Limits: OneDrive's website gives no sha256, so after the upload only the
+  item count and the size are compared (README, section 9); the campaign
+  must have ended before it is packed.
+
 ## 6. Pipeline entry points
 
 | Command | Purpose | Minimal configuration for testing | Expected runtime |
@@ -5621,6 +5695,7 @@ campaign's `job_args.json` `lib_dir`).
 | `python smoke_test_kernel_record.py` | Block 32, the recorded kernel box | `hpc/Phenomenological_finalv1/` (numpy) | seconds |
 | `python smoke_test_kernel_box.py` | Block 33, the refusal of an invalid kernel box | `hpc/Phenomenological_finalv1/` (numpy) | seconds |
 | `python smoke_test_topology_figure.py` | Block 34, the 3-D topology figure of the single run | `hpc/Phenomenological_finalv1/` (numpy, scipy, matplotlib) | ~15 s |
+| `bash smoke_test_pack_outbox.sh` | Block 35, packing a campaign for a transfer by hand | `hpc/migration/` (bash, GNU tools) | ~10 s |
 | `python smoke_test_freeze.py` | Block 4, the patches and the axis set | the LindaColloDUP folder after its four patches (freeze, box, n02 ranges, n03 x0); `--ranges n02` on a copy without the x0 patch (numpy, matplotlib) | seconds |
 | `SIZING_CONFIRMED=1 REFRACTORY_CLAMP=yes DRYRUN=1 bash launch_LCDUP.sh` | Block 4 dry run | the LindaColloDUP folder on davinci | seconds |
 | `python3 clamp_cadex_copies.py --self-test` and `python3 smoke_test_clamp_cadex_copies.py` | Block 5 | embedded fixtures; a repository clone for the mock tree | seconds |

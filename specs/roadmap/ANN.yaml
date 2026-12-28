@@ -280,3 +280,12 @@ implementation:
     needs_theory: []
     needs_hpc: false
     jobs: []
+  - id: I24
+    title: "Packing a campaign for the move to OneDrive"
+    summary: "One checksummed tar per task folder, in batches, for a transfer carried by hand from davinci through the VDI to OneDrive."
+    block: 35
+    parent: S2
+    depends_on: []
+    needs_theory: []
+    needs_hpc: false
+    jobs: []
