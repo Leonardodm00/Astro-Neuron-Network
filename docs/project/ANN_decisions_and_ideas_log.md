@@ -81,6 +81,7 @@
 | 2026-12-27 (17:50) | D-067 added `[user]`: the migration to OneDrive (D-022) starts about 2026-12-29 12:00 and includes campaign n03, which runs until then. State of n03 at 17:43 `[CLUSTER]`: 289,883 runs of the main launch and 10,952 of the 43-core add-on, none discarded, no job log with Brian2's NaN warning. The way to pack and transfer is being designed; not decided. |
 | 2026-12-27 (17:55) | D-068 added `[user]`: rclone is not used for the migration, because the university requires an authorisation for it; the transfer is done by hand, through the laptop and OneDrive's own app. The route proposed under D-067 with rclone is withdrawn. |
 | 2026-12-28 (16:40) | D-069 added `[user]`: the route of the migration. The university blocked the rclone sign-in (tried by the author on 2026-12-27 19:07); the data travels through davinci's Windows VDI: downloaded with MobaXterm, uploaded on the OneDrive website, in chunks deleted after the upload; about 0.8 TB. Packing tool `hpc/migration/pack_outbox.sh` written and tested in the sandbox (SPEC Block 35, branch `sci/equation-codes` 8939da9); not yet run on davinci. |
+| 2026-12-30 (12:50) | D-070 added `[user]`: campaign n03 was stopped by the author on 2026-12-30 at about 12:40 and the migration started. Final state `[CLUSTER]`: 483,605 runs in the main launch (0.916 TiB) and 17,898 in the 43-core add-on (0.035 TiB), none discarded; an index of the parameters of every run written into each campaign folder. The packing tool passed its self-test on davinci (48 pass, 0 fail). |
 
 Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository; `[KB]` project knowledge or a file the user uploaded; `[SANDBOX]` run here; `[CLUSTER]` read in files the user brought back from davinci (added 2026-11-20); `[OWN]` own reasoning; `[PUBMED-FT]` PubMed, full text read (added 2026-12-04); `[CHAT]` read in an earlier chat of this project through the past-chats search, the chat and the speaker named (added 2026-12-22).
 
@@ -157,6 +158,7 @@ Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository
 | D-067 | 2026-12-27 | Campaign `lcdup15_rho1300_neur_n03` and its add-on `_c43` on davinci; D-022 (the migration to OneDrive); every davinci path of the project | `[user]` The migration to OneDrive starts about 2026-12-29 12:00 and includes n03, which runs until then | active (packing and transfer: being designed) |
 | D-068 | 2026-12-27 | The migration of D-022 and D-067: the tool and the route of the transfer | `[user]` No rclone (the university requires an authorisation): the transfer is done by hand, through the laptop and OneDrive's own app | active |
 | D-069 | 2026-12-28 | The migration of D-022, D-067 and D-068; `hpc/migration/` (SPEC Block 35) | `[user]` The data goes through davinci's Windows VDI: MobaXterm download, upload on the OneDrive website, in chunks deleted after the upload; about 0.8 TB | active |
+| D-070 | 2026-12-30 | `campaign_lcdup15_rho1300_neur_n03` and `_c43` on davinci; the migration (D-067, D-069) | `[user]` n03 is stopped and closed at 483,605 + 17,898 runs; the migration starts | active |
 
 ## Decisions
 
@@ -1154,6 +1156,17 @@ Tags: `[USER]` the user's decision or statement; `[REPO]` read in the repository
 - **What it implies** `[OWN]`. OneDrive's website gives no sha256: the checksum is verified on the VDI before the upload, and after it only the count and the size (README_MIGRATION.md, section 9). The campaign's jobs are stopped before its folder is packed (D-067). The speed of the two legs is unknown until the first batch.
 - **What it does not decide.** The batch size (the VDI's free disk decides); the day and hour access ends; which campaigns besides n03 are moved and in which order; whether the OneDrive app is later set up in the VDI.
 - **Sources.** `[USER]` the messages quoted. `[REPO, branch sci/equation-codes, 8939da9]` SPEC Block 35 and the tool. `[SANDBOX]` `smoke_test_pack_outbox.sh` 48 pass, 0 fail, also from a fresh clone of the pushed branch; the Windows check line run in PowerShell 7.4.6 on Linux. Not run: anything on davinci or on the VDI.
+- **Status.** active.
+
+### D-070 (2026-12-30) -- Campaign n03 is stopped and closed; the migration starts
+
+- **Binds.** `campaign_lcdup15_rho1300_neur_n03` and `campaign_lcdup15_rho1300_neur_n03_c43` in `/davinci-1/home/ldellamea/ANN/Astro-Neuron-Network/hpc/Phenomenological_finalv1/LindaColloDUP/`; D-067 (the campaign runs until the migration), D-069 (the route), D-059 (only n03 is tracked).
+- **Decision** `[user]`, 2026-12-30 12:20: "let's start the migration"; the author then stopped the four jobs (`qdel` of `2133903[]`, `2133904[]`, `2133905[]`, `2133906[]`; `qstat` empty afterwards).
+- **Statement.** Campaign n03 is closed. Final state `[CLUSTER, the author's paste of 12:49]`: main launch 483,605 runs of the target of 1,000,000 (48.4 %), discard rate 0.00 %, 0.916 TiB; add-on 17,898 runs of 45,000 (39.8 %), discard rate 0.00 %, 0.035 TiB; 501,503 runs in all. `aggregate_sweep.py --write-index` wrote `campaign_index/` in each folder: `theta_all.npy` (483,605 x 38 and 17,898 x 38), `npz_paths.txt`, `summary.csv` (13 columns).
+- **Migration.** The packing tool (`hpc/migration/pack_outbox.sh`, commit 8939da9) was cloned to `~/ann_tools` on davinci and its self-test gave 48 pass, 0 fail there `[CLUSTER]`. `module load proxy` is needed before git reaches GitHub from the login node `[CLUSTER, the author's prompt]`. The file system `/davinci-1/home` showed 240 T free; `lfs quota` printed nothing.
+- **What it implies** `[OWN]`. The runs in progress at the stop were cut; a file being written then may be incomplete: the tars copy the folders byte for byte, and the count above is what the aggregator accepts. The 0.00 % discard rate is not evidence against an overflow (D-063).
+- **What it does not decide.** The day access ends; the fate of the other campaigns of D-022; whether the bank of 501,503 runs is enough for the inference.
+- **Sources.** `[USER]` the messages of 2026-12-30 12:20, 12:35 and 12:49.
 - **Status.** active.
 
 ## Ideas
