@@ -129,6 +129,12 @@ run plan "$C3" --batch-gb 0.0002 >/dev/null 2>&1
 out="$(CAMPAIGN="$C3" BATCHES=1:2 PBS_O_WORKDIR="$HERE" PBS_NCPUS=2 bash "$HERE/pack_job.sh" 2>&1)"; rc=$?
 check "pack_job.sh packs the batches it is given and prints the status" '[ "$rc" = 0 ] && echo "$out" | grep -q "batch 001  PACKED" && echo "$out" | grep -q "batch 002  PACKED" && echo "$out" | grep -q "batch 003  PLANNED"'
 out="$(BATCHES=1 bash "$HERE/pack_job.sh" 2>&1)"; check "pack_job.sh without CAMPAIGN stops with a message" '[ $? != 0 ] && echo "$out" | grep -q CAMPAIGN'
+C4="$T/work/campaign_job2"; cp -a "$C" "$C4"; find "$C4" -exec touch -d '20 minutes ago' {} +
+run plan "$C4" --batch-gb 1 --quiet-min 5 >/dev/null 2>&1
+out="$(CAMPAIGN="$C4" BATCHES=all PBS_O_WORKDIR="$HERE" PBS_NCPUS=2 bash "$HERE/pack_job.sh" 2>&1)"; rc=$?
+check "pack_job.sh with the default window skips a folder changed 20 min ago, prints the status and says NOT COMPLETE" '[ "$rc" != 0 ] && echo "$out" | grep -q "^SKIP " && echo "$out" | grep -q "batch 001  PLANNED" && echo "$out" | grep -q "NOT COMPLETE"'
+out="$(CAMPAIGN="$C4" BATCHES=all QUIET_MIN=5 PBS_O_WORKDIR="$HERE" PBS_NCPUS=2 bash "$HERE/pack_job.sh" 2>&1)"; rc=$?
+check "pack_job.sh with QUIET_MIN=5 packs it" '[ "$rc" = 0 ] && echo "$out" | grep -q "batch 001  PACKED"'
 
 echo
 echo "-- $PASS pass, $FAIL fail"

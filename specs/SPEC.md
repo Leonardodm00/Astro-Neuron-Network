@@ -5680,6 +5680,19 @@ campaign's `job_args.json` `lib_dir`).
 - Limits: OneDrive's website gives no sha256, so after the upload only the
   item count and the size are compared (README, section 9); the campaign
   must have ended before it is packed.
+- Amendment 1 (2026-12-30, [orchestrator], from the first real use; D-070).
+  `pack_job.sh` passes `--quiet-min "${QUIET_MIN:-30}"` to `pack`, prints
+  the status also when `pack` did not complete, then says NOT COMPLETE and
+  exits with `pack`'s status. Before, the job always used the default of 30
+  minutes, so a campaign planned with `--quiet-min 5` had its recently
+  changed folders skipped (seen on davinci: the root folder with the new
+  index, and the task cut by the stop); nothing was lost, a second `pack`
+  completed the batches. `pack_outbox.sh` is unchanged. Smoke test: two
+  cases added, 50 pass, 0 fail [SANDBOX]. Run on davinci [CLUSTER, the
+  author's pastes of 2026-12-30, tool at 8939da9]: self-test 48 pass, 0
+  fail; campaign n03 planned and packed, 26 batches, 286 tars, 939.13 GiB
+  and 35.81 GiB staged; one batch downloaded to the VDI and checked with
+  the Windows line, 15 OK. The run record is section 10 of the README.
 
 ## 6. Pipeline entry points
 
