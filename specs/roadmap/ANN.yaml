@@ -45,6 +45,41 @@ theory:
     status: open
     closed_on:
     decision:
+  - id: TG2
+    title: Open departures of the astrocyte model from its published versions
+    summary: the three departures of Methods M3.1 that stay open to study - the constant in PLC-delta's inhibition by IP3, the calcium-dependent deactivation of the receptors, the factor on the glutamate drive of the astrocyte (asked by the author, 2027-01-02)
+    refs: []
+    depends_on: []
+  - id: T3
+    title: "PLC-delta inhibition by IP3: which constant, K_delta or kappa_delta"
+    summary: "why IP3 inhibits PLC-delta, which constant stands in that term (kappa_delta in De Pitta et al. 2009; K_delta in the authors' public 2016 code and in ours), and what exchanging the two changes in the astrocyte's calcium release - departure (i) of Methods M3.1"
+    refs: [PLC_delta_inhibition_by_IP3.md, "Methods M3.1", "De Pitta et al. 2009", "De Pitta & Brunel 2016"]
+    parent: TG2
+    note: "Topic document PLC_delta_inhibition_by_IP3.md (2027-01-01), sent as files in the chat of 2027-01-01 on the five departures of Methods M3.1 (also in astrocyte_departures_topic_documents.zip, folder i_plc_delta, with its figures/ and scripts/); not in the repository. To study: asked by the author on 2027-01-02"
+    depends_on: []
+    status: open
+    closed_on:
+    decision:
+  - id: T4
+    title: "Calcium-dependent deactivation of the astrocyte's glutamate receptors (the zeta term)"
+    summary: "what the term Omega_N (1 + zeta C / (C + K_KC)) of the receptor equation stands for, why it is absent from the equations of De Pitta & Brunel 2016 and present in the authors' public code and in ours, and what it changes in the astrocyte's release - departure (ii) of Methods M3.1"
+    refs: [Calcium_dependent_receptor_deactivation.md, "Methods M3.1", "De Pitta et al. 2009", "De Pitta & Brunel 2016"]
+    parent: TG2
+    note: "Topic document Calcium_dependent_receptor_deactivation.md (2027-01-01), sent as files in the chat of 2027-01-01 on the five departures of Methods M3.1 (also in astrocyte_departures_topic_documents.zip, folder ii_receptor_deactivation, with its figures/ and scripts/); not in the repository. To study: asked by the author on 2027-01-02"
+    depends_on: []
+    status: open
+    closed_on:
+    decision:
+  - id: T5
+    title: "The factor varsigma = 0.75 on the astrocyte's glutamate drive"
+    summary: "what the factor varsigma (spill_over) that multiplies the glutamate drive of the astrocyte means, 0.75 in ours against 0.25 in the published version, and what it changes in the drive per release - departure (iii) of Methods M3.1"
+    refs: [Glutamate_share_reaching_the_astrocyte.md, "Methods M3.1", "De Pitta & Brunel 2016"]
+    parent: TG2
+    note: "Topic document Glutamate_share_reaching_the_astrocyte.md (2027-01-01), sent as files in the chat of 2027-01-01 on the five departures of Methods M3.1 (also in astrocyte_departures_topic_documents.zip, folder iii_glutamate_share, with its figures/ and scripts/); not in the repository. To study: asked by the author on 2027-01-02"
+    depends_on: []
+    status: open
+    closed_on:
+    decision:
 
 implementation:
   - id: S1
